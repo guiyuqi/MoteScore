@@ -1,4 +1,6 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+#[cfg(any(windows, test))]
+mod placement;
 mod studio;
 mod view;
 
@@ -22,18 +24,25 @@ fn show_error(error: &eframe::Error) {
     }
 }
 
+const MIN_SIZE: [f32; 2] = [940., 640.];
+
 fn main() -> eframe::Result {
+    let viewport = eframe::egui::ViewportBuilder::default().with_inner_size([1230., 790.]);
+    #[cfg(not(windows))]
+    let viewport = viewport.with_min_inner_size(MIN_SIZE);
     let options = eframe::NativeOptions {
         renderer: eframe::Renderer::Wgpu,
-        viewport: eframe::egui::ViewportBuilder::default()
-            .with_inner_size([1230., 790.])
-            .with_min_inner_size([940., 640.]),
+        viewport,
         ..Default::default()
     };
     let result = eframe::run_native(
         "MCFX Studio",
         options,
-        Box::new(|cc| Ok(Box::new(studio::Studio::new(cc)?))),
+        Box::new(|cc| {
+            #[cfg(windows)]
+            placement::place(cc);
+            Ok(Box::new(studio::Studio::new(cc)?))
+        }),
     );
     #[cfg(windows)]
     if let Err(error) = &result {

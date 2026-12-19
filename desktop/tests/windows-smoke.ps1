@@ -105,6 +105,38 @@ if ($LASTEXITCODE -ne 0 -or !$pack.checked -or $pack.load.particle_commands -ne 
 Write-Output 'Selected scene, dependencies and retained heap verified'
 
 
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class StudioGeometry {
+    [StructLayout(LayoutKind.Sequential)]
+    struct Rect { public int left, top, right, bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct MonitorInfo { public int size; public Rect screen, work; public uint flags; }
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll", EntryPoint="GetMonitorInfoW")] static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr window);
+    public static bool Centered(IntPtr window) {
+        IntPtr prior = SetThreadDpiAwarenessContext(new IntPtr(-4));
+        try {
+            var info = new MonitorInfo { size=Marshal.SizeOf(typeof(MonitorInfo)) };
+            Rect r;
+            if (!GetWindowRect(window, out r) || !GetMonitorInfo(MonitorFromWindow(window,2),ref info))
+                throw new Exception("Cannot read Studio window bounds");
+            Rect w = info.work;
+            int l = r.left-w.left, t = r.top-w.top, b = w.bottom-r.bottom, right = w.right-r.right;
+            Console.WriteLine("DPI {0}, work [{1},{2},{3},{4}], window [{5},{6},{7},{8}], gaps L/T/R/B {9}/{10}/{11}/{12}",
+                GetDpiForWindow(window), w.left,w.top,w.right,w.bottom,r.left,r.top,r.right,r.bottom,l,t,right,b);
+            return l>=0 && right>=0 && t>=0 && b>=0 && Math.Abs(l-right)<=2 && Math.Abs(t-b)<=2;
+        } finally {
+            if (prior!=IntPtr.Zero) SetThreadDpiAwarenessContext(prior);
+        }
+    }
+}
+'@
+
 # Test the actual GUI executable. A successful CLI run does not test the GUI CRT.
 $p = Start-Process -FilePath $studio -WorkingDirectory $root -PassThru
 $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -120,7 +152,9 @@ if ($p.HasExited -or $p.MainWindowTitle -ne 'MCFX Studio' -or !$p.Responding) {
     throw 'Studio window stopped responding'
 }
 Write-Output "MCFX Studio responding (PID $($p.Id))"
+$centered = [StudioGeometry]::Centered($p.MainWindowHandle)
 if (!$p.CloseMainWindow() -or !$p.WaitForExit(10000) -or $p.ExitCode -ne 0) {
     throw 'Studio did not exit cleanly'
 }
+if (!$centered) { throw 'Studio is outside the monitor work area or not centered' }
 Write-Output 'Studio closed normally'

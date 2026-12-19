@@ -1300,7 +1300,7 @@ dependencies = [
 
 [[package]]
 name = "mcfx-studio"
-version = "0.21.0"
+version = "0.21.1"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -1308,6 +1308,7 @@ dependencies = [
  "mcfx",
  "png",
  "pollster",
+ "raw-window-handle",
  "roxmltree",
  "serde",
  "serde_json",

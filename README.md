@@ -2,11 +2,11 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.21.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.21.1 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和 `mcfx` 已更新到 0.21.0。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 0.21.1 在 Windows 启动时将整个窗口居中放入当前显示器的可用区域。编译器 `mcfx` 保持 0.21.0，工程和数据包格式不变。`main` 维护已发布的稳定版。
 
 ## 实战基础特效合集Ⅲ · 流矢
 
