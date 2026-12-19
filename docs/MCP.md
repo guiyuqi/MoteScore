@@ -1,12 +1,12 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.14.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.15.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
 
 ## 首次连接
 
 1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
 2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
-3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 13 个 Pattern、天陨和双星陨三版。用以下任务试用。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 13 个 Pattern、天陨、双星陨三版和共鸣。用以下任务试用。
 
 > 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
 
@@ -23,6 +23,10 @@ MCFX 0.14.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 }
 ```
 
+## 编排事件与画质
+
+读取 `scene_get` 后，编辑 `cues` 和各片段 `link` 时同时更新 `start`。它必须等于事件的 `tick` 加相对 `offset`，关联片段不能再设独立的 `window`。片段 `quality_keys` 按单次片段内的 `tick` 严格递增，`quality: null` 恢复基础画质。用 `scene_plan` 校验草稿，再用 `scene_frame` 比较节点前后。`resonance` 的地阵和星翼分别在片段内 35 t 和 22 t 切换，对应同一全局时刻。实机采样在 Studio 或本机 CLI 显式启动，MCP 不执行外部命令。
+
 ## 八个只读工具
 
 | 默认工具 | 输入与返回 |
@@ -31,7 +35,7 @@ MCFX 0.14.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 | `schema_get` | `kind` 取 `pattern`、`scene` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
 | `pattern_get` | `id`。返回 `document`、`revision` 和独立预算 `policy` |
 | `scene_get` | `id`。返回主轨 `document` 和 `revision` |
-| `scene_plan` | `id` 与完整场景 `document` 二选一。返回 `before`、`staggered`、`after`、`observers`、`together`、依赖与两个候选文档 `scene` 和 `staggered_scene` |
+| `scene_plan` | `id` 与完整场景 `document` 二选一。可传 `"segments":true` 尝试分段恢复细节。返回 `before`、`staggered`、`after`、`observers`、`together`、依赖与两个候选文档 `scene` 和 `staggered_scene` |
 | `scene_frame` | 同上，另传 `tick` 和可选的 `observer`，均从 0 开始。默认近景。返回单实例本帧命令数、请求数和最多 256 个发射点。`truncated` 指示截断 |
 | `publish_plan` | `scenes` 为 1 至 64 个不同的场景 ID。可选 `heap_mib` 和 `compare`。返回引用关系、剔除项、静态加载成本、播放命令和发布摘要 `revision` |
 | `project_check` | 空对象。检查工程生成物、依赖与函数标签，未构建或内容过期时会报错 |

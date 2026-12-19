@@ -99,6 +99,7 @@ fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
     let mut check = false;
     let mut auto = false;
     let mut smart = false;
+    let mut segments = false;
     let mut distance = Some(0.);
     while !args.is_empty() {
         match args {
@@ -116,6 +117,10 @@ fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
             }
             ["--check", rest @ ..] => {
                 check = true;
+                args = rest;
+            }
+            ["--segments", rest @ ..] => {
+                segments = true;
                 args = rest;
             }
             ["--smart", rest @ ..] => {
@@ -141,7 +146,10 @@ fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
     }
     let lib = doc.load(|id| Source::read(dir, id))?;
     anyhow::ensure!(!(smart && auto), "choose --smart or --auto");
-    let plan = if smart {
+    anyhow::ensure!(!segments || smart, "--segments requires --smart");
+    let plan = if segments {
+        Some(mcfx::planning::Plan::segmented(&doc, &lib)?)
+    } else if smart {
         Some(mcfx::planning::Plan::compute(&doc, &lib)?)
     } else {
         None
@@ -150,9 +158,7 @@ fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
     let before = mix.summary();
     if auto {
         mix.stagger(&doc);
-        for (clip, s) in doc.clips.iter_mut().zip(&mix.starts) {
-            clip.start = *s;
-        }
+        doc.apply_starts(&mix.starts)?;
     }
     let report = if let Some(plan) = plan {
         let r = plan.report(&doc, &lib)?;
@@ -164,10 +170,19 @@ fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
     };
     match (ns, out) {
         (Some(ns), Some(out)) => {
-            doc.compile(&lib, ns)?.write(Path::new(out), check)?;
+            let pack = doc.compile(&lib, ns)?;
+            let path = Path::new(out);
+            if path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+            {
+                pack.write_zip(path, check)?;
+            } else {
+                pack.write(path, check)?;
+            }
         }
         (None, None) if !check => {}
-        _ => bail!("scene export requires --namespace NAME --out DIR"),
+        _ => bail!("scene export requires --namespace NAME --out DIR|FILE.zip"),
     }
     let mut output = json!({"id":doc.id,"before":before,"after":mix.summary(),"distance":distance,"starts":mix.starts,"dependencies":doc.dependencies(&lib)});
     if let Some(r) = report {
@@ -227,13 +242,38 @@ fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx scene INPUT [--library DIR] [--auto|--smart] [--distance N|none] [--namespace NAME --out DIR [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx scene INPUT [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
             mcp::run(Path::new(dir), !opts.is_empty())?
         }
         ["publish", "--project", dir, opts @ ..] => publish_command(dir, opts)?,
+        [
+            "observe",
+            packs @ ..,
+            "--workspace",
+            workspace,
+            "--out",
+            out,
+        ] if (1..=2).contains(&packs.len()) => {
+            let request = mcfx::observer::Request {
+                workspace: workspace.to_string(),
+                views: vec!["wide".into()],
+                runs: 0,
+                aim: 5.5,
+                shots: vec![],
+            };
+            let inputs = packs
+                .iter()
+                .map(std::path::PathBuf::from)
+                .collect::<Vec<_>>();
+            let report = request.capture(&inputs, Path::new(out))?;
+            println!(
+                "{}",
+                json!({"profile":out,"peaks":report.report.rows.iter().map(|r|r.exact.peak).collect::<Vec<_>>()})
+            );
+        }
         ["scene", file, opts @ ..] => scene_command(file, opts)?,
         ["project", "--project", dir, opts @ ..]
             if opts.is_empty() || opts == ["--check"] || opts == ["--list"] =>

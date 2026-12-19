@@ -20,7 +20,7 @@ pub struct Artifact {
     pub stats: Value,
 }
 
-pub(crate) fn hash(bytes: &[u8]) -> String {
+pub fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 fn pretty(v: Value) -> String {

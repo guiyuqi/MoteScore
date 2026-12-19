@@ -208,7 +208,7 @@ impl Publication {
             .extension()
             .is_some_and(|s| s.eq_ignore_ascii_case("zip"))
         {
-            return self.zip(out, check);
+            return self.artifact.write_zip(out, check);
         }
         if !check && out.join(MANIFEST).is_file() {
             let prev: Value = serde_json::from_slice(&fs::read(out.join(MANIFEST))?)?;
@@ -223,17 +223,16 @@ impl Publication {
         }
         Ok(())
     }
+}
+impl Artifact {
     fn verify_zip(&self, path: &Path) -> Result<()> {
         let mut archive = zip::ZipArchive::new(fs::File::open(path)?)?;
-        ensure!(
-            archive.len() == self.artifact.files.len(),
-            "ZIP 文件数量不一致"
-        );
+        ensure!(archive.len() == self.files.len(), "ZIP 文件数量不一致");
         let mut found = BTreeSet::new();
         for i in 0..archive.len() {
             let mut file = archive.by_index(i)?;
             let name = file.name().to_owned();
-            let expected = self.artifact.files.get(&name).context("ZIP 中有未知文件")?;
+            let expected = self.files.get(&name).context("ZIP 中有未知文件")?;
             ensure!(
                 found.insert(name.clone()) && file.size() == expected.len() as u64,
                 "ZIP 条目不符 {name}"
@@ -247,7 +246,7 @@ impl Publication {
         }
         Ok(())
     }
-    fn zip(&self, out: &Path, check: bool) -> Result<()> {
+    pub fn write_zip(&self, out: &Path, check: bool) -> Result<()> {
         ensure!(!out.is_symlink(), "不支持链接目标");
         if check || out.try_exists()? {
             ensure!(out.is_file(), "找不到 ZIP 文件");
@@ -271,7 +270,7 @@ impl Publication {
             let mut z = zip::ZipWriter::new(f);
             let options =
                 SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-            for (path, body) in &self.artifact.files {
+            for (path, body) in &self.files {
                 z.start_file(path, options)?;
                 z.write_all(body.as_bytes())?;
             }

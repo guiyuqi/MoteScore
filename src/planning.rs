@@ -73,7 +73,12 @@ impl View {
 }
 impl Scene {
     pub fn policy(&self, c: &Clip, s: &crate::scene::Source) -> Policy {
-        let mut p = c.policy(s);
+        self.distance_policy(c.policy(s))
+    }
+    pub fn policy_at(&self, c: &Clip, s: &crate::scene::Source, local: u32) -> Policy {
+        self.distance_policy(c.policy_for(s, c.quality_at(local)))
+    }
+    fn distance_policy(&self, mut p: Policy) -> Policy {
         if self.budget.distance_lod && !p.distance_enabled() {
             if !p.active() {
                 p.mode = Mode::Enforce;
@@ -183,9 +188,7 @@ impl Plan {
         let before = limits.assess(&m);
         let mut staggered = doc.clone();
         m.stagger(doc);
-        for (c, &s) in staggered.clips.iter_mut().zip(&m.starts) {
-            c.start = s;
-        }
+        staggered.apply_starts(&m.starts)?;
         let shifted = limits.assess(&m);
         // Keep authored timing if it already fits, or if a command-oriented
         // stagger would worsen the combined excess (e.g. long-lived dust).
@@ -260,6 +263,70 @@ impl Plan {
             shifted,
             after,
         })
+    }
+    /// Recover detail in quiet intervals, without splitting clips or touching
+    /// authored keys. Recheck *all* ticks, including repeated cycles and tails.
+    pub fn segmented(doc: &Scene, lib: &Library) -> Result<Self> {
+        use crate::scene::QualityKey;
+        let mut plan = Self::compute(doc, lib)?;
+        if plan.after["within_target"] != true || plan.result == *doc {
+            return Ok(plan);
+        }
+        let mut m = Mix::new(&plan.result, lib, Some(0.))?;
+        let mut order = (0..doc.clips.len()).collect::<Vec<_>>();
+        order.sort_by_key(|&i| std::cmp::Reverse(doc.clips[i].priority));
+        let mut total = m.ticks.iter().map(|t| t.commands).sum::<u64>();
+        for i in order {
+            let c = &doc.clips[i];
+            let tier = plan.result.clips[i].quality;
+            if c.quality == tier
+                || !c.quality_keys.is_empty()
+                || c.priority == Priority::Core
+                || c.length < 10
+            {
+                continue;
+            }
+            let n = (c.length / 5).min(4);
+            let mut restore = vec![false; n as usize];
+            for quarter in 0..n as usize {
+                restore[quarter] = true;
+                let mut proposed = plan.result.clips[i].clone();
+                proposed.quality = c.quality;
+                proposed.quality_keys.clear();
+                let mut prev = true;
+                for (k, &full) in restore.iter().enumerate() {
+                    if prev != full {
+                        proposed.set_key(QualityKey {
+                            tick: k as u32 * c.length / n,
+                            quality: if full { None } else { tier },
+                        });
+                        prev = full;
+                    }
+                }
+                let track = Mix::track(
+                    &plan.result,
+                    &proposed,
+                    lib,
+                    View::Uniform(Some(0.)),
+                    &mut 0,
+                )?;
+                let commands = |track: &[LoadTick]| track.iter().map(|t| t.commands).sum::<u64>();
+                let next = total - commands(&m.tracks[i]) + commands(&track);
+                let old = std::mem::replace(&mut m.tracks[i], track);
+                m.rebuild();
+                if next > total && next <= 2_000_000 && doc.budget.fits(&m) {
+                    total = next;
+                    plan.result.clips[i] = proposed;
+                } else {
+                    restore[quarter] = false;
+                    m.tracks[i] = old;
+                    m.rebuild();
+                }
+            }
+        }
+        plan.result.validate(lib)?;
+        plan.after = doc.budget.assess(&m);
+        Ok(plan)
     }
     pub fn report(&self, doc: &Scene, lib: &Library) -> Result<Value> {
         let mut observers = vec![];

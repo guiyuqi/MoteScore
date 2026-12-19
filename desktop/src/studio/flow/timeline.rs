@@ -32,7 +32,12 @@ impl Drag {
             }
         }
         if &c != src {
-            c.window = None
+            c.window = None;
+            let trim = c.first as i32 - src.first as i32;
+            c.trim_keys(trim);
+            if let Some(l) = &mut c.link {
+                l.offset += trim;
+            }
         }
         c
     }
@@ -172,6 +177,23 @@ impl Flow {
                         font.clone(),
                         DIM,
                     );
+                }
+                for cue in &self.doc.cues {
+                    let px = x(cue.tick);
+                    if (x0..=x1).contains(&px) {
+                        let p = pos2(px, ruler.bottom() - 3.);
+                        ui.painter().add(egui::Shape::convex_polygon(
+                            vec![p + vec2(-5., -3.), p + vec2(5., -3.), p + vec2(0., 3.)],
+                            if cue.window.is_some() { MINT } else { AMBER },
+                            egui::Stroke::NONE,
+                        ));
+                        if let Some(h) = seek.hover_pos()
+                            && (h.x - px).abs() < 6.
+                        {
+                            seek.clone()
+                                .on_hover_text(format!("{} · {} t", cue.label, cue.tick));
+                        }
+                    }
                 }
                 if (seek.clicked() || seek.dragged())
                     && let Some(p) = seek.interact_pointer_pos()
@@ -344,6 +366,26 @@ impl Flow {
                                         (1., color),
                                     );
                                 }
+                                if !c.quality_keys.is_empty() {
+                                    for n in 0..c.repeats {
+                                        let start = c.start + n * c.length;
+                                        for (k, key) in c.quality_keys.iter().enumerate() {
+                                            let px = x(start + key.tick);
+                                            let end = x(start
+                                                + c.quality_keys
+                                                    .get(k + 1)
+                                                    .map_or(c.length, |next| next.tick));
+                                            let col = match key.quality {
+                                                Some(Quality::High) => MINT,
+                                                Some(Quality::Balanced) => hue(1),
+                                                Some(Quality::Economy) => AMBER,
+                                                None => DIM,
+                                            };
+                                            paint.hline(px..=end, bar.bottom() - 2., (2., col));
+                                            paint.vline(px, bar.y_range(), (1., col));
+                                        }
+                                    }
+                                }
                                 if bar.width() > 77. {
                                     paint.with_clip_rect(paint.clip_rect().intersect(bar)).text(
                                         pos2(bar.left().max(x0) + 9., bar.center().y),
@@ -418,12 +460,35 @@ impl Flow {
                                     } as f32;
                                     let snapped =
                                         ((anchor + (p.x - d.origin) / unit) / grid).round() * grid;
-                                    self.doc.clips[i] = d.apply(
+                                    let next = d.apply(
                                         d.origin + (snapped - anchor) * unit,
                                         unit,
                                         len,
                                         dur,
                                     );
+                                    if d.edge == 0
+                                        && let Some(link) = &next.link
+                                    {
+                                        let id = &link.cue;
+                                        let bounds = self
+                                            .doc
+                                            .cues
+                                            .iter()
+                                            .find(|q| &q.id == id)
+                                            .and_then(|q| q.window)
+                                            .or_else(|| self.doc.cue_bounds(id).ok());
+                                        if let Some([lo, hi]) = bounds {
+                                            let tick = next
+                                                .start
+                                                .saturating_add_signed(-link.offset)
+                                                .clamp(lo, hi);
+                                            if let Err(e) = self.doc.move_cue(id, tick) {
+                                                self.error = Some(e.to_string());
+                                            }
+                                        }
+                                    } else {
+                                        self.doc.clips[i] = next;
+                                    }
                                 }
                                 if can_edit
                                     && resp.hovered()

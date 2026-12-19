@@ -2,11 +2,19 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**0.14.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**0.15.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-0.14 的工程发布功能在 `dev` 上开发。`main` 维护已经发布的稳定版本。两个版本沿用 `mcfx` 和 `mcfx-studio` 程序名。
+0.15 的事件编排、分段画质与实机反馈在 `dev` 上开发。`main` 维护已经发布的稳定版本。两个版本沿用 `mcfx` 和 `mcfx-studio` 程序名。
+
+## 双星陨 · 共鸣
+
+在首页打开「双星陨 · 共鸣」。选中一条星翼，拖动色条让两翼同时出场。第 35 tick，地阵与星翼切换画质，为随后的双门留出空间。场景按原布局放大到 2.6 倍，保留单颗粉尘尺寸和采样点数。详见[制作步骤、实机数据与复现方法](examples/RESONANCE.md)。
+
+![共鸣的事件组和分段画质时间轴](docs/images/resonance.png)
+
+「看负载 → 实机」可以直接读取本地 Observer 的 `profile.zip`，并排检查两个版本的画面、粒子存活曲线与帧间隔。新采样需要另外配置本地 1.21.8 专用测试服和观察客户端。编排、预算、导出、读报告都能离线完成。
 
 ![双星陨在同一时刻的原稿与智能预算版](docs/images/twins-comparison.png)
 
@@ -24,11 +32,11 @@
 
 ## 只发布选中的场景
 
-在星图工坊里点 `twins_smart` 旁的「发布」，勾选全量对比并预检。编辑器会收集六个引用效果，保留预算配置，省去三个未选场景和七个未用效果。点击「导出游戏 ZIP」即可生成独立的数据包。工程里的三个对照稿都保留。
+在星图工坊里点 `twins_smart` 旁的「发布」，勾选全量对比并预检。编辑器会收集六个引用效果，保留预算配置，省去四个未选场景和七个未用效果。点击「导出游戏 ZIP」即可生成独立的数据包。工程里的三个对照稿都保留。
 
 ![发布前对比原工程和所选场景的堆用量、静态命令与依赖](docs/images/publication.png)
 
-「双星陨」智能版的静态命令比全部 MCFX 函数少 74.4%。同一台原版空服回收后，完整工程实测占用 1,715.5 MiB，精简包为 529.2 MiB。详见[发布操作、测量条件与 CLI 用法](docs/PUBLISH.md)。
+五场景示例工程包含 1,510,699 条静态命令。只发布「双星陨」智能版后保留 305,338 条，减少 79.8%。详见[发布操作、测量条件与 CLI 用法](docs/PUBLISH.md)。
 
 ## 从源码运行
 

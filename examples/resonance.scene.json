@@ -1,0 +1,407 @@
+{
+  "format": "mc-particle-scene",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "resonance",
+  "label": "双星陨 · 共鸣",
+  "duration_ticks": 220,
+  "loop": false,
+  "clips": [
+    {
+      "effect": "bloom",
+      "label": "霜 · 地阵",
+      "start": 0,
+      "length": 100,
+      "scale": 2.6988,
+      "quality": "balanced",
+      "priority": "normal",
+      "offset": [
+        -6.292,
+        0.0,
+        0.0
+      ],
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ],
+      "link": {
+        "cue": "ground",
+        "offset": 0
+      },
+      "quality_keys": [
+        {
+          "tick": 35,
+          "quality": "economy"
+        }
+      ]
+    },
+    {
+      "effect": "bloom",
+      "label": "曜 · 地阵",
+      "start": 0,
+      "length": 100,
+      "scale": 2.6988,
+      "quality": "balanced",
+      "priority": "normal",
+      "offset": [
+        6.292,
+        0.0,
+        0.0
+      ],
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ],
+      "link": {
+        "cue": "ground",
+        "offset": 0
+      },
+      "quality_keys": [
+        {
+          "tick": 35,
+          "quality": "economy"
+        }
+      ]
+    },
+    {
+      "effect": "glyph",
+      "label": "霜 · 星翼",
+      "start": 13,
+      "length": 100,
+      "offset": [
+        -6.292,
+        7.28,
+        -1.56
+      ],
+      "rotation_deg": [
+        90,
+        14,
+        0
+      ],
+      "scale": 2.366,
+      "quality": "balanced",
+      "priority": "decorative",
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ],
+      "link": {
+        "cue": "wings",
+        "offset": 0
+      },
+      "quality_keys": [
+        {
+          "tick": 22,
+          "quality": "economy"
+        }
+      ]
+    },
+    {
+      "effect": "glyph",
+      "label": "曜 · 星翼",
+      "start": 13,
+      "length": 100,
+      "offset": [
+        6.292,
+        7.28,
+        -1.56
+      ],
+      "rotation_deg": [
+        90,
+        -14,
+        0
+      ],
+      "scale": 2.366,
+      "quality": "balanced",
+      "priority": "decorative",
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ],
+      "link": {
+        "cue": "wings",
+        "offset": 0
+      },
+      "quality_keys": [
+        {
+          "tick": 22,
+          "quality": "economy"
+        }
+      ]
+    },
+    {
+      "effect": "rise",
+      "label": "霜 · 光柱",
+      "start": 29,
+      "length": 140,
+      "scale": 2.106,
+      "quality": "economy",
+      "priority": "normal",
+      "offset": [
+        -6.292,
+        0.0,
+        0.0
+      ],
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ],
+      "link": {
+        "cue": "pillar",
+        "offset": 3
+      }
+    },
+    {
+      "effect": "rise",
+      "label": "曜 · 光柱",
+      "start": 26,
+      "length": 140,
+      "scale": 2.106,
+      "quality": "economy",
+      "priority": "normal",
+      "offset": [
+        6.292,
+        0.0,
+        0.0
+      ],
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ],
+      "link": {
+        "cue": "pillar",
+        "offset": 0
+      }
+    },
+    {
+      "effect": "abyss",
+      "label": "霜 · 星门",
+      "start": 42,
+      "length": 151,
+      "offset": [
+        -6.292,
+        11.232,
+        0.0
+      ],
+      "scale": 1.8304,
+      "quality": "economy",
+      "priority": "important",
+      "rotation_deg": [
+        180,
+        0,
+        0
+      ],
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ],
+      "link": {
+        "cue": "portal",
+        "offset": 0
+      }
+    },
+    {
+      "effect": "abyss",
+      "label": "曜 · 星门",
+      "start": 42,
+      "length": 151,
+      "offset": [
+        6.292,
+        11.232,
+        0.0
+      ],
+      "scale": 1.8304,
+      "quality": "economy",
+      "priority": "important",
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ],
+      "link": {
+        "cue": "portal",
+        "offset": 0
+      }
+    },
+    {
+      "effect": "fall",
+      "label": "霜 · 星核",
+      "start": 147,
+      "length": 24,
+      "priority": "core",
+      "offset": [
+        -6.292,
+        0.0,
+        0.0
+      ],
+      "swap_rb": true,
+      "tint": [
+        0.65,
+        0.95,
+        1
+      ],
+      "link": {
+        "cue": "fall",
+        "offset": 0
+      },
+      "scale": 2.6
+    },
+    {
+      "effect": "fall",
+      "label": "曜 · 星核",
+      "start": 147,
+      "length": 24,
+      "priority": "core",
+      "offset": [
+        6.292,
+        0.0,
+        0.0
+      ],
+      "tint": [
+        1,
+        0.93,
+        0.58
+      ],
+      "link": {
+        "cue": "fall",
+        "offset": 0
+      },
+      "scale": 2.6
+    },
+    {
+      "effect": "burst",
+      "label": "霜 · 冲击波",
+      "start": 170,
+      "length": 25,
+      "offset": [
+        -6.292,
+        0.91,
+        0.0
+      ],
+      "scale": 3.328,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ],
+      "priority": "core",
+      "swap_rb": true,
+      "link": {
+        "cue": "impact",
+        "offset": 0
+      }
+    },
+    {
+      "effect": "burst",
+      "label": "曜 · 冲击波",
+      "start": 170,
+      "length": 25,
+      "offset": [
+        6.292,
+        0.91,
+        0.0
+      ],
+      "scale": 3.328,
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ],
+      "priority": "core",
+      "link": {
+        "cue": "impact",
+        "offset": 0
+      }
+    }
+  ],
+  "budget": {
+    "commands": 2400,
+    "requested": 2600,
+    "queue": 16384,
+    "instances": 1,
+    "reserve": 6,
+    "distance_lod": true,
+    "observers": [
+      [
+        0,
+        4,
+        16
+      ],
+      [
+        0,
+        1.6,
+        24
+      ],
+      [
+        0,
+        18,
+        0
+      ],
+      [
+        0,
+        1.6,
+        32
+      ]
+    ]
+  },
+  "cues": [
+    {
+      "id": "ground",
+      "label": "双阵显形",
+      "tick": 0,
+      "window": null
+    },
+    {
+      "id": "wings",
+      "label": "星翼展开",
+      "tick": 13,
+      "window": [
+        8,
+        18
+      ]
+    },
+    {
+      "id": "pillar",
+      "label": "光柱应答",
+      "tick": 26,
+      "window": [
+        20,
+        31
+      ]
+    },
+    {
+      "id": "portal",
+      "label": "双门共鸣",
+      "tick": 42,
+      "window": null
+    },
+    {
+      "id": "fall",
+      "label": "星核坠落",
+      "tick": 147,
+      "window": null
+    },
+    {
+      "id": "impact",
+      "label": "同步冲击",
+      "tick": 170,
+      "window": null
+    }
+  ]
+}

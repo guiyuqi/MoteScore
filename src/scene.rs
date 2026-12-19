@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, path::Path, sync::Arc};
 
+mod cues;
+pub use cues::{Cue, Link, QualityKey};
 pub const MAX_TIME: u32 = 72_000;
 pub const MAX_CLIPS: usize = 64;
 const TAIL: u32 = 160;
@@ -49,6 +51,10 @@ pub struct Clip {
     /// A closed interval of permissible launch ticks. None locks the start.
     #[serde(default)]
     pub window: Option<[u32; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<Link>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quality_keys: Vec<QualityKey>,
     #[serde(default)]
     pub offset: V,
     #[serde(default)]
@@ -78,6 +84,8 @@ pub struct Scene {
     #[serde(rename = "loop")]
     pub looping: bool,
     pub clips: Vec<Clip>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cues: Vec<Cue>,
     #[serde(default, skip_serializing_if = "Limits::standard")]
     pub budget: Limits,
 }
@@ -133,6 +141,8 @@ impl Clip {
             repeats: 1,
             enabled: true,
             window: None,
+            link: None,
+            quality_keys: vec![],
             offset: [0.; 3],
             rotation_deg: [0.; 3],
             scale: 1.,
@@ -154,8 +164,11 @@ impl Clip {
             .then(|| self.first + (t - self.start) % self.length)
     }
     pub fn policy(&self, s: &Source) -> Policy {
+        self.policy_for(s, self.quality)
+    }
+    pub(crate) fn policy_for(&self, s: &Source, q: Option<Quality>) -> Policy {
         let mut p = s.policy.clone();
-        if let Some(q) = self.quality {
+        if let Some(q) = q {
             if !p.active() {
                 p.culling.enabled = false;
                 p.commands = 16384;
@@ -232,6 +245,7 @@ impl Scene {
             duration_ticks: 160,
             looping: false,
             clips: vec![],
+            cues: vec![],
             budget: Limits::default(),
         }
     }
@@ -257,6 +271,7 @@ impl Scene {
             (1..=MAX_TIME).contains(&self.duration_ticks) && self.clips.len() <= MAX_CLIPS,
             "场景最长 72000 t，最多 64 条轨道"
         );
+        self.check_cues()?;
         for (i, c) in self.clips.iter().enumerate() {
             let row = i + 1;
             ensure!(
@@ -332,7 +347,10 @@ impl Scene {
             );
             if c.enabled {
                 ticks += c.span();
-                self.policy(c, s).check_source(&s.effect)?;
+                self.policy_at(c, s, 0).check_source(&s.effect)?;
+                for key in &c.quality_keys {
+                    self.policy_at(c, s, key.tick).check_source(&s.effect)?;
+                }
             }
         }
         ensure!(ticks <= 1_000_000, "轨道累计超过 100 万 tick");
@@ -361,7 +379,7 @@ impl Scene {
         for (i, c) in self.clips.iter().enumerate() {
             let Some(local) = c.local(t) else { continue };
             let s = lib.get(&c.effect).context("引用缺失")?;
-            let p = self.policy(c, s);
+            let p = self.policy_at(c, s, local - c.first);
             let origin = c.origin(s, local);
             let band = p.band(view.distance(origin, &self.budget));
             let mut ids = Vec::new();
@@ -382,6 +400,19 @@ impl Scene {
             points.extend(part);
         }
         Ok(points)
+    }
+    /// Dilate around the scene origin. Keep sample counts, dust size,
+    /// camera positions, timing and source documents untouched.
+    pub fn scale_layout(&mut self, factor: f64) -> Result<()> {
+        ensure!(factor.is_finite() && factor > 0., "场地倍率必须为正数");
+        let mut next = self.clone();
+        for c in &mut next.clips {
+            c.scale *= factor;
+            c.offset = c.offset.map(|x| x * factor);
+        }
+        next.check()?;
+        *self = next;
+        Ok(())
     }
     pub fn dependencies(&self, lib: &Library) -> Value {
         let mut ids = BTreeMap::new();
@@ -416,11 +447,11 @@ impl Mix {
             return Ok(vec![]);
         }
         let s = &lib[&c.effect];
-        let policy = doc.policy(c, s);
-        policy.check_source(&s.effect)?;
+
         let mut local = Budget::new(c.span() + TAIL, false);
         for t in 0..c.length {
             let k = c.first + t;
+            let policy = doc.policy_at(c, s, t);
             let band = policy.band(view.distance(c.origin(s, k), &doc.budget));
             let sites = c.sample(s, k, &policy, band)?;
             *total += sites.len() * c.repeats as usize;
@@ -492,11 +523,8 @@ impl Mix {
     /// Lexicographic minimization. A bounded coordinate search keeps locked
     /// cues in place and never accepts a worse global score.
     pub fn stagger(&mut self, doc: &Scene) {
-        let movable = doc
-            .clips
-            .iter()
-            .filter(|c| c.enabled && c.window.is_some())
-            .count();
+        let units = doc.units();
+        let movable = units.len();
         if movable == 0 {
             return;
         }
@@ -515,14 +543,13 @@ impl Mix {
         let mut scratch = self.ticks.clone();
         for _ in 0..3 {
             let mut changed = false;
-            for (i, c) in doc.clips.iter().enumerate() {
-                let Some([a, b]) = c.window else { continue };
-                if !c.enabled || a == b {
-                    continue;
-                }
+            for (members, [a, b]) in &units {
+                let (a, b) = (*a, *b);
+                let i = members[0];
+                let c = &doc.clips[i];
                 let mut base = vec![LoadTick::default(); self.ticks.len()];
                 for (j, v) in self.tracks.iter().enumerate() {
-                    if i != j {
+                    if !members.contains(&j) {
                         Self::overlay(&mut base, v, self.starts[j]);
                     }
                 }
@@ -537,7 +564,10 @@ impl Mix {
                         continue;
                     }
                     scratch.copy_from_slice(&base);
-                    Self::overlay(&mut scratch, &self.tracks[i], s);
+                    for &j in members {
+                        let start = (s as i64 + self.starts[j] as i64 - old as i64) as u32;
+                        Self::overlay(&mut scratch, &self.tracks[j], start);
+                    }
                     let next = score(&scratch);
                     if next < best
                         || (next == best
@@ -550,7 +580,10 @@ impl Mix {
                 }
                 if choice != old {
                     changed = true;
-                    self.starts[i] = choice;
+                    for &j in members {
+                        self.starts[j] =
+                            (choice as i64 + self.starts[j] as i64 - old as i64) as u32;
+                    }
                 }
             }
             if !changed {

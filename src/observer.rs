@@ -1,0 +1,324 @@
+//! Optional, explicitly invoked adapter to the local 1.21.8 Observer workspace.
+//! A profile is data. Never run code, follow paths or extract HTML from it.
+use anyhow::{Context, Result, ensure};
+use serde::Deserialize;
+use std::{
+    collections::BTreeMap,
+    fs::{self, File},
+    io::Read,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+pub const VIEWS: [(&str, &str); 7] = [
+    ("wide", "广角"),
+    ("top", "俯视"),
+    ("far", "远景"),
+    ("front", "正面"),
+    ("side", "侧面"),
+    ("detail", "近景"),
+    ("outside", "范围外"),
+];
+#[derive(Deserialize)]
+pub struct Pack {
+    pub id: String,
+    pub duration: usize,
+    pub sha256: String,
+}
+#[derive(Deserialize)]
+pub struct Settings {
+    version: String,
+    pub length: usize,
+    pub shots: Vec<usize>,
+    pub packs: Vec<Pack>,
+    pub views: Vec<String>,
+    pub runs: usize,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Exact {
+    pub peak: u32,
+    pub peak_tick: usize,
+    pub packets: u64,
+    pub evictions: u64,
+    pub last_alive: i32,
+    pub remaining: u32,
+    pub layers: BTreeMap<String, u32>,
+}
+#[derive(Deserialize)]
+pub struct Timing {
+    pub p95: f64,
+}
+#[derive(Deserialize)]
+pub struct Perf {
+    pub fps: f64,
+    #[serde(rename = "frameMs")]
+    pub frames: Timing,
+}
+#[derive(Deserialize)]
+pub struct Row {
+    pub view: String,
+    pub key: String,
+    pub id: String,
+    pub exact: Exact,
+    pub perf: Option<Perf>,
+    #[serde(skip)]
+    pub ticks: Ticks,
+}
+#[derive(Deserialize)]
+pub struct Sample {
+    tick: usize,
+    pub alive: u32,
+    pub evicted: u32,
+}
+#[derive(Deserialize)]
+pub struct Fence {
+    tick: usize,
+    pub packets: u32,
+    pub requested: u32,
+}
+#[derive(Deserialize, Default)]
+pub struct Ticks {
+    pub samples: Vec<Sample>,
+    pub fences: Vec<Fence>,
+}
+#[derive(Deserialize)]
+pub struct Report {
+    pub plan: Settings,
+    pub rows: Vec<Row>,
+    pub warnings: Vec<String>,
+}
+pub struct Profile {
+    pub report: Report,
+    archive: zip::ZipArchive<File>,
+}
+fn read(archive: &mut zip::ZipArchive<File>, path: &str, limit: u64) -> Result<Vec<u8>> {
+    let item = archive
+        .by_name(path)
+        .with_context(|| format!("Observer 记录缺少 {path}"))?;
+    let size = item.size();
+    ensure!(size <= limit, "报告条目太大");
+    let mut v = Vec::new();
+    item.take(limit + 1).read_to_end(&mut v)?;
+    ensure!(v.len() as u64 == size, "报告条目长度异常");
+    Ok(v)
+}
+impl Profile {
+    pub fn open(path: &Path) -> Result<Self> {
+        let f = File::open(path)?;
+        ensure!(f.metadata()?.len() <= 512 << 20, "实测报告超过 512 MiB");
+        let mut archive = zip::ZipArchive::new(f).context("需要 Observer 的 profile.zip")?;
+        let mut report: Report =
+            serde_json::from_slice(&read(&mut archive, "summary.json", 1 << 20)?)?;
+        let p = &report.plan;
+        ensure!(
+            p.version == "1.21.8"
+                && (1..=2400).contains(&p.length)
+                && p.runs <= 10
+                && (1..=32).contains(&p.shots.len())
+                && p.shots.iter().all(|&t| t < p.length)
+                && p.shots.windows(2).all(|w| w[0] < w[1])
+                && (1..=2).contains(&p.packs.len())
+                && (1..=VIEWS.len()).contains(&p.views.len())
+                && report.rows.len() == p.views.len() * p.packs.len(),
+            "Observer 版本、时长或批次数量不符"
+        );
+        for (j, v) in p.views.iter().enumerate() {
+            ensure!(
+                VIEWS.iter().any(|(name, _)| name == v) && !p.views[..j].contains(v),
+                "机位无效"
+            );
+            for (pack, key) in p.packs.iter().zip(["A", "B"]) {
+                let row = report
+                    .rows
+                    .iter_mut()
+                    .find(|r| r.key == key && r.view == *v && r.id == pack.id)
+                    .context("缺少对应机位或场景")?;
+                ensure!(
+                    (1..=p.length).contains(&pack.duration)
+                        && pack.sha256.len() == 64
+                        && pack.sha256.bytes().all(|b| b.is_ascii_hexdigit())
+                        && (p.runs > 0) == row.perf.is_some(),
+                    "场景摘要或轮次不符"
+                );
+                let base = format!("{key}/{v}/exact");
+                for t in &p.shots {
+                    let name = format!("{base}/{t:04}.png");
+                    let size = archive.by_name(&name)?.size();
+                    ensure!((1..=16 << 20).contains(&size), "实测截图大小异常");
+                }
+                let raw: Ticks = serde_json::from_slice(&read(
+                    &mut archive,
+                    &format!("{base}/raw.json"),
+                    8 << 20,
+                )?)?;
+                let e = &row.exact;
+                ensure!(
+                    raw.samples.len() == p.length
+                        && raw.fences.len() == p.length
+                        && raw
+                            .samples
+                            .iter()
+                            .zip(&raw.fences)
+                            .enumerate()
+                            .all(|(i, (s, f))| s.tick == i && f.tick == i)
+                        && raw.samples.iter().map(|s| s.alive).max() == Some(e.peak)
+                        && raw
+                            .samples
+                            .get(e.peak_tick)
+                            .is_some_and(|s| s.alive == e.peak)
+                        && raw
+                            .samples
+                            .iter()
+                            .rposition(|s| s.alive != 0)
+                            .map_or(-1, |i| i as i32)
+                            == e.last_alive
+                        && raw.samples.last().unwrap().alive == e.remaining
+                        && raw
+                            .samples
+                            .iter()
+                            .map(|s| u64::from(s.evicted))
+                            .sum::<u64>()
+                            == e.evictions
+                        && raw.fences.iter().map(|f| u64::from(f.packets)).sum::<u64>()
+                            == e.packets,
+                    "实测逐刻数据与摘要不符"
+                );
+                row.ticks = raw;
+            }
+        }
+        Ok(Self { report, archive })
+    }
+    pub fn frame(&mut self, index: usize, t: usize) -> Result<Vec<u8>> {
+        let r = self.report.rows.get(index).context("没有此机位")?;
+        ensure!(self.report.plan.shots.contains(&t), "没有此时刻的截图");
+        read(
+            &mut self.archive,
+            &format!("{}/{}/exact/{t:04}.png", r.key, r.view),
+            16 << 20,
+        )
+    }
+    pub fn matches(&self, hashes: &[String]) -> bool {
+        self.report
+            .plan
+            .packs
+            .iter()
+            .map(|p| &p.sha256)
+            .eq(hashes.iter())
+    }
+}
+
+#[cfg(windows)]
+fn wsl() -> Command {
+    use std::os::windows::process::CommandExt;
+    let mut c = Command::new("wsl.exe");
+    c.creation_flags(0x08000000);
+    c
+}
+#[cfg(windows)]
+fn convert(path: &str, flag: &str) -> Result<String> {
+    let res = wsl().args(["--exec", "wslpath", flag, path]).output()?;
+    ensure!(res.status.success(), "无法通过 WSL 映射路径 {path}");
+    Ok(String::from_utf8(res.stdout)?.trim_end().to_owned())
+}
+#[cfg(windows)]
+fn workspace_command(root: &str) -> Command {
+    let mut cmd = wsl();
+    cmd.args(["--cd", root, "--exec", "python3"]);
+    cmd
+}
+#[cfg(not(windows))]
+fn workspace_command(root: &str) -> Command {
+    let mut cmd = Command::new("python3");
+    cmd.current_dir(root);
+    cmd
+}
+pub struct Request {
+    pub workspace: String,
+    pub views: Vec<String>,
+    pub runs: u32,
+    pub aim: f64,
+    pub shots: Vec<u32>,
+}
+impl Request {
+    pub fn capture(&self, inputs: &[PathBuf], out: &Path) -> Result<Profile> {
+        ensure!(
+            self.workspace.starts_with('/')
+                && (1..=2).contains(&inputs.len())
+                && !self.views.is_empty()
+                && self.views.iter().all(|v| VIEWS.iter().any(|(k, _)| k == v))
+                && self.aim.is_finite()
+                && self.runs <= 10,
+            "请指定可信的 Linux 工作区绝对路径和有效机位"
+        );
+        ensure!(!out.try_exists()?, "报告文件已存在，请选择新路径");
+        let mut cmd = workspace_command(&self.workspace);
+        cmd.args(["mc-tools/mc.py", "server", "lab", "profile"]);
+        let mut hashes = Vec::new();
+        for path in inputs {
+            ensure!(fs::metadata(path)?.len() <= 256 << 20, "采样包过大");
+            hashes.push(crate::pack::hash(&fs::read(path)?));
+            let path = std::path::absolute(path)?;
+            #[cfg(windows)]
+            let path = convert(path.to_str().context("ZIP 路径无效")?, "-u")?;
+            cmd.arg(path);
+        }
+        cmd.args([
+            "--views",
+            &self.views.join(","),
+            "--aim",
+            &self.aim.to_string(),
+            "--runs",
+            &self.runs.to_string(),
+        ]);
+        if !self.shots.is_empty() {
+            cmd.args([
+                "--ticks",
+                &self
+                    .shots
+                    .iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(","),
+            ]);
+        }
+        let result = cmd
+            .output()
+            .context("无法启动本地 Observer，请检查工作区与 Python 3，Windows 需已配置 WSL")?;
+        if !result.status.success() {
+            let msg = String::from_utf8_lossy(&result.stderr);
+            anyhow::bail!(
+                "Observer 采集失败  {}",
+                msg.lines()
+                    .rev()
+                    .find(|s| !s.trim().is_empty())
+                    .unwrap_or("请确认客户端与专用服已就绪")
+            );
+        }
+        let info: serde_json::Value =
+            serde_json::from_slice(&result.stdout).context("Observer 返回格式不正确")?;
+        let src = info["archive"].as_str().context("未生成 profile.zip")?;
+        ensure!(
+            src.starts_with('/') && src.ends_with("/profile.zip"),
+            "报告路径无效"
+        );
+        #[cfg(windows)]
+        let src = convert(src, "-w")?;
+        let mut file = File::open(src).context("无法读取 Observer 报告")?;
+        ensure!(file.metadata()?.len() <= 512 << 20, "报告文件超过 512 MiB");
+        let mut dest = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(out)?;
+        std::io::copy(&mut file, &mut dest)?;
+        drop(dest);
+        let profile = Profile::open(out)?;
+        ensure!(
+            profile.matches(&hashes)
+                && profile.report.plan.views == self.views
+                && profile.report.plan.runs == self.runs as usize,
+            "报告与本次采样包、机位或轮次不符"
+        );
+        Ok(profile)
+    }
+}

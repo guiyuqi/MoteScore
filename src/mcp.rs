@@ -58,8 +58,8 @@ fn tools(write: bool) -> Vec<V> {
         ),
         definition(
             "scene_plan",
-            "Validate and allocate a draft scene or saved id. Pass exactly one. Returns original, staggered and optimized metrics, suggested timelines and observer forecasts. No writes.",
-            json!({"id":id,"document":{"type":"object"}}),
+            "Validate and allocate a draft scene or saved id. Pass exactly one. Returns original, staggered and optimized metrics, suggested timelines and observer forecasts. Set segments to restore detail in quiet intervals. No writes.",
+            json!({"id":id,"document":{"type":"object"},"segments":{"type":"boolean"}}),
             &[],
             false,
         ),
@@ -163,7 +163,12 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
             let doc = input_scene(&p, args)?;
             let lib = p.scene_library(&doc)?;
             if name == "scene_plan" {
-                let mut report = Plan::compute(&doc, &lib)?.report(&doc, &lib)?;
+                let plan = match args.get("segments").map(V::as_bool) {
+                    Some(Some(true)) => Plan::segmented(&doc, &lib)?,
+                    Some(None) => anyhow::bail!("segments must be boolean"),
+                    _ => Plan::compute(&doc, &lib)?,
+                };
+                let mut report = plan.report(&doc, &lib)?;
                 report["dependencies"] = doc.dependencies(&lib);
                 report
             } else {

@@ -33,13 +33,14 @@ impl Flow {
                 ScrollArea::vertical().show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("MCFX").color(MINT).strong().size(24.));
-                        ui.label(RichText::new("STUDIO    0.14").color(DIM).size(14.));
+                        ui.label(RichText::new("STUDIO    0.15").color(DIM).size(14.));
                     });
                     ui.add_space(23.);
                     ui.label(RichText::new("开始创作").size(27.).strong());
                     ui.colored_label(DIM, "用效果搭建场景，再导出到 Minecraft。");
                     ui.add_space(12.);
-                    if large(ui,"双星陨    ·    从原稿开始",true){twins=Some(0);}
+                    if large(ui,"双星陨 · 共鸣    /    事件与分段画质",true){twins=Some(3);}
+                    if large(ui,"双星陨    ·    从原稿开始",false){twins=Some(0);}
                     ui.horizontal(|ui|{
                         let w=(ui.available_width()-ui.spacing().item_spacing.x)/2.;
                         for (i,label) in ["打开错峰版","打开智能版"].iter().enumerate(){
@@ -200,7 +201,11 @@ impl Flow {
             }
         }
         if twins.is_some() || preview {
-            let r = self.twins(twins.unwrap_or(2));
+            let r = if twins == Some(3) {
+                self.resonance()
+            } else {
+                self.twins(twins.unwrap_or(2))
+            };
             self.message(r);
             if preview {
                 self.toggle_render();
@@ -226,7 +231,9 @@ impl Flow {
         let idx = STEPS.iter().position(|x| x.0 == self.step).unwrap_or(0);
         let compact = ctx.content_rect().width() < 1120.;
         let ready = !self.doc.clips.is_empty();
-        let hint = if self.step == Step::Publish && self.project.is_some() {
+        let hint = if self.observer.open && self.step == Step::Review {
+            "可拖入 profile.zip。点击曲线对照真实画面，定位到时间轴继续修改。"
+        } else if self.step == Step::Publish && self.project.is_some() {
             "勾选场景，预检依赖与加载成本，导出独立 ZIP。"
         } else {
             STEPS[idx].2
@@ -505,10 +512,14 @@ impl Flow {
                 });
         });
         if self.step == Step::Time {
+            if self.time_tabs(ui) {
+                return;
+            }
             self.pattern_ui(ui);
             ui.separator();
         }
         let i = self.selected;
+        let reset_camera = self.default_camera();
         let c = &mut self.doc.clips[i];
         let len = self.lib[&c.effect].duration();
         ui.label(RichText::new(format!("来源    {}    /    {} t", c.effect, len)).color(DIM));
@@ -524,7 +535,12 @@ impl Flow {
         if self.step == Step::Time {
             section(ui, "出场与裁剪    ·    每秒 20 t");
             let mut start = c.start;
-            if int(ui, "开始时刻", &mut start, 0, MAX_TIME - c.span()) {
+            if let Some(l) = &c.link {
+                ui.colored_label(
+                    MINT,
+                    format!("事件 {}  {:+} t  ·  拖动整组", l.cue, l.offset),
+                );
+            } else if int(ui, "开始时刻", &mut start, 0, MAX_TIME - c.span()) {
                 c.start = start;
                 c.window = None;
             }
@@ -533,6 +549,7 @@ impl Flow {
             }
             let max = (len - c.first).min((MAX_TIME - c.start) / c.repeats);
             if int(ui, "每次长度", &mut c.length, 1, max) {
+                c.trim_keys(0);
                 c.window = None;
             }
             let n = 64.min((MAX_TIME - c.start) / c.length);
@@ -553,7 +570,7 @@ impl Flow {
             section(ui, "旋转    ·    度");
             vector(ui, &mut c.rotation_deg, 0.8);
             ui.horizontal(|ui| {
-                ui.label("整体缩放");
+                ui.label("片段缩放");
                 ui.add(
                     DragValue::new(&mut c.scale)
                         .speed(0.01)
@@ -585,7 +602,7 @@ impl Flow {
                     self.camera.yaw = 0.;
                 }
                 if ui.button("复位镜头").clicked() {
-                    self.camera = camera();
+                    self.camera = reset_camera;
                 }
             });
         }
@@ -600,6 +617,39 @@ impl Flow {
                     .on_hover_text("覆盖本轨近景质量，仍遵守已启用的原稿预算");
             }
         });
+        if self.step == Step::Place {
+            section(ui, "场地适配    ·    全部片段");
+            let scale = self.lab.layout_scale.get_or_insert(1.);
+            let mut apply = false;
+            ui.horizontal(|ui| {
+                ui.add(
+                    DragValue::new(scale)
+                        .range(0.01..=100.)
+                        .speed(0.02)
+                        .suffix(" 倍"),
+                );
+                if ui.button("× 2.6").clicked() {
+                    *scale = 2.6;
+                }
+                apply = ui.button("应用到全场").clicked();
+            });
+            if apply {
+                let factor = *scale;
+                if let Err(e) = self.doc.scale_layout(factor) {
+                    self.error = Some(e.to_string());
+                } else {
+                    self.camera.target = self.camera.target.map(|x| x * factor as f32);
+                    self.camera.zoom = (self.camera.zoom / factor as f32).clamp(0.01, 100.);
+                    self.note =
+                        format!("全场布局已乘 {factor}，Ctrl+Z 可撤销。请重新检查距离分档。");
+                    *scale = 1.;
+                }
+            }
+            ui.colored_label(
+                DIM,
+                "以场景原点为中心调整间距和轨迹。保持发射点数及单颗粉尘大小。",
+            );
+        }
         ui.separator();
         ui.horizontal(|ui| {
             if ui.button("定位").clicked() {
@@ -642,11 +692,27 @@ impl Flow {
                 .map(|c| c.window.map(|w| w[1] + c.span()).unwrap_or(c.end()))
                 .max()
                 .unwrap_or(1);
+            let min = self.doc.cues.iter().fold(min, |min, q| {
+                let end = q.window.map_or(q.tick, |w| w[1]);
+                self.doc
+                    .members(&q.id)
+                    .iter()
+                    .fold(min.max(end + 1), |n, &i| {
+                        n.max(self.doc.clips[i].end() + end - q.tick)
+                    })
+            });
             int(ui, "总时长", &mut self.doc.duration_ticks, min, MAX_TIME);
             ui.checkbox(&mut self.doc.looping, "循环播放整个场景");
         }
     }
     pub(super) fn window_ui(ui: &mut Ui, c: &mut Clip, duration: u32) {
+        if let Some(link) = &c.link {
+            ui.colored_label(
+                DIM,
+                format!("错峰跟随 {}，在「排时间」的事件页调整。", link.cue),
+            );
+            return;
+        }
         let mut mov = c.window.is_some();
         if ui.checkbox(&mut mov, "允许自动错峰").changed() {
             c.window = mov.then_some([
@@ -764,8 +830,9 @@ impl Flow {
         }
         if apply {
             let s = self.suggestion.take().unwrap();
-            for (c, start) in self.doc.clips.iter_mut().zip(s.starts) {
-                c.start = start
+            if let Err(e) = self.doc.apply_starts(&s.starts) {
+                self.error = Some(e.to_string());
+                return;
             }
             self.note = "已应用错峰，Ctrl+Z 可整体撤销。".into();
         }
@@ -784,6 +851,8 @@ impl Flow {
                     .map_or(0, |v| v.commands);
                 let state = if !c.enabled {
                     "关"
+                } else if c.link.is_some() {
+                    "联动"
                 } else if c.window.is_some() {
                     "可移"
                 } else {

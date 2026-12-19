@@ -65,9 +65,9 @@ impl Scene {
         let mut lines = BTreeMap::<u32, String>::new();
         for clip in self.clips.iter().filter(|c| c.enabled) {
             let s = &lib[&clip.effect];
-            let policy = self.policy(clip, s);
-            let c = policy.culling;
             for i in 0..clip.length {
+                let policy = self.policy_at(clip, s, i);
+                let c = policy.culling;
                 let t = clip.first + i;
                 let mut choice = String::new();
                 let origin = clip.origin(s, t);

@@ -49,6 +49,11 @@ impl Flow {
             b.first += delta;
             b.length -= delta;
             b.start = self.tick;
+            a.trim_keys(0);
+            b.trim_keys(delta as i32);
+            if let Some(l) = &mut b.link {
+                l.offset += delta as i32;
+            }
         } else {
             if let Some(id) = other {
                 if !self.lib.contains_key(id) {
@@ -64,6 +69,7 @@ impl Flow {
                 b.label = src.label.clone();
                 b.lane = a.lane;
             }
+            b.link = None;
             b.start = a.end();
             ensure!(b.end() <= MAX_TIME, "片段超过 72000 tick");
         }

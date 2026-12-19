@@ -98,6 +98,10 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
                 168
             );
             assert_eq!(
+                result(call("scene_plan", json!({"document":d,"segments":true}))?)["after"]["peak_sites"],
+                168
+            );
+            assert_eq!(
                 call("scene_get", json!({"id":"master"}))?["result"]["isError"],
                 true
             );

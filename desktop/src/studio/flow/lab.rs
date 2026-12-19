@@ -7,8 +7,16 @@ pub(super) struct Proposal {
     report: Value,
 }
 impl Proposal {
+    #[cfg(test)]
     pub(super) fn new(doc: &Scene, lib: &Library) -> Result<Self> {
-        let p = Plan::compute(doc, lib)?;
+        Self::prepare(doc, lib, false)
+    }
+    fn prepare(doc: &Scene, lib: &Library, segments: bool) -> Result<Self> {
+        let p = if segments {
+            Plan::segmented(doc, lib)?
+        } else {
+            Plan::compute(doc, lib)?
+        };
         let report = p.report(doc, lib)?;
         Ok(Self {
             candidate: p.result,
@@ -20,6 +28,10 @@ impl Proposal {
 #[derive(Default)]
 pub(super) struct Lab {
     pub tab: usize,
+    pub panel: usize,
+    pub segments: bool,
+    pub layout_scale: Option<f64>,
+    pub cue: Option<(usize, String)>,
     pub selected_view: usize,
     pub plan: Option<Proposal>,
     pub job: Option<mpsc::Receiver<Result<Proposal>>>,
@@ -58,7 +70,13 @@ fn divider(ui: &mut Ui, label: &str) {
 }
 impl Flow {
     pub(super) fn default_camera(&self) -> Camera {
-        if self.doc.id.starts_with("twins") {
+        if self.doc.id == "resonance" {
+            Camera {
+                zoom: 0.74 / 2.6,
+                target: [0., 6.45, 0.],
+                ..twin_camera()
+            }
+        } else if self.doc.id.starts_with("twins") {
             twin_camera()
         } else {
             camera()
@@ -102,8 +120,9 @@ impl Flow {
         self.note = "正在核对近景预算、观察位置与保护轨道…".into();
         let doc = self.doc.clone();
         let lib = self.lib.clone();
+        let segments = self.lab.segments;
         std::thread::spawn(move || {
-            let _ = tx.send(Proposal::new(&doc, &lib));
+            let _ = tx.send(Proposal::prepare(&doc, &lib, segments));
         });
     }
     pub(super) fn poll_plan(&mut self, ctx: &egui::Context) {
@@ -133,6 +152,14 @@ impl Flow {
             ui.spacing_mut().item_spacing.x = 3.;
             for (i, title) in ["错峰", "智能预算", "观察位置"].iter().enumerate() {
                 ui.selectable_value(&mut tab, i, *title);
+            }
+            if ui
+                .link("实机")
+                .on_hover_text("Observer 采样和报告")
+                .clicked()
+            {
+                self.running = false;
+                self.observer.open = true;
             }
         });
         if self.lab.tab != tab {
@@ -190,7 +217,9 @@ impl Flow {
                 } else {
                     "可降档"
                 },
-                if c.window.is_some() {
+                if c.link.is_some() {
+                    "事件联动"
+                } else if c.window.is_some() {
                     "可错峰"
                 } else {
                     "时刻锁定"
@@ -199,6 +228,10 @@ impl Flow {
         );
     }
     fn plan_button(&mut self, ui: &mut Ui) {
+        if self.lab.job.is_none() {
+            ui.checkbox(&mut self.lab.segments, "按时段恢复细节")
+                .on_hover_text("预算达标后，分段尝试恢复画质。保留已有节点，并复查整段及余辉。");
+        }
         if self.lab.job.is_some() {
             ui.horizontal(|ui| {
                 ui.spinner();
@@ -317,12 +350,13 @@ impl Flow {
                         ui.colored_label(
                             hue(i),
                             format!(
-                                "{}  {}到{} t  {}到{}",
+                                "{}  {}到{} t  {}到{}  {}节点",
                                 self.name(i),
                                 c.start,
                                 d.start,
                                 quality(c),
-                                quality(d)
+                                quality(d),
+                                d.quality_keys.len()
                             ),
                         );
                     }

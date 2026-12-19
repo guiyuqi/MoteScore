@@ -95,7 +95,7 @@ def windows_bundle(args):
     files["PUBLISH.md"] = ROOT / "docs/PUBLISH.md"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.14.json"
+    files["publication/report.json"] = dist / "publication-0.15.json"
     for schema in ("effect", "scene", "budget"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
@@ -103,9 +103,12 @@ def windows_bundle(args):
         files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-0.13.png"
     for film in ("twinraw", "twinshift", "twinsmart", "twincompare"):
         files[f"previews/{film}.mp4"] = dist / f"studio-{film}-0.13.mp4"
-    for name in TWINS:
+    for name in (*TWINS, "resonance"):
         files[f"examples/{name}.scene.json"] = EXAMPLE.with_name(name + ".scene.json")
         files[f"samples/{name}-1.21.8.zip"] = dist / f"{name}-1.21.8.zip"
+    files["examples/RESONANCE.md"] = EXAMPLE.with_name("RESONANCE.md")
+    for panel in ("resonance", "segments"):
+        files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/TWINS.md"] = EXAMPLE.with_name("TWINS.md")
     files["examples/twins-load.json"] = dist / "twins-load.json"
     files["examples/skyfall.scene.json"] = SKYFALL
@@ -194,7 +197,7 @@ def demo_project(exe):
         scenes = root / "content/mcfx-scenes"
         scenes.mkdir()
         shutil.copy2(SKYFALL, scenes)
-        for name in TWINS:
+        for name in (*TWINS, "resonance"):
             shutil.copy2(EXAMPLE.with_name(name + ".scene.json"), scenes)
         alternate = json.loads((sources / "abyss.mcfx.json").read_text(encoding="utf-8"))
         alternate.update(id="abyss_lod", label="归墟 · 预算对照")
@@ -212,7 +215,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.14.json", report)
+        write(dist / "publication-0.15.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -600,6 +603,13 @@ def main():
         for auto in (False, True):
             print(scene_pack(exe, ROOT / "dist", auto))
         twin_packs(exe, ROOT / "dist")
+        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+            pack = Path(tmp) / "resonance-1.21.8.zip"
+            cmd = [exe, "scene", EXAMPLE.with_name("resonance.scene.json"), "--namespace", "fxres", "--out", pack]
+            metrics = json.loads(subprocess.check_output(cmd))["after"]
+            assert metrics["peak_sites"] == 2025 and metrics["particle_commands"] == 154638
+            subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+            pack.replace(ROOT / "dist" / pack.name)
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:

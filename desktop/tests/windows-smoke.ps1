@@ -27,6 +27,9 @@ try {
 }
 if ($LASTEXITCODE -ne 0 -or $twins.plan.before.peak_sites -ne 5184 -or $twins.plan.staggered.peak_sites -ne 3096 -or $twins.plan.after.peak_sites -ne 2000 -or !$twins.plan.after.within_target -or ($twins.plan.observers.after.peak_sites -join ',') -ne '2000,1710,706,0') { throw 'Scene allocation or observer mismatch' }
 Write-Output 'Smart budget and 4 observers verified'
+$res = & $cli scene (Join-Path $root 'examples\resonance.scene.json') --namespace fxres --out (Join-Path $root 'samples\resonance-1.21.8.zip') --check | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $res.after.peak_sites -ne 2025 -or $res.after.particle_commands -ne 154638 -or ($res.starts -join ',') -ne '0,0,13,13,29,26,42,42,147,147,170,170') { throw 'Resonance cue or quality mismatch' }
+Write-Output 'Resonance and its standalone ZIP verified'
 $demo = Join-Path $root 'demo-project'
 & $cli project --project $demo --check | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Demo output differs on Windows' }

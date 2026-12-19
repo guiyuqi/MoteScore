@@ -9,7 +9,10 @@ use mcfx::{
 };
 use std::sync::Arc;
 
+mod cues;
 mod lab;
+mod observer;
+const RESONANCE: &[u8] = include_bytes!("../../../examples/resonance.scene.json");
 mod panels;
 mod patterns;
 mod release;
@@ -89,7 +92,7 @@ const STEPS: [(Step, &str, &str); 5] = [
     (
         Step::Time,
         "排时间",
-        "拖动色条安排出场。拖动两端裁剪，点击标尺定位。",
+        "拖色条移动片段或事件组，拖两端裁剪。点击标尺后可设置分段画质。",
     ),
     (
         Step::Place,
@@ -99,7 +102,7 @@ const STEPS: [(Step, &str, &str); 5] = [
     (
         Step::Review,
         "看负载",
-        "设定片段优先级，预览错峰或智能分配。应用后仍可撤销。",
+        "预览错峰和智能分配，或点「实机」采集 Observer 反馈。",
     ),
     (
         Step::Publish,
@@ -138,6 +141,7 @@ pub(super) struct Flow {
     suggestion: Option<Mix>,
     analysis: Option<Analysis>,
     lab: Lab,
+    observer: observer::Observer,
     release: release::Release,
     metric: usize,
     undo: Vec<Scene>,
@@ -170,6 +174,7 @@ impl Flow {
             saved: doc,
             original: None,
             project,
+            observer: observer::Observer::new(&root),
             root,
             location,
             namespace: "fxsky".into(),
@@ -233,6 +238,7 @@ impl Flow {
     }
     fn reset(&mut self, doc: Scene, lib: Library, step: Step) {
         self.lab = Lab::default();
+        self.observer = observer::Observer::new(&self.root);
         self.release = Default::default();
         self.saved = doc.clone();
         self.doc = doc;
@@ -266,6 +272,13 @@ impl Flow {
             }
             .into();
             self.lab.tab = 1;
+        }
+        if self.doc.id == "resonance" {
+            self.camera = self.default_camera();
+            self.tick = 86.min(self.doc.duration_ticks - 1);
+            self.namespace = "fxres".into();
+            self.observer.aim = 5.5;
+            self.lab.panel = 1;
         }
         self.filter.clear();
         self.error = None;
@@ -315,6 +328,7 @@ impl Flow {
         }
     }
     fn move_to(&mut self, to: Step) {
+        self.observer.open = false;
         self.step = to;
         self.running = false;
         if to == Step::Publish && self.project.is_some() {
@@ -375,8 +389,8 @@ impl Flow {
         }
     }
     fn action(&mut self, action: Action) {
-        if self.job.is_some() {
-            self.error = Some("写入完成后可以切换或退出".into());
+        if self.job.is_some() || self.observer.busy() {
+            self.error = Some("请等待写入或 Observer 采样结束再切换或退出".into());
             return;
         }
         if self.dirty() {
@@ -632,7 +646,10 @@ impl Flow {
     }
     fn guard(&mut self, ctx: &egui::Context) {
         if ctx.input(|i| i.viewport().close_requested())
-            && (self.dirty() || self.job.is_some() || self.pending.is_some())
+            && (self.dirty()
+                || self.job.is_some()
+                || self.observer.busy()
+                || self.pending.is_some())
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.action(Action::Exit);
@@ -680,6 +697,17 @@ impl Flow {
         }
     }
     fn dropped(&mut self, path: PathBuf) -> Result<()> {
+        if self.step != Step::Welcome
+            && !self.render
+            && path
+                .extension()
+                .is_some_and(|s| s.eq_ignore_ascii_case("zip"))
+        {
+            self.observer.import(path)?;
+            self.move_to(Step::Review);
+            self.observer.open = true;
+            return Ok(());
+        }
         if self.step != Step::Welcome
             && path
                 .file_name()
@@ -732,6 +760,7 @@ impl Flow {
             }
         }
         self.poll_plan(ctx);
+        self.poll_observer(ctx);
         if self.pending.is_none() {
             if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
             {
@@ -823,7 +852,8 @@ impl Flow {
             self.navigation(ctx);
             if self.step != Step::Welcome {
                 let publishing = self.step == Step::Publish && self.project.is_some();
-                if !publishing {
+                let observing = self.step == Step::Review && self.observer.open;
+                if !publishing && !observing {
                     self.analyze(ctx);
                 }
                 let before = self.doc.clone();
@@ -840,7 +870,7 @@ impl Flow {
                                 },
                             );
                             ui.separator();
-                            if self.job.is_some() {
+                            if self.job.is_some() || self.observer.busy() {
                                 ui.spinner();
                             }
                             let msg = self.error.as_ref().unwrap_or(&self.note);
@@ -855,6 +885,8 @@ impl Flow {
                     });
                 if publishing {
                     self.release_page(ctx);
+                } else if observing {
+                    self.observer_page(ctx);
                 } else {
                     egui::SidePanel::right("scene-panel")
                         .exact_width(if ctx.content_rect().width() < 1050. {
@@ -947,6 +979,21 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if matches!(tab, "resonance" | "segments" | "observer") {
+            flow.resonance()?;
+            flow.stop(t);
+            if tab == "observer" {
+                flow.move_to(Step::Review);
+                let path = PathBuf::from(
+                    std::env::var_os("MCFX_OBSERVER_PROFILE").context("缺少 profile.zip")?,
+                );
+                flow.observer.preview(path, t)?;
+            }
+            if tab == "segments" {
+                flow.lab.panel = 2;
+            }
+            return Ok(());
+        }
         if tab == "release" {
             let root = std::env::var_os("MCFX_PREVIEW_PROJECT").context("须提供示例工程")?;
             flow.open(&PathBuf::from(root).join("content/mcfx-scenes/twins_smart.scene.json"))?;

@@ -25,6 +25,15 @@
         "observers": {"type":"array","minItems":1,"maxItems":8,"items":{"$ref":"#/$defs/vector"}}
       }
     },
+    "cues": {
+      "type":"array", "maxItems":64, "items":{
+        "type":"object","additionalProperties":false,"required":["id","label","tick"],
+        "properties":{
+          "id":{"$ref":"#/$defs/id"}, "label":{"$ref":"#/$defs/label"}, "tick":{"$ref":"#/$defs/tick"},
+          "window":{"type":["null","array"],"minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/tick"}}
+        }
+      }
+    },
     "clips": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/clip" } }
   },
   "$defs": {
@@ -66,6 +75,17 @@
         "priority": {"enum":["core","important","normal","decorative"],"default":"normal"},
         "lane": {"type":"integer","minimum":0,"maximum":64,"default":0},
         "swap_rb": {"type":"boolean","default":false},
+        "link": {
+          "type":["null","object"], "additionalProperties":false, "required":["cue"],
+          "properties":{"cue":{"$ref":"#/$defs/id"},"offset":{"type":"integer","minimum":-71999,"maximum":71999}}
+        },
+        "quality_keys": {
+          "description":"单次片段内递增的相对时刻，保持到下一节点，null 恢复基础画质。",
+          "type":"array", "maxItems":128, "items":{
+            "type":"object","additionalProperties":false,"required":["tick"],
+            "properties":{"tick":{"$ref":"#/$defs/tick"},"quality":{"enum":[null,"high","balanced","economy"]}}
+          }
+        },
         "quality": { "enum": [null, "high", "balanced", "economy"] }
       }
     }
