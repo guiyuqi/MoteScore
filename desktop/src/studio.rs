@@ -923,6 +923,7 @@ impl Studio {
             && let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
         {
             if p.to_string_lossy().ends_with(".scene.json")
+                || p.to_string_lossy().ends_with(".flight.json")
                 || p.to_string_lossy().ends_with(".battle.json")
                 || p.to_string_lossy().ends_with(".practice.json")
             {

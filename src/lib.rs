@@ -4,6 +4,7 @@ pub mod automation;
 pub mod battle;
 mod budget;
 pub mod effect;
+pub mod flight;
 pub mod observer;
 pub mod pack;
 pub mod planning;

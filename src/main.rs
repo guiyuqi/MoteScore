@@ -91,6 +91,52 @@ fn policy(file: &str, o: &Options<'_>) -> Result<Policy> {
     }
 }
 
+fn flight_command(file: &str, mut args: &[&str]) -> Result<()> {
+    let doc = mcfx::flight::Flight::parse(&fs::read(file)?)?;
+    let (mut ns, mut out, mut check, mut timeline) = (None, None, false, false);
+    while !args.is_empty() {
+        match args {
+            ["--namespace", n, rest @ ..] => {
+                ns = Some(*n);
+                args = rest;
+            }
+            ["--out", name, rest @ ..] => {
+                out = Some(Path::new(name));
+                args = rest;
+            }
+            ["--check", rest @ ..] => {
+                check = true;
+                args = rest;
+            }
+            ["--timeline", rest @ ..] => {
+                timeline = true;
+                args = rest;
+            }
+            _ => bail!("未知飞行参数 {}", args[0]),
+        }
+    }
+    let mut result = match (ns, out) {
+        (Some(ns), Some(path)) => {
+            let pack = doc.compile(ns)?;
+            if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("zip"))
+            {
+                pack.write_zip(path, check)?;
+            } else {
+                pack.write(path, check)?;
+            }
+            pack.stats
+        }
+        (None, None) if !check => doc.simulate()?.stats,
+        _ => bail!("导出需要 --namespace NAME --out DIR|FILE.zip"),
+    };
+    if timeline {
+        result["ticks"] = json!(doc.simulate()?.rows);
+    }
+    println!("{result}");
+    Ok(())
+}
 fn battle_command(file: &str, mut args: &[&str]) -> Result<()> {
     use mcfx::battle::Battle;
     let mut b = Battle::parse(&fs::read(file)?)?;
@@ -313,7 +359,7 @@ fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
@@ -345,6 +391,7 @@ fn main() -> Result<()> {
                 json!({"profile":out,"peaks":report.report.rows.iter().map(|r|r.exact.peak).collect::<Vec<_>>()})
             );
         }
+        ["flight", file, opts @ ..] => flight_command(file, opts)?,
         ["battle", file, opts @ ..] => battle_command(file, opts)?,
         ["scene", file, opts @ ..] => scene_command(file, opts)?,
         ["project", "--project", dir, opts @ ..]
@@ -353,7 +400,7 @@ fn main() -> Result<()> {
             let p = mcfx::project::Project::open(Path::new(dir))?;
             if opts == ["--list"] {
                 println!(
-                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?}",
+                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?} flights={:?}",
                     p.label,
                     p.namespace,
                     p.effects,
@@ -361,7 +408,8 @@ fn main() -> Result<()> {
                     p.poses,
                     p.legacy,
                     p.scenes,
-                    p.battles
+                    p.battles,
+                    p.flights
                 );
             } else {
                 let stats = p.build(!opts.is_empty())?;

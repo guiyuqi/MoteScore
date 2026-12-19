@@ -59,6 +59,21 @@ pub struct Perf {
 }
 #[derive(Deserialize)]
 pub struct BattleStats {
+    #[serde(default)]
+    pub flight: bool,
+    pub starts: Option<u32>,
+    pub instances: Option<u32>,
+    pub rounds: Option<u32>,
+    pub walls: Option<u32>,
+    pub expired: Option<u32>,
+    pub probes: Option<u32>,
+    pub blocktest: Option<u32>,
+    pub candidates: Option<u32>,
+    pub dropped: Option<u32>,
+    pub work: Option<u32>,
+    pub peakops: Option<u32>,
+    pub scans: Option<u32>,
+    pub objects: Option<u32>,
     pub mode: String,
     pub max: u32,
     pub done: u32,
@@ -175,13 +190,39 @@ impl Profile {
                 );
                 for b in row.battle.iter().chain(&row.battle_live) {
                     ensure!(
-                        match (b.checks, b.hits, b.dodged, b.lost, b.tracking, b.locked) {
-                            (None, None, None, None, None, None) => true,
-                            (Some(c), Some(h), Some(d), Some(_), Some(_), Some(_)) =>
-                                h.checked_add(d) == Some(c),
-                            _ => false,
+                        if b.flight {
+                            [
+                                b.probes,
+                                b.blocktest,
+                                b.candidates,
+                                b.dropped,
+                                b.work,
+                                b.peakops,
+                                b.scans,
+                                b.objects,
+                            ]
+                            .iter()
+                            .all(Option::is_some)
+                                && [b.hits, b.walls, b.expired, b.lost]
+                                    .into_iter()
+                                    .try_fold(0u32, |v, x| v.checked_add(x?))
+                                    == Some(b.events)
+                                && b.starts == Some(b.done)
+                                && b.done > 0
+                                && b.instances
+                                    .zip(b.rounds)
+                                    .and_then(|(a, c)| a.checked_mul(c))
+                                    == Some(b.done)
+                        } else {
+                            match (b.checks, b.hits, b.dodged, b.lost, b.tracking, b.locked) {
+                                (None, None, None, None, None, None) => true,
+                                (Some(c), Some(h), Some(d), Some(_), Some(_), Some(_)) => {
+                                    h.checked_add(d) == Some(c)
+                                }
+                                _ => false,
+                            }
                         },
-                        "Observer 锚定计数缺失或不一致"
+                        "Observer 飞行或锚定计数缺失或不一致"
                     );
                     let counts = (b.need, b.shown, b.miss, b.culled);
                     ensure!(

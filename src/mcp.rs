@@ -36,6 +36,13 @@ fn tools(write: bool) -> Vec<V> {
             false,
         ),
         definition(
+            "flight_plan",
+            "Read a projectile rehearsal and its runtime estimates. Optional tick returns contact positions and per-tick costs.",
+            json!({"id":id,"tick":{"type":"integer","minimum":0}}),
+            &["id"],
+            false,
+        ),
+        definition(
             "battle_plan",
             "Read a saved battle. Simulate all casts at near range, optionally overriding mode. A tick includes per-cast tiers and hooks.",
             json!({"id":id,"mode":{"type":"string","enum":["full","static","dynamic"]},"tick":{"type":"integer","minimum":0}}),
@@ -45,7 +52,7 @@ fn tools(write: bool) -> Vec<V> {
         definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight"]}}),
             &["kind"],
             false,
         ),
@@ -142,12 +149,13 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
         "project_list" => {
-            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"writable":write})
+            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"writable":write})
         }
         "schema_get" => {
             let s = match args["kind"].as_str() {
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
                 Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
+                Some("flight") => include_str!("../schema/flight-v1.schema.json"),
                 Some("battle") => include_str!("../schema/battle-v1.schema.json"),
                 Some("budget") => include_str!("../schema/budget-v1.schema.json"),
                 _ => bail!("unknown kind"),
@@ -162,6 +170,17 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 .map(Policy::parse)
                 .transpose()?;
             json!({"document":serde_json::from_slice::<V>(&bytes)?,"revision":revision(&bytes),"policy":policy})
+        }
+        "flight_plan" => {
+            let doc = p.read_flight(id()?)?;
+            let run = doc.simulate()?;
+            let mut out = json!({"summary":run.stats,"document":doc});
+            if let Some(t) = args.get("tick") {
+                let t = u32::try_from(t.as_u64().context("invalid tick")?)?;
+                ensure!(t < doc.period() * doc.rounds, "flight tick out of range");
+                out["tick"] = json!(run.rows[(t % doc.period()) as usize]);
+            }
+            out
         }
         "battle_plan" => {
             let mut b = p.read_battle(id()?)?;

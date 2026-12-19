@@ -85,7 +85,7 @@ pub(in crate::studio::flow) fn binding_ui(ui: &mut Ui, b: &mut Binding, end: u32
         }
     });
 }
-fn ground(cam: Camera, rect: Rect, mouse: Pos2) -> Option<[f64; 2]> {
+pub(in crate::studio::flow) fn ground(cam: Camera, rect: Rect, mouse: Pos2) -> Option<[f64; 2]> {
     let plane = cam.plane((mouse - rect.center()) / cam.base(rect));
     let (s, c) = cam.yaw.sin_cos();
     let (u, v) = cam.pitch.sin_cos();

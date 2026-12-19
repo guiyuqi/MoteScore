@@ -31,6 +31,7 @@ pub struct Project {
     pub effects: Vec<String>,
     pub scenes: Vec<String>,
     pub battles: Vec<String>,
+    pub flights: Vec<String>,
     pub items: Vec<String>,
     pub poses: Vec<String>,
     pub legacy: Vec<String>,
@@ -138,6 +139,7 @@ impl Project {
             effects: list(&root, "content/mcfx", ".mcfx.json")?,
             scenes: list(&root, "content/mcfx-scenes", ".scene.json")?,
             battles: list(&root, "content/mcfx-battles", ".battle.json")?,
+            flights: list(&root, "content/mcfx-flights", ".flight.json")?,
             label: c.label.unwrap_or(c.id),
             namespace: c.namespace,
             root,
@@ -283,6 +285,20 @@ impl Project {
             &self.root,
             Path::new(&format!("content/mcfx-scenes/{id}.scene.json")),
         )
+    }
+    pub fn read_flight(&self, id: &str) -> Result<crate::flight::Flight> {
+        ensure!(
+            safe_id(id) && self.flights.iter().any(|p| p == id),
+            "无效飞行作品 ID"
+        );
+        let path = inside(
+            &self.root,
+            Path::new(&format!("content/mcfx-flights/{id}.flight.json")),
+        )?;
+        ensure!(fs::metadata(&path)?.len() <= 2 << 20, "飞行作品过大");
+        let doc = crate::flight::Flight::parse(&fs::read(path)?)?;
+        ensure!(doc.id == id, "飞行作品 ID 与文件名不同");
+        Ok(doc)
     }
     pub fn read_battle(&self, id: &str) -> Result<crate::battle::Battle> {
         ensure!(

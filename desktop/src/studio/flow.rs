@@ -12,6 +12,7 @@ use std::sync::Arc;
 mod arena;
 mod batch;
 mod desk;
+mod flight;
 mod stages;
 const VERDICT: &[u8] = include_bytes!("../../../examples/verdict.scene.json");
 mod cues;
@@ -135,6 +136,7 @@ enum Action {
 }
 pub(super) struct Flow {
     desk: Option<desk::Desk>,
+    flight: Option<flight::StudioFlight>,
     shelf_tab: usize,
     arena: Option<arena::Arena>,
     pub(super) doc: Scene,
@@ -195,6 +197,7 @@ impl Flow {
             .unwrap_or_default();
         let mut app = Self {
             desk: None,
+            flight: None,
             shelf_tab: 0,
             arena: None,
             doc: doc.clone(),
@@ -278,7 +281,9 @@ impl Flow {
                             let f = x.file_name();
                             let n = f.to_string_lossy();
                             x.file_type().is_ok_and(|f| f.is_file())
-                                && (n.ends_with(".practice.json") || n.ends_with(".battle.json"))
+                                && (n.ends_with(".flight.json")
+                                    || n.ends_with(".practice.json")
+                                    || n.ends_with(".battle.json"))
                         })
                         .max_by_key(|x| x.file_name().to_string_lossy().ends_with(".practice.json"))
                 {
@@ -522,6 +527,15 @@ impl Flow {
             return Ok(());
         }
         let filename = path.file_name().context("无效文件名")?.to_string_lossy();
+        if filename.ends_with(".flight.json") {
+            ensure!(fs::metadata(path)?.len() <= 2 << 20, "飞行作品超过 2 MiB");
+            self.flight = Some(flight::StudioFlight::new(
+                mcfx::flight::Flight::parse(&fs::read(path)?)?,
+                &self.root,
+            )?);
+            self.running = false;
+            return Ok(());
+        }
         if filename.ends_with(".practice.json") {
             ensure!(fs::metadata(path)?.len() <= 8192, "作品文件过大");
             return self.starter(mcfx::practice::Recipe::parse(&fs::read(path)?)?, false);
@@ -890,6 +904,18 @@ impl Flow {
         }
         self.poll_plan(ctx);
         self.poll_observer(ctx);
+        if let Some(mut editor) = self.flight.take() {
+            match editor.draw(ctx, &self.root, invert) {
+                None => self.flight = Some(editor),
+                Some(false) => {
+                    self.do_action(Action::Home);
+                    self.recents();
+                    ctx.request_repaint();
+                }
+                Some(true) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            }
+            return;
+        }
         if self.desk.is_some() {
             self.draw_desk(ctx, invert);
             return;
@@ -1142,6 +1168,10 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if tab.starts_with("flight") {
+            flow.flight = Some(flight::StudioFlight::demo(tab, t, &flow.root)?);
+            return Ok(());
+        }
         if tab.starts_with("hunt") || tab.starts_with("practice") || tab.starts_with("training") {
             return flow.practice_demo(tab, t);
         }

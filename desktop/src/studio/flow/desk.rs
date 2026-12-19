@@ -3,7 +3,7 @@
 use super::*;
 mod anchor;
 mod inspector;
-pub(super) use anchor::{binding_ui, overlay};
+pub(super) use anchor::{binding_ui, ground, overlay};
 mod preview;
 use egui::{Align, DragValue, Frame, Layout, ScrollArea};
 use mcfx::{
@@ -84,7 +84,7 @@ fn bar(bg: Color32) -> Frame {
         .fill(bg)
         .inner_margin(egui::Margin::symmetric(18, 0))
 }
-fn pair(ui: &mut Ui, name: &str, value: impl ToString, color: Color32) {
+pub(super) fn pair(ui: &mut Ui, name: &str, value: impl ToString, color: Color32) {
     ui.horizontal(|ui| {
         ui.colored_label(DIM, name);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -92,7 +92,14 @@ fn pair(ui: &mut Ui, name: &str, value: impl ToString, color: Color32) {
         });
     });
 }
-fn slider<T: egui::emath::Numeric>(ui: &mut Ui, name: &str, x: &mut T, min: T, max: T, unit: &str) {
+pub(super) fn slider<T: egui::emath::Numeric>(
+    ui: &mut Ui,
+    name: &str,
+    x: &mut T,
+    min: T,
+    max: T,
+    unit: &str,
+) {
     ui.add_space(5.);
     ui.horizontal(|ui| {
         ui.colored_label(DIM, name);
@@ -113,7 +120,7 @@ fn slider<T: egui::emath::Numeric>(ui: &mut Ui, name: &str, x: &mut T, min: T, m
             .step_by(if T::INTEGRAL { 1. } else { 0.01 }),
     );
 }
-fn choice<T: Copy + PartialEq>(ui: &mut Ui, x: &mut T, items: &[(T, &str)]) {
+pub(super) fn choice<T: Copy + PartialEq>(ui: &mut Ui, x: &mut T, items: &[(T, &str)]) {
     ui.horizontal(|ui| {
         let w = (ui.available_width() + 4.) / items.len() as f32 - 4.;
         ui.spacing_mut().item_spacing.x = 4.;

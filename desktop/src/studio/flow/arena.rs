@@ -48,7 +48,7 @@ fn lens(doc: &Battle) -> Camera {
         target: [0., if small { 0.3 } else { 2. }, 0.],
     }
 }
-fn folder(root: &Path, id: &str) -> Result<PathBuf> {
+pub(super) fn folder(root: &Path, id: &str) -> Result<PathBuf> {
     let parent = root.join("battles");
     fs::create_dir_all(&parent)?;
     for n in 1..=9999 {
@@ -1330,10 +1330,41 @@ fn row_metrics(r: &mcfx::observer::Row) -> String {
             .find(|m| m.key() == b.mode)
             .map(|m| m.label())
             .unwrap_or(&b.mode);
+        let (mode, counter) = if b.flight {
+            ("飞行物", "事件")
+        } else {
+            (mode, "回调")
+        };
         lines.push(format!(
-            "{mode}  ·  并发 {}  ·  完成 {}  ·  回调 {}",
+            "{mode}  ·  并发 {}  ·  完成 {}  ·  {counter} {}",
             b.max, b.done, b.events
         ));
+        if b.flight {
+            lines.push(format!(
+                "命中 {}  ·  撞块 {}  ·  终点 {}  ·  丢失 {}",
+                b.hits.unwrap_or(0),
+                b.walls.unwrap_or(0),
+                b.expired.unwrap_or(0),
+                b.lost.unwrap_or(0)
+            ));
+            lines.push(format!(
+                "分段 {}  ·  查块 {}  ·  候选 {}",
+                b.probes.unwrap_or(0),
+                b.blocktest.unwrap_or(0),
+                b.candidates.unwrap_or(0)
+            ));
+            lines.push(format!(
+                "函数行估算 {}  ·  峰值 {}/t",
+                b.work.unwrap_or(0),
+                b.peakops.unwrap_or(0)
+            ));
+            lines.push(format!(
+                "选择器 {}  ·  标记采样峰值 {}  ·  舍弃 {} 点",
+                b.scans.unwrap_or(0),
+                b.objects.unwrap_or(0),
+                b.dropped.unwrap_or(0)
+            ));
+        }
         if let (Some(shown), Some(need), Some(miss), Some(culled)) =
             (b.shown, b.need, b.miss, b.culled)
         {

@@ -1,0 +1,337 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MoteScore flight 1 · Minecraft Java 1.21.8",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schema_version",
+    "minecraft_version",
+    "id",
+    "label",
+    "shots",
+    "interval",
+    "rounds",
+    "budget"
+  ],
+  "properties": {
+    "format": {
+      "const": "mc-particle-flight"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "minecraft_version": {
+      "const": "1.21.8"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/shot"
+      },
+      "minItems": 1,
+      "maxItems": 16
+    },
+    "interval": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 80
+    },
+    "budget": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2048
+    },
+    "patterns": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,48}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "format"
+        ],
+        "properties": {
+          "format": {
+            "const": "mc-particle-effect"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "motion",
+        "offset",
+        "height",
+        "yaw",
+        "pitch",
+        "ticks",
+        "speed",
+        "accel",
+        "gravity",
+        "range",
+        "turn",
+        "curve",
+        "radius",
+        "trail",
+        "spacing",
+        "color",
+        "blocks",
+        "max_hits",
+        "cooldown",
+        "targets"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "motion": {
+          "enum": [
+            "line",
+            "arc",
+            "return",
+            "homing",
+            "bezier",
+            "orbit",
+            "ray"
+          ]
+        },
+        "offset": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -96,
+            "maximum": 96
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 8
+        },
+        "yaw": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": -89,
+          "maximum": 89
+        },
+        "ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 160
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 12
+        },
+        "accel": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "gravity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "range": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 48
+        },
+        "turn": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 180
+        },
+        "curve": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -48,
+              "maximum": 48
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.15,
+          "maximum": 2
+        },
+        "trail": {
+          "enum": [
+            "world",
+            "local",
+            "off"
+          ]
+        },
+        "spacing": {
+          "type": "number",
+          "minimum": 0.12,
+          "maximum": 3
+        },
+        "color": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "blocks": {
+          "type": "boolean"
+        },
+        "max_hits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "cooldown": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 160
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to",
+              "travel"
+            ],
+            "properties": {
+              "from": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -64,
+                  "maximum": 64
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "to": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -64,
+                  "maximum": 64
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "travel": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 160
+              }
+            }
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "wall": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stamps": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "launch",
+              "hit",
+              "block",
+              "end",
+              "lost",
+              "body",
+              "trail"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pattern",
+              "tick"
+            ],
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,48}$"
+              },
+              "tick": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
+            }
+          }
+        },
+        "callbacks": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "launch",
+              "hit",
+              "block",
+              "end",
+              "lost"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+          }
+        }
+      }
+    }
+  }
+}

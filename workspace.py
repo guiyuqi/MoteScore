@@ -100,7 +100,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.20.json"
+    files["publication/report.json"] = dist / "publication-0.21.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -112,6 +112,14 @@ def windows_bundle(args):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
     for name in ("field16", "field16_before"):
         files[f"examples/{name}.battle.json"] = EXAMPLE.with_name(f"{name}.battle.json")
+    files["examples/VOLLEY.md"] = EXAMPLE.with_name("VOLLEY.md")
+    files["workflow/flight.png"] = ROOT / "docs/images/flight.png"
+    files["samples/volley/estimates.json"] = dist / "volley/estimates.json"
+    for name in VOLLEY:
+        src = f"{name}.flight.json"
+        files[f"examples/volley/{src}"] = EXAMPLE.parent / "volley" / src
+        filename = f"{name}-1.21.8.zip"
+        files[f"samples/volley/{filename}"] = dist / "volley" / filename
     files["examples/HUNT.md"] = EXAMPLE.with_name("HUNT.md")
     files["workflow/hunt.png"] = ROOT / "docs/images/hunt.png"
     for path in (EXAMPLE.parent / "hunt").glob("*.json"):
@@ -129,7 +137,7 @@ def windows_bundle(args):
     for panel in ("practice", "practice-check", "practice-guard", "practice-home"):
         files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/eclipse-comparison.json"] = dist / "eclipse-comparison.json"
-    for schema in ("effect", "scene", "budget", "battle"):
+    for schema in ("effect", "scene", "budget", "battle", "flight"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
@@ -247,6 +255,10 @@ def demo_project(exe):
         shutil.copy2(EXAMPLE.with_name("warning.mcfx.json"), sources)
         battles = root / "content/mcfx-battles"
         battles.mkdir()
+        flights = root / "content/mcfx-flights"
+        flights.mkdir()
+        for name in ("seeker", "volley", "range16"):
+            shutil.copy2(EXAMPLE.parent / "volley" / f"{name}.flight.json", flights)
         lessons = EXAMPLE.parent / "hunt"
         for name in HUNT[:-1]:
             shutil.copy2(lessons / f"{name}.mcfx.json", sources)
@@ -272,7 +284,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.20.json", report)
+        write(dist / "publication-0.21.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -519,6 +531,25 @@ PRACTICE = ("circle", "sector", "lane", "spark", "mend", "dash", "wave", "traini
 HUNT = ("bolt", "sweep", "thrust", "link", "aura", "hunt")
 
 
+VOLLEY = ("arrow","seeker","ember","pierce","recall","ray","volley","range1","range4","range8","range16")
+
+
+def flight_packs(exe, dest):
+    dest.mkdir(exist_ok=True)
+    summary = {}
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for name in VOLLEY:
+            pack = Path(tmp) / f"{name}-1.21.8.zip"
+            cmd = [exe, "flight", EXAMPLE.parent / "volley" / f"{name}.flight.json",
+                   "--namespace", "fx"+name, "--out", pack]
+            report = json.loads(subprocess.check_output(cmd))
+            assert report["battle"]["flight"] and report["dropped_sites"] == 0
+            subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+            pack.replace(dest / pack.name)
+            summary[name] = report
+    (dest/"estimates.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+
 def hunt_packs(exe, dest):
     dest.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -548,6 +579,71 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def flight_smoke(exe, folder):
+    pack = folder / "volley"
+    doc = json.loads((EXAMPLE.parent / "volley/volley.flight.json").read_text(encoding="utf-8"))
+    for shot in doc["shots"]:
+        shot["callbacks"] = dict(hit="check:touch", block="check:wall", lost="check:lost", end="check:end")
+    source=folder/"test.flight.json"
+    source.write_text(json.dumps(doc),encoding="utf-8")
+    subprocess.run([exe,"flight",source,"--namespace","fxvolley","--out",pack],check=True,stdout=subprocess.DEVNULL)
+    hooks = pack/"data/check/function"
+    hooks.mkdir(parents=True)
+    for name in ("touch","wall","lost","end"):
+        (hooks / f"{name}.mcfunction").write_text("scoreboard players add "+("@s" if name=="touch" else "#"+name)+" test 1\n",encoding="utf-8")
+    cmd=["tick freeze","forceload add -32 -32 32 32","scoreboard objectives add test dummy"]
+    checks=[]
+    def expect(test,key):
+        checks.append("MCFX_OK_flight_"+key)
+        cmd.append(f"execute {test} run say {checks[-1]}.")
+    def step(n):
+        cmd.extend(["function fxvolley:dispatch"]*n)
+    spawn="execute positioned 0.0 70.0 0.0 run function fxvolley:spawn"
+    cmd += [spawn]
+    step(1)
+    expect("if score #max fxvolley.b matches 6 if score #walls fxvolley.b matches 1", "parallel")
+    cmd += ["function fxvolley:pause {id:1}"]
+    step(1)
+    expect("if entity @e[tag=fxvolley.instance,scores={fxvolley.t=1}] unless entity @e[tag=fxvolley.unit,scores={fxvolley.t=2..}]", "pause")
+    cmd += ["function fxvolley:resume {id:1}"]
+    step(29)
+    for name,expected in dict(hits=7,walls=2,starts=6,done=6,lost=0,expired=0,total=460,probes=465,dropped=0).items():
+        cmd.append(f"scoreboard players get #{name} fxvolley.b")
+        expect(f"if score #{name} fxvolley.b matches {expected}",name)
+    expect("unless score #wall test matches 1.. unless entity @e[scores={test=1..}]", "safe")
+    expect("unless entity @e[tag=fxvolley.owned]", "retire")
+    expect("if score #work fxvolley.b matches 1000.. if score #peakops fxvolley.b matches 100.. if score #scans fxvolley.b matches 10..","cost")
+    cmd += [spawn]
+    step(1)
+    cmd+=["function fxvolley:kill {id:8}"]
+    expect("unless entity @e[tag=fxvolley.owned]", "cancel")
+    cmd += ['summon marker 0.0 70.0 0.0 {Tags:["caster"]}',
+            'summon marker 0.0 70.0 2.0 {Tags:["a","fxvolley.hurt"]}',
+            'summon marker 0.0 70.0 3.0 {Tags:["b","fxvolley.hurt"]}',
+            'summon marker 0.0 70.0 5.0 {Tags:["c","fxvolley.target","fxvolley.hurt"]}']
+    live="execute as @e[tag=caster,limit=1] at @s run function fxvolley:live/"
+    cmd += [live+"4",live+"4"]
+    step(2)
+    expect("if score #hits fxvolley.b matches 6 if score #done fxvolley.b matches 2","pierce")
+    for tag in ("a","b","c"):
+        expect(f"if score @e[tag={tag},limit=1] test matches 2","paired_"+tag)
+    cmd += ["setblock 0 71 1 stone",live+"6"]
+    step(1)
+    expect("if score #wall test matches 1 if score #hits fxvolley.b matches 0","occlusion")
+    cmd += ["setblock 0 71 1 air","tp @e[tag=caster] 0.0 70.0 0.0 -90 0",
+            'summon marker 8.0 70.0 0.0 {Tags:["side","fxvolley.hurt"]}',live+"6"]
+    step(1)
+    expect("if score @e[tag=side,limit=1] test matches 1 if score #hits fxvolley.b matches 1","yaw")
+    cmd += [live+"2","kill @e[tag=c]"]
+    step(1)
+    expect("if score #lost fxvolley.b matches 1 if score #lost test matches 1","loss")
+    cmd += ["tp @e[tag=caster] 0.0 70.0 0.0 180 0",live+"6"]
+    step(1)
+    expect("if score #end test matches 1 if score #expired fxvolley.b matches 1","limit")
+    expect("unless entity @e[tag=fxvolley.owned] unless entity @e[tag=fxvolley.tracked]","clean")
+    run_assertions(pack,cmd,checks,"1.21.8")
 
 
 def hunt_smoke(exe, folder):
@@ -1000,6 +1096,7 @@ def run():
         battle_packs(exe, ROOT / "dist")
         practice_packs(exe, ROOT / "dist/practice")
         hunt_packs(exe, ROOT / "dist/hunt")
+        flight_packs(exe, ROOT / "dist/volley")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -1013,6 +1110,7 @@ def run():
         battle_smoke(exe, Path(tmp))
         guard_smoke(exe, Path(tmp))
         hunt_smoke(exe, Path(tmp))
+        flight_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

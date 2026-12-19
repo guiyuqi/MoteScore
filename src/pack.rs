@@ -1,6 +1,7 @@
 //! One standalone, namespace-isolated datapack per build.
 mod anchor;
 mod battle;
+mod flight;
 mod interactive;
 mod optimized;
 mod sequence;

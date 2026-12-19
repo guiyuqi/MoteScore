@@ -1,0 +1,72 @@
+{
+  "format": "mc-particle-flight",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "range1",
+  "label": "流矢 · 1 路耐久",
+  "shots": [
+    {
+      "label": "灵矢",
+      "motion": "line",
+      "offset": [
+        0.0,
+        0.0,
+        -6.0
+      ],
+      "height": 1.0,
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "ticks": 24,
+      "speed": 0.72,
+      "accel": 0.025,
+      "gravity": 0.06,
+      "range": 13.0,
+      "turn": 6.0,
+      "curve": [
+        [
+          -3.0,
+          2.0,
+          4.0
+        ],
+        [
+          3.0,
+          0.0,
+          7.0
+        ]
+      ],
+      "radius": 0.55,
+      "trail": "world",
+      "spacing": 0.28,
+      "color": [
+        0.4,
+        0.86,
+        1.0
+      ],
+      "blocks": true,
+      "max_hits": 1,
+      "cooldown": 0,
+      "targets": [
+        {
+          "from": [
+            0.0,
+            1.0,
+            10.0
+          ],
+          "to": [
+            0.0,
+            1.0,
+            10.0
+          ],
+          "travel": 1
+        }
+      ],
+      "wall": 12.0,
+      "stamps": {},
+      "callbacks": {}
+    }
+  ],
+  "interval": 30,
+  "rounds": 40,
+  "budget": 640,
+  "patterns": {}
+}

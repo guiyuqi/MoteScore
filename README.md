@@ -2,11 +2,19 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.20.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.21.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和 `mcfx` 已更新到 0.20.0。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和 `mcfx` 已更新到 0.21.0。`main` 维护已发布的稳定版。
+
+## 实战基础特效合集Ⅲ · 流矢
+
+首页选择「流矢 · 飞行物 → 追魂」。拖动黄色终点，让目标横向移动。把红色挡墙拉到靶前，点视口上方的事件跳到撞击时刻。按 F6 看纯粒子画面。底部青色柱是粒子指令，蓝色柱是分段检测。
+
+![追魂的飞行轨迹、移动靶与挡墙](docs/images/flight.png)
+
+[流矢制作与接入手册](examples/VOLLEY.md)包括六种单独技能、六路合练和 1、4、8、16 路耐久测试。`.flight.json` 可独立保存并嵌入事件 Pattern。`spawn` 用于安全排练，`live/N` 使用当前游戏世界。碰撞近似、回调上下文与成本口径见[运行时接口](docs/GAME-RUNTIME.md)。
 
 ## 实战基础特效合集Ⅱ · 追猎
 

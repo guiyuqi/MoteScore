@@ -9,6 +9,12 @@ use std::{
 };
 
 fn exercise(dir: &Path, write: bool) -> Result<()> {
+    let flights = dir.join("content/mcfx-flights");
+    fs::create_dir_all(&flights)?;
+    fs::write(
+        flights.join("volley.flight.json"),
+        include_bytes!("../examples/volley/volley.flight.json"),
+    )?;
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_mcfx"));
     cmd.args(["mcp", "--project"]).arg(dir);
     if write {
@@ -48,7 +54,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 13 } else { 9 }
+            if write { 14 } else { 10 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -60,6 +66,14 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let project = result(call("project_list", json!({}))?);
         assert_eq!(project["writable"], write);
         if !write {
+            assert_eq!(project["flights"], json!(["volley"]));
+            let flight = result(call("flight_plan", json!({"id":"volley","tick":0}))?);
+            assert_eq!(flight["tick"]["active"], 6);
+            assert_eq!(flight["summary"]["events"]["hit"], 7);
+            assert_eq!(
+                call("flight_plan", json!({"id":"volley","tick":30}))?["result"]["isError"],
+                true
+            );
             assert_eq!(project["battles"], json!(["duo"]));
             assert_eq!(
                 result(call("schema_get", json!({"kind":"battle"}))?)["type"],

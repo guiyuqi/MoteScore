@@ -269,6 +269,24 @@ impl Simulation {
             },
         )
     }
+    pub fn flight(&mut self, run: &mcfx::flight::Playback, t: u32, rounds: u32) -> Result<()> {
+        let period = run.rows.len();
+        self.reconstruct(
+            t,
+            period as u32 * rounds,
+            false,
+            |_| HISTORY,
+            |s, n, age| {
+                Ok(Batch::from_sites(
+                    &run.rows[s as usize % period].sites,
+                    s,
+                    n,
+                    age,
+                    |i| i as u64,
+                ))
+            },
+        )
+    }
     pub fn battle(
         &mut self,
         battle: &mcfx::battle::Battle,

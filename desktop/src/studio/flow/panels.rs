@@ -24,6 +24,7 @@ impl Flow {
         let mut starter = None;
         let mut training = false;
         let mut pursuit = None;
+        let mut volley = None;
         let mut pattern = None;
         egui::TopBottomPanel::top("home-banner")
             .exact_height(56.)
@@ -92,8 +93,11 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            if ui.link("追猎 · 实战模拟").clicked(){self.shelf_tab=6;}
+                            if ui.link("流矢 · 飞行物").clicked(){self.shelf_tab=7;}
                             ui.separator();
+                            if ui.link("追猎 · 实战模拟").clicked(){self.shelf_tab=6;}
+                        });
+                        ui.horizontal_wrapped(|ui|{
                             if ui.link("完整效果编辑器").clicked(){self.action(Action::Editor);}
                             ui.separator();
                             if ui.link(if self.project.is_some(){"新建工程场景"}else{"空白多轨场景"}).clicked(){begin=Some(false);}
@@ -104,7 +108,7 @@ impl Flow {
                             ui.add_space(12.);ui.colored_label(DIM,"最近保存");
                             for file in &self.recent{
                                 let dir=file.parent().unwrap().file_name().unwrap_or_default().to_string_lossy();
-                                let kind=if file.to_string_lossy().ends_with(".practice.json"){"作品"}else if file.to_string_lossy().ends_with(".battle.json"){"战斗"}else{"场景"};
+                                let kind=if file.to_string_lossy().ends_with(".flight.json"){"飞行物"}else if file.to_string_lossy().ends_with(".practice.json"){"作品"}else if file.to_string_lossy().ends_with(".battle.json"){"战斗"}else{"场景"};
                                 if ui.link(format!("{kind}   ·   {dir}")).on_hover_text(file.display().to_string()).clicked(){path=Some(file.clone());}
                             }
                         }
@@ -131,6 +135,9 @@ impl Flow {
                             MINT,
                             format!("{}    {} 个效果", p.label, p.effects.len()),
                         );
+                        for id in &p.flights{
+                            if ui.button(format!("飞行作品    {id}")).clicked(){path=Some(p.root.join(format!("content/mcfx-flights/{id}.flight.json")));}
+                        }
                         for id in &p.battles {
                             if ui.button(format!("战斗模拟    {id}")).clicked(){path=Some(p.root.join(format!("content/mcfx-battles/{id}.battle.json")));}
                         }
@@ -206,11 +213,23 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            7=>{
+                                ui.strong("实战基础特效合集 III   ·   流矢");
+                                ui.colored_label(DIM,"选一支箭，拖动靶心。试试在飞行途中放一面墙。");
+                                ui.columns(2,|col|{
+                                    for (i,name) in ["灵矢  ·  加速","追魂  ·  追踪","炎弹  ·  抛射","贯星  ·  穿透","回风  ·  折返","断光  ·  射线"].into_iter().enumerate(){
+                                        if large(&mut col[i%2],name,i==1){volley=Some(mcfx::flight::Flight::preset(i));}
+                                    }
+                                    if large(&mut col[0],"六路合练",false){volley=Some(mcfx::flight::Flight::group(6,false));}
+                                    if large(&mut col[1],"十六路耐久",false){volley=Some(mcfx::flight::Flight::group(16,true));}
+                                });
+                                ui.colored_label(DIM,"在「测试」查看每刻检测开销。在「发布」接入游戏中的实体。");
+                            }
                             6=>{
                                 ui.strong("实战基础特效合集 II   ·   追猎");
                                 ui.colored_label(DIM,"先选技能，拖动两条路线试试能否躲开。");
@@ -259,6 +278,9 @@ impl Flow {
         if let Some((kind, guide)) = starter {
             let result = self.starter(mcfx::practice::Recipe::preset(kind), guide);
             self.message(result);
+        }
+        if let Some(doc) = volley {
+            self.flight = self.message(flight::StudioFlight::new(doc, &self.root));
         }
         if let Some(k) = pursuit {
             if k == 5 {

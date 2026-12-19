@@ -1,0 +1,58 @@
+{
+  "format": "mc-particle-flight",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "ember",
+  "label": "炎弹",
+  "shots": [
+    {
+      "label": "炎弹",
+      "motion": "arc",
+      "offset": [
+        0.0,
+        0.0,
+        -6.0
+      ],
+      "height": 1.0,
+      "yaw": 0.0,
+      "pitch": -43.0,
+      "ticks": 24,
+      "speed": 0.7,
+      "accel": 0.0,
+      "gravity": 0.06,
+      "range": 18.0,
+      "turn": 6.0,
+      "curve": [
+        [
+          -3.0,
+          2.0,
+          4.0
+        ],
+        [
+          3.0,
+          0.0,
+          7.0
+        ]
+      ],
+      "radius": 0.55,
+      "trail": "world",
+      "spacing": 0.28,
+      "color": [
+        1.0,
+        0.37,
+        0.09
+      ],
+      "blocks": true,
+      "max_hits": 1,
+      "cooldown": 0,
+      "targets": [],
+      "wall": null,
+      "stamps": {},
+      "callbacks": {}
+    }
+  ],
+  "interval": 30,
+  "rounds": 1,
+  "budget": 640,
+  "patterns": {}
+}
