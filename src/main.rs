@@ -91,11 +91,15 @@ fn policy(file: &str, o: &Options<'_>) -> Result<Policy> {
     }
 }
 
-fn flight_command(file: &str, mut args: &[&str]) -> Result<()> {
-    let doc = mcfx::flight::Flight::parse(&fs::read(file)?)?;
+fn track_command(skill: bool, file: &str, mut args: &[&str]) -> Result<()> {
+    let mut project = None;
     let (mut ns, mut out, mut check, mut timeline) = (None, None, false, false);
     while !args.is_empty() {
         match args {
+            ["--project", p, rest @ ..] if skill => {
+                project = Some(mcfx::project::Project::open(Path::new(p))?);
+                args = rest;
+            }
             ["--namespace", n, rest @ ..] => {
                 ns = Some(*n);
                 args = rest;
@@ -112,30 +116,54 @@ fn flight_command(file: &str, mut args: &[&str]) -> Result<()> {
                 timeline = true;
                 args = rest;
             }
-            _ => bail!("未知飞行参数 {}", args[0]),
+            _ => bail!("未知轨道参数 {}", args[0]),
         }
     }
-    let mut result = match (ns, out) {
-        (Some(ns), Some(path)) => {
-            let pack = doc.compile(ns)?;
-            if path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("zip"))
-            {
-                pack.write_zip(path, check)?;
-            } else {
-                pack.write(path, check)?;
-            }
-            pack.stats
-        }
-        (None, None) if !check => doc.simulate()?.stats,
+    let bytes = fs::read(file)?;
+    let export = match (ns, out) {
+        (Some(ns), Some(path)) => Some((ns, path)),
+        (None, None) if !check => None,
         _ => bail!("导出需要 --namespace NAME --out DIR|FILE.zip"),
     };
-    if timeline {
-        result["ticks"] = json!(doc.simulate()?.rows);
-    }
+    let result = if skill {
+        let plan = mcfx::skill::Skill::parse(&bytes)?.resolve(project.as_ref())?;
+        let baked = export
+            .map(|(ns, path)| write_artifact(plan.compile(ns)?, path, check))
+            .transpose()?;
+        if timeline {
+            let run = plan.simulate()?;
+            run.timeline(baked)
+        } else if let Some(stats) = baked {
+            stats
+        } else {
+            plan.simulate()?.playback.stats
+        }
+    } else {
+        let doc = mcfx::flight::Flight::parse(&bytes)?;
+        let mut stats = if let Some((ns, path)) = export {
+            write_artifact(doc.compile(ns)?, path, check)?
+        } else {
+            doc.simulate()?.stats
+        };
+        if timeline {
+            stats["ticks"] = json!(doc.simulate()?.rows);
+        }
+        stats
+    };
     println!("{result}");
     Ok(())
+}
+
+fn write_artifact(pack: pack::Artifact, path: &Path, check: bool) -> Result<serde_json::Value> {
+    if path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("zip"))
+    {
+        pack.write_zip(path, check)?;
+    } else {
+        pack.write(path, check)?;
+    }
+    Ok(pack.stats)
 }
 fn battle_command(file: &str, mut args: &[&str]) -> Result<()> {
     use mcfx::battle::Battle;
@@ -359,7 +387,7 @@ fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx skill INPUT [--project DIR] [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
@@ -391,7 +419,8 @@ fn main() -> Result<()> {
                 json!({"profile":out,"peaks":report.report.rows.iter().map(|r|r.exact.peak).collect::<Vec<_>>()})
             );
         }
-        ["flight", file, opts @ ..] => flight_command(file, opts)?,
+        ["skill", file, opts @ ..] => track_command(true, file, opts)?,
+        ["flight", file, opts @ ..] => track_command(false, file, opts)?,
         ["battle", file, opts @ ..] => battle_command(file, opts)?,
         ["scene", file, opts @ ..] => scene_command(file, opts)?,
         ["project", "--project", dir, opts @ ..]
@@ -400,7 +429,7 @@ fn main() -> Result<()> {
             let p = mcfx::project::Project::open(Path::new(dir))?;
             if opts == ["--list"] {
                 println!(
-                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?} flights={:?}",
+                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?} flights={:?} skills={:?}",
                     p.label,
                     p.namespace,
                     p.effects,
@@ -409,7 +438,8 @@ fn main() -> Result<()> {
                     p.legacy,
                     p.scenes,
                     p.battles,
-                    p.flights
+                    p.flights,
+                    p.skills
                 );
             } else {
                 let stats = p.build(!opts.is_empty())?;

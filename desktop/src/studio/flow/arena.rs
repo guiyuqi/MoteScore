@@ -1330,7 +1330,9 @@ fn row_metrics(r: &mcfx::observer::Row) -> String {
             .find(|m| m.key() == b.mode)
             .map(|m| m.label())
             .unwrap_or(&b.mode);
-        let (mode, counter) = if b.flight {
+        let (mode, counter) = if b.skill {
+            ("技能", "接触事件")
+        } else if b.flight {
             ("飞行物", "事件")
         } else {
             (mode, "回调")
@@ -1339,6 +1341,15 @@ fn row_metrics(r: &mcfx::observer::Row) -> String {
             "{mode}  ·  并发 {}  ·  完成 {}  ·  {counter} {}",
             b.max, b.done, b.events
         ));
+        if b.skill {
+            lines.push(format!(
+                "发射 {}  ·  区域 {}  ·  回调节点 {}  ·  打断 {}",
+                b.shots.unwrap_or(0),
+                b.zones.unwrap_or(0),
+                b.hooks.unwrap_or(0),
+                b.cut.unwrap_or(0)
+            ));
+        }
         if b.flight {
             lines.push(format!(
                 "命中 {}  ·  撞块 {}  ·  终点 {}  ·  丢失 {}",

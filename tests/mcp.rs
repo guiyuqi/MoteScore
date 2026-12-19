@@ -9,6 +9,12 @@ use std::{
 };
 
 fn exercise(dir: &Path, write: bool) -> Result<()> {
+    let skills = dir.join("content/mcfx-skills");
+    fs::create_dir_all(&skills)?;
+    fs::write(
+        skills.join("icecast.skill.json"),
+        include_bytes!("../examples/seal/icecast.skill.json"),
+    )?;
     let flights = dir.join("content/mcfx-flights");
     fs::create_dir_all(&flights)?;
     fs::write(
@@ -58,7 +64,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 14 } else { 10 }
+            if write { 15 } else { 11 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -70,6 +76,14 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let project = result(call("project_list", json!({}))?);
         assert_eq!(project["writable"], write);
         if !write {
+            assert_eq!(project["skills"], json!(["icecast"]));
+            let skill = result(call("skill_plan", json!({"id":"icecast","tick":20}))?);
+            assert_eq!(skill["summary"]["zones"], 1);
+            assert_eq!(skill["events"][0]["signal"], "hit");
+            assert_eq!(
+                call("skill_plan", json!({"id":"icecast","tick":60}))?["result"]["isError"],
+                true
+            );
             assert_eq!(project["flights"], json!(["chain", "volley"]));
             let linked = result(call("flight_plan", json!({"id":"chain","tick":8}))?);
             assert_eq!(linked["tick"]["chain"]["spawned"], 7);

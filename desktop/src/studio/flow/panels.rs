@@ -25,6 +25,7 @@ impl Flow {
         let mut training = false;
         let mut pursuit = None;
         let mut volley = None;
+        let mut skill_doc = None;
         let mut pattern = None;
         egui::TopBottomPanel::top("home-banner")
             .exact_height(56.)
@@ -93,7 +94,9 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            if ui.link("连锁 · 技能编排").clicked(){self.shelf_tab=8;}
+                            if ui.link("霜印 · 技能时间轴").clicked(){self.shelf_tab=9;}
+                            ui.separator();
+                            if ui.link("连锁").clicked(){self.shelf_tab=8;}
                             ui.separator();
                             if ui.link("流矢").clicked(){self.shelf_tab=7;}
                             ui.separator();
@@ -110,7 +113,7 @@ impl Flow {
                             ui.add_space(12.);ui.colored_label(DIM,"最近保存");
                             for file in &self.recent{
                                 let dir=file.parent().unwrap().file_name().unwrap_or_default().to_string_lossy();
-                                let kind=if file.to_string_lossy().ends_with(".flight.json"){"飞行物"}else if file.to_string_lossy().ends_with(".practice.json"){"作品"}else if file.to_string_lossy().ends_with(".battle.json"){"战斗"}else{"场景"};
+                                let kind=if file.to_string_lossy().ends_with(".skill.json"){"技能"}else if file.to_string_lossy().ends_with(".flight.json"){"飞行物"}else if file.to_string_lossy().ends_with(".practice.json"){"作品"}else if file.to_string_lossy().ends_with(".battle.json"){"战斗"}else{"场景"};
                                 if ui.link(format!("{kind}   ·   {dir}")).on_hover_text(file.display().to_string()).clicked(){path=Some(file.clone());}
                             }
                         }
@@ -137,6 +140,10 @@ impl Flow {
                             MINT,
                             format!("{}    {} 个效果", p.label, p.effects.len()),
                         );
+                        if ui.button("新建工程技能").clicked(){skill_doc=Some(mcfx::skill::Skill::empty());}
+                        for id in &p.skills{
+                            if ui.button(format!("技能时间轴    {id}")).clicked(){path=Some(p.root.join(format!("content/mcfx-skills/{id}.skill.json")));}
+                        }
                         for id in &p.flights{
                             if ui.button(format!("飞行作品    {id}")).clicked(){path=Some(p.root.join(format!("content/mcfx-flights/{id}.flight.json")));}
                         }
@@ -215,11 +222,22 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            9=>{
+                                ui.strong("实战基础特效合集 V   ·   霜印");
+                                ui.colored_label(DIM,"先看正常命中，再换移动目标。比较预警与破印跟随命中的时间。");
+                                ui.columns(2,|col|{
+                                    for (i,name) in mcfx::skill::demo::NAMES.iter().enumerate(){
+                                        if large(&mut col[i%2],name,i==0){skill_doc=Some(mcfx::skill::Skill::frost(i));}
+                                    }
+                                    if large(&mut col[1],"空白技能",false){skill_doc=Some(mcfx::skill::Skill::empty());}
+                                });
+                                ui.colored_label(DIM,"从「素材」添加图案、场景或飞行物。拖动下方色条调整延时。");
+                            }
                             8=>{
                                 ui.strong("实战基础特效合集 IV   ·   连锁");
                                 ui.colored_label(DIM,"先试「涟漪」，拖动下方色条，调整命中后的节奏。");
@@ -293,6 +311,13 @@ impl Flow {
         if let Some((kind, guide)) = starter {
             let result = self.starter(mcfx::practice::Recipe::preset(kind), guide);
             self.message(result);
+        }
+        if let Some(doc) = skill_doc {
+            self.skill = self.message(skill::StudioSkill::new(
+                doc,
+                self.project.clone(),
+                &self.root,
+            ));
         }
         if let Some(doc) = volley {
             self.flight = self.message(flight::StudioFlight::new(doc, &self.root));

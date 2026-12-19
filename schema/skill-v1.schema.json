@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MoteScore Skill 1.21.8",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "mc-particle-skill"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "minecraft_version": {
+      "const": "1.21.8"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "power": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999999
+    },
+    "budget": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2048
+    },
+    "training": {
+      "type": "object",
+      "properties": {
+        "instances": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "interval": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 480
+        },
+        "spacing": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 8
+        },
+        "interrupt": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 479
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "instances",
+        "rounds",
+        "interval",
+        "spacing"
+      ],
+      "additionalProperties": false
+    },
+    "assets": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,48}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "pattern",
+              "scene",
+              "flight"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
+          },
+          "mode": {
+            "enum": [
+              "reference",
+              "copy",
+              "pinned"
+            ]
+          },
+          "snapshot": {
+            "type": "object",
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "patterns": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object"
+                }
+              }
+            },
+            "required": [
+              "document"
+            ],
+            "additionalProperties": false
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "mode"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "reference"
+                ]
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "snapshot"
+                  ]
+                },
+                {
+                  "required": [
+                    "revision"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "pinned"
+                ]
+              }
+            },
+            "required": [
+              "snapshot",
+              "revision"
+            ]
+          },
+          {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "copy"
+                ]
+              }
+            },
+            "required": [
+              "snapshot"
+            ],
+            "not": {
+              "required": [
+                "revision"
+              ]
+            }
+          }
+        ]
+      },
+      "maxProperties": 48
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,48}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "on": {
+            "enum": [
+              "start",
+              "hit",
+              "block",
+              "end",
+              "lost"
+            ]
+          },
+          "delay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 320
+          },
+          "min_power": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "action": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "visual"
+                  },
+                  "asset": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,48}$"
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 8
+                  },
+                  "offset": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -64,
+                      "maximum": 64
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "required": [
+                  "type",
+                  "asset",
+                  "scale",
+                  "offset"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "area"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 24
+                  },
+                  "callback": {
+                    "type": "string",
+                    "pattern": "^(?:[a-z0-9._-]+:[a-z0-9._-]+(?:/[a-z0-9._-]+)*)?$",
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "type",
+                  "radius",
+                  "callback"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "projectile"
+                  },
+                  "asset": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,48}$"
+                  },
+                  "lane": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16
+                  }
+                },
+                "required": [
+                  "type",
+                  "asset",
+                  "lane"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "power"
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  }
+                },
+                "required": [
+                  "type",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "callback"
+                  },
+                  "function": {
+                    "type": "string",
+                    "pattern": "^(?:[a-z0-9._-]+:[a-z0-9._-]+(?:/[a-z0-9._-]+)*)?$",
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "type",
+                  "function"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "enabled",
+          "on",
+          "delay",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 48
+    }
+  },
+  "required": [
+    "format",
+    "schema_version",
+    "minecraft_version",
+    "id",
+    "label",
+    "power",
+    "seed",
+    "budget",
+    "training",
+    "assets",
+    "tracks"
+  ],
+  "additionalProperties": false
+}

@@ -36,6 +36,13 @@ fn tools(write: bool) -> Vec<V> {
             false,
         ),
         definition(
+            "skill_plan",
+            "Resolve project skill assets and report deterministic rehearsal times and contact context. A tick includes events and costs.",
+            json!({"id":id,"tick":{"type":"integer","minimum":0}}),
+            &["id"],
+            false,
+        ),
+        definition(
             "flight_plan",
             "Read a projectile rehearsal, child-effect graph and runtime estimates. An optional tick includes contacts, admissions, budget rejections and costs.",
             json!({"id":id,"tick":{"type":"integer","minimum":0}}),
@@ -52,7 +59,7 @@ fn tools(write: bool) -> Vec<V> {
         definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill"]}}),
             &["kind"],
             false,
         ),
@@ -149,12 +156,13 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
         "project_list" => {
-            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"writable":write})
+            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"writable":write})
         }
         "schema_get" => {
             let s = match args["kind"].as_str() {
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
                 Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
+                Some("skill") => include_str!("../schema/skill-v1.schema.json"),
                 Some("flight") => include_str!("../schema/flight-v1.schema.json"),
                 Some("battle") => include_str!("../schema/battle-v1.schema.json"),
                 Some("budget") => include_str!("../schema/budget-v1.schema.json"),
@@ -170,6 +178,28 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 .map(Policy::parse)
                 .transpose()?;
             json!({"document":serde_json::from_slice::<V>(&bytes)?,"revision":revision(&bytes),"policy":policy})
+        }
+        "skill_plan" => {
+            let doc = mcfx::skill::Skill::parse(&p.read_skill(id()?)?)?;
+            let plan = doc.resolve(Some(&p))?;
+            let run = plan.simulate()?;
+            let mut out = json!({"summary":run.playback.stats,"document":doc});
+            if let Some(t) = args.get("tick") {
+                let t = u32::try_from(t.as_u64().context("invalid tick")?)?;
+                ensure!(
+                    t < plan.period * doc.training.rounds,
+                    "skill tick out of range"
+                );
+                let age = t % plan.period;
+                out["tick"] = json!(run.playback.rows[age as usize]);
+                out["events"] = json!(
+                    run.events
+                        .iter()
+                        .filter(|e| e.tick == age)
+                        .collect::<Vec<_>>()
+                );
+            }
+            out
         }
         "flight_plan" => {
             let doc = p.read_flight(id()?)?;

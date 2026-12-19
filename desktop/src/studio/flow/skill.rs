@@ -1,0 +1,726 @@
+//! A single timeline displays both absolute tracks and rehearsed event times.
+//! Moving a relative bar edits its delay, never the observed contact time.
+mod inspector;
+mod timeline;
+use super::*;
+use desk::{choice, pair, slider};
+use egui::{DragValue, Frame, Key, ScrollArea};
+use mcfx::{
+    flight::{V, add},
+    observer::Request,
+    skill::{
+        Action as Cue, Binding, Kind, Mode, Payload, Plan as SkillPlan, Run, Signal, Skill, Track,
+    },
+};
+type Job = mpsc::Receiver<Result<(PathBuf, String)>>;
+
+pub(super) struct StudioSkill {
+    doc: Skill,
+    saved: Skill,
+    original: Option<Vec<u8>>,
+    pub(super) project: Option<Project>,
+    plan: SkillPlan,
+    run: Run,
+    undo: Vec<Skill>,
+    redo: Vec<Skill>,
+    gesture: Option<Skill>,
+    slot: usize,
+    tab: usize,
+    pub(super) t: u32,
+    playing: bool,
+    clock: Instant,
+    camera: Camera,
+    player: Simulation,
+    atlas: Option<Atlas>,
+    overlay: bool,
+    zoom: f32,
+    pan: f32,
+    grab: Option<(usize, u32, f32)>,
+    speed: u64,
+    mode: Mode,
+    kind: Kind,
+    hook: String,
+    project_id: String,
+    query: String,
+    error: Option<String>,
+    confirm: Option<bool>,
+    last: Option<PathBuf>,
+    job: Option<Job>,
+    workspace: String,
+    report: String,
+}
+fn lens(run: &Run) -> Camera {
+    let mut lo = [-2., 0., -6.];
+    let mut hi = [2., 2., -2.];
+    for p in run.playback.paths.iter().flatten().chain(
+        run.playback
+            .rows
+            .iter()
+            .flat_map(|r| r.sites.iter().map(|s| &s.position)),
+    ) {
+        for j in 0..3 {
+            lo[j] = p[j].min(lo[j]);
+            hi[j] = p[j].max(hi[j]);
+        }
+    }
+    let extent = (hi[0] - lo[0])
+        .max(hi[2] - lo[2])
+        .max(hi[1] - lo[1])
+        .max(5.);
+    Camera {
+        yaw: if run.playback.paths.len() > 1 {
+            -0.22
+        } else {
+            -1.04
+        },
+        pitch: if run.playback.paths.len() > 1 {
+            1.04
+        } else {
+            0.69
+        },
+        zoom: (9.3 / extent as f32).clamp(0.035, 1.35),
+        target: std::array::from_fn(|j| ((lo[j] + hi[j]) * 0.5) as f32),
+    }
+}
+fn snapshot(doc: &Skill, root: &Path) -> Result<PathBuf> {
+    let bytes = serde_json::to_vec_pretty(doc)?;
+    Skill::parse(&bytes)?.resolve(None)?;
+    let path = arena::folder(root, &doc.id)?.join(format!("{}.skill.json", doc.id));
+    fs::write(&path, bytes)?;
+    Ok(path)
+}
+impl StudioSkill {
+    pub(super) fn new(doc: Skill, project: Option<Project>, root: &Path) -> Result<Self> {
+        let plan = doc.resolve(project.as_ref())?;
+        let run = plan.simulate()?;
+        let camera = lens(&run);
+        let slot = doc
+            .tracks
+            .iter()
+            .position(|k| matches!(k.action, Cue::Area { .. }))
+            .unwrap_or(0);
+        let t = run
+            .occurrences
+            .iter()
+            .find(|o| o.track == slot)
+            .map_or_else(
+                || run.occurrences.last().map_or(0, |o| o.start),
+                |o| o.start,
+            );
+        let mut s = Self {
+            project_id: doc.id.clone(),
+            tab: usize::from(doc.tracks.is_empty()),
+            saved: doc.clone(),
+            doc,
+            project,
+            original: None,
+            plan,
+            run,
+            camera,
+            t,
+            slot,
+            undo: vec![],
+            redo: vec![],
+            gesture: None,
+            playing: false,
+            clock: Instant::now(),
+            player: Default::default(),
+            atlas: None,
+            overlay: true,
+            zoom: 1.,
+            pan: 0.,
+            grab: None,
+            speed: 50,
+            mode: Mode::Reference,
+            kind: Kind::Pattern,
+            query: String::new(),
+            hook: String::new(),
+            error: None,
+            confirm: None,
+            last: None,
+            job: None,
+            workspace: observer::workspace(root),
+            report: String::new(),
+        };
+        s.select(slot);
+        Ok(s)
+    }
+    pub(super) fn open(path: &Path, root: &Path) -> Result<Self> {
+        ensure!(fs::metadata(path)?.len() <= 4 << 20, "技能文件超过 4 MiB");
+        let bytes = fs::read(path)?;
+        let doc = Skill::parse(&bytes)?;
+        let dir = path.parent().context("找不到技能目录")?;
+        let project = if dir.ends_with("content/mcfx-skills") {
+            let p = Project::open(&dir.join("../.."))?;
+            ensure!(
+                path.file_name().unwrap().to_string_lossy() == format!("{}.skill.json", doc.id)
+                    && p.read_skill(&doc.id)? == bytes,
+                "工程技能路径或 ID 不符"
+            );
+            Some(p)
+        } else {
+            None
+        };
+        let mut s = Self::new(doc, project, root)?;
+        if s.project.is_some() {
+            s.original = Some(bytes);
+        }
+        Ok(s)
+    }
+    fn select(&mut self, i: usize) {
+        self.slot = i.min(self.doc.tracks.len().saturating_sub(1));
+        self.hook = match self.doc.tracks.get(self.slot).map(|k| &k.action) {
+            Some(Cue::Area { callback, .. }) => callback.clone(),
+            Some(Cue::Callback { function }) => function.clone(),
+            _ => String::new(),
+        };
+    }
+    fn seek(&mut self, t: u32) {
+        self.playing = false;
+        self.t = t.min(self.plan.period * self.doc.training.rounds - 1);
+    }
+    fn rebuild(&mut self) -> Result<()> {
+        let plan = self.doc.resolve(self.project.as_ref())?;
+        let run = plan.simulate()?;
+        if self.plan.lanes.len() != plan.lanes.len()
+            || self.plan.doc.training.instances != self.doc.training.instances
+            || self.plan.doc.tracks.is_empty()
+        {
+            self.camera = lens(&run);
+        }
+        self.plan = plan;
+        self.run = run;
+        self.player = Default::default();
+        self.seek(self.t);
+        self.error = None;
+        self.last = None;
+        self.report.clear();
+        Ok(())
+    }
+    fn update(&mut self, before: Skill) {
+        if before == self.doc {
+            return;
+        }
+        if let Err(e) = self.rebuild() {
+            self.error = Some(format!("{e:#}"));
+            self.doc = before;
+            self.select(self.slot);
+        } else {
+            self.gesture.get_or_insert(before);
+            self.redo.clear();
+        }
+    }
+    fn commit(&mut self) {
+        if let Some(s) = self.gesture.take()
+            && s != self.doc
+        {
+            self.undo.push(s);
+            if self.undo.len() > 32 {
+                self.undo.remove(0);
+            }
+        }
+    }
+    fn history(&mut self, back: bool) {
+        self.commit();
+        let Some(doc) = (if back { &mut self.undo } else { &mut self.redo }).pop() else {
+            return;
+        };
+        let prev = std::mem::replace(&mut self.doc, doc);
+        if let Err(e) = self.rebuild() {
+            self.error = Some(format!("{e:#}"));
+            let old = std::mem::replace(&mut self.doc, prev);
+            (if back { &mut self.undo } else { &mut self.redo }).push(old);
+        } else {
+            (if back { &mut self.redo } else { &mut self.undo }).push(prev);
+        }
+        self.select(self.slot);
+    }
+    fn save(&mut self, root: &Path, copy: bool) -> bool {
+        let result = (|| -> Result<PathBuf> {
+            if !copy && let Some(p) = &mut self.project {
+                ensure!(
+                    self.doc.resolve(Some(p))?.revision == self.plan.revision,
+                    "引用已变化，请在素材页刷新后确认预览"
+                );
+                self.original = Some(p.save_skill(&self.doc, self.original.as_deref())?);
+                return Ok(p
+                    .root
+                    .join(format!("content/mcfx-skills/{}.skill.json", self.doc.id)));
+            }
+            snapshot(&self.plan.doc, root)
+        })();
+        match result {
+            Ok(path) => {
+                if !copy || self.project.is_none() {
+                    self.saved = self.doc.clone();
+                }
+                self.last = Some(path);
+                self.error = None;
+                true
+            }
+            Err(e) => {
+                self.error = Some(format!("{e:#}"));
+                false
+            }
+        }
+    }
+    fn publish(&mut self, root: &Path, capture: bool) {
+        if self.job.is_some() {
+            return;
+        }
+        let result = self.doc.resolve(self.project.as_ref()).and_then(|p| {
+            ensure!(
+                p.revision == self.plan.revision,
+                "引用已变化，请在素材页刷新后确认预览"
+            );
+            Ok(p)
+        });
+        let plan = match result {
+            Ok(p) => p,
+            Err(e) => {
+                self.error = Some(format!("{e:#}"));
+                return;
+            }
+        };
+        let root = root.to_owned();
+        let workspace = self.workspace.trim().to_string();
+        let (tx, rx) = mpsc::channel();
+        self.job = Some(rx);
+        self.playing = false;
+        self.error = None;
+        self.last = None;
+        self.report.clear();
+        std::thread::spawn(move || {
+            let result = (|| -> Result<_> {
+                let id = &plan.doc.id;
+                let ns = if id.len() <= 7 {
+                    format!("fx{id}")
+                } else {
+                    format!("fx{}", &pack::hash(id.as_bytes())[..7])
+                };
+                let artifact = plan.compile(&ns)?;
+                let path = snapshot(&plan.doc, &root)?;
+                let dir = path.parent().unwrap();
+                let zip = dir.join(format!("{id}-1.21.8.zip"));
+                artifact.write_zip(&zip, false)?;
+                artifact.write_zip(&zip, true)?;
+                fs::write(
+                    dir.join("report.json"),
+                    serde_json::to_vec_pretty(&artifact.stats)?,
+                )?;
+                if !capture {
+                    return Ok((zip, format!("/function {ns}:spawn")));
+                }
+                let end = plan.period * plan.doc.training.rounds;
+                let mut shots = vec![0, end - 1, end + 99];
+                shots.extend(
+                    plan.simulate()?
+                        .occurrences
+                        .iter()
+                        .filter(|o| o.slot == 0)
+                        .map(|o| o.start)
+                        .take(10),
+                );
+                shots.sort_unstable();
+                shots.dedup();
+                let out = dir.join("profile.zip");
+                let profile = Request {
+                    workspace,
+                    views: vec!["top".into()],
+                    runs: 1,
+                    aim: 1.,
+                    shots,
+                }
+                .capture(&[zip], &out)?;
+                Ok((out, arena::metrics(&profile)))
+            })();
+            let _ = tx.send(result);
+        });
+    }
+    fn poll(&mut self, ctx: &egui::Context) {
+        let Some(job) = &self.job else { return };
+        match job.try_recv() {
+            Ok(Ok((path, r))) => {
+                self.last = Some(path);
+                self.report = r;
+            }
+            Ok(Err(e)) => self.error = Some(format!("{e:#}")),
+            Err(mpsc::TryRecvError::Empty) => {
+                ctx.request_repaint_after(Duration::from_millis(100));
+                return;
+            }
+            Err(_) => self.error = Some("后台任务中断".into()),
+        }
+        self.job = None;
+    }
+}
+
+impl StudioSkill {
+    pub(super) fn draw(&mut self, ctx: &egui::Context, root: &Path, invert: bool) -> Option<bool> {
+        self.poll(ctx);
+        let closing = ctx.input(|i| i.viewport().close_requested());
+        if closing {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        }
+        let enabled = self.job.is_none() && self.confirm.is_none();
+        let mut home = false;
+        let mut history = None;
+        let mut save = false;
+        let key = |k| ctx.input(|i| i.key_pressed(k));
+        let keys = enabled && !ctx.wants_keyboard_input();
+        if keys {
+            if key(Key::Space) {
+                self.playing = !self.playing;
+                self.clock = Instant::now();
+            }
+            if key(Key::ArrowLeft) {
+                self.seek(self.t.saturating_sub(1));
+            }
+            if key(Key::ArrowRight) {
+                self.seek(self.t + 1);
+            }
+            if ctx.input(|i| i.modifiers.command) {
+                save = key(Key::S);
+                if key(Key::Z) || key(Key::Y) {
+                    history = Some(key(Key::Z) && !ctx.input(|i| i.modifiers.shift));
+                }
+            }
+        }
+        egui::TopBottomPanel::top("skill-header")
+            .frame(
+                Frame::NONE
+                    .fill(BG)
+                    .inner_margin(egui::Margin::symmetric(16, 7)),
+            )
+            .show(ctx, |ui| {
+                ui.add_enabled_ui(enabled, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        home = desk::brand(ui);
+                        for (j, label) in ["轨道", "素材", "事件", "测试发布"].iter().enumerate()
+                        {
+                            if desk::tab(ui, label, self.tab == j, true) {
+                                self.tab = j;
+                            }
+                        }
+                        ui.separator();
+                        if ui
+                            .add_enabled(!self.undo.is_empty(), Button::new("撤销"))
+                            .clicked()
+                        {
+                            history = Some(true);
+                        }
+                        if ui
+                            .add_enabled(!self.redo.is_empty(), Button::new("重做"))
+                            .clicked()
+                        {
+                            history = Some(false);
+                        }
+                        save |= ui
+                            .button(if self.project.is_some() {
+                                "保存到工程"
+                            } else {
+                                "保存副本"
+                            })
+                            .clicked();
+                        if self.saved != self.doc {
+                            ui.colored_label(AMBER, "有改动");
+                        }
+                    })
+                });
+            });
+        if let Some(back) = history {
+            self.history(back);
+        }
+        if save {
+            self.save(root, false);
+        }
+        if enabled && self.playing {
+            let frames = (self.clock.elapsed().as_millis() / self.speed as u128) as u32;
+            if frames > 0 {
+                self.t = (self.t + frames) % (self.plan.period * self.doc.training.rounds);
+                self.clock += Duration::from_millis(frames as u64 * self.speed);
+            }
+            ctx.request_repaint_after(Duration::from_millis(16));
+        }
+        let before = ctx
+            .input(|i| {
+                !i.events.is_empty() || i.pointer.any_down() || !i.raw.dropped_files.is_empty()
+            })
+            .then(|| self.doc.clone());
+        if enabled
+            && let Some(path) =
+                ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
+        {
+            self.error = self.import(&path).err().map(|e| format!("{e:#}"));
+        }
+        if keys && key(Key::Delete) {
+            self.delete();
+        }
+        let max_height = (ctx.content_rect().height() * 0.56).max(170.);
+        let initial_height = (ctx.content_rect().height() * 0.42).clamp(165., 336.);
+        egui::TopBottomPanel::bottom("skill-time")
+            .default_height(initial_height)
+            .height_range(150. ..=max_height)
+            .resizable(true)
+            .frame(
+                Frame::NONE
+                    .fill(BG)
+                    .inner_margin(egui::Margin::symmetric(16, 8)),
+            )
+            .show(ctx, |ui| {
+                if let Some(e) = &self.error {
+                    ui.colored_label(Color32::LIGHT_RED, e);
+                }
+                if let Some(path) = &self.last {
+                    ui.colored_label(MINT, format!("已写入  {}", path.display()));
+                }
+                if self.job.is_some() {
+                    ui.colored_label(AMBER, "正在生成作品或采样。请保持 Observer 可见。");
+                }
+                ui.add_enabled_ui(enabled, |ui| self.timeline(ui));
+            });
+        egui::SidePanel::right("skill-side")
+            .default_width(341.)
+            .width_range(308. ..=452.)
+            .frame(Frame::NONE.fill(BG).inner_margin(16.))
+            .show(ctx, |ui| {
+                ui.add_enabled_ui(enabled, |ui| {
+                    ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .id_salt(("skill", self.tab))
+                        .show(ui, |ui| self.inspector(ui, root))
+                });
+            });
+        if let Some(doc) = before {
+            self.update(doc);
+        }
+        if !ctx.input(|i| i.pointer.any_down()) {
+            self.commit();
+            self.grab = None;
+        }
+        egui::CentralPanel::default()
+            .frame(Frame::NONE.fill(DEEP))
+            .show(ctx, |ui| {
+                ui.add_enabled_ui(enabled, |ui| self.viewport(ui, invert));
+            });
+        if enabled && (home || closing) {
+            self.playing = false;
+            if self.saved == self.doc {
+                return Some(closing);
+            }
+            self.confirm = Some(closing);
+        }
+        let mut leave = None;
+        if let Some(exit) = self.confirm {
+            egui::Modal::new("leave-skill".into()).show(ctx, |ui| {
+                ui.heading("保存技能的改动？");
+                if let Some(e) = &self.error {
+                    ui.colored_label(Color32::LIGHT_RED, e);
+                }
+                ui.horizontal(|ui| {
+                    if ui.button("保存并离开").clicked() && self.save(root, false) {
+                        leave = Some(exit);
+                    }
+                    if ui.button("放弃改动").clicked() {
+                        leave = Some(exit);
+                    }
+                    if ui.button("继续编辑").clicked() {
+                        self.confirm = None;
+                    }
+                });
+            });
+        }
+        leave
+    }
+    fn viewport(&mut self, ui: &mut Ui, invert: bool) {
+        ui.add_space(10.);
+        ui.horizontal_wrapped(|ui| {
+            ui.add_space(10.);
+            ui.strong(&self.doc.label);
+            let tick = self.t % self.plan.period;
+            if let Some(event) = self
+                .run
+                .events
+                .iter()
+                .find(|e| matches!(e.signal, Signal::Hit | Signal::Block | Signal::Lost))
+            {
+                let t = event.tick;
+                if ui
+                    .button(RichText::new(format!("{}   {t} t", event.signal.title())).color(AMBER))
+                    .clicked()
+                {
+                    self.seek(t);
+                }
+            }
+            ui.checkbox(&mut self.overlay, "辅助线");
+            if ui.button("适应视图").clicked() {
+                self.camera = lens(&self.run);
+            }
+            ui.colored_label(
+                DIM,
+                format!(
+                    "本刻 {} 条粒子命令",
+                    self.run.playback.rows[tick as usize].commands
+                ),
+            );
+        });
+        let (r, res) = ui.allocate_exact_size(
+            ui.available_size().max(vec2(1., 1.)),
+            Sense::click_and_drag(),
+        );
+        self.camera.navigate(&res, invert);
+        if res.double_clicked() {
+            self.camera = lens(&self.run);
+        }
+        let p = ui.painter_at(r);
+        let cam = self.camera;
+        let proj = |v: V| cam.project(r, v.map(|x| x as f32)).0;
+        let age = self.t % self.plan.period;
+        if self.overlay {
+            let n = if cam.zoom < 0.4 { 36 } else { 16 };
+            for j in -n..=n {
+                let x = j as f64;
+                let z = n as f64;
+                for seg in [[[x, 0., -z], [x, 0., z]], [[-z, 0., x], [z, 0., x]]] {
+                    p.line_segment(
+                        seg.map(proj),
+                        (
+                            0.8,
+                            if j == 0 {
+                                Color32::from_rgb(43, 67, 87)
+                            } else {
+                                Color32::from_rgb(26, 40, 55)
+                            },
+                        ),
+                    );
+                }
+            }
+            for path in &self.run.playback.paths {
+                for w in path.windows(2) {
+                    p.line_segment([proj(w[0]), proj(w[1])], (1.3, hue(5).gamma_multiply(0.56)));
+                }
+            }
+            for occ in &self.run.occurrences {
+                let origin = occ.context.pos;
+                if let Some(lane) = self.plan.lanes.get(&occ.track) {
+                    let shot = &self.plan.flight.shots[*lane];
+                    for target in &shot.targets {
+                        let pos = add(origin, target.at(age.clamp(occ.start, occ.end) - occ.start));
+                        p.circle_stroke(proj(pos), 6., (1.6, AMBER));
+                        p.line_segment([proj(pos), proj(add(pos, [0., -1., 0.]))], (1.4, AMBER));
+                    }
+                    if let Some(z) = shot.wall {
+                        for h in [0., 1., 2.] {
+                            p.line_segment(
+                                [
+                                    proj(add(origin, [-1., h, z])),
+                                    proj(add(origin, [1., h, z])),
+                                ],
+                                (2., hue(4)),
+                            );
+                        }
+                    }
+                }
+                if let Cue::Area { radius, .. } = self.doc.tracks[occ.track].action
+                    && age >= occ.start.saturating_sub(self.doc.tracks[occ.track].delay)
+                    && age <= occ.start + 2
+                {
+                    let points: Vec<_> = (0..=64)
+                        .map(|j| {
+                            let (x, z) = (j as f64 * std::f64::consts::TAU / 64.).sin_cos();
+                            proj(add(origin, [radius * x, -0.98, radius * z]))
+                        })
+                        .collect();
+                    p.add(egui::Shape::line(points, Stroke::new(1.4_f32, AMBER)));
+                }
+            }
+        }
+        if let Err(e) = self
+            .player
+            .flight(&self.run.playback, self.t, self.doc.training.rounds)
+        {
+            self.error = Some(e.to_string());
+        }
+        let atlas = self
+            .atlas
+            .get_or_insert_with(|| Atlas::upload(ui.ctx(), None));
+        self.player.paint(ui, r, cam, atlas);
+        if self.overlay {
+            let text = if self.doc.training.interrupt.is_some_and(|t| t <= age) {
+                "已打断 · 后续事件已取消".to_string()
+            } else {
+                self.run
+                    .occurrences
+                    .iter()
+                    .filter(|o| o.slot == 0 && o.start <= age && o.end >= age)
+                    .map(|o| self.doc.tracks[o.track].label.clone())
+                    .collect::<Vec<_>>()
+                    .join("   /   ")
+            };
+            p.text(
+                r.left_bottom() + vec2(18., -15.),
+                Align2::LEFT_BOTTOM,
+                text,
+                FontId::proportional(16.),
+                MINT,
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn skill_edit_history_and_cycle_recovery() -> Result<()> {
+        let mut e = StudioSkill::new(Skill::frost(0), None, Path::new("."))?;
+        let original = e.doc.clone();
+        let j = e.doc.index("arrow");
+        e.doc.tracks[j].delay += 3;
+        e.update(original.clone());
+        e.commit();
+        assert!(
+            e.run
+                .events
+                .iter()
+                .any(|v| v.signal == Signal::Hit && v.tick == 23)
+        );
+        e.history(true);
+        assert_eq!(e.doc, original);
+        e.history(false);
+        assert_eq!(e.doc.tracks[j].delay, 15);
+        e.select(j);
+        e.delete();
+        assert_eq!(e.doc.tracks.len(), original.tracks.len());
+        let before = e.doc.clone();
+        e.doc.tracks[j].after = Some("zone".into());
+        e.update(before.clone());
+        assert_eq!(before, e.doc);
+        assert!(e.error.is_some());
+        Ok(())
+    }
+    #[test]
+    fn skill_blank_import_tabs_and_exit() -> Result<()> {
+        let mut e = StudioSkill::new(Skill::empty(), None, Path::new("."))?;
+        let before = e.doc.clone();
+        e.import(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples/chain/frost.flight.json"),
+        )?;
+        e.update(before);
+        e.commit();
+        assert_eq!(e.run.playback.stats["hits"], 1);
+        let ctx = egui::Context::default();
+        for tab in 0..4 {
+            e.tab = tab;
+            let _ = ctx.run(Default::default(), |ctx| {
+                assert_eq!(e.draw(ctx, Path::new("."), false), None);
+            });
+        }
+        e.confirm = Some(true);
+        let _ = ctx.run(Default::default(), |ctx| {
+            assert_eq!(e.draw(ctx, Path::new("."), false), None);
+        });
+        assert_eq!(e.confirm, Some(true));
+        Ok(())
+    }
+}

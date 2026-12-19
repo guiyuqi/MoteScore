@@ -1,6 +1,16 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.22.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.23.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 检查技能
+
+用 `project_list.skills` 发现技能，`schema_get` 的 `kind` 填 `skill`。`skill_plan` 读取磁盘上的素材，解析锁定版本与场景图案，按第一轮的局部时刻返回轨道事件。`summary` 覆盖全部排练轮次，`summary.revision` 标识解析后的版本。仿真中的实体编号只在该次预演内有效。
+
+```json
+{"name":"skill_plan","arguments":{"id":"icemove","tick":24}}
+```
+
+`events` 中应有 `arrow` 的 `hit`，`tick` 包含分段、接触与命令统计。改查第 34 刻可见区域与冰刺开始。该工具只读。
 
 ## 检查连锁
 
@@ -50,7 +60,7 @@ MCFX 0.22.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 
 1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
 2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
-3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 22 个 Pattern、14 个场景和三份战斗编排（星劫、落点、追猎）和四份飞行文档。用以下任务试用。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 28 个 Pattern、15 个场景、三份战斗编排、七份飞行文档和五份技能。用以下任务试用。
 
 > 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
 
@@ -75,13 +85,14 @@ MCFX 0.22.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 
 读取 `scene_get` 后，编辑 `cues` 和各片段 `link` 时同时更新 `start`。它必须等于事件的 `tick` 加相对 `offset`，关联片段不能再设独立的 `window`。片段 `quality_keys` 按单次片段内的 `tick` 严格递增，`quality: null` 恢复基础画质。用 `scene_plan` 校验草稿，再用 `scene_frame` 比较节点前后。`resonance` 的地阵和星翼分别在片段内 35 t 和 22 t 切换，对应同一全局时刻。实机采样在 Studio 或本机 CLI 显式启动，MCP 不执行外部命令。
 
-## 十个只读工具
+## 十一个只读工具
 
 | 默认工具 | 输入与返回 |
 |---|---|
 | `project_list` | 空对象。返回工程、命名空间、版本、Pattern、场景、飞行和战斗 ID 列表、写权限 |
-| `schema_get` | `kind` 取 `pattern`、`scene`、`battle`、`flight` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
+| `schema_get` | `kind` 取 `pattern`、`scene`、`battle`、`flight`、`skill` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
 | `pattern_get` | `id`。返回 `document`、`revision` 和独立预算 `policy` |
+| `skill_plan` | `id`，可选 `tick`。返回技能、解析版本、依赖和单刻事件上下文 |
 | `flight_plan` | `id`，可选 `tick`。返回飞行文档、全程成本和单刻事件、候选与分段计数 |
 | `battle_plan` | `id`，可选 `mode`（`full`、`static`、`dynamic`）和 `tick`。返回近景并发试算与回调统计 |
 | `scene_get` | `id`。返回主轨 `document` 和 `revision` |

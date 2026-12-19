@@ -1,0 +1,259 @@
+use super::*;
+use crate::flight::{Event, Frame, Playback, add};
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ContextFrame {
+    pub slot: usize,
+    pub track: String,
+    pub signal: Signal,
+    pub tick: u32,
+    pub caster: usize,
+    pub target: usize,
+    pub victim: usize,
+    pub pos: V,
+    pub direction: V,
+    pub normal: V,
+    pub velocity: V,
+    pub instance_id: usize,
+    pub parent_id: usize,
+    pub hit_index: u32,
+    pub power: u32,
+    pub seed: u32,
+}
+#[derive(Clone, Debug, Serialize)]
+pub struct Occurrence {
+    pub track: usize,
+    pub slot: usize,
+    pub start: u32,
+    pub end: u32,
+    pub context: ContextFrame,
+}
+pub struct Run {
+    pub playback: Playback,
+    pub occurrences: Vec<Occurrence>,
+    pub events: Vec<ContextFrame>,
+}
+impl Run {
+    pub fn timeline(self, stats: Option<Value>) -> Value {
+        let mut result = stats.unwrap_or(self.playback.stats);
+        result["ticks"] = json!(self.playback.rows);
+        result["occurrences"] = json!(self.occurrences);
+        result["events_detail"] = json!(self.events);
+        result
+    }
+}
+fn paint(frame: &mut Frame, points: &[Site<'static>], origin: V, budget: u32) {
+    if frame.commands + points.len() as u32 > budget {
+        frame.dropped += points.len() as u32;
+        return;
+    }
+    for site in points {
+        let mut p = site.clone();
+        p.position = add(p.position, origin);
+        frame.requested += p.dust.count.max(1);
+        frame.commands += 1;
+        frame.sites.push(p);
+    }
+}
+fn length(v: V) -> f64 {
+    libm::sqrt(v.iter().map(|x| x * x).sum())
+}
+impl Plan {
+    pub fn simulate(&self) -> Result<Run> {
+        let tr = &self.doc.training;
+        let rounds = tr.rounds;
+        let until = tr.interrupt.unwrap_or(self.period);
+        let mut rows = vec![Frame::default(); self.period as usize];
+        let mut queue = vec![Vec::new(); self.order.len()];
+        let mut paths = vec![];
+        let mut events = vec![];
+        let mut occurrences = Vec::<Occurrence>::new();
+        let mut power = vec![self.doc.power; tr.instances as usize];
+        let mut shots = BTreeMap::new();
+        for (&i, &n) in &self.lanes {
+            let mut f = self.flight.clone();
+            f.shots = vec![f.shots[n].clone()];
+            shots.insert(i, f.simulate()?);
+        }
+        for slot in 0..tr.instances as usize {
+            let pos = [
+                (slot as f64 - (tr.instances - 1) as f64 * 0.5) * tr.spacing,
+                0.,
+                -6.,
+            ];
+            let ctx = ContextFrame {
+                slot,
+                track: String::new(),
+                signal: Signal::Start,
+                tick: 0,
+                caster: slot + 1,
+                target: 0,
+                victim: 0,
+                pos,
+                direction: [0., 0., 1.],
+                normal: [0.; 3],
+                velocity: [0.; 3],
+                instance_id: slot + 1,
+                parent_id: 0,
+                hit_index: 0,
+                power: self.doc.power,
+                seed: self.doc.seed + slot as u32,
+            };
+            for i in self.children(None, Signal::Start) {
+                queue[i].push(ctx.clone());
+            }
+        }
+        let mut active = vec![Vec::<usize>::new(); self.order.len()];
+        let (mut launches, mut zones, mut hooks, mut hits, mut walls, mut lost) =
+            (0, 0, 0, 0, 0, 0);
+        for t in 0..until {
+            let row = &mut rows[t as usize];
+            for &i in &self.order {
+                let k = &self.doc.tracks[i];
+                let mut fired = Vec::new();
+                for c in queue[i].iter().filter(|c| c.tick + k.delay == t) {
+                    let slot = c.slot;
+                    if power[slot] < k.min_power {
+                        continue;
+                    }
+                    let mut ctx = c.clone();
+                    ctx.tick = t;
+                    ctx.signal = Signal::Start;
+                    ctx.track = k.id.clone();
+                    ctx.power = power[slot];
+                    if let Action::Power { value } = k.action {
+                        power[slot] = value;
+                        ctx.power = value;
+                    }
+                    let mut end = (t + self.duration[i] - 1).min(until - 1);
+                    match k.action {
+                        Action::Area { .. } => zones += rounds,
+                        Action::Callback { .. } => hooks += rounds,
+                        Action::Projectile { .. } => {
+                            launches += rounds;
+                            let play = &shots[&i];
+                            let last = play.rows.iter().rposition(|r| r.active > 0).unwrap_or(0);
+                            end = end.min(t + last as u32);
+                            let s = &self.flight.shots[self.lanes[&i]];
+                            ctx.target = if s.targets.is_empty() {
+                                0
+                            } else {
+                                slot * 8 + 1
+                            };
+                            ctx.hit_index = 0;
+                            ctx.victim = 0;
+                            let path = play.paths[0].iter().map(|&p| add(ctx.pos, p)).collect();
+                            paths.push(path);
+                        }
+                        _ => {}
+                    }
+                    active[i].push(occurrences.len());
+                    occurrences.push(Occurrence {
+                        track: i,
+                        slot,
+                        start: t,
+                        end,
+                        context: ctx.clone(),
+                    });
+                    ctx.parent_id = tr.instances as usize + occurrences.len();
+                    fired.push(ctx);
+                }
+                for &index in &active[i] {
+                    let occ = &mut occurrences[index];
+                    let age = (t - occ.start) as usize;
+                    let mut ctx = occ.context.clone();
+                    ctx.parent_id = tr.instances as usize + index + 1;
+                    ctx.tick = t;
+                    ctx.power = power[ctx.slot];
+                    if let Some(play) = shots.get(&i) {
+                        let Some(source) = play.rows.get(age) else {
+                            continue;
+                        };
+                        row.active += source.active;
+                        row.probes += source.probes;
+                        row.block_tests += source.block_tests;
+                        row.candidates += source.candidates;
+                        row.dropped += source.dropped;
+                        for &(_, p) in &source.heads {
+                            row.heads.push((ctx.slot, add(ctx.pos, p)));
+                        }
+                        let origin = ctx.pos;
+                        for points in source
+                            .sites
+                            .chunk_by(|a, b| a.emitter == b.emitter && a.index < b.index)
+                        {
+                            paint(row, points, origin, self.doc.budget);
+                        }
+                        for contact in &source.contacts {
+                            ctx.signal = match contact.event {
+                                Event::Hit => {
+                                    hits += rounds;
+                                    occ.context.hit_index += 1;
+                                    Signal::Hit
+                                }
+                                Event::Block => {
+                                    walls += rounds;
+                                    Signal::Block
+                                }
+                                Event::End => Signal::End,
+                                Event::Lost => {
+                                    lost += rounds;
+                                    Signal::Lost
+                                }
+                                _ => continue,
+                            };
+                            ctx.hit_index = occ.context.hit_index;
+                            ctx.victim = contact.victim.map_or(0, |j| ctx.slot * 8 + j);
+                            ctx.pos = add(origin, contact.pos);
+                            let speed = length(self.flight.shots[self.lanes[&i]].delta(age as u32));
+                            let norm = length(contact.heading).max(1e-9);
+                            ctx.direction = contact.heading.map(|v| v / norm);
+                            ctx.velocity = ctx.direction.map(|v| v * speed);
+                            ctx.normal = if ctx.signal == Signal::Block {
+                                if ctx.pos[1] < origin[1] {
+                                    [0., 1., 0.]
+                                } else {
+                                    [0., 0., -1.]
+                                }
+                            } else {
+                                [0.; 3]
+                            };
+                            let mut c = contact.clone();
+                            c.slot = ctx.slot + 1;
+                            c.pos = ctx.pos;
+                            row.contacts.push(c);
+                            fired.push(ctx.clone());
+                        }
+                    } else if t <= occ.end {
+                        if let Some(frames) = self.visuals.get(&i) {
+                            paint(row, &frames[age], ctx.pos, self.doc.budget);
+                        }
+                        if age + 1 == self.duration[i] as usize {
+                            ctx.signal = Signal::End;
+                            fired.push(ctx);
+                        }
+                    }
+                }
+                for e in fired {
+                    for j in self.children(Some(&k.id), e.signal) {
+                        queue[j].push(e.clone());
+                    }
+                    events.push(e);
+                }
+            }
+        }
+        let total = |f: fn(&Frame) -> u32| rows.iter().map(f).sum::<u32>() * rounds;
+        let peak = |f: fn(&Frame) -> u32| rows.iter().map(f).max().unwrap_or(0);
+        let stats = json!({"id":self.doc.id,"label":self.doc.label,"revision":self.revision,"dependencies":self.dependencies,
+        "instances":tr.instances,"rounds":rounds,"period":self.period,"duration_ticks":self.period*rounds,"budget":self.doc.budget,
+        "casts":tr.instances*rounds,"shots":launches,"hits":hits,"walls":walls,"lost":lost,"zones":zones,"hooks":hooks,
+        "cut":if tr.interrupt.is_some(){tr.instances*rounds}else{0},"particle_commands":total(|r|r.commands),
+        "requested_particles":total(|r|r.requested),"peak_sites":peak(|r|r.commands),"peak_requested":peak(|r|r.requested),
+        "probes":total(|r|r.probes),"peak_probes":peak(|r|r.probes),"dropped_sites":total(|r|r.dropped)});
+        Ok(Run {
+            playback: Playback { rows, stats, paths },
+            occurrences,
+            events,
+        })
+    }
+}

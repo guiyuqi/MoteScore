@@ -13,3 +13,4 @@ pub mod project;
 pub mod publish;
 pub mod quality;
 pub mod scene;
+pub mod skill;

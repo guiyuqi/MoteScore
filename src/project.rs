@@ -32,6 +32,7 @@ pub struct Project {
     pub scenes: Vec<String>,
     pub battles: Vec<String>,
     pub flights: Vec<String>,
+    pub skills: Vec<String>,
     pub items: Vec<String>,
     pub poses: Vec<String>,
     pub legacy: Vec<String>,
@@ -140,6 +141,7 @@ impl Project {
             scenes: list(&root, "content/mcfx-scenes", ".scene.json")?,
             battles: list(&root, "content/mcfx-battles", ".battle.json")?,
             flights: list(&root, "content/mcfx-flights", ".flight.json")?,
+            skills: list(&root, "content/mcfx-skills", ".skill.json")?,
             label: c.label.unwrap_or(c.id),
             namespace: c.namespace,
             root,
@@ -299,6 +301,36 @@ impl Project {
         let doc = crate::flight::Flight::parse(&fs::read(path)?)?;
         ensure!(doc.id == id, "飞行作品 ID 与文件名不同");
         Ok(doc)
+    }
+    pub fn read_skill(&self, id: &str) -> Result<Vec<u8>> {
+        ensure!(
+            safe_id(id) && self.skills.iter().any(|x| x == id),
+            "技能 ID 不存在"
+        );
+        let path = inside(
+            &self.root,
+            Path::new(&format!("content/mcfx-skills/{id}.skill.json")),
+        )?;
+        ensure!(fs::metadata(&path)?.len() <= 4 << 20, "技能文档过大");
+        let bytes = fs::read(path)?;
+        ensure!(
+            crate::skill::Skill::parse(&bytes)?.id == id,
+            "技能 ID 和文件名不同"
+        );
+        Ok(bytes)
+    }
+    pub fn save_skill(&mut self, doc: &crate::skill::Skill, old: Option<&[u8]>) -> Result<Vec<u8>> {
+        let fresh = self.fresh()?;
+        doc.resolve(Some(&fresh))?;
+        let path = inside(
+            &fresh.root,
+            Path::new(&format!("content/mcfx-skills/{}.skill.json", doc.id)),
+        )?;
+        let bytes = serde_json::to_vec_pretty(doc)?;
+        crate::skill::Skill::parse(&bytes)?;
+        put(&path, old, &bytes)?;
+        *self = self.fresh()?;
+        Ok(bytes)
     }
     pub fn read_battle(&self, id: &str) -> Result<crate::battle::Battle> {
         ensure!(

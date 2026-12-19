@@ -13,6 +13,7 @@ mod arena;
 mod batch;
 mod desk;
 mod flight;
+mod skill;
 mod stages;
 const VERDICT: &[u8] = include_bytes!("../../../examples/verdict.scene.json");
 mod cues;
@@ -137,6 +138,7 @@ enum Action {
 pub(super) struct Flow {
     desk: Option<desk::Desk>,
     flight: Option<flight::StudioFlight>,
+    skill: Option<skill::StudioSkill>,
     shelf_tab: usize,
     arena: Option<arena::Arena>,
     pub(super) doc: Scene,
@@ -198,6 +200,7 @@ impl Flow {
         let mut app = Self {
             desk: None,
             flight: None,
+            skill: None,
             shelf_tab: 0,
             arena: None,
             doc: doc.clone(),
@@ -281,7 +284,8 @@ impl Flow {
                             let f = x.file_name();
                             let n = f.to_string_lossy();
                             x.file_type().is_ok_and(|f| f.is_file())
-                                && (n.ends_with(".flight.json")
+                                && (n.ends_with(".skill.json")
+                                    || n.ends_with(".flight.json")
                                     || n.ends_with(".practice.json")
                                     || n.ends_with(".battle.json"))
                         })
@@ -527,6 +531,11 @@ impl Flow {
             return Ok(());
         }
         let filename = path.file_name().context("无效文件名")?.to_string_lossy();
+        if filename.ends_with(".skill.json") {
+            self.skill = Some(skill::StudioSkill::open(path, &self.root)?);
+            self.running = false;
+            return Ok(());
+        }
         if filename.ends_with(".flight.json") {
             ensure!(fs::metadata(path)?.len() <= 2 << 20, "飞行作品超过 2 MiB");
             self.flight = Some(flight::StudioFlight::new(
@@ -904,6 +913,24 @@ impl Flow {
         }
         self.poll_plan(ctx);
         self.poll_observer(ctx);
+        if let Some(mut editor) = self.skill.take() {
+            match editor.draw(ctx, &self.root, invert) {
+                None => self.skill = Some(editor),
+                Some(exit) => {
+                    if editor.project.is_some() {
+                        self.project = editor.project;
+                    }
+                    if exit {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    } else {
+                        self.do_action(Action::Home);
+                        self.recents();
+                        ctx.request_repaint();
+                    }
+                }
+            }
+            return;
+        }
         if let Some(mut editor) = self.flight.take() {
             match editor.draw(ctx, &self.root, invert) {
                 None => self.flight = Some(editor),
@@ -1168,6 +1195,13 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if tab.starts_with("skill") {
+            let mut editor =
+                skill::StudioSkill::new(mcfx::skill::Skill::frost(0), None, &flow.root)?;
+            editor.t = t;
+            flow.skill = Some(editor);
+            return Ok(());
+        }
         if tab.starts_with("flight") {
             flow.flight = Some(flight::StudioFlight::demo(tab, t, &flow.root)?);
             return Ok(());

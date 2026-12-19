@@ -96,11 +96,12 @@ def windows_bundle(args):
         files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-0.12.png"
     files["previews/skyfall.mp4"] = dist / "studio-skyfall-0.12.mp4"
     files["MCP.md"] = ROOT / "docs/MCP.md"
+    files["docs/GAME-RUNTIME.md"] = ROOT / "docs/GAME-RUNTIME.md"
     files["PUBLISH.md"] = ROOT / "docs/PUBLISH.md"
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.22.json"
+    files["publication/report.json"] = dist / "publication-0.23.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -120,6 +121,14 @@ def windows_bundle(args):
         files[f"examples/volley/{src}"] = EXAMPLE.parent / "volley" / src
         filename = f"{name}-1.21.8.zip"
         files[f"samples/volley/{filename}"] = dist / "volley" / filename
+    files["examples/SEAL.md"] = EXAMPLE.with_name("SEAL.md")
+    files["workflow/skill.png"] = ROOT / "docs/images/skill.png"
+    files["samples/seal/estimates.json"] = dist / "seal/estimates.json"
+    for name in SEAL:
+        src = f"{name}.skill.json"
+        files[f"examples/seal/{src}"] = EXAMPLE.parent / "seal" / src
+        filename = f"{name}-1.21.8.zip"
+        files[f"samples/seal/{filename}"] = dist / "seal" / filename
     files["examples/CHAIN.md"] = EXAMPLE.with_name("CHAIN.md")
     files["workflow/chain.png"] = ROOT / "docs/images/chain.png"
     files["samples/chain/estimates.json"] = dist / "chain/estimates.json"
@@ -145,7 +154,7 @@ def windows_bundle(args):
     for panel in ("practice", "practice-check", "practice-guard", "practice-home"):
         files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/eclipse-comparison.json"] = dist / "eclipse-comparison.json"
-    for schema in ("effect", "scene", "budget", "battle", "flight"):
+    for schema in ("effect", "scene", "budget", "battle", "flight", "skill"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
@@ -268,6 +277,20 @@ def demo_project(exe):
         for name in ("seeker", "volley", "range16"):
             shutil.copy2(EXAMPLE.parent / "volley" / f"{name}.flight.json", flights)
         shutil.copy2(EXAMPLE.parent / "chain/chain.flight.json", flights)
+        for name in SEAL:
+            doc = json.loads((EXAMPLE.parent / f"seal/{name}.skill.json").read_text(encoding="utf-8"))
+            for item in doc["assets"].values():
+                data = item.pop("snapshot")
+                folder, ext = {"pattern": (sources, "mcfx"), "flight": (flights, "flight"),
+                               "scene": (scenes, "scene")}[item["kind"]]
+                write(folder / f"{item['id']}.{ext}.json", data["document"])
+                for key, pattern in data.get("patterns", {}).items():
+                    write(sources / f"{key}.mcfx.json", pattern)
+                item["mode"] = "reference"
+            path = root / f"content/mcfx-skills/{name}.skill.json"
+            write(path, doc)
+            run = json.loads(subprocess.check_output([exe, "skill", path, "--project", root]))
+            assert run["hits"] == (96 if name == "ice12" else int(name in ("icecast", "icemove")))
         lessons = EXAMPLE.parent / "hunt"
         for name in HUNT[:-1]:
             shutil.copy2(lessons / f"{name}.mcfx.json", sources)
@@ -293,7 +316,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.22.json", report)
+        write(dist / "publication-0.23.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -546,13 +569,17 @@ VOLLEY = ("arrow","seeker","ember","pierce","recall","ray","volley","range1","ra
 CHAIN = ("frost","split","jump","blade","seed","ripple","chain","link8","link16")
 
 
+SEAL = ("icecast", "icemove", "icewall", "icecut", "ice12")
+
+
 def flight_packs(exe, dest, collection="volley"):
     dest.mkdir(exist_ok=True)
     summary = {}
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
-        for name in (CHAIN if collection=="chain" else VOLLEY):
+        kind = "skill" if collection == "seal" else "flight"
+        for name in {"chain": CHAIN, "volley": VOLLEY, "seal": SEAL}[collection]:
             pack = Path(tmp) / f"{name}-1.21.8.zip"
-            cmd = [exe, "flight", EXAMPLE.parent / collection / f"{name}.flight.json",
+            cmd = [exe, kind, EXAMPLE.parent / collection / f"{name}.{kind}.json",
                    "--namespace", "fx"+name, "--out", pack]
             report = json.loads(subprocess.check_output(cmd))
             assert report["battle"]["flight"] and report["dropped_sites"] == 0
@@ -591,6 +618,95 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def skill_smoke(exe, folder):
+    pack = folder / "seal"
+    doc = json.loads((EXAMPLE.parent / "seal/icecast.skill.json").read_text(encoding="utf-8"))
+    doc["budget"] = 1
+    for track in doc["tracks"]:
+        if track["id"] == "zone":
+            track["action"]["callback"] = "check:area"
+        if track["id"] == "mark":
+            track["action"]["function"] = "check:impact"
+    source = folder / "ice.skill.json"
+    source.write_text(json.dumps(doc), encoding="utf-8")
+    subprocess.run([exe,"skill",source,"--namespace","ice","--out",pack],check=True,stdout=subprocess.DEVNULL)
+    hooks = pack / "data/check/function"
+    hooks.mkdir(parents=True)
+    (hooks / "area.mcfunction").write_text("execute if score #power ice.b matches 120 if score @s ice.bind = #victim ice.b run scoreboard players add @s test 1\n", encoding="utf-8")
+    (hooks / "impact.mcfunction").write_text(
+        "execute if score #index ice.b matches 1 if score #speed ice.b matches 800 if score #victim ice.b = @e[tag=target,limit=1] ice.bind if score #caster ice.b = @e[tag=caster,limit=1] ice.bind if score #parent ice.b matches 1.. if score #cast ice.b = #live test run scoreboard players add #touch test 1\n",
+        encoding="utf-8")
+    cmd = ["tick freeze", "forceload add -32 -32 32 32", "scoreboard objectives add test dummy"]
+    checks = []
+
+    def step(n):
+        while n:
+            amount = min(6, n)
+            (hooks / f"step{amount}.mcfunction").write_text("function ice:dispatch\n" * amount, encoding="utf-8")
+            cmd.append(f"function check:step{amount}")
+            n -= amount
+
+    def expect(test, key):
+        checks.append("MCFX_OK_seal_" + key)
+        cmd.append(f"execute {test} run say {checks[-1]}.")
+
+    def score(key, value, label=""):
+        cmd.append(f"scoreboard players get #{key} ice.b")
+        expect(f"if score #{key} ice.b matches {value}", label + key)
+
+    cmd.append("execute positioned 0.0 70.0 0.0 run function ice:spawn")
+    step(15)
+    cmd.append("function ice:pause {id:1}")
+    step(4)
+    expect("if entity @e[tag=ice.cast,scores={ice.t=15}] unless entity @e[tag=ice.unit,tag=!ice.pause]", "pause")
+    cmd.append("function ice:resume {id:1}")
+    step(6)
+    score("hits", 1)
+    score("zones", 0, "early")
+    step(10)
+    score("zones", 1)
+    score("dropped", "1..")
+    step(29)
+    expect("unless entity @e[tag=ice.owned] unless score #touch test matches 1..", "mock")
+    cmd += ['summon marker 0.0 70.0 0.0 {Tags:["caster","ice.hurt"]}',
+            'summon marker 0.0 70.0 7.0 {Tags:["target","ice.target","ice.hurt"]}',
+            'summon marker 1.0 70.0 7.0 {Tags:["other","ice.hurt"]}',
+            "execute as @e[tag=caster,limit=1] at @s store result score #live test run function ice:live"]
+    step(21)
+    expect("if score #touch test matches 1", "ctx")
+    step(9)
+    expect("unless entity @e[scores={test=1..}]", "wait")
+    step(1)
+    expect("if score @e[tag=target,limit=1] test matches 1 if score @e[tag=other,limit=1] test matches 1", "area")
+    step(29)
+    expect("unless entity @e[tag=ice.owned]", "clean")
+    cmd.append("scoreboard players set #next ice.b 200")
+    ext = "execute as @e[tag=caster,limit=1] at @s run function ice:external"
+    signal = "execute as @e[tag=target,limit=1] positioned 2.0 71.0 6.0 rotated 25 0 run function ice:signal/arrow/hit {id:201}"
+    cmd += [ext, ext, signal]
+    step(13)
+    score("signals",0,"early")
+    cmd += ["function ice:pause {id:201}",signal]
+    score("signals",0,"paused")
+    cmd += ["function ice:resume {id:201}",signal,signal]
+    step(1)
+    score("signals",1)
+    expect("positioned 2.0 71.0 6.0 if entity @e[tag=ice.note5,scores={ice.ref=201},distance=..0.01] if entity @e[tag=ice.armed,scores={ice.ref=202}]", "isolated")
+    cmd.append("function ice:kill {id:202}")
+    step(10)
+    for key, value in dict(shots=0,hooks=0,zones=0,cut=1,starts=2,done=1).items():
+        score(key,value,"outside")
+    expect("if score #touch test matches 1 if score @e[tag=target,limit=1] test matches 1", "external")
+    step(49)
+    expect("unless entity @e[tag=ice.owned]", "end")
+    cmd += ["scoreboard players set #next ice.b 500","execute as @e[tag=caster,limit=1] at @s run function ice:live"]
+    step(14)
+    cmd += ["function ice:kill {id:501}"]
+    score("canceled",1)
+    expect("unless entity @e[tag=ice.owned]", "kill")
+    run_assertions(pack, cmd, checks, "1.21.8")
 
 
 def chain_smoke(exe, folder):
@@ -1188,6 +1304,7 @@ def run():
         hunt_packs(exe, ROOT / "dist/hunt")
         flight_packs(exe, ROOT / "dist/volley")
         flight_packs(exe, ROOT / "dist/chain", "chain")
+        flight_packs(exe, ROOT / "dist/seal", "seal")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -1203,6 +1320,7 @@ def run():
         hunt_smoke(exe, Path(tmp))
         flight_smoke(exe, Path(tmp))
         chain_smoke(exe, Path(tmp))
+        skill_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

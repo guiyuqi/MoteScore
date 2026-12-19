@@ -63,6 +63,15 @@ pub struct BattleStats {
     pub flight: bool,
     #[serde(default)]
     pub chain: bool,
+    #[serde(default)]
+    pub skill: bool,
+    pub shots: Option<u32>,
+    pub arrived: Option<u32>,
+    pub canceled: Option<u32>,
+    pub zones: Option<u32>,
+    pub hooks: Option<u32>,
+    pub cut: Option<u32>,
+    pub signals: Option<u32>,
     pub children: Option<u32>,
     pub ended: Option<u32>,
     pub blocked: Option<u32>,
@@ -201,16 +210,28 @@ impl Profile {
                 for b in row.battle.iter().chain(&row.battle_live) {
                     ensure!(
                         if b.flight {
-                            (!b.chain
+                            (!b.skill
                                 || ([
-                                    b.children, b.ended, b.blocked, b.skipped, b.chpeak, b.born,
-                                    b.impacts, b.chlost,
+                                    b.shots, b.arrived, b.canceled, b.zones, b.hooks, b.cut,
+                                    b.signals,
                                 ]
                                 .iter()
                                 .all(Option::is_some)
-                                    && b.children == b.ended
-                                    && b.impacts.unwrap().saturating_add(b.chlost.unwrap())
-                                        <= b.ended.unwrap()))
+                                    && b.arrived
+                                        .zip(b.canceled)
+                                        .and_then(|(a, c)| a.checked_add(c))
+                                        == b.shots
+                                    && b.cut <= b.starts))
+                                && (!b.chain
+                                    || ([
+                                        b.children, b.ended, b.blocked, b.skipped, b.chpeak,
+                                        b.born, b.impacts, b.chlost,
+                                    ]
+                                    .iter()
+                                    .all(Option::is_some)
+                                        && b.children == b.ended
+                                        && b.impacts.unwrap().saturating_add(b.chlost.unwrap())
+                                            <= b.ended.unwrap()))
                                 && [
                                     b.probes,
                                     b.blocktest,

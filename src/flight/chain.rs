@@ -108,7 +108,7 @@ impl Asset {
             &[Event::End]
         }
     }
-    fn sample(&self) -> Result<Vec<Vec<Site<'static>>>> {
+    pub(crate) fn sample(&self) -> Result<Vec<Vec<Site<'static>>>> {
         let duration = self.duration();
         ensure!(
             (1..=160).contains(&duration),
@@ -214,7 +214,7 @@ impl Chain {
         self == &Self::default()
     }
     // Also called while the document is being edited, before graph validation.
-    pub(super) fn tail(&self, links: &[Link]) -> u32 {
+    pub(crate) fn tail(&self, links: &[Link]) -> u32 {
         if links.is_empty() {
             return 0;
         }

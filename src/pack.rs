@@ -5,6 +5,7 @@ mod flight;
 mod interactive;
 mod optimized;
 mod sequence;
+mod skill;
 use crate::quality::Policy;
 use crate::{
     budget::Budget,

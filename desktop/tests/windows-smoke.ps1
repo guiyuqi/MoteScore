@@ -96,12 +96,24 @@ try {
         if ($name -eq 'link16' -and ($p.chain.blocked -ne 56 -or $p.chain.peak_spawned -ne 10)) { throw 'Chain cap mismatch' }
     }
     Write-Output 'Verified all 9 Chain packs'
+    foreach ($name in 'icecast','icemove','icewall','icecut','ice12') {
+        $path = Join-Path $root "examples\seal\$name.skill.json"
+        $zip = Join-Path $root "samples\seal\$name-1.21.8.zip"
+        $p = & $cli skill $path --namespace "fx$name" --out $zip --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or !$p.battle.skill -or $p.hits -ne $p.zones -or $p.dropped_sites) { throw "Skill mismatch: $name" }
+        if ($name -eq 'ice12' -and ($p.shots -ne 96 -or $p.hits -ne 96)) { throw 'Skill concurrency mismatch' }
+        $dir = Join-Path $root 'demo-project'
+        $linked = & $cli skill (Join-Path $dir "content\mcfx-skills\$name.skill.json") --project $dir | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Skill references differ: $name" }
+    }
+    Write-Output 'Verified all 5 Seal packs and their project references'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }
 $demo = Join-Path $root 'demo-project'
 if ((& $cli --help | Out-String) -notmatch 'mcfx battle INPUT') {throw 'Missing CLI help'}
 $catalog = & $cli project --project $demo --list | Out-String
+if ($catalog -notmatch 'skills=.*ice12.*icecast.*icecut.*icemove.*icewall') {throw 'Missing project skills'}
 if ($catalog -notmatch 'flights=.*chain.*range16.*seeker.*volley') {throw 'Missing projectile documents'}
 if ($catalog -notmatch 'battles=.*eclipse.*hunt.*landing') {throw 'Missing project battles'}
 & $cli project --project $demo --check | Out-Null
