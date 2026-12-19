@@ -33,13 +33,14 @@ impl Flow {
                 ScrollArea::vertical().show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("MCFX").color(MINT).strong().size(24.));
-                        ui.label(RichText::new("STUDIO    0.16.0").color(DIM).size(14.));
+                        ui.label(RichText::new("STUDIO    0.17.0").color(DIM).size(14.));
                     });
                     ui.add_space(23.);
                     ui.label(RichText::new("开始创作").size(27.).strong());
                     ui.colored_label(DIM, "用效果搭建场景，再导出到 Minecraft。");
                     ui.add_space(12.);
-                    if large(ui,"万象 · 星律    /    Pattern 与自动化",true){twins=Some(4);}
+                    if large(ui,"万象 · 星裁    /    交互式场景",true){twins=Some(5);}
+                    if large(ui,"万象 · 星律    /    Pattern 与自动化",false){twins=Some(4);}
                     if large(ui,"双星陨 · 共鸣    /    事件与分段画质",false){twins=Some(3);}
                     if large(ui,"双星陨    ·    从原稿开始",false){twins=Some(0);}
                     ui.horizontal(|ui|{
@@ -163,15 +164,15 @@ impl Flow {
             .frame(Frame::NONE.fill(DEEP).inner_margin(28.))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.colored_label(MINT, "示例场景    /    04");
+                    ui.colored_label(MINT, "示例场景    /    05");
                     ui.separator();
-                    ui.colored_label(DIM, "3 个 Pattern    ·    12 段    ·    13 秒");
+                    ui.colored_label(DIM, "7 个阶段    ·    3 条演示路径");
                 });
                 ui.add_space(8.);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("万象 · 星律").size(32.).strong());
+                    ui.label(RichText::new("万象 · 星裁").size(32.).strong());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if accent(ui, "播放星律") {
+                        if accent(ui, "播放星裁") {
                             preview = true;
                         }
                     });
@@ -202,7 +203,9 @@ impl Flow {
             }
         }
         if twins.is_some() || preview {
-            let r = if twins == Some(4) || preview {
+            let r = if twins == Some(5) || preview {
+                self.verdict()
+            } else if twins == Some(4) {
                 self.astral()
             } else if twins == Some(3) {
                 self.resonance()
@@ -245,6 +248,8 @@ impl Flow {
         let ready = !self.doc.clips.is_empty();
         let hint = if self.observer.open && self.step == Step::Review {
             "可拖入 profile.zip。点击曲线对照真实画面，定位到时间轴继续修改。"
+        } else if self.step == Step::Time && self.lab.panel == 4 {
+            "拖动分界调整阶段，双击编辑。右侧可以试播或手动释放。"
         } else if self.step == Step::Publish && self.project.is_some() {
             "勾选场景，预检依赖与加载成本，导出独立 ZIP。"
         } else {
@@ -446,7 +451,7 @@ impl Flow {
                 .copies
                 .iter()
                 .map(|copy| (copy.id.clone(), format!("本机   {}", copy.label)));
-            if self.doc.id == "astral" {
+            if matches!(self.doc.id.as_str(), "astral" | "verdict") {
                 list.sort_by_key(|(id, _)| !self.lib.contains_key(id));
             }
             copies.chain(list).collect()
@@ -537,7 +542,7 @@ impl Flow {
         match self.step {
             Step::Pick => self.pick(ui),
             Step::Time | Step::Place => {
-                if self.step == Step::Time {
+                if self.step == Step::Time && self.lab.panel != 4 {
                     egui::CollapsingHeader::new(
                         RichText::new("Pattern  /  拖入轨道").color(MINT).strong(),
                     )
@@ -1040,6 +1045,7 @@ impl Flow {
             self.message(r);
         }
         ui.separator();
+        self.entry_ui(ui);
         section(ui, "2   生成游戏数据包");
         let command;
         if let Some(p) = &self.project {

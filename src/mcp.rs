@@ -65,8 +65,8 @@ fn tools(write: bool) -> Vec<V> {
         ),
         definition(
             "scene_frame",
-            "Inspect a draft or saved scene at a tick. One of document/id. Optional zero-based observer, otherwise near. Returns counts and up to 256 sample sites.",
-            json!({"id":id,"document":{"type":"object"},"tick":{"type":"integer","minimum":0},"observer":{"type":"integer","minimum":0}}),
+            "Inspect a draft or saved scene at a tick. One of document/id. Optional demo uses elapsed ticks along the named run. Otherwise use master ticks. Optional zero-based observer, otherwise near. Returns counts and up to 256 sample sites.",
+            json!({"id":id,"document":{"type":"object"},"tick":{"type":"integer","minimum":0},"demo":{"type":"string"},"observer":{"type":"integer","minimum":0}}),
             &["tick"],
             false,
         ),
@@ -170,6 +170,11 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 };
                 let mut report = plan.report(&doc, &lib)?;
                 report["dependencies"] = doc.dependencies(&lib);
+                if !doc.runtime.empty() {
+                    report["runtime"] = doc
+                        .runtime
+                        .report(&doc, &mcfx::scene::Mix::new(&doc, &lib, Some(0.))?)?;
+                }
                 report
             } else {
                 let t = u32::try_from(args["tick"].as_u64().context("invalid tick")?)?;
@@ -183,12 +188,35 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 } else {
                     View::Uniform(Some(0.))
                 };
-                let frame = doc.frame_at(&lib, t, view)?;
+                let mut cursor = doc.runtime.cursor();
+                cursor.pos = t;
+                if let Some(id) = args.get("demo") {
+                    let demo = doc
+                        .runtime
+                        .demos
+                        .iter()
+                        .find(|d| id == &d.id)
+                        .context("unknown demo")?;
+                    cursor = doc
+                        .runtime
+                        .trace(&doc, Some(demo))?
+                        .get(t as usize)
+                        .cloned()
+                        .context("demo tick out of range")?;
+                }
+                let events = doc
+                    .runtime
+                    .hooks
+                    .iter()
+                    .filter(|h| h.at(&doc) == Some(cursor.pos))
+                    .map(|h| &h.id)
+                    .collect::<Vec<_>>();
+                let frame = doc.instance_frame(&lib, &cursor, view, None)?;
                 let requested = frame
                     .iter()
                     .map(|s| u64::from(s.dust.count.max(1)))
                     .sum::<u64>();
-                json!({"tick":t,"commands":frame.len(),"requested":requested,"sites":&frame[..frame.len().min(256)],"truncated":frame.len()>256})
+                json!({"tick":t,"position":cursor.pos,"callbacks":events,"commands":frame.len(),"requested":requested,"sites":&frame[..frame.len().min(256)],"truncated":frame.len()>256})
             }
         }
         "scene_put" | "pattern_put" if write => {

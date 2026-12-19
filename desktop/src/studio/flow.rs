@@ -10,6 +10,8 @@ use mcfx::{
 use std::sync::Arc;
 
 mod batch;
+mod stages;
+const VERDICT: &[u8] = include_bytes!("../../../examples/verdict.scene.json");
 mod cues;
 mod lab;
 mod observer;
@@ -138,6 +140,7 @@ pub(super) struct Flow {
     copies: Vec<shelf::CopyEntry>,
     listen: tracks::Audition,
     batch: batch::Batch,
+    stage: stages::Trial,
     step: Step,
     selected: usize,
     pub(super) tick: u32,
@@ -175,7 +178,7 @@ pub(super) struct Flow {
 }
 impl Flow {
     pub(super) fn start(root: PathBuf, project: Option<Project>) -> Result<Self> {
-        let doc = Scene::parse(ASTRAL)?;
+        let doc = Scene::parse(VERDICT)?;
         let lib = doc.load(builtin)?;
         let location = project
             .as_ref()
@@ -191,13 +194,14 @@ impl Flow {
             copies: shelf::scan(&root),
             listen: Default::default(),
             batch: Default::default(),
+            stage: Default::default(),
             root,
             location,
             namespace: "fxsky".into(),
             filter: String::new(),
             step: Step::Welcome,
             selected: 0,
-            tick: 122,
+            tick: 72,
             running: false,
             clock: Instant::now(),
             camera: lab::astral_camera(),
@@ -291,6 +295,13 @@ impl Flow {
             .into();
             self.lab.tab = 1;
         }
+        if self.doc.id == "verdict" {
+            self.camera = lab::astral_camera();
+            self.tick = 72.min(self.doc.duration_ticks - 1);
+            self.namespace = "fxverdict".into();
+            self.observer.aim = 4.5;
+            self.lab.panel = 4;
+        }
         if self.doc.id == "astral" {
             self.camera = lab::astral_camera();
             self.tick = 122.min(self.doc.duration_ticks - 1);
@@ -322,6 +333,7 @@ impl Flow {
         self.invalidate();
     }
     fn invalidate(&mut self) {
+        self.reset_trial();
         self.listen.sync(&self.doc);
         if self
             .batch
@@ -376,6 +388,7 @@ impl Flow {
     fn move_to(&mut self, to: Step) {
         self.observer.open = false;
         if matches!(to, Step::Review | Step::Publish | Step::Welcome) {
+            self.reset_trial();
             self.reset_listening();
         }
         self.step = to;
@@ -666,10 +679,28 @@ impl Flow {
 }
 impl Flow {
     fn stop(&mut self, t: u32) {
+        self.reset_trial();
         self.running = false;
         self.tick = t.min(self.doc.duration_ticks - 1);
     }
     fn play(&mut self) {
+        if !self.running && self.stage_mode() && (self.stage.history.is_empty() || self.stage.ended)
+        {
+            let pos = if self.stage.ended || self.tick + 1 >= self.doc.duration_ticks {
+                0
+            } else {
+                self.tick
+            };
+            self.launch(
+                if pos == 0 {
+                    self.doc.runtime.autoplay.clone()
+                } else {
+                    None
+                },
+                pos,
+            );
+            return;
+        }
         if !self.running {
             if let Some([a, b]) = self.interval() {
                 if !(a..b).contains(&self.tick) {
@@ -815,7 +846,7 @@ impl Flow {
         self.poll_plan(ctx);
         self.poll_observer(ctx);
         let was_rendering = self.render;
-        if self.pending.is_none() {
+        if self.pending.is_none() && self.stage.draft.is_none() {
             if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
             {
                 let r = self.dropped(p);
@@ -854,7 +885,11 @@ impl Flow {
             let dt = (self.clock.elapsed().as_millis() / 50) as u32;
             if dt > 0 {
                 self.clock += Duration::from_millis(dt as u64 * 50);
-                self.advance_scene(dt);
+                if self.stage_mode() && !self.stage.history.is_empty() {
+                    self.advance_trial(dt);
+                } else {
+                    self.advance_scene(dt);
+                }
             }
             ctx.request_repaint_after(Duration::from_millis(12));
         }
@@ -880,6 +915,9 @@ impl Flow {
             egui::TopBottomPanel::bottom("screen-footer").show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     self.transport(ui);
+                    if self.stage_mode() {
+                        self.live_buttons(ui);
+                    }
                     ui.spacing_mut().slider_width = (ui.available_width() - 24.).max(100.);
                     if ui
                         .add(
@@ -888,7 +926,7 @@ impl Flow {
                         )
                         .changed()
                     {
-                        self.running = false;
+                        self.stop(self.tick);
                     }
                 });
             });
@@ -904,7 +942,7 @@ impl Flow {
                     self.analyze(ctx);
                 }
                 let before = self.doc.clone();
-                if !was_rendering {
+                if !was_rendering && self.stage.draft.is_none() {
                     self.clip_keys(ctx);
                 }
                 egui::TopBottomPanel::bottom("scene-status")
@@ -964,6 +1002,7 @@ impl Flow {
                 self.record(before, ctx.input(|i| i.pointer.primary_down()));
             }
         }
+        self.stage_dialog(ctx);
         self.guard(ctx);
     }
 }
@@ -1037,6 +1076,20 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if tab.starts_with("verdict") {
+            flow.verdict()?;
+            if tab == "verdictconfig" {
+                flow.configure(0);
+            }
+            if tab == "verdictplay" {
+                flow.toggle_render();
+            }
+            let id = std::env::var("MCFX_DEMO").unwrap_or("normal".into());
+            flow.launch(Some(id), 0);
+            flow.advance_trial(t);
+            flow.running = false;
+            return Ok(());
+        }
         if matches!(
             tab,
             "astral" | "astralplay" | "astralloop" | "patternsource"

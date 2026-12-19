@@ -679,3 +679,64 @@ fn automation_graph_pointer_and_keyboard_share_one_track() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn live_controls_hold_jump_and_cleanup_are_preview_only() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = master(&ctx, "verdict")?;
+    let f = app.workflow.as_mut().unwrap();
+    let original = f.doc.clone();
+    f.launch(None, 0);
+    f.advance_trial(520);
+    assert_eq!(f.tick, 40);
+    assert_eq!(f.stage.history.front().unwrap().elapsed, 520);
+    f.play();
+    assert!(!f.running);
+    f.play();
+    assert!(f.running);
+    f.jump(240);
+    f.advance_trial(64);
+    assert!(f.stage.ended);
+    assert_eq!(f.tick, 303);
+    assert!(!f.running);
+    f.launch(Some("long".into()), 0);
+    f.advance_trial(310);
+    let cursor = f.stage.history.front().unwrap();
+    assert_eq!(
+        (
+            cursor.elapsed,
+            cursor.pos,
+            cursor.values[0],
+            cursor.values[1]
+        ),
+        (310, 70, 3, 1)
+    );
+    f.advance_trial(230);
+    assert!(f.stage.ended);
+    assert_eq!(f.tick, 239);
+    assert_eq!(f.doc, original);
+    assert!(!f.dirty());
+    f.stop(140);
+    assert!(f.stage.history.is_empty());
+    Ok(())
+}
+#[test]
+fn drag_stage_boundary_without_retiming_clips() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = master(&ctx, "verdict")?;
+    let initial = app.workflow.as_ref().unwrap().doc.clone();
+    drag_with(
+        &ctx,
+        &mut app,
+        pos2(275., 571.),
+        pos2(295., 571.),
+        Default::default(),
+    );
+    let flow = app.workflow.as_mut().unwrap();
+    assert!((47..=49).contains(&flow.doc.runtime.stages[1].start));
+    assert_eq!(flow.doc.clips, initial.clips);
+    assert_eq!(flow.doc.runtime.hooks, initial.runtime.hooks);
+    flow.history(true);
+    assert_eq!(flow.doc, initial);
+    Ok(())
+}

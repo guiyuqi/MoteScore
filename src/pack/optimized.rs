@@ -36,6 +36,15 @@ pub(super) fn route(
     prefix: &str,
     entries: &[(u32, String)],
 ) -> (String, usize) {
+    route_clock(files, ns, prefix, entries, "t")
+}
+pub(super) fn route_clock(
+    files: &mut Files,
+    ns: &str,
+    prefix: &str,
+    entries: &[(u32, String)],
+    clock: &str,
+) -> (String, usize) {
     if entries.len() <= 8 {
         return (
             entries.iter().map(|(_, cmd)| cmd.as_str()).collect(),
@@ -49,11 +58,11 @@ pub(super) fn route(
     for chunk in entries.chunks(size) {
         let a = chunk[0].0;
         let b = chunk.last().unwrap().0;
-        let (child, n) = route(files, ns, prefix, chunk);
+        let (child, n) = route_clock(files, ns, prefix, chunk, clock);
         let name = format!("routes/{a}_{b}");
         function(files, ns, &name, &child);
         body.push_str(&format!(
-            "execute if score @s {ns}.t matches {a}..{b} run function {prefix}{name}\n"
+            "execute if score @s {ns}.{clock} matches {a}..{b} run function {prefix}{name}\n"
         ));
         checks = checks.max(n);
         branches += 1;

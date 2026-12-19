@@ -1,12 +1,22 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.16.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.17.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 检查交互式场景
+
+在星图工坊对 `verdict` 调用 `scene_plan`，查看 `runtime.demos` 中各条路线的时长、发射量与事件计数。用 `scene_frame` 复核单帧。省略 `demo` 时按主轨时刻和默认参数采样。指定 `demo` 后，`tick` 表示实播时刻，返回的 `position` 是主轨位置，`callbacks` 是这一刻触发的回调 ID。服务不执行游戏函数。
+
+```json
+{"name":"scene_frame","arguments":{"id":"verdict","demo":"long","tick":310}}
+```
+
+此时主轨应在第 70 t。改为第 468 t 时应看到 `impact`。改用 `break` 的第 78 t，主轨直接进入第 240 t 的打断段。
 
 ## 首次连接
 
 1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
 2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
-3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 16 个 Pattern、天陨、双星陨三版、共鸣和万象 · 星律。用以下任务试用。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 16 个 Pattern、天陨、双星陨三版、共鸣、万象 · 星律和万象 · 星裁。用以下任务试用。
 
 > 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
 

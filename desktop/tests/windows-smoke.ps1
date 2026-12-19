@@ -33,6 +33,14 @@ Write-Output 'Resonance and its standalone ZIP verified'
 $astral = & $cli scene (Join-Path $root 'examples\astral.scene.json') --namespace fxastral --out (Join-Path $root 'samples\astral-1.21.8.zip') --check | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $astral.after.peak_sites -ne 1236 -or $astral.after.particle_commands -ne 174274) { throw 'Automation bake mismatch' }
 Write-Output 'Astral and its standalone ZIP verified'
+foreach ($route in 'normal','long','break','manual') {
+    $source = Join-Path $root 'examples\verdict.scene.json'
+    $target = Join-Path $root "samples\verdict-$route-1.21.8.zip"
+    $cast = & $cli scene $source --demo $route --namespace fxverdict --out $target --check | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or ($cast.runtime.demos.duration_ticks -join ',') -ne '240,540,142' -or ($cast.runtime.demos.particle_commands -join ',') -ne '150316,378271,73014') { throw "Runtime mismatch: $route" }
+    if ($cast.runtime.demos[1].callbacks.pulse -ne 6 -or $cast.runtime.demos[2].callbacks.impact -or $cast.runtime.demos[2].callbacks.cancel -ne 1) {throw 'Incorrect verdict callbacks'}
+    Write-Output "Verdict $route verified"
+}
 $demo = Join-Path $root 'demo-project'
 & $cli project --project $demo --check | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Demo output differs on Windows' }

@@ -162,6 +162,32 @@ fn workspace(root: &Path) -> String {
         .to_owned()
 }
 fn shots(doc: &Scene, tick: u32) -> Vec<u32> {
+    if !doc.runtime.empty()
+        && let Ok(trace) = doc.runtime.trace(doc, doc.runtime.selected())
+    {
+        let end = trace.len() as u32 - 1;
+        let mut times = std::collections::BTreeSet::from([
+            0,
+            end / 4,
+            end / 2,
+            end * 3 / 4,
+            end,
+            end + 50,
+            end + 100,
+        ]);
+        for c in &trace {
+            if times.len() >= 32 {
+                break;
+            }
+            if c.pos == tick
+                || doc.runtime.stages.iter().any(|s| s.start == c.pos)
+                || doc.runtime.hooks.iter().any(|h| h.at(doc) == Some(c.pos))
+            {
+                times.insert(c.elapsed);
+            }
+        }
+        return times.into_iter().collect();
+    }
     let end = doc.duration_ticks - 1;
     let mut times = std::collections::BTreeSet::from([
         0,
@@ -250,7 +276,15 @@ impl Flow {
             "填写含 mc-tools 的可信 Linux 工作区绝对路径"
         );
         ensure!(
-            !self.doc.looping && self.doc.duration_ticks <= 2300,
+            !self.doc.looping
+                && if self.doc.runtime.empty() {
+                    self.doc.duration_ticks <= 2300
+                } else {
+                    self.doc
+                        .runtime
+                        .trace(&self.doc, self.doc.runtime.selected())
+                        .is_ok_and(|t| t.len() <= 2300)
+                },
             "实测需要非循环场景，时长不超过 2300 t，另留 100 t 观察余辉"
         );
         let req = Request {
@@ -477,7 +511,7 @@ impl Flow {
                         .on_hover_text("跳转到对应时刻，超出部分定位到最后一刻")
                         .clicked()
                     {
-                        seek = Some(*t as u32);
+                        seek = Some((*t as u32, p.packs[0].id.clone(), p.packs[0].duration));
                     }
                     ui.label(format!("{len} t  ·  实时 {} 轮", p.runs));
                 });
@@ -626,9 +660,33 @@ impl Flow {
             self.move_to(Step::Review);
             self.note = "已采用实测 B 方案，Ctrl+Z 可整体撤销。".into();
         }
-        if let Some(t) = seek {
+        if let Some((t, id, duration)) = seek {
             self.move_to(Step::Time);
-            self.stop(t);
+            let rt = &self.doc.runtime;
+            let selected = rt
+                .selected()
+                .filter(|d| {
+                    rt.trace(&self.doc, Some(d))
+                        .is_ok_and(|v| v.len() == duration)
+                })
+                .or_else(|| {
+                    rt.demos.iter().find(|d| {
+                        rt.trace(&self.doc, Some(d))
+                            .is_ok_and(|v| v.len() == duration)
+                    })
+                });
+            if !rt.empty()
+                && self.doc.id == id
+                && let Ok(trace) = rt.trace(&self.doc, selected)
+                && trace.len() == duration
+            {
+                self.launch(selected.map(|d| d.id.clone()), 0);
+                self.advance_trial(t.min(trace.len() as u32 - 1));
+                self.running = false;
+                self.lab.panel = 4;
+            } else {
+                self.stop(t);
+            }
         }
     }
 }

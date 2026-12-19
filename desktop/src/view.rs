@@ -193,7 +193,10 @@ impl Camera {
         rect: Rect,
         doc: &mcfx::scene::Scene,
         lib: &mcfx::scene::Library,
-        tick: u32,
+        playback: (
+            u32,
+            &std::collections::VecDeque<mcfx::scene::runtime::Cursor>,
+        ),
         view: mcfx::planning::View,
     ) -> anyhow::Result<bool> {
         let painter = ui.painter_at(rect);
@@ -210,15 +213,25 @@ impl Camera {
         }
         let mut sprites = vec![];
         let mut limited = false;
+        let (tick, history) = playback;
         for age in 0..5 {
-            let t = if let Some(t) = tick.checked_sub(age) {
+            let t = if !history.is_empty() {
+                let Some(c) = history.get(age as usize) else {
+                    break;
+                };
+                c.pos
+            } else if let Some(t) = tick.checked_sub(age) {
                 t
             } else if doc.looping {
                 (tick + doc.duration_ticks - age % doc.duration_ticks) % doc.duration_ticks
             } else {
                 break;
             };
-            let sites = doc.frame_at(lib, t, view)?;
+            let sites = if let Some(c) = history.get(age as usize) {
+                doc.instance_frame(lib, c, view, None)?
+            } else {
+                doc.frame_at(lib, t, view)?
+            };
             if sprites.len() + sites.len() > MAX_SITES {
                 limited = true;
                 break;

@@ -1,4 +1,5 @@
 //! One standalone, namespace-isolated datapack per build.
+mod interactive;
 mod optimized;
 mod sequence;
 use crate::quality::Policy;

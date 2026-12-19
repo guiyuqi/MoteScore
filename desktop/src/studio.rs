@@ -1494,7 +1494,17 @@ mod tests {
         let frames = if movie.is_some() {
             app.workflow
                 .as_ref()
-                .map(|f| f.doc.duration_ticks)
+                .map(|f| {
+                    if f.doc.runtime.empty() {
+                        f.doc.duration_ticks
+                    } else {
+                        let rt = &f.doc.runtime;
+                        let id = std::env::var("MCFX_DEMO").unwrap_or("normal".into());
+                        rt.trace(&f.doc, rt.demos.iter().find(|d| d.id == id))
+                            .unwrap()
+                            .len() as u32
+                    }
+                })
                 .unwrap_or_else(|| app.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32)
         } else {
             1
@@ -1507,7 +1517,11 @@ mod tests {
         for i in 0..frames + warmup {
             if movie.is_some() {
                 if let Some(flow) = &mut app.workflow {
-                    flow.tick = i.saturating_sub(warmup);
+                    if flow.doc.runtime.empty() {
+                        flow.tick = i.saturating_sub(warmup);
+                    } else if i > warmup {
+                        flow.advance_trial(1);
+                    }
                 } else {
                     app.seek(i.saturating_sub(warmup));
                 }

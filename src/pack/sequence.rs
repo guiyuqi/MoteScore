@@ -43,6 +43,8 @@ impl Scene {
         prefix: &str,
         mut pool: Option<&mut FramePool>,
     ) -> Result<Artifact> {
+        let rt = &self.runtime;
+        let clock = if rt.empty() { "t" } else { "at" };
         let sent = pool.as_ref().map_or(ns, |p| p.score.as_str()).to_owned();
         let mix = Mix::new(self, lib, Some(0.))?;
         let mut stats = mix.summary();
@@ -65,6 +67,18 @@ impl Scene {
         let mut lines = BTreeMap::<u32, String>::new();
         for clip in self.clips.iter().filter(|c| c.enabled) {
             let s = &lib[&clip.effect];
+            let gate = clip
+                .when
+                .as_ref()
+                .map(|g| {
+                    format!(
+                        "if score @s {ns}.p{} matches {}..{} ",
+                        rt.param(&g.param).unwrap(),
+                        g.min,
+                        g.max
+                    )
+                })
+                .unwrap_or_default();
             for i in 0..clip.length {
                 let policy = self.policy_at(clip, s, i);
                 let c = policy.culling;
@@ -131,29 +145,42 @@ impl Scene {
                     let entry = lines.entry(clip.start + i + r * clip.length).or_default();
                     writeln!(
                         entry,
-                        "execute positioned ~{x} ~{y} ~{z} run function {choice}"
+                        "execute {gate}positioned ~{x} ~{y} ~{z} run function {choice}"
                     )?;
                 }
             }
+        }
+        let mut callbacks = BTreeMap::<u32, String>::new();
+        for h in &rt.hooks {
+            let t = h.at(self).context("回调时间无效")?;
+            lines.entry(t).or_default();
+            writeln!(
+                callbacks.entry(t).or_default(),
+                "execute if entity @s[tag={ns}.instance] run function {prefix}hooks/{}",
+                h.id
+            )?;
         }
         ensure!(lines.len() <= 4096, "超过 4096 个发射时刻，请缩短场景");
         let mut events = vec![];
         for (t, body) in lines {
             let path = format!("scene/{t}");
+            let calls = callbacks.get(&t).map_or("", String::as_str);
             function(
                 &mut files,
                 ns,
                 &path,
                 &format!(
-                    "scoreboard players set #sent {sent}.t 0\n{body}execute if score #sent {sent}.t matches 1 run scoreboard players add @s {ns}.frames 1\n"
+                    "scoreboard players set #sent {sent}.t 0\n{body}execute if score #sent {sent}.t matches 1 run scoreboard players add @s {ns}.frames 1\n{calls}"
                 ),
             );
             events.push((
                 t,
-                format!("execute if score @s {ns}.t matches {t} run function {prefix}{path}\n"),
+                format!(
+                    "execute if score @s {ns}.{clock} matches {t} run function {prefix}{path}\n"
+                ),
             ));
         }
-        let (body, checks) = optimized::route(&mut files, ns, prefix, &events);
+        let (body, checks) = optimized::route_clock(&mut files, ns, prefix, &events, clock);
         runtime(
             &mut files,
             ns,
@@ -163,6 +190,32 @@ impl Scene {
             &body,
             false,
         );
+        let mut play_ticks = self.duration_ticks;
+        let mut indefinite = self.looping;
+        if !rt.empty() {
+            interactive::install(&mut files, self, ns, prefix, &body)?;
+            let report = rt.report(self, &mix)?;
+            if let Some(d) = rt.selected() {
+                let selected = report["demos"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|v| v["id"] == d.id)
+                    .unwrap();
+                play_ticks = selected["duration_ticks"].as_u64().unwrap() as u32;
+                stats["particle_commands"] = selected["particle_commands"].clone();
+                stats["peak_sites"] = selected["peak_sites"].clone();
+            } else if let Some((i, s)) = rt
+                .stages
+                .iter()
+                .enumerate()
+                .find(|(_, s)| s.exit != crate::scene::runtime::Exit::Next)
+            {
+                indefinite = s.exit == crate::scene::runtime::Exit::Hold;
+                play_ticks = rt.end(i, self.duration_ticks);
+            }
+            stats["runtime"] = report;
+        }
         stats["stored_particle_commands"] = json!(stored);
         stats["events"] = json!(events.len());
         stats["unique_frames"] = json!(frames.len());
@@ -172,7 +225,7 @@ impl Scene {
         let outputs: BTreeMap<_, _> = files.iter().map(|(k, v)| (k, hash(v.as_bytes()))).collect();
         files.insert(MANIFEST.into(),pretty(json!({"generator":GENERATOR,"compiler_version":env!("CARGO_PKG_VERSION"),
         "backend":"scene","namespace":ns,"id":self.id,"minecraft_version":self.minecraft_version,"pack_format":81,
-        "duration_ticks":self.duration_ticks,"loop":self.looping,"scene_sha256":hash(&serde_json::to_vec(self)?),
+        "duration_ticks":play_ticks,"loop":indefinite,"scene_sha256":hash(&serde_json::to_vec(self)?),
         "stats":stats,"outputs":outputs})));
         Ok(Artifact { files, stats })
     }

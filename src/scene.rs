@@ -15,7 +15,9 @@ use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, path::Path, sync::Arc};
 
 mod cues;
+pub mod runtime;
 pub use cues::{Cue, Link, QualityKey};
+pub use runtime::{Gate, Runtime};
 const MAX_SCENE_BYTES: usize = 256 * 1024;
 pub const MAX_TIME: u32 = 72_000;
 pub const MAX_CLIPS: usize = 64;
@@ -59,6 +61,8 @@ pub struct Clip {
     pub quality_keys: Vec<QualityKey>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub automation: Automation,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<Gate>,
     #[serde(default)]
     pub offset: V,
     #[serde(default)]
@@ -90,6 +94,8 @@ pub struct Scene {
     pub clips: Vec<Clip>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cues: Vec<Cue>,
+    #[serde(default, skip_serializing_if = "Runtime::empty")]
+    pub runtime: Runtime,
     #[serde(default, skip_serializing_if = "Limits::standard")]
     pub budget: Limits,
 }
@@ -148,6 +154,7 @@ impl Clip {
             link: None,
             quality_keys: vec![],
             automation: Automation::new(),
+            when: None,
             offset: [0.; 3],
             rotation_deg: [0.; 3],
             scale: 1.,
@@ -295,6 +302,7 @@ impl Scene {
             looping: false,
             clips: vec![],
             cues: vec![],
+            runtime: Runtime::default(),
             budget: Limits::default(),
         }
     }
@@ -333,6 +341,7 @@ impl Scene {
             "场景最长 72000 t，最多 64 条轨道"
         );
         self.check_cues()?;
+        self.runtime.check(self)?;
         for (i, c) in self.clips.iter().enumerate() {
             let row = i + 1;
             for (&k, lane) in &c.automation {
@@ -441,11 +450,26 @@ impl Scene {
         lib: &'a Library,
         t: u32,
         view: View,
+        indices: Option<&mut Vec<u64>>,
+    ) -> Result<Vec<Site<'a>>> {
+        let mut cursor = self.runtime.cursor();
+        cursor.pos = t;
+        self.instance_frame(lib, &cursor, view, indices)
+    }
+    pub fn instance_frame<'a>(
+        &self,
+        lib: &'a Library,
+        cursor: &runtime::Cursor,
+        view: View,
         mut indices: Option<&mut Vec<u64>>,
     ) -> Result<Vec<Site<'a>>> {
+        let t = cursor.pos;
         ensure!(t < self.duration_ticks, "时刻不在场景内");
         let mut points = vec![];
         for (i, c) in self.clips.iter().enumerate() {
+            if !cursor.active(&self.runtime, c) {
+                continue;
+            }
             let Some(local) = c.local(t) else { continue };
             let s = lib.get(&c.effect).context("引用缺失")?;
             let p = self.policy_at(c, s, local - c.first);

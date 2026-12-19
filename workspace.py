@@ -97,7 +97,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.16.json"
+    files["publication/report.json"] = dist / "publication-0.17.json"
     for schema in ("effect", "scene", "budget"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
@@ -108,6 +108,15 @@ def windows_bundle(args):
     for name in (*TWINS, "resonance", "astral"):
         files[f"examples/{name}.scene.json"] = EXAMPLE.with_name(name + ".scene.json")
         files[f"samples/{name}-1.21.8.zip"] = dist / f"{name}-1.21.8.zip"
+    for name in ("normal", "long", "break", "manual"):
+        filename = f"verdict-{name}-1.21.8.zip"
+        files[f"samples/{filename}"] = dist / filename
+        if name != "manual":
+            files[f"previews/verdict-{name}.mp4"] = dist / f"studio-verdict-{name}-0.17.mp4"
+    for name in ("verdict.scene.json", "VERDICT.md"):
+        files[f"examples/{name}"] = EXAMPLE.with_name(name)
+    for panel in ("verdict", "stage-editor"):
+        files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/ASTRAL.md"] = EXAMPLE.with_name("ASTRAL.md")
     for name in ASTRAL_PATTERNS:
         files[f"examples/{name}.mcfx.json"] = EXAMPLE.with_name(f"{name}.mcfx.json")
@@ -204,7 +213,7 @@ def demo_project(exe):
         scenes = root / "content/mcfx-scenes"
         scenes.mkdir()
         shutil.copy2(SKYFALL, scenes)
-        for name in (*TWINS, "resonance", "astral"):
+        for name in (*TWINS, "resonance", "astral", "verdict"):
             shutil.copy2(EXAMPLE.with_name(name + ".scene.json"), scenes)
         alternate = json.loads((sources / "abyss.mcfx.json").read_text(encoding="utf-8"))
         alternate.update(id="abyss_lod", label="归墟 · 预算对照")
@@ -222,7 +231,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.16.json", report)
+        write(dist / "publication-0.17.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -433,6 +442,75 @@ def scene_pack(exe, folder, auto):
     return archive_pack(out)
 
 
+def verdict_packs(exe, dest):
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for name in ("normal", "long", "break", "manual"):
+            pack = Path(tmp) / f"verdict-{name}-1.21.8.zip"
+            cmd = [exe, "scene", EXAMPLE.with_name("verdict.scene.json"), "--demo", name,
+                   "--namespace", "fxverdict", "--out", pack]
+            report = json.loads(subprocess.check_output(cmd))["runtime"]
+            assert report["autoplay"] == (None if name == "manual" else name)
+            subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+            pack.replace(dest / pack.name)
+
+
+def verdict_smoke(exe, folder):
+    """Run two independent live casts, including a real user-supplied callback."""
+    src = folder / "verdict.scene.json"
+    doc = json.loads(EXAMPLE.with_name(src.name).read_text(encoding="utf-8"))
+    hook = next(h for h in doc["runtime"]["hooks"] if h["id"] == "impact")
+    hook["function"] = "audit:hit"
+    # Check callbacks without emissions, even for a scene with no viewers.
+    doc["budget"] = {"distance_lod": True}
+    src.write_text(json.dumps(doc), encoding="utf-8")
+    pack = folder / "verdict"
+    subprocess.run([exe, "scene", src, "--library", EXAMPLE.parent, "--namespace", "fxverdict",
+                    "--out", pack], check=True, stdout=subprocess.DEVNULL)
+    cb = pack / "data/audit/function/hit.mcfunction"
+    cb.parent.mkdir(parents=True)
+    cb.write_text("scoreboard players add @s audit 1\nscoreboard players operation #victor audit = @s fxverdict.id\n")
+    cmds = ["tick freeze", "forceload add 0 0", "scoreboard objectives add audit dummy"]
+    check = []
+    def test(expr, label):
+        check.append("MCFX_OK_verdict_" + label)
+        cmds.append(f"execute {expr} run say {check[-1]}.")
+    def at(i, **scores):
+        values = ",".join(f"fxverdict.{k}={n}" for k, n in dict(id=i, **scores).items())
+        return f"@e[tag=fxverdict.instance,scores={{{values}}},limit=1]"
+    def setpos(i, t):
+        cmds.append(f"scoreboard players set {at(i)} fxverdict.pos {t}")
+    step = "function fxverdict:dispatch"
+    cmds += ["execute positioned 1 70 1 run function fxverdict:manual"] * 2
+    cmds += ["function fxverdict:pause {id:2}", "function fxverdict:set_param {id:1,param:power,value:3}",
+             "function fxverdict:param/power {id:2,value:99}", step]
+    test(f"if entity {at(1,p0=3,t=1,hits=1,frames=0)}", "first")
+    test(f"if entity {at(2,p0=2,t=0,hits=0)}", "paused")
+    setpos(1, 99)
+    cmds += [step, step]
+    test(f"if entity {at(1,t=3,pos=41,hits=2)}", "loop")
+    cmds += ["function fxverdict:resume {id:2}", "function fxverdict:interrupt {id:2}",
+             "function fxverdict:release {id:1}", step, "function fxverdict:release {id:1}"]
+    test(f"if entity {at(1,pos=101,hits=3)} if entity {at(2,pos=241,hits=1)}", "branches")
+    cmds += ['function fxverdict:play_section {id:1,section:"impact"}', step]
+    test(f"if score {at(1)} audit matches 1 if score #victor audit matches 1", "external")
+    test("if score #impact fxverdict.calls matches 1 if score #cancel fxverdict.calls matches 1", "single")
+    cmds += ["execute store result score #query audit run function fxverdict:get/param/power {id:1}"]
+    test("if score #query audit matches 3", "query")
+    setpos(1, 239)
+    setpos(2, 303)
+    cmds += [step]
+    test("unless entity @e[tag=fxverdict.instance] if score #finish fxverdict.calls matches 1 if score #clear fxverdict.calls matches 1", "cleanup")
+    cmds += ["function fxverdict:demo/long", f"scoreboard players set {at(3)} fxverdict.t 280",step]
+    test(f"if entity {at(3,p1=1)}", "demo_param")
+    cmds += ["function fxverdict:kill {id:3}", "function fxverdict:demo/break",
+             f"scoreboard players set {at(4)} fxverdict.t 78", step]
+    test(f"if entity {at(4,pos=241,hits=1)} unless entity {at(3)}", "demo_cancel")
+    cmds += ["function fxverdict:kill {id:4}", 'summon marker 1 70 1 {Tags:["guest"]}',
+             "execute as @e[tag=guest] run function fxverdict:attach", "function fxverdict:kill {id:5}"]
+    test("if entity @e[tag=guest,tag=!fxverdict.instance] unless score @e[tag=guest,limit=1] fxverdict.p0 matches 0..", "detach")
+    run_assertions(pack, cmds, check, "1.21.8")
+
+
 def astral_pack(exe, folder):
     pack = folder / "astral-1.21.8.zip"
     cmd = [exe, "scene", EXAMPLE.with_name("astral.scene.json"), "--namespace", "fxastral", "--out", pack]
@@ -641,7 +719,9 @@ def main():
             assert metrics["peak_sites"] == 2025 and metrics["particle_commands"] == 154638
             subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
             pack.replace(ROOT / "dist" / pack.name)
-        astral_pack(exe, ROOT / "dist")
+            star = astral_pack(exe, Path(tmp))
+            star.replace(ROOT / "dist" / star.name)
+        verdict_packs(exe, ROOT / "dist")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -651,6 +731,7 @@ def main():
         budget_smoke(exe, Path(tmp))
         scene_smoke(exe, Path(tmp))
         astral_smoke(exe, Path(tmp))
+        verdict_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

@@ -24,7 +24,10 @@ impl Flow {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.;
             ui.spacing_mut().button_padding.x = 6.;
-            for (n, text) in ["片段", "事件", "分段画质", "自动化"].iter().enumerate() {
+            for (n, text) in ["片段", "事件", "分段画质", "自动化", "阶段"]
+                .iter()
+                .enumerate()
+            {
                 ui.selectable_value(&mut self.lab.panel, n, *text);
             }
         });
@@ -44,6 +47,7 @@ impl Flow {
                 ui.separator();
                 self.automation_ui(ui);
             }
+            4 => self.stage_ui(ui),
             _ => return false,
         }
         true

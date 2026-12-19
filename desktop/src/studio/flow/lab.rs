@@ -79,7 +79,7 @@ fn divider(ui: &mut Ui, label: &str) {
 }
 impl Flow {
     pub(super) fn default_camera(&self) -> Camera {
-        if self.doc.id == "astral" {
+        if matches!(self.doc.id.as_str(), "astral" | "verdict") {
             astral_camera()
         } else if self.doc.id == "resonance" {
             Camera {

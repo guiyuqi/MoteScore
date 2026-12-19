@@ -100,9 +100,19 @@ fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
     let mut auto = false;
     let mut smart = false;
     let mut segments = false;
+    let mut demo = None;
     let mut distance = Some(0.);
     while !args.is_empty() {
         match args {
+            ["--demo", name, rest @ ..] if demo.is_none() => {
+                demo = Some(*name);
+                doc.runtime.autoplay = if *name == "manual" {
+                    None
+                } else {
+                    Some(name.to_string())
+                };
+                args = rest;
+            }
             ["--library", d, rest @ ..] if !d.starts_with("--") => {
                 dir = Path::new(d);
                 args = rest;
@@ -185,6 +195,9 @@ fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
         _ => bail!("scene export requires --namespace NAME --out DIR|FILE.zip"),
     }
     let mut output = json!({"id":doc.id,"before":before,"after":mix.summary(),"distance":distance,"starts":mix.starts,"dependencies":doc.dependencies(&lib)});
+    if !doc.runtime.empty() {
+        output["runtime"] = doc.runtime.report(&doc, &mix)?;
+    }
     if let Some(r) = report {
         output["plan"] = r;
     }
@@ -242,7 +255,7 @@ fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx scene INPUT [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {

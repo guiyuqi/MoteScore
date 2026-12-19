@@ -36,14 +36,14 @@ impl Drag {
 }
 impl Flow {
     pub(super) fn paint_particles(&mut self, ui: &Ui, rect: Rect) {
-        match self.simulation.scene_at(
+        match self.simulation.playback(
             self.lab
                 .solo
                 .as_ref()
                 .or(self.listen.preview.as_ref())
                 .unwrap_or(&self.doc),
             &self.lib,
-            self.tick,
+            (self.tick, &self.stage.history),
             self.viewer(),
             if self.lab.stress {
                 self.doc.budget.instances
@@ -193,12 +193,25 @@ impl Flow {
         let active = preview
             .clips
             .iter()
-            .filter(|c| c.local(self.tick).is_some())
+            .filter(|c| {
+                c.local(self.tick).is_some()
+                    && self
+                        .stage
+                        .history
+                        .front()
+                        .cloned()
+                        .unwrap_or_else(|| preview.runtime.cursor())
+                        .active(&preview.runtime, c)
+            })
             .count();
-        match self
-            .camera
-            .arrangement(ui, rect, preview, &self.lib, self.tick, self.viewer())
-        {
+        match self.camera.arrangement(
+            ui,
+            rect,
+            preview,
+            &self.lib,
+            (self.tick, &self.stage.history),
+            self.viewer(),
+        ) {
             Ok(true) => {
                 paint.text(
                     rect.center_top() + vec2(0., 15.),

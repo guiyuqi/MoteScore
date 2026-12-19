@@ -1,0 +1,1209 @@
+{
+  "format": "mc-particle-scene",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "verdict",
+  "label": "万象 · 星裁",
+  "duration_ticks": 304,
+  "loop": false,
+  "runtime": {
+    "stages": [
+      {
+        "id": "awaken",
+        "label": "启阵",
+        "start": 0,
+        "exit": "next"
+      },
+      {
+        "id": "charge",
+        "label": "蓄力",
+        "start": 40,
+        "exit": "hold"
+      },
+      {
+        "id": "release",
+        "label": "聚星",
+        "start": 100,
+        "exit": "next"
+      },
+      {
+        "id": "fall",
+        "label": "降临",
+        "start": 148,
+        "exit": "next"
+      },
+      {
+        "id": "impact",
+        "label": "裁决",
+        "start": 168,
+        "exit": "next"
+      },
+      {
+        "id": "fade",
+        "label": "余辉",
+        "start": 212,
+        "exit": "end"
+      },
+      {
+        "id": "interrupt",
+        "label": "打断",
+        "start": 240,
+        "exit": "end"
+      }
+    ],
+    "params": [
+      {
+        "id": "power",
+        "label": "蓄力等级",
+        "min": 1,
+        "max": 3,
+        "default": 2
+      },
+      {
+        "id": "solar",
+        "label": "日冕",
+        "min": 0,
+        "max": 1,
+        "default": 0
+      }
+    ],
+    "hooks": [
+      {
+        "id": "start",
+        "tick": 0
+      },
+      {
+        "id": "pulse",
+        "tick": 40
+      },
+      {
+        "id": "launch",
+        "tick": 100
+      },
+      {
+        "id": "impact",
+        "cue": "strike"
+      },
+      {
+        "id": "finish",
+        "tick": 239
+      },
+      {
+        "id": "cancel",
+        "tick": 240
+      },
+      {
+        "id": "clear",
+        "tick": 303
+      }
+    ],
+    "demos": [
+      {
+        "id": "normal",
+        "label": "正常释放",
+        "at": 100,
+        "section": "release",
+        "changes": [
+          {
+            "tick": 68,
+            "param": "power",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "id": "long",
+        "label": "长时间蓄力",
+        "at": 400,
+        "section": "release",
+        "changes": [
+          {
+            "tick": 0,
+            "param": "power",
+            "value": 1
+          },
+          {
+            "tick": 100,
+            "param": "power",
+            "value": 2
+          },
+          {
+            "tick": 220,
+            "param": "power",
+            "value": 3
+          },
+          {
+            "tick": 280,
+            "param": "solar",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "break",
+        "label": "中途打断",
+        "at": 78,
+        "section": "interrupt",
+        "changes": []
+      }
+    ],
+    "autoplay": "normal"
+  },
+  "cues": [
+    {
+      "id": "strike",
+      "label": "星裁落地",
+      "tick": 168
+    }
+  ],
+  "clips": [
+    {
+      "effect": "dial",
+      "label": "天衡 · 外阵",
+      "lane": 1,
+      "start": 0,
+      "length": 168,
+      "offset": [0,0.27,0],
+      "tint": [1,1,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "radius": {
+          "keys": [
+            {"tick":0,"value":0.15,"easing":"smooth"},
+            {"tick":33,"value":2.49,"easing":"smooth"},
+            {"tick":40,"value":2.44,"easing":"smooth"},
+            {"tick":70,"value":2.56,"easing":"smooth"},
+            {"tick":100,"value":2.44,"easing":"smooth"},
+            {"tick":132,"value":2.08,"easing":"smooth"},
+            {"tick":160,"value":0.41,"easing":"smooth"},
+            {"tick":167,"value":0.16,"easing":"smooth"}
+          ]
+        },
+        "density": {
+          "value": 0.71
+        },
+        "spin": {
+          "value": 15
+        },
+        "red": {
+          "value": 0.88
+        },
+        "size": {
+          "value": 1.15
+        }
+      }
+    },
+    {
+      "effect": "plume",
+      "label": "天幕 · 星轨",
+      "lane": 2,
+      "start": 9,
+      "length": 148,
+      "offset": [0,0.42,0],
+      "tint": [1,1,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "radius": {
+          "keys": [
+            {"tick":0,"value":0.16,"easing":"smooth"},
+            {"tick":31,"value":2.11,"easing":"smooth"},
+            {"tick":61,"value":2.45,"easing":"smooth"},
+            {"tick":91,"value":2.11,"easing":"smooth"},
+            {"tick":127,"value":0.35,"easing":"smooth"},
+            {"tick":147,"value":0.07,"easing":"smooth"}
+          ]
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.18,"easing":"smooth"},
+            {"tick":31,"value":1.28,"easing":"smooth"},
+            {"tick":61,"value":1.7,"easing":"smooth"},
+            {"tick":91,"value":1.28,"easing":"smooth"},
+            {"tick":130,"value":2.44,"easing":"smooth"},
+            {"tick":147,"value":1.5,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": -20
+        },
+        "density": {
+          "value": 0.65
+        },
+        "size": {
+          "value": 1.16
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "星心 · 裁决之矛",
+      "lane": 3,
+      "start": 0,
+      "length": 170,
+      "offset": [0,0,0],
+      "tint": [1,1,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "spin": {
+          "value": 120
+        },
+        "radius": {
+          "keys": [
+            {"tick":0,"value":0.1,"easing":"smooth"},
+            {"tick":40,"value":1.33,"easing":"smooth"},
+            {"tick":70,"value":1.67,"easing":"smooth"},
+            {"tick":100,"value":1.33,"easing":"smooth"},
+            {"tick":144,"value":2.31,"easing":"smooth"},
+            {"tick":165,"value":1.1,"easing":"smooth"},
+            {"tick":169,"value":0.1,"easing":"smooth"}
+          ]
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.2,"easing":"smooth"},
+            {"tick":40,"value":1,"easing":"smooth"},
+            {"tick":70,"value":1.31,"easing":"smooth"},
+            {"tick":100,"value":1,"easing":"smooth"},
+            {"tick":134,"value":1.36,"easing":"smooth"},
+            {"tick":147,"value":2.15,"easing":"smooth"},
+            {"tick":162,"value":2.94,"easing":"smooth"},
+            {"tick":169,"value":0,"easing":"smooth"}
+          ]
+        },
+        "size": {
+          "value": 1.16
+        },
+        "density": {
+          "value": 0.74
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":0.7,"easing":"smooth"},
+            {"tick":40,"value":5.5,"easing":"smooth"},
+            {"tick":70,"value":6.15,"easing":"smooth"},
+            {"tick":100,"value":5.5,"easing":"smooth"},
+            {"tick":142,"value":8.2,"easing":"smooth"},
+            {"tick":148,"value":8.2,"easing":"smooth"},
+            {"tick":158,"value":6.55,"easing":"smooth"},
+            {"tick":168,"value":0.9,"easing":"smooth"}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "四象 · 苍龙",
+      "lane": 4,
+      "start": 18,
+      "length": 122,
+      "offset": [0,0,0],
+      "tint": [1,0.78,0.3],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "spin": {
+          "value": 120
+        },
+        "size": {
+          "value": 1.16
+        },
+        "radius": {
+          "value": 0.9
+        },
+        "height": {
+          "value": 1.12
+        },
+        "density": {
+          "value": 0.72
+        },
+        "x": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":6.3286,"easing":"smooth"},
+            {"tick":52,"value":7.3412,"easing":"smooth"},
+            {"tick":82,"value":6.3286,"easing":"smooth"},
+            {"tick":98,"value":6.9615,"easing":"smooth"},
+            {"tick":121,"value":0.01,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":3.9598,"easing":"smooth"},
+            {"tick":52,"value":4.5934,"easing":"smooth"},
+            {"tick":82,"value":3.9598,"easing":"smooth"},
+            {"tick":98,"value":4.3558,"easing":"smooth"},
+            {"tick":121,"value":0.01,"easing":"smooth"}
+          ]
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":3.55,"easing":"smooth"},
+            {"tick":52,"value":4.118,"easing":"smooth"},
+            {"tick":82,"value":3.55,"easing":"smooth"},
+            {"tick":98,"value":3.905,"easing":"smooth"},
+            {"tick":121,"value":8.2,"easing":"smooth"}
+          ]
+        }
+      },
+      "when": {
+        "param": "power",
+        "min": 2,
+        "max": 3
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "四象 · 朱雀",
+      "lane": 5,
+      "start": 19,
+      "length": 122,
+      "offset": [0,0,0],
+      "tint": [0.38,0.88,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "spin": {
+          "value": 120
+        },
+        "size": {
+          "value": 1.16
+        },
+        "radius": {
+          "value": 0.9
+        },
+        "height": {
+          "value": 1.12
+        },
+        "density": {
+          "value": 0.72
+        },
+        "x": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":-6.3286,"easing":"smooth"},
+            {"tick":52,"value":-7.3412,"easing":"smooth"},
+            {"tick":82,"value":-6.3286,"easing":"smooth"},
+            {"tick":98,"value":-6.9615,"easing":"smooth"},
+            {"tick":121,"value":0.01,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":3.9598,"easing":"smooth"},
+            {"tick":52,"value":4.5934,"easing":"smooth"},
+            {"tick":82,"value":3.9598,"easing":"smooth"},
+            {"tick":98,"value":4.3558,"easing":"smooth"},
+            {"tick":121,"value":0.01,"easing":"smooth"}
+          ]
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":4.75,"easing":"smooth"},
+            {"tick":52,"value":5.51,"easing":"smooth"},
+            {"tick":82,"value":4.75,"easing":"smooth"},
+            {"tick":98,"value":5.225,"easing":"smooth"},
+            {"tick":121,"value":8.2,"easing":"smooth"}
+          ]
+        }
+      },
+      "when": {
+        "param": "power",
+        "min": 2,
+        "max": 3
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "四象 · 白虎",
+      "lane": 6,
+      "start": 18,
+      "length": 122,
+      "offset": [0,0,0],
+      "tint": [1,0.78,0.3],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "spin": {
+          "value": 120
+        },
+        "size": {
+          "value": 1.16
+        },
+        "radius": {
+          "value": 0.9
+        },
+        "height": {
+          "value": 1.12
+        },
+        "density": {
+          "value": 0.72
+        },
+        "x": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":-6.3286,"easing":"smooth"},
+            {"tick":52,"value":-7.3412,"easing":"smooth"},
+            {"tick":82,"value":-6.3286,"easing":"smooth"},
+            {"tick":98,"value":-6.9615,"easing":"smooth"},
+            {"tick":121,"value":0.01,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":-3.9598,"easing":"smooth"},
+            {"tick":52,"value":-4.5934,"easing":"smooth"},
+            {"tick":82,"value":-3.9598,"easing":"smooth"},
+            {"tick":98,"value":-4.3558,"easing":"smooth"},
+            {"tick":121,"value":0.01,"easing":"smooth"}
+          ]
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":3.55,"easing":"smooth"},
+            {"tick":52,"value":4.118,"easing":"smooth"},
+            {"tick":82,"value":3.55,"easing":"smooth"},
+            {"tick":98,"value":3.905,"easing":"smooth"},
+            {"tick":121,"value":8.2,"easing":"smooth"}
+          ]
+        }
+      },
+      "when": {
+        "param": "power",
+        "min": 2,
+        "max": 3
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "四象 · 玄武",
+      "lane": 7,
+      "start": 19,
+      "length": 122,
+      "offset": [0,0,0],
+      "tint": [0.38,0.88,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "spin": {
+          "value": 120
+        },
+        "size": {
+          "value": 1.16
+        },
+        "radius": {
+          "value": 0.9
+        },
+        "height": {
+          "value": 1.12
+        },
+        "density": {
+          "value": 0.72
+        },
+        "x": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":6.3286,"easing":"smooth"},
+            {"tick":52,"value":7.3412,"easing":"smooth"},
+            {"tick":82,"value":6.3286,"easing":"smooth"},
+            {"tick":98,"value":6.9615,"easing":"smooth"},
+            {"tick":121,"value":0.01,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":-3.9598,"easing":"smooth"},
+            {"tick":52,"value":-4.5934,"easing":"smooth"},
+            {"tick":82,"value":-3.9598,"easing":"smooth"},
+            {"tick":98,"value":-4.3558,"easing":"smooth"},
+            {"tick":121,"value":0.01,"easing":"smooth"}
+          ]
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":0.05,"easing":"smooth"},
+            {"tick":22,"value":4.75,"easing":"smooth"},
+            {"tick":52,"value":5.51,"easing":"smooth"},
+            {"tick":82,"value":4.75,"easing":"smooth"},
+            {"tick":98,"value":5.225,"easing":"smooth"},
+            {"tick":121,"value":8.2,"easing":"smooth"}
+          ]
+        }
+      },
+      "when": {
+        "param": "power",
+        "min": 2,
+        "max": 3
+      }
+    },
+    {
+      "effect": "dial",
+      "label": "月轮 · 高阶",
+      "lane": 8,
+      "start": 35,
+      "length": 112,
+      "offset": [0,0,0],
+      "tint": [0.38,0.88,1],
+      "rotation_deg": [21,0,0],
+      "automation": {
+        "spin": {
+          "value": -15
+        },
+        "radius": {
+          "value": 1.41
+        },
+        "density": {
+          "value": 0.41
+        },
+        "size": {
+          "value": 1.2
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":6.2,"easing":"smooth"},
+            {"tick":65,"value":6.2,"easing":"smooth"},
+            {"tick":109,"value":8.5,"easing":"smooth"}
+          ]
+        }
+      },
+      "when": {
+        "param": "power",
+        "min": 3,
+        "max": 3
+      }
+    },
+    {
+      "effect": "dial",
+      "label": "日冕 · 极昼",
+      "lane": 9,
+      "start": 36,
+      "length": 110,
+      "offset": [0,0,0],
+      "tint": [1,0.78,0.3],
+      "rotation_deg": [-21,0,0],
+      "automation": {
+        "spin": {
+          "value": 15
+        },
+        "radius": {
+          "value": 1.66
+        },
+        "density": {
+          "value": 0.37
+        },
+        "size": {
+          "value": 1.4
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":6.2,"easing":"smooth"},
+            {"tick":65,"value":6.2,"easing":"smooth"},
+            {"tick":109,"value":8.5,"easing":"smooth"}
+          ]
+        }
+      },
+      "when": {
+        "param": "solar",
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "effect": "dial",
+      "label": "临界 · 金色天门",
+      "lane": 9,
+      "start": 112,
+      "length": 52,
+      "offset": [0,8.68,0],
+      "tint": [1,0.78,0.3],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "radius": {
+          "keys": [
+            {"tick":0,"value":0.03,"easing":"smooth"},
+            {"tick":25,"value":1.95,"easing":"smooth"},
+            {"tick":41,"value":1.85,"easing":"smooth"},
+            {"tick":51,"value":0.15,"easing":"smooth"}
+          ]
+        },
+        "density": {
+          "value": 0.68
+        },
+        "spin": {
+          "value": 32
+        },
+        "size": {
+          "value": 1.18
+        }
+      }
+    },
+    {
+      "effect": "dial",
+      "label": "裁决 · 冲击外缘",
+      "lane": 1,
+      "start": 168,
+      "length": 44,
+      "offset": [0,0.58,0],
+      "tint": [1,0.78,0.3],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "radius": {
+          "keys": [
+            {"tick":0,"value":0.11,"easing":"smooth"},
+            {"tick":21,"value":2.93,"easing":"smooth"},
+            {"tick":43,"value":4.52,"easing":"smooth"}
+          ]
+        },
+        "size": {
+          "value": 1.31
+        },
+        "spin": {
+          "value": -13
+        },
+        "density": {
+          "keys": [
+            {"tick":0,"value":1,"easing":"smooth"},
+            {"tick":27,"value":0.85,"easing":"smooth"},
+            {"tick":43,"value":0.06,"easing":"smooth"}
+          ]
+        }
+      },
+      "link": {
+        "cue": "strike",
+        "offset": 0
+      }
+    },
+    {
+      "effect": "plume",
+      "label": "六羽 · 日耀",
+      "lane": 2,
+      "start": 168,
+      "length": 52,
+      "offset": [0,0.3,0],
+      "tint": [1,0.78,0.3],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "radius": {
+          "keys": [
+            {"tick":0,"value":0.08,"easing":"smooth"},
+            {"tick":22,"value":2.39,"easing":"smooth"},
+            {"tick":51,"value":3.75,"easing":"smooth"}
+          ]
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.24,"easing":"smooth"},
+            {"tick":9,"value":2.27,"easing":"smooth"},
+            {"tick":25,"value":0.95,"easing":"smooth"},
+            {"tick":51,"value":0.39,"easing":"smooth"}
+          ]
+        },
+        "density": {
+          "keys": [
+            {"tick":0,"value":1,"easing":"smooth"},
+            {"tick":20,"value":0.89,"easing":"smooth"},
+            {"tick":51,"value":0.01,"easing":"smooth"}
+          ]
+        },
+        "size": {
+          "value": 1.32
+        },
+        "spin": {
+          "value": 31
+        }
+      },
+      "link": {
+        "cue": "strike",
+        "offset": 0
+      }
+    },
+    {
+      "effect": "dial",
+      "label": "余辉 · 涟漪",
+      "lane": 3,
+      "start": 177,
+      "length": 49,
+      "offset": [0,0.37,0],
+      "tint": [1,1,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "radius": {
+          "keys": [
+            {"tick":0,"value":0.03,"easing":"smooth"},
+            {"tick":25,"value":2.36,"easing":"smooth"},
+            {"tick":48,"value":3.16,"easing":"smooth"}
+          ]
+        },
+        "density": {
+          "keys": [
+            {"tick":0,"value":0.8,"easing":"smooth"},
+            {"tick":48,"value":0,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": 12
+        }
+      }
+    },
+    {
+      "effect": "plume",
+      "label": "星屑 · 失衡",
+      "lane": 2,
+      "start": 240,
+      "length": 38,
+      "offset": [0,0.42,0],
+      "tint": [1,0.38,0.43],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "radius": {
+          "keys": [
+            {"tick":0,"value":1.7,"easing":"smooth"},
+            {"tick":37,"value":3.9,"easing":"smooth"}
+          ]
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":1.5,"easing":"smooth"},
+            {"tick":37,"value":0.06,"easing":"smooth"}
+          ]
+        },
+        "density": {
+          "keys": [
+            {"tick":0,"value":0.85,"easing":"smooth"},
+            {"tick":37,"value":0,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": -47
+        },
+        "size": {
+          "value": 1.32
+        }
+      }
+    },
+    {
+      "effect": "dial",
+      "label": "残阵 · 断裂",
+      "lane": 1,
+      "start": 240,
+      "length": 34,
+      "offset": [0,0.32,0],
+      "tint": [1,0.38,0.43],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "radius": {
+          "keys": [
+            {"tick":0,"value":2.67,"easing":"smooth"},
+            {"tick":33,"value":3.35,"easing":"smooth"}
+          ]
+        },
+        "reveal": {
+          "keys": [
+            {"tick":0,"value":1,"easing":"smooth"},
+            {"tick":33,"value":0.05,"easing":"smooth"}
+          ]
+        },
+        "density": {
+          "value": 0.62
+        },
+        "spin": {
+          "value": 13
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "碎晶 1",
+      "lane": 3,
+      "start": 240,
+      "length": 44,
+      "offset": [0,0,0],
+      "tint": [0.38,0.88,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "x": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":12.3939,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":1.5713,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": 164
+        },
+        "density": {
+          "value": 0.62
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.72,"easing":"smooth"},
+            {"tick":43,"value":0.06,"easing":"smooth"}
+          ]
+        },
+        "radius": {
+          "value": 0.53
+        },
+        "size": {
+          "value": 1.24
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":5.7,"easing":"smooth"},
+            {"tick":12,"value":6.3,"easing":"smooth"},
+            {"tick":43,"value":0.24,"easing":"smooth"}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "碎晶 2",
+      "lane": 4,
+      "start": 241,
+      "length": 44,
+      "offset": [0,0,0],
+      "tint": [1,0.38,0.43],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "x": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":6.8041,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":6.0795,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": 164
+        },
+        "density": {
+          "value": 0.62
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.72,"easing":"smooth"},
+            {"tick":43,"value":0.06,"easing":"smooth"}
+          ]
+        },
+        "radius": {
+          "value": 0.53
+        },
+        "size": {
+          "value": 1.24
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":5.7,"easing":"smooth"},
+            {"tick":12,"value":7.3,"easing":"smooth"},
+            {"tick":43,"value":0.24,"easing":"smooth"}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "碎晶 3",
+      "lane": 5,
+      "start": 240,
+      "length": 44,
+      "offset": [0,0,0],
+      "tint": [0.38,0.88,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "x": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":-2.7715,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":7.0265,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": 164
+        },
+        "density": {
+          "value": 0.62
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.72,"easing":"smooth"},
+            {"tick":43,"value":0.06,"easing":"smooth"}
+          ]
+        },
+        "radius": {
+          "value": 0.53
+        },
+        "size": {
+          "value": 1.24
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":5.7,"easing":"smooth"},
+            {"tick":12,"value":8.3,"easing":"smooth"},
+            {"tick":43,"value":0.24,"easing":"smooth"}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "碎晶 4",
+      "lane": 6,
+      "start": 241,
+      "length": 44,
+      "offset": [0,0,0],
+      "tint": [1,0.38,0.43],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "x": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":-10.7236,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":3.8574,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": 164
+        },
+        "density": {
+          "value": 0.62
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.72,"easing":"smooth"},
+            {"tick":43,"value":0.06,"easing":"smooth"}
+          ]
+        },
+        "radius": {
+          "value": 0.53
+        },
+        "size": {
+          "value": 1.24
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":5.7,"easing":"smooth"},
+            {"tick":12,"value":6.3,"easing":"smooth"},
+            {"tick":43,"value":0.24,"easing":"smooth"}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "碎晶 5",
+      "lane": 7,
+      "start": 240,
+      "length": 44,
+      "offset": [0,0,0],
+      "tint": [0.38,0.88,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "x": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":-12.3939,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":-1.5713,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": 164
+        },
+        "density": {
+          "value": 0.62
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.72,"easing":"smooth"},
+            {"tick":43,"value":0.06,"easing":"smooth"}
+          ]
+        },
+        "radius": {
+          "value": 0.53
+        },
+        "size": {
+          "value": 1.24
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":5.7,"easing":"smooth"},
+            {"tick":12,"value":7.3,"easing":"smooth"},
+            {"tick":43,"value":0.24,"easing":"smooth"}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "碎晶 6",
+      "lane": 8,
+      "start": 241,
+      "length": 44,
+      "offset": [0,0,0],
+      "tint": [1,0.38,0.43],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "x": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":-6.8041,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":-6.0795,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": 164
+        },
+        "density": {
+          "value": 0.62
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.72,"easing":"smooth"},
+            {"tick":43,"value":0.06,"easing":"smooth"}
+          ]
+        },
+        "radius": {
+          "value": 0.53
+        },
+        "size": {
+          "value": 1.24
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":5.7,"easing":"smooth"},
+            {"tick":12,"value":8.3,"easing":"smooth"},
+            {"tick":43,"value":0.24,"easing":"smooth"}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "碎晶 7",
+      "lane": 9,
+      "start": 240,
+      "length": 44,
+      "offset": [0,0,0],
+      "tint": [0.38,0.88,1],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "x": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":2.7715,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":-7.0265,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": 164
+        },
+        "density": {
+          "value": 0.62
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.72,"easing":"smooth"},
+            {"tick":43,"value":0.06,"easing":"smooth"}
+          ]
+        },
+        "radius": {
+          "value": 0.53
+        },
+        "size": {
+          "value": 1.24
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":5.7,"easing":"smooth"},
+            {"tick":12,"value":6.3,"easing":"smooth"},
+            {"tick":43,"value":0.24,"easing":"smooth"}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "碎晶 8",
+      "lane": 10,
+      "start": 241,
+      "length": 44,
+      "offset": [0,0,0],
+      "tint": [1,0.38,0.43],
+      "rotation_deg": [0,0,0],
+      "automation": {
+        "x": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":10.7236,"easing":"smooth"}
+          ]
+        },
+        "z": {
+          "keys": [
+            {"tick":0,"value":0,"easing":"smooth"},
+            {"tick":43,"value":-3.8574,"easing":"smooth"}
+          ]
+        },
+        "spin": {
+          "value": 164
+        },
+        "density": {
+          "value": 0.62
+        },
+        "height": {
+          "keys": [
+            {"tick":0,"value":0.72,"easing":"smooth"},
+            {"tick":43,"value":0.06,"easing":"smooth"}
+          ]
+        },
+        "radius": {
+          "value": 0.53
+        },
+        "size": {
+          "value": 1.24
+        },
+        "y": {
+          "keys": [
+            {"tick":0,"value":5.7,"easing":"smooth"},
+            {"tick":12,"value":7.3,"easing":"smooth"},
+            {"tick":43,"value":0.24,"easing":"smooth"}
+          ]
+        }
+      }
+    }
+  ]
+}

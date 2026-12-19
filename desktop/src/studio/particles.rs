@@ -204,11 +204,29 @@ impl Simulation {
         view: mcfx::planning::View,
         copies: u32,
     ) -> Result<()> {
+        self.playback(doc, lib, (tick, &VecDeque::new()), view, copies)
+    }
+    pub fn playback(
+        &mut self,
+        doc: &mcfx::scene::Scene,
+        lib: &mcfx::scene::Library,
+        playback: (u32, &VecDeque<mcfx::scene::runtime::Cursor>),
+        view: mcfx::planning::View,
+        copies: u32,
+    ) -> Result<()> {
+        let (tick, history) = playback;
+        let now = history.front().map_or(tick, |c| c.elapsed);
+        let instance = |s: u32| history.get(now.saturating_sub(s) as usize);
         self.reconstruct(
-            tick,
-            doc.duration_ticks,
-            doc.looping,
+            now,
+            if history.is_empty() {
+                doc.duration_ticks
+            } else {
+                now + 1
+            },
+            history.is_empty() && doc.looping,
             |s| {
+                let s = instance(s).map_or(s, |c| c.pos);
                 doc.clips
                     .iter()
                     .filter_map(|c| {
@@ -228,7 +246,11 @@ impl Simulation {
             },
             |s, n, age| {
                 let mut ids = Vec::new();
-                let sites = doc.indexed_frame(lib, s, view, Some(&mut ids))?;
+                let sites = if let Some(c) = instance(s) {
+                    doc.instance_frame(lib, c, view, Some(&mut ids))?
+                } else {
+                    doc.indexed_frame(lib, s, view, Some(&mut ids))?
+                };
                 let mut all = Batch {
                     ready: true,
                     ..Default::default()

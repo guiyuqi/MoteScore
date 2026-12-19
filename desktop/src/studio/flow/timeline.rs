@@ -130,7 +130,9 @@ impl Flow {
             } else if !compact {
                 ui.colored_label(
                     DIM,
-                    if self.step == Step::Time {
+                    if self.step == Step::Time && self.lab.panel == 4 {
+                        "点击阶段定位  ·  双击编辑"
+                    } else if self.step == Step::Time {
                         "Shift 拖标尺循环   ·   空白处框选"
                     } else {
                         "场景时间轴    ·    点选轨道，点击标尺定位"
@@ -276,6 +278,9 @@ impl Flow {
             }
         };
         mark(ui.painter(), ruler);
+        if self.step == Step::Time && !self.doc.runtime.empty() {
+            self.stage_track(ui, x0, x1, x);
+        }
         if review && let Some(m) = &self.mix {
             let (r, response) =
                 ui.allocate_exact_size(vec2(ui.available_width(), 69.), Sense::click_and_drag());
