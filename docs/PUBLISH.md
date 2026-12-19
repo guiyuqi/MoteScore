@@ -4,6 +4,12 @@
 
 选中 `verdict` 即可同时发布「星裁」的三条演示路线和手动入口。例如 `/function constellation:mcfx/scenes/verdict/demo/long`。阶段回调如填写了外部函数 ID，请另外提供相应的数据包或在目标工程中保留该函数。精简包只收集粒子系统的依赖。星裁自带的回调只记录信号。
 
+## 实战作品的发布范围
+
+新建作品后可直接选择「发布 → 导出单个效果 ZIP」。并发数量、保障点数和共享预算保存在测试配置里。要复现实战排布，另存测试包。两个包共用命名空间，请分别测试。启用轮廓保障且预算不足时，Studio 会指出首个失败槽位并阻止该测试包发布。
+
+在多轨场景中改动源效果后，从当前场景发布。此前的 `.practice.json` 是转入多轨前的独立副本。完整步骤见 `examples/PRACTICE.md`。
+
 ## 从桌面端开始
 
 1. 打开「随附的星图工坊工程」，在 `twins_smart` 旁点「发布」。编辑时也可以从顶部「5 导出」进入。独立场景仍有单独的导出流程。
@@ -65,7 +71,7 @@ $plan.patterns
 .\mcfx.exe publish --project demo-project --scene twins --scene twins_shift --out pair.zip
 ```
 
-源码检出时可把 `.\mcfx.exe` 换成 `cargo run --locked --release --`，并提供自己的工程路径。仓库自带的 `examples/` 是效果和场景源文件集合。0.18 工具包的 `demo-project` 包含九个场景。两份 `.battle.json` 作为创作源文件保留，单独从「战斗模拟」或 `mcfx battle` 导出。场景发布不包含战斗调度器。0.13.0 稳定版的四场景示例也可在新版打开。
+源码检出时可把 `.\mcfx.exe` 换成 `cargo run --locked --release --`，并提供自己的工程路径。仓库自带的 `examples/` 是效果和场景源文件集合。0.19 工具包的 `demo-project` 包含九个场景。两份 `.battle.json` 作为创作源文件保留，单独从「战斗模拟」或 `mcfx battle` 导出。场景发布不包含战斗调度器。0.13.0 稳定版的四场景示例也可在新版打开。
 
 - `--scene` 可重复，支持 1 至 64 个不同的场景 ID。`--compare` 会多编译一次完整工程的粒子部分，默认关闭。`--heap-mib` 接受 256 至 131072。
 - `--out` 支持 ZIP 或独立目录。目录再次生成时只替换由发布器管理的同命名空间输出。`--check` 只核对现有产物。首次写入 ZIP 需使用支持硬链接的本地文件系统，其他介质可先导出到本地再复制。

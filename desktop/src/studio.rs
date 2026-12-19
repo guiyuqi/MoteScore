@@ -924,6 +924,7 @@ impl Studio {
         {
             if p.to_string_lossy().ends_with(".scene.json")
                 || p.to_string_lossy().ends_with(".battle.json")
+                || p.to_string_lossy().ends_with(".practice.json")
             {
                 self.request(Pending::Flow(Some(p)));
             } else if p.is_dir() || p.file_name().is_some_and(|v| v == "project.json") {

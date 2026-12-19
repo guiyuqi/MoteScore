@@ -201,23 +201,27 @@ impl Studio {
                     {
                         self.request(Pending::Flow(None));
                     }
-                    ui.label(RichText::new("0.18.0").size(12.).color(DIM));
+                    ui.label(
+                        RichText::new(env!("CARGO_PKG_VERSION"))
+                            .size(12.)
+                            .color(DIM),
+                    );
                     ui.add_space(14.);
                     for (tab, title) in [
                         (Tab::Home, "主页"),
-                        (Tab::Draw, "绘制"),
-                        (Tab::Emit, "发射器"),
-                        (Tab::Life, "生命周期"),
-                        (Tab::Field, "力场"),
+                        (Tab::Draw, "形状"),
+                        (Tab::Emit, "发射"),
+                        (Tab::Life, "运动"),
                         (Tab::Animate, "动画"),
-                        (Tab::Budget, "预算"),
                         (Tab::View, "视图"),
+                        (Tab::Budget, "测试"),
                         (Tab::Project, "工程"),
                     ] {
                         if tab == Tab::Project && self.parent.is_some() {
                             continue;
                         }
-                        let selected = tab == self.tab;
+                        let selected =
+                            tab == self.tab || (tab == Tab::Life && self.tab == Tab::Field);
                         let response = ui.add_sized(
                             [
                                 if tab == Tab::Life {
@@ -406,78 +410,95 @@ impl Studio {
                                     self.shapes(ui, &[("random_cloud", "点云"), ("points", "点集")])
                                 });
                             }
-                            Tab::Life => {
-                                group(ui, "粉尘轨迹", |ui| {
-                                    if accent(
-                                        ui,
-                                        if self.life_active() {
-                                            "停用曲线"
-                                        } else {
-                                            "启用生命周期"
-                                        },
-                                    ) {
-                                        self.toggle_life();
+                            Tab::Life | Tab::Field => {
+                                group(ui, "运动工具", |ui| {
+                                    if ui
+                                        .selectable_label(self.tab == Tab::Life, "生命周期")
+                                        .clicked()
+                                    {
+                                        self.choose_tab(Tab::Life);
                                     }
-                                    if ui.button("定位发射").clicked() {
-                                        self.locate_emission();
-                                    }
-                                });
-                                group(ui, "生命周期轨道", |ui| {
-                                    for (i, (_, label)) in dynamics::LIFE.iter().enumerate() {
-                                        ui.selectable_value(
-                                            &mut self.dynamics.life_track,
-                                            i,
-                                            *label,
-                                        );
+                                    if ui
+                                        .selectable_label(self.tab == Tab::Field, "力场")
+                                        .clicked()
+                                    {
+                                        self.choose_tab(Tab::Field);
                                     }
                                 });
-                                group(ui, "检查", |ui| {
-                                    ui.toggle_value(&mut self.dynamics.guides, "预测线");
-                                    if ui.button("逐层负载").clicked() {
-                                        self.tools.load = true;
-                                        self.tools.layers = true;
-                                    }
-                                    Self::example_menu(ui, open);
-                                });
-                            }
-                            Tab::Field => {
-                                group(ui, "添加空间力场", |ui| {
-                                    for (kind, title) in dynamics::KINDS {
+                                if self.tab == Tab::Life {
+                                    group(ui, "粉尘轨迹", |ui| {
+                                        if accent(
+                                            ui,
+                                            if self.life_active() {
+                                                "停用曲线"
+                                            } else {
+                                                "启用生命周期"
+                                            },
+                                        ) {
+                                            self.toggle_life();
+                                        }
+                                        if ui.button("定位发射").clicked() {
+                                            self.locate_emission();
+                                        }
+                                    });
+                                    group(ui, "生命周期轨道", |ui| {
+                                        for (i, (_, label)) in dynamics::LIFE.iter().enumerate() {
+                                            ui.selectable_value(
+                                                &mut self.dynamics.life_track,
+                                                i,
+                                                *label,
+                                            );
+                                        }
+                                    });
+                                    group(ui, "检查", |ui| {
+                                        ui.toggle_value(&mut self.dynamics.guides, "预测线");
+                                        if ui.button("逐层负载").clicked() {
+                                            self.tools.load = true;
+                                            self.tools.layers = true;
+                                        }
+                                        Self::example_menu(ui, open);
+                                    });
+                                } else {
+                                    group(ui, "添加空间力场", |ui| {
+                                        for (kind, title) in dynamics::KINDS {
+                                            if ui
+                                                .add_enabled(
+                                                    dynamics::fields(&self.doc).len() < 32,
+                                                    Button::new(title),
+                                                )
+                                                .clicked()
+                                            {
+                                                self.add_field(kind, title);
+                                            }
+                                        }
+                                    });
+                                    group(ui, "三维编辑", |ui| {
+                                        if ui
+                                            .selectable_label(!self.editor.observe, "手柄")
+                                            .clicked()
+                                        {
+                                            self.editor.observe = !self.editor.observe;
+                                        }
+                                        ui.toggle_value(&mut self.dynamics.vectors, "方向图");
+                                        ui.toggle_value(&mut self.dynamics.guides, "预测线");
                                         if ui
                                             .add_enabled(
-                                                dynamics::fields(&self.doc).len() < 32,
-                                                Button::new(title),
+                                                !dynamics::fields(&self.doc).is_empty(),
+                                                Button::new("删除场"),
                                             )
                                             .clicked()
                                         {
-                                            self.add_field(kind, title);
+                                            self.delete_field();
                                         }
-                                    }
-                                });
-                                group(ui, "三维编辑", |ui| {
-                                    if ui.selectable_label(!self.editor.observe, "手柄").clicked()
-                                    {
-                                        self.editor.observe = !self.editor.observe;
-                                    }
-                                    ui.toggle_value(&mut self.dynamics.vectors, "方向图");
-                                    ui.toggle_value(&mut self.dynamics.guides, "预测线");
-                                    if ui
-                                        .add_enabled(
-                                            !dynamics::fields(&self.doc).is_empty(),
-                                            Button::new("删除场"),
-                                        )
-                                        .clicked()
-                                    {
-                                        self.delete_field();
-                                    }
-                                });
-                                group(ui, "检查", |ui| {
-                                    if ui.button("逐层负载").clicked() {
-                                        self.tools.load = true;
-                                        self.tools.layers = true;
-                                    }
-                                    Self::example_menu(ui, open);
-                                });
+                                    });
+                                    group(ui, "检查", |ui| {
+                                        if ui.button("逐层负载").clicked() {
+                                            self.tools.load = true;
+                                            self.tools.layers = true;
+                                        }
+                                        Self::example_menu(ui, open);
+                                    });
+                                }
                             }
                             Tab::Emit => {
                                 group(ui, "图案发射", |ui| {

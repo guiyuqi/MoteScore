@@ -55,6 +55,21 @@ try {
     $simple = & $cli battle (Join-Path $root 'examples\landing.battle.json') --namespace fxlanding --out (Join-Path $root 'samples\landing-1.21.8.zip') --check | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0 -or $simple.peak_sites -ne 40 -or $simple.particle_commands -ne 296 -or $simple.callbacks.'landing/hit' -ne 1) { throw 'Landing mismatch' }
     Write-Output 'Landing verified'
+    foreach ($name in 'field16_before','field16','training','circle','sector','lane','spark','mend','dash','wave') {
+        $path = "examples\practice\$name.battle.json"
+        $ns = "fx$name"
+        if ($name.StartsWith('field16')) { $path = "examples\$name.battle.json"; $ns = "fxfield" }
+        if ($name -eq 'training') { $ns = 'fxtrain' }
+        $target = Join-Path $root "samples\practice\$name-1.21.8.zip"
+        $p = & $cli battle (Join-Path $root $path) --namespace $ns --out $target --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $p.guard_failed) { throw "Practice mismatch: $name" }
+        if ($name -eq 'field16_before') {
+            if ($p.missed_frames -ne 38 -or $p.peak_sites -ne 100) { throw 'Lost unprotected baseline' }
+        } elseif ($p.missed_frames -ne 0) { throw "Missing emissions: $name" }
+        if ($name -eq 'field16' -and ($p.peak_sites -ne 96 -or $p.visibility.Count -ne 16 -or $p.callbacks.'landing/hit' -ne 16)) { throw 'Guarded ring mismatch' }
+        if ($name -eq 'training' -and ($p.peak_instances -ne 7 -or $p.particle_commands -ne 1357)) { throw 'Mixed practice mismatch' }
+    }
+    Write-Output 'Verified all 10 practice packs'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }

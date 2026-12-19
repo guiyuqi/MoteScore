@@ -1,0 +1,60 @@
+{
+  "emitters": [
+    {
+      "id": "edge",
+      "label": "冲击波",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.78,
+              0.62,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.76
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 12,
+        "interval_ticks": 3,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 24
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "tick": 0,
+                "value": 0.1
+              },
+              {
+                "tick": 9,
+                "value": 2.7
+              }
+            ]
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "wave",
+  "label": "冲击波",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 16,
+    "loop": false
+  }
+}

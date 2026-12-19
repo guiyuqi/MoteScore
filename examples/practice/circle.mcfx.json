@@ -1,0 +1,89 @@
+{
+  "emitters": [
+    {
+      "id": "edge",
+      "label": "落点",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.48,
+              0.09
+            ]
+          },
+          "scale": {
+            "const": 0.76
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 32,
+        "interval_ticks": 4,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 32
+          },
+          "radius": {
+            "const": 2.5
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "id": "hit",
+      "label": "命中闪光",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.95,
+              0.8
+            ]
+          },
+          "scale": {
+            "const": 0.95
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 33,
+        "interval_ticks": 1,
+        "start_tick": 32,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 40
+          },
+          "radius": {
+            "const": 2.5
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "circle",
+  "label": "落点",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 36,
+    "loop": false
+  }
+}

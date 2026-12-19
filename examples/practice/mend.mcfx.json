@@ -1,0 +1,184 @@
+{
+  "emitters": [
+    {
+      "id": "edge",
+      "label": "治疗",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.23,
+              1.0,
+              0.57
+            ]
+          },
+          "scale": {
+            "const": 0.76
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 24,
+        "interval_ticks": 4,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.56,
+              0.56,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.42000000000000004,
+              0.56,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.28,
+              0.56,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.14,
+              0.56,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.56,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.14,
+              0.56,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.28,
+              0.56,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.42000000000000004,
+              0.56,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.56,
+              0.56,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.16,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.32,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.48000000000000004,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.64,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.8,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.9600000000000001,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              1.12,
+              0.0
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 20,
+              "value": [
+                0.0,
+                1.4,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "mend",
+  "label": "治疗",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 28,
+    "loop": false
+  }
+}

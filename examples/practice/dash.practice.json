@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "kind": 5,
+  "radius": 3.6,
+  "width": 1.6,
+  "angle": 90,
+  "points": 9,
+  "flash": 40,
+  "scale": 0.76,
+  "color": [
+    0.31,
+    0.8,
+    1.0
+  ],
+  "every": 2,
+  "span": 14,
+  "delay": 0,
+  "yaw": 0,
+  "offset": [
+    0.0,
+    0.15,
+    0.0
+  ],
+  "copies": 1,
+  "limit": 100,
+  "refill": 40,
+  "minimum": 0
+}

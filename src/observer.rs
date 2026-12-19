@@ -65,6 +65,10 @@ pub struct BattleStats {
     pub events: u32,
     pub peak: u32,
     pub q0: u32,
+    pub need: Option<u32>,
+    pub shown: Option<u32>,
+    pub miss: Option<u32>,
+    pub culled: Option<u32>,
     #[serde(default)]
     pub mspt: Vec<TickSample>,
 }
@@ -163,6 +167,18 @@ impl Profile {
                         && (p.runs > 0) == row.perf.is_some(),
                     "场景摘要或轮次不符"
                 );
+                for b in row.battle.iter().chain(&row.battle_live) {
+                    let counts = (b.need, b.shown, b.miss, b.culled);
+                    ensure!(
+                        match counts {
+                            (None, None, None, None) => true,
+                            (Some(need), Some(shown), Some(miss), Some(_)) =>
+                                shown.checked_add(miss) == Some(need),
+                            _ => false,
+                        },
+                        "Observer 预警计数缺失或不一致"
+                    );
+                }
                 let base = format!("{key}/{v}/exact");
                 for t in &p.shots {
                     let name = format!("{base}/{t:04}.png");

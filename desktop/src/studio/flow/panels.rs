@@ -21,59 +21,94 @@ impl Flow {
         let mut twins = None;
         let mut preview = false;
         let mut publish = false;
-        egui::SidePanel::left("start-left")
-            .resizable(false)
-            .exact_width((ctx.content_rect().width() * 0.355).clamp(348., 464.))
+        let mut starter = None;
+        let mut training = false;
+        let mut pattern = None;
+        egui::TopBottomPanel::top("home-banner")
+            .exact_height(56.)
             .frame(
                 Frame::NONE
-                    .fill(BG)
-                    .inner_margin(egui::Margin::symmetric(30, 23)),
+                    .fill(DEEP)
+                    .inner_margin(egui::Margin::symmetric(20, 0)),
             )
             .show(ctx, |ui| {
-                ScrollArea::vertical().show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("MCFX").color(MINT).strong().size(24.));
-                        ui.label(RichText::new("STUDIO    0.18.0").color(DIM).size(14.));
-                    });
-                    ui.add_space(23.);
-                    ui.label(RichText::new("开始创作").size(27.).strong());
-                    ui.colored_label(DIM, "用效果搭建场景，再导出到 Minecraft。");
-                    ui.add_space(12.);
-                    if large(ui,"万象 · 星劫    /    战斗模拟",true){twins=Some(6);}
-                    if large(ui,"落点    /    单圈预警",false){twins=Some(7);}
-                    if large(ui,"万象 · 星裁    /    交互式场景",false){twins=Some(5);}
-                    if large(ui,"万象 · 星律    /    Pattern 与自动化",false){twins=Some(4);}
-                    if large(ui,"双星陨 · 共鸣    /    事件与分段画质",false){twins=Some(3);}
-                    if large(ui,"双星陨    ·    从原稿开始",false){twins=Some(0);}
-                    ui.horizontal(|ui|{
-                        let w=(ui.available_width()-ui.spacing().item_spacing.x)/2.;
-                        for (i,label) in ["打开错峰版","打开智能版"].iter().enumerate(){
-                            if ui.add_sized([w,29.],Button::new(*label)).clicked(){twins=Some(i+1);}
+                ui.horizontal_centered(|ui| {
+                    if desk::brand(ui) {
+                        self.shelf_tab = 0;
+                    }
+                    ui.separator();
+                    ui.colored_label(DIM, "MoteScore    /    0.19.0");
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if let Some(p) = &self.project {
+                            if ui.button(&p.label).on_hover_text("查看工程").clicked() {
+                                self.shelf_tab = 1;
+                            }
+                        } else {
+                            ui.colored_label(DIM, "独立工作区");
                         }
                     });
-                    if large(ui, "跟做示例    ·    天陨", false) {
-                        begin = Some(true);
-                    }
-                    if large(
-                        ui,
-                        if self.project.is_some() {
-                            "新建工程场景"
-                        } else {
-                            "新建空白场景"
-                        },
-                        false,
-                    ) {
-                        begin = Some(false);
-                    }
-                    if large(ui, "从零跟做    ·    光环", false) {
-                        self.lesson = true;
-                        self.action(Action::Editor);
-                    }
-                    if large(ui, "单效果编辑器", false) {
-                        self.action(Action::Editor);
-                    }
-                    ui.add_space(12.);
-                    ui.separator();
+                });
+            });
+        egui::CentralPanel::default().frame(Frame::NONE.fill(DEEP).inner_margin(20.)).show(ctx, |ui|{
+            let width=ui.available_width();
+            let gap=(width*0.056).clamp(18.,72.);
+            let w=((width-gap)*0.42).clamp(275.,400.);
+            let h=ui.available_height();
+            let total=(width-w-gap).min(590.);
+            let left=((width-w-gap-total)/2.).max(0.);
+            let top=((h-450.)*0.42).max(0.);
+            ui.add_space(top);
+            ui.horizontal_top(|ui|{
+                ui.spacing_mut().item_spacing.x=0.;
+                ui.add_space(left);
+                ui.allocate_ui_with_layout(vec2(w,h-top), Layout::top_down(Align::Min),|ui|{
+                    ScrollArea::vertical().id_salt("start-actions").show(ui, |ui|{
+                        ui.set_min_width((w-12.).max(250.));
+                        ui.spacing_mut().item_spacing=vec2(8.,10.);
+                        ui.add_space(32.);
+                        ui.label(RichText::new("开始创作").size(28.).strong());
+                        ui.add_space(13.);
+                        for (i,title,hint) in [(0,"新建作品","从形状开始"),(1,"打开工程","数据包"),(2,"示例与教程","按用途挑选")]{
+                            let active=match i{0=>self.shelf_tab==0,1=>self.shelf_tab==1,_=>self.shelf_tab>=2};
+                            let(r,res)=ui.allocate_exact_size(vec2(ui.available_width(),53.),Sense::click());
+                            let fg=if active{INK}else{PAPER};
+                            let p=ui.painter();
+                            p.rect_filled(r,7.,if active{MINT}else if res.hovered(){Color32::from_rgb(42,62,84)}else{BG});
+                            let c=r.left_center()+vec2(27.,0.);
+                            if i==0 {
+                                for d in [vec2(0.,7.),vec2(7.,0.)]{p.line_segment([c-d,c+d],(1.5,fg));}
+                            }else{
+                                p.rect_stroke(Rect::from_center_size(c,vec2(17.,13.)),2.,(1.4,fg),egui::StrokeKind::Inside);
+                                p.line_segment([c+vec2(-7.,-2.),c+vec2(7.,-2.)],(1.,fg));
+                                if i==2{p.line_segment([c+vec2(-1.,-2.),c+vec2(-1.,6.)],(1.,fg));}
+                            }
+                            p.text(c+vec2(22.,0.),Align2::LEFT_CENTER,title,FontId::proportional(17.),fg);
+                            p.text(r.right_center()-vec2(17.,0.),Align2::RIGHT_CENTER,hint,FontId::proportional(13.),if active{INK}else{DIM});
+                            if res.clicked(){match i{0=>starter=Some((0,false)),1=>self.shelf_tab=1,_=>self.shelf_tab=2}}
+                        }
+                        ui.add_space(3.);
+                        ui.horizontal_wrapped(|ui|{
+                            if ui.link("完整效果编辑器").clicked(){self.action(Action::Editor);}
+                            ui.separator();
+                            if ui.link(if self.project.is_some(){"新建工程场景"}else{"空白多轨场景"}).clicked(){begin=Some(false);}
+                        });
+                        if let Some(e)=&self.error{ui.colored_label(Color32::LIGHT_RED,e);}
+                        if !self.note.is_empty(){ui.colored_label(DIM,&self.note);}
+                        if !self.recent.is_empty(){
+                            ui.add_space(12.);ui.colored_label(DIM,"最近保存");
+                            for file in &self.recent{
+                                let dir=file.parent().unwrap().file_name().unwrap_or_default().to_string_lossy();
+                                let kind=if file.to_string_lossy().ends_with(".practice.json"){"作品"}else if file.to_string_lossy().ends_with(".battle.json"){"战斗"}else{"场景"};
+                                if ui.link(format!("{kind}   ·   {dir}")).on_hover_text(file.display().to_string()).clicked(){path=Some(file.clone());}
+                            }
+                        }
+                    });
+                });
+                ui.add_space(gap);
+                ui.allocate_ui_with_layout(vec2(total,h-top),Layout::top_down(Align::Min),|ui|{
+                    ui.spacing_mut().item_spacing=vec2(8.,9.);
+                    ScrollArea::vertical().id_salt(("shelf",self.shelf_tab)).auto_shrink([false,false]).show(ui,|ui|{
+                    if self.shelf_tab==1||self.project.is_some()&&self.shelf_tab==0{
                     section(ui, "打开数据包工程");
                     ui.horizontal(|ui| {
                         ui.add(
@@ -131,76 +166,100 @@ impl Flow {
                     {
                         path = Some(demo);
                     }
-                    if let Some(e) = &self.error {
-                        ui.colored_label(Color32::LIGHT_RED, e);
-                    }
-                    if !self.note.is_empty() {
-                        ui.colored_label(DIM, &self.note);
-                    }
-                    ui.add_space(9.);
-                    if !self.recent.is_empty() {
-                        section(ui, "最近保存的独立场景");
-                        for file in &self.recent {
-                            let name = file
-                                .parent()
-                                .unwrap()
-                                .file_name()
-                                .unwrap()
-                                .to_string_lossy();
-                            if ui
-                                .link(name)
-                                .on_hover_text(file.display().to_string())
-                                .clicked()
-                            {
-                                path = Some(file.clone());
+
+                    }else if self.shelf_tab==0{
+                        ui.colored_label(DIM,"第一次使用    /    从一个落点开始");
+                        ui.add_space(4.);
+                        let (rect,res)=ui.allocate_exact_size(vec2(ui.available_width(),(h*0.44).clamp(180.,302.)),Sense::click());
+                        let p=ui.painter_at(rect);
+                        p.rect_filled(rect,9.,Color32::from_rgb(15,25,37));
+                        let c=rect.center();
+                        let a=(rect.width()*0.36).min(rect.height()*0.65);
+                        for i in -8..=8{
+                            let x=c.x+i as f32*a/2.5;
+                            let y=c.y+i as f32*a/5.;
+                            p.vline(x,rect.y_range(),(1.,Color32::from_rgb(30,50,68)));
+                            p.hline(rect.x_range(),y,(1.,Color32::from_rgb(30,50,68)));
+                        }
+                        for i in 0..32{
+                            let theta=i as f32*std::f32::consts::TAU/32.;
+                            let offset=vec2(a*theta.cos(),a*0.5*theta.sin());
+                            for j in 1..=5{
+                                p.circle_filled(c+offset,j as f32*2.2,Color32::from_rgba_unmultiplied(252,148,45,11));
+                            }
+                            p.rect_filled(Rect::from_center_size(c+offset,Vec2::splat(5.)),1.,AMBER);
+                        }
+                        for d in [vec2(10.,0.),vec2(0.,10.)]{p.line_segment([c-d,c+d],(2.,MINT));}
+                        if res.on_hover_text("跟做 · 落点").clicked(){starter=Some((0,true));}
+                        ui.horizontal(|ui|{
+                            ui.label(RichText::new("落点").size(21.).strong());
+                            ui.with_layout(Layout::right_to_left(Align::Center),|ui|{
+                                if accent(ui,"开始跟做   ›"){starter=Some((0,true));}
+                            });
+                        });
+                        ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
+                    }else{
+                        ui.label(RichText::new("示例与教程").size(21.).strong());
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试"].iter().enumerate(){
+                            if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
+                        }});
+                        ui.add_space(5.);
+                        match self.shelf_tab{
+                            2=>{
+                                if large(ui,"跟做    ·    落点",true){starter=Some((0,true));}
+                                ui.columns(2,|col|{
+                                    for (i,name) in mcfx::practice::TITLES.into_iter().enumerate(){
+                                        if large(&mut col[i%2],name,false){starter=Some((i,false));}
+                                    }
+                                    if large(&mut col[1],"七种混合并发",false){training=true;}
+                                });
+                                ui.colored_label(DIM,"实战基础特效合集    ·    打开任意效果，修改后另存。");
+                            }
+                            3=>{
+                                if large(ui,"从零跟做    ·    光环",true){self.lesson=true;self.action(Action::Editor);}
+                                for (id,name) in [("bloom","绽放"),("glyph","符文"),("rise","升华"),("abyss","归墟"),("burst","白昼 · 星爆")]{
+                                    if large(ui,name,false){pattern=Some(id);}
+                                }
+                            }
+                            4=>{
+                                if large(ui,"跟做示例    ·    天陨",true){begin=Some(true);}
+                                for (i,name) in [(4,"万象 · 星律    /    Pattern 与自动化"),(5,"万象 · 星裁    /    交互式场景"),(3,"双星陨 · 共鸣    /    事件与分段画质")]{
+                                    if large(ui,name,false){twins=Some(i);}
+                                }
+                                if ui.button("播放星裁").clicked(){preview=true;}
+                            }
+                            _=>{
+                                for (i,name) in [(6,"万象 · 星劫    /    战斗模拟"),(7,"落点    /    单圈预警"),(0,"双星陨    /    原稿"),(1,"双星陨    /    错峰版"),(2,"双星陨    /    智能版")]{
+                                    if large(ui,name,i==6){twins=Some(i);}
+                                }
                             }
                         }
                     }
-                    ui.separator();
-                    section(ui, "第一次使用");
-                    ui.label("用「天陨」练习移动一条轨道，再查看错峰前后的负载。原稿会保留。");
-                    ui.colored_label(
-                        DIM,
-                        "从「光环」学习画单个效果。用「单效果编辑器」可直接访问全部工具。",
-                    );
-                });
-            });
-        egui::CentralPanel::default()
-            .frame(Frame::NONE.fill(DEEP).inner_margin(28.))
-            .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.colored_label(MINT, "示例场景    /    05");
-                    ui.separator();
-                    ui.colored_label(DIM, "7 个阶段    ·    3 条演示路径");
-                });
-                ui.add_space(8.);
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("万象 · 星裁").size(32.).strong());
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if accent(ui, "播放星裁") {
-                            preview = true;
-                        }
                     });
                 });
-                let (rect, _) = ui.allocate_exact_size(
-                    vec2(
-                        ui.available_width(),
-                        (ui.available_height() - 85.).max(110.),
-                    ),
-                    Sense::hover(),
-                );
-                self.paint_particles(ui, rect);
-                ui.separator();
-                ui.add_space(6.);
-                ui.horizontal_wrapped(|ui| {
-                    for (i, (_, title, _)) in STEPS.iter().enumerate() {
-                        ui.colored_label(MINT, format!("0{}", i + 1));
-                        ui.label(*title);
-                        ui.add_space(7.);
-                    }
-                });
-                ui.colored_label(DIM, "按顺序跟着提示完成第一份作品，也可以随时跳到任一步。");
             });
+        });
+        if let Some((kind, guide)) = starter {
+            let result = self.starter(mcfx::practice::Recipe::preset(kind), guide);
+            self.message(result);
+        }
+        if training {
+            let result = mcfx::practice::training()
+                .and_then(|(doc, lib)| arena::Arena::new(doc, lib, &self.root));
+            self.arena = self.message(result);
+        }
+        if let Some(id) = pattern {
+            let result = builtin(id);
+            if let Some(src) = self.message(result) {
+                self.project = None;
+                let len = src.duration();
+                let mut doc = Scene::empty(id);
+                doc.duration_ticks = len;
+                doc.clips.push(Clip::new(id, len));
+                self.reset(doc, Library::from([(id.into(), src.into())]), Step::Time);
+                self.batch.edit_source = true;
+            }
+        }
         if let Some(p) = path {
             self.action(Action::Open(p));
             if publish && self.step != Step::Welcome {
@@ -273,38 +332,30 @@ impl Flow {
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = if compact { 4. } else { 9. };
-                    if ui
-                        .button(RichText::new("开始").color(MINT))
-                        .on_hover_text("打开场景或进入单效果编辑器")
-                        .clicked()
-                    {
+                    if desk::brand(ui) {
                         action = Some(Action::Home);
                     }
                     ui.separator();
-                    for (i, (step, label, hint)) in STEPS.iter().enumerate() {
-                        let selected = self.step == *step;
-                        let color = if selected { MINT } else { PAPER };
-                        if ui
-                            .add_enabled(
-                                i == 0 || ready,
-                                Button::new(
-                                    RichText::new(format!("{}  {label}", i + 1))
-                                        .size(if compact { 14. } else { 15. })
-                                        .color(color),
-                                )
-                                .min_size(vec2(if compact { 87. } else { 105. }, 34.))
-                                .fill(if selected {
-                                    Color32::from_rgb(30, 66, 72)
-                                } else {
-                                    DEEP
-                                }),
-                            )
-                            .on_hover_text(*hint)
-                            .on_disabled_hover_text("先添加至少一个效果")
-                            .clicked()
-                        {
-                            self.move_to(*step);
+                    ui.add_sized(
+                        [if compact { 96. } else { 154. }, 28.],
+                        egui::Label::new(RichText::new(&self.doc.label).strong()).truncate(),
+                    )
+                    .on_hover_text(&self.doc.label);
+                    ui.add_space((ui.available_width() / 2. - 255.).max(0.));
+                    let current = match self.step {
+                        Step::Pick => 0,
+                        Step::Time | Step::Place => 1,
+                        Step::Review => 2,
+                        _ => 3,
+                    };
+                    for (i, label) in desk::TASKS.into_iter().enumerate() {
+                        let r = ui.add_enabled_ui(i == 0 || ready, |ui| {
+                            desk::tab(ui, label, i == current, true)
+                        });
+                        if r.inner {
+                            self.move_to([Step::Pick, Step::Time, Step::Review, Step::Publish][i]);
                         }
+                        r.response.on_disabled_hover_text("先添加一个效果");
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui
@@ -342,12 +393,41 @@ impl Flow {
             )
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
-                    ui.add_sized(
-                        [100., 26.],
-                        egui::Label::new(RichText::new(&self.doc.label).strong().size(17.))
-                            .truncate(),
-                    )
-                    .on_hover_text(&self.doc.label);
+                    match self.step {
+                        Step::Time | Step::Place => {
+                            for (step, title) in [(Step::Time, "排时间"), (Step::Place, "摆位置")]
+                            {
+                                if desk::tab(ui, title, self.step == step, false) {
+                                    self.move_to(step);
+                                }
+                            }
+                        }
+                        Step::Review => {
+                            if desk::tab(ui, "看负载", !self.observer.open, false) {
+                                self.observer.open = false;
+                            }
+                            if desk::tab(ui, "并发模拟", false, false) {
+                                let a = arena::Arena::from_flow(self);
+                                if let Some(a) = self.message(a) {
+                                    self.running = false;
+                                    self.arena = Some(a);
+                                }
+                            }
+                            if desk::tab(ui, "实机报告", self.observer.open, false) {
+                                self.running = false;
+                                self.observer.open = true;
+                            }
+                        }
+                        Step::Pick => {
+                            ui.colored_label(DIM, "选效果");
+                            if ui.add_enabled(ready, Button::new("编辑源效果")).clicked() {
+                                self.batch.edit_source = true;
+                            }
+                        }
+                        _ => {
+                            ui.colored_label(DIM, "游戏数据包");
+                        }
+                    }
                     ui.separator();
                     ui.add_sized(
                         [(ui.available_width() - 277.).max(100.), 26.],

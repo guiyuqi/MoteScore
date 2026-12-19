@@ -9,7 +9,30 @@ const SENTINEL: &[u8] = include_bytes!("../../../../examples/sentinel.scene.json
 const LANDING: &[u8] = include_bytes!("../../../../examples/landing.scene.json");
 const SIMPLE: &[u8] = include_bytes!("../../../../examples/landing.battle.json");
 
-fn lens(small: bool) -> Camera {
+fn lens(doc: &Battle) -> Camera {
+    if doc.id == "training" {
+        return Camera {
+            yaw: 0.0,
+            pitch: 0.87,
+            zoom: 0.63,
+            target: [0., 0.25, 0.],
+        };
+    }
+    if doc.id.starts_with("field16") || doc.id.ends_with("_test") {
+        let distance = doc
+            .casts
+            .iter()
+            .flat_map(|c| [c.offset[0].abs() as f32, c.offset[2].abs() as f32])
+            .fold(0., f32::max);
+        return Camera {
+            yaw: 0.,
+            pitch: 1.12,
+            zoom: (3.1 / (distance + 3.)).max(0.08),
+            target: [0., 0.25, 0.],
+        };
+    }
+    let small = doc.id == "landing"
+        || (doc.casts.len() == 1 && mcfx::practice::IDS.contains(&doc.casts[0].scene.as_str()));
     Camera {
         yaw: 0.37,
         pitch: if small { 0.64 } else { 0.63 },
@@ -30,7 +53,7 @@ fn folder(root: &Path, id: &str) -> Result<PathBuf> {
     }
     anyhow::bail!("没有空闲的战斗目录")
 }
-fn snapshot(doc: &Battle, roster: &Roster, root: &Path) -> Result<PathBuf> {
+pub(super) fn snapshot(doc: &Battle, roster: &Roster, root: &Path) -> Result<PathBuf> {
     doc.check()?;
     let mut sources = Library::new();
     let mut scenes = std::collections::BTreeMap::new();
@@ -152,7 +175,7 @@ impl Arena {
         }
         Ok(out)
     }
-    fn new(doc: Battle, roster: Roster, root: &Path) -> Result<Self> {
+    pub(super) fn new(doc: Battle, roster: Roster, root: &Path) -> Result<Self> {
         let run = doc.simulate(&roster, None)?;
         Ok(Self {
             saved: doc.clone(),
@@ -161,10 +184,12 @@ impl Arena {
             namespace: match doc.id.as_str() {
                 "eclipse" => "fxeclipse",
                 "landing" => "fxlanding",
+                "training" => "fxtrain",
+                "field16" | "field16_before" => "fxfield",
                 _ => "fxarena",
             }
             .into(),
-            camera: lens(doc.id == "landing"),
+            camera: lens(&doc),
             doc,
             roster,
             run,
@@ -383,7 +408,15 @@ impl Arena {
                 vec!["wide".into()]
             },
             runs: self.runs,
-            aim: if b.id == "landing" { 0.35 } else { 3.2 },
+            aim: if b.id == "eclipse" {
+                3.2
+            } else if b.id == "training" || b.id.starts_with("field16") || b.id.ends_with("_test") {
+                0.3
+            } else if b.id == "landing" {
+                0.35
+            } else {
+                3.2
+            },
             shots,
         };
         let root = root.to_owned();
@@ -512,6 +545,26 @@ impl Arena {
             return;
         }
         if self.tab == 1 {
+            if self.doc.mode == Mode::Dynamic {
+                ui.label(format!(
+                    "预算停发  {} 次   ·   距离剔除  {} 次",
+                    self.run.summary["missed_frames"],
+                    self.run
+                        .rows
+                        .iter()
+                        .map(|row| row.culled.len())
+                        .sum::<usize>()
+                ));
+                if let Some((t, k)) = self.run.first_failure {
+                    ui.colored_label(AMBER, format!("保障不足  ·  第 {k} 区  {t} t"));
+                    if ui.button("定位并调整实例").clicked() {
+                        self.selected = k - 1;
+                        self.t = t as u32;
+                        self.tab = 0;
+                        self.playing = false;
+                    }
+                }
+            }
             section(ui, "共享预算   ·   动态版生效");
             ui.label("按优先级先分轮廓，余量补细节。");
             for (title, v, max) in [
@@ -556,7 +609,7 @@ impl Arena {
                 );
             });
             ui.horizontal_wrapped(|ui| {
-                for n in [1, 2, 4, 8] {
+                for n in [1, 2, 4, 8, 16] {
                     if ui.button(format!("{n} 个")).clicked() {
                         self.preset(n, false);
                     }
@@ -621,6 +674,21 @@ impl Arena {
             }
         });
         ui.add_space(5.);
+        ui.horizontal(|ui| {
+            ui.label("关键轮廓保底");
+            ui.add(
+                DragValue::new(&mut c.min_points)
+                    .range(0..=64)
+                    .suffix(" 点"),
+            );
+            if ui.button("启用 6 点").clicked() {
+                c.min_points = 6;
+            }
+        });
+        ui.colored_label(
+            DIM,
+            "动态版每个发射层优先保留这些点，0 关闭。距离剔除仍生效。",
+        );
         ui.label("动态优先级");
         ui.horizontal(|ui| {
             for p in [
@@ -912,7 +980,7 @@ impl Arena {
                             self.large = true;
                         }
                         if ui.button("复位视角").clicked() {
-                            self.camera = lens(self.doc.id == "landing");
+                            self.camera = lens(&self.doc);
                         }
                         if ui.button("保存副本").clicked() {
                             self.save(root);
@@ -1154,7 +1222,7 @@ impl Arena {
     }
 }
 
-fn metrics(profile: &Profile) -> String {
+pub(super) fn metrics(profile: &Profile) -> String {
     profile
         .report
         .rows
@@ -1181,6 +1249,13 @@ fn row_metrics(r: &mcfx::observer::Row) -> String {
             "{mode}  ·  并发 {}  ·  完成 {}  ·  回调 {}",
             b.max, b.done, b.events
         ));
+        if let (Some(shown), Some(need), Some(miss), Some(culled)) =
+            (b.shown, b.need, b.miss, b.culled)
+        {
+            lines.push(format!(
+                "保障帧  {shown}/{need}  ·  漏发 {miss}  ·  远距剔除 {culled}"
+            ));
+        }
         lines.push(format!("每刻最多 {} 条  ·  累计停发 {} 次", b.peak, b.q0));
     }
     lines.push(format!(
@@ -1233,6 +1308,17 @@ mod tests {
             "26.6 ms",
         ] {
             assert!(report.contains(text), "{report}");
+        }
+        if let Some(dir) = std::env::var_os("MCFX_PRACTICE_STUDY") {
+            for (name, n) in [("field16", 144), ("mixed", 27)] {
+                let p = Path::new(&dir).join(name).join("profile.zip");
+                let profile = Profile::open(&p)?;
+                let text = metrics(&profile);
+                assert_eq!(text.matches(&format!("{n}/{n}  ·  漏发 0")).count(), 2);
+                if name == "field16" {
+                    assert_eq!(text.matches("累计停发 38 次").count(), 2);
+                }
+            }
         }
         if let Some(dir) = std::env::var_os("MCFX_ECLIPSE_STUDY") {
             for name in ["full", "static", "dynamic", "recheck", "pilot", "landing"] {

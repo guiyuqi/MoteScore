@@ -1,0 +1,33 @@
+{
+  "format": "mc-particle-battle",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "circle",
+  "label": "落点",
+  "mode": "dynamic",
+  "commands": 1750,
+  "requested": 1900,
+  "sustain": 800,
+  "distances": null,
+  "casts": [
+    {
+      "scene": "circle",
+      "label": "第1区",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "static_delay": 0
+    }
+  ]
+}

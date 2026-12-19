@@ -6,6 +6,7 @@ pub mod effect;
 pub mod observer;
 pub mod pack;
 pub mod planning;
+pub mod practice;
 pub mod project;
 pub mod publish;
 pub mod quality;

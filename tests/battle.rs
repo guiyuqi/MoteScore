@@ -108,3 +108,56 @@ fn validate_inputs_and_original_independence() -> Result<()> {
     assert!(r.rows[36].queue > 0);
     Ok(())
 }
+
+#[test]
+fn protected_lanes_and_callback_parity() -> Result<()> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
+    let mut b = Battle::parse(&std::fs::read(dir.join("field16.battle.json"))?)?;
+    let roster = b.load(&dir)?;
+    let before = Battle::parse(&std::fs::read(dir.join("field16_before.battle.json"))?)?
+        .simulate(&roster, None)?;
+    let after = b.simulate(&roster, None)?;
+    assert_eq!(before.summary["missed_frames"], 38);
+    assert_eq!(before.summary["particle_commands"], 868);
+    assert_eq!(before.rows[0].missed, vec![13, 14, 15, 16]);
+    assert_eq!(after.summary["callbacks"], before.summary["callbacks"]);
+    assert_eq!(after.summary["particle_commands"], 864);
+    assert_eq!(after.first_failure, None);
+    assert_eq!(after.summary["missed_frames"], 0);
+    for t in (0..=32).step_by(4) {
+        assert_eq!(after.frame(&b, &roster, t)?.len(), 96);
+    }
+    b.commands = 95;
+    assert_eq!(b.simulate(&roster, None)?.first_failure, Some((0, 16)));
+    assert!(b.compile(&roster, "fxfield").is_err());
+    b.distances = Some([4, 8, 12]);
+    let r = b.simulate(&roster, Some([100., 0., 0.]))?;
+    assert_eq!(r.rows[0].culled.len(), 16);
+    assert!(r.first_failure.is_none() && r.rows[0].missed.is_empty());
+    b.casts[0].min_points = 65;
+    assert!(b.check().is_err());
+    Ok(())
+}
+
+#[test]
+fn reserve_the_next_contour_before_promoting_detail() -> Result<()> {
+    let (mut b, lib) = load(true)?;
+    b.commands = 32;
+    b.requested = 12;
+    b.sustain = 2;
+    b.casts[0].min_points = 6;
+    let mut second = b.casts[0].clone();
+    second.start = 1;
+    b.casts.push(second);
+    let r = b.simulate(&lib, None)?;
+    assert_eq!(r.rows[0].reserved, 10);
+    assert_eq!(r.rows[0].commands, 6);
+    assert_eq!(r.rows[1].commands, 6);
+    assert!(r.first_failure.is_some()); // 12 each period, only 8 refilled
+    b.sustain = 3;
+    let r = b.simulate(&lib, None)?;
+    assert!(r.first_failure.is_none());
+    assert!(r.rows[0].reserved >= 3);
+    b.compile(&lib, "fxbank")?;
+    Ok(())
+}

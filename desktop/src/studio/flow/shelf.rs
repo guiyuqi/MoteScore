@@ -9,7 +9,39 @@ pub(super) struct CopyEntry {
 }
 pub(super) fn scan(root: &Path) -> Vec<CopyEntry> {
     let mut result = vec![];
+    // A saved starter contains a normal Pattern. Keep different snapshots
+    // distinct even when they were made from the same recipe.
+    if let Ok(dirs) = fs::read_dir(root.join("battles")) {
+        for dir in dirs
+            .flatten()
+            .filter(|d| d.file_type().is_ok_and(|v| v.is_dir()))
+        {
+            let name = dir.file_name();
+            let Some((base, n)) = name.to_str().and_then(|s| s.rsplit_once('-')) else {
+                continue;
+            };
+            let id = base.strip_suffix("_test").unwrap_or(base);
+            if !mcfx::practice::IDS.contains(&id)
+                || !(3..=4).contains(&n.len())
+                || !n.bytes().all(|c| c.is_ascii_digit())
+            {
+                continue;
+            }
+            let path = dir.path().join(format!("{id}.mcfx.json"));
+            if path.is_file()
+                && !path.is_symlink()
+                && dir.path().join(format!("{id}.practice.json")).is_file()
+            {
+                result.push(CopyEntry {
+                    id: format!("practice_{base}_{n}"),
+                    label: format!("{id}   ·   {base}-{n}"),
+                    path,
+                });
+            }
+        }
+    }
     let Ok(entries) = fs::read_dir(root.join("projects")) else {
+        result.sort_by_key(|e| std::cmp::Reverse(e.label.clone()));
         return result;
     };
     for file in entries.flatten() {

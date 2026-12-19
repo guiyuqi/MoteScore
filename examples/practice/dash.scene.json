@@ -1,0 +1,51 @@
+{
+  "format": "mc-particle-scene",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "dash",
+  "label": "冲刺尾迹",
+  "duration_ticks": 18,
+  "loop": false,
+  "clips": [
+    {
+      "effect": "dash",
+      "label": "冲刺尾迹",
+      "start": 0,
+      "first": 0,
+      "length": 18,
+      "repeats": 1,
+      "enabled": true,
+      "window": null,
+      "offset": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "quality": null,
+      "priority": "core",
+      "lane": 1
+    }
+  ],
+  "runtime": {
+    "stages": [],
+    "hooks": [
+      {
+        "id": "trigger",
+        "tick": 0
+      }
+    ],
+    "params": [],
+    "demos": []
+  }
+}

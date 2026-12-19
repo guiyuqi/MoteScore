@@ -51,8 +51,14 @@ pub struct Cast {
     pub priority: Priority,
     /// Optional half-open local time range with highest priority.
     pub focus: Option<[u32; 2]>,
+    /// Opt-in, per active clip/emitter. Zero retains the original density ladder.
+    #[serde(skip_serializing_if = "no_guard")]
+    pub min_points: u8,
     pub static_tier: u8,
     pub static_delay: u32,
+}
+fn no_guard(x: &u8) -> bool {
+    *x == 0
 }
 impl Default for Cast {
     fn default() -> Self {
@@ -65,6 +71,7 @@ impl Default for Cast {
             scale: 1.,
             priority: Priority::Normal,
             focus: None,
+            min_points: 0,
             static_tier: 3,
             static_delay: 0,
         }
@@ -131,6 +138,10 @@ pub struct Row {
     pub queue: u64,
     pub upper: u64,
     pub callbacks: Vec<String>,
+    /// One-based slots. Distance culling is distinct from budget starvation.
+    pub missed: Vec<usize>,
+    pub culled: Vec<usize>,
+    pub reserved: u32,
 }
 #[derive(Clone, Debug)]
 pub struct Run {
@@ -138,14 +149,27 @@ pub struct Run {
     pub rows: Vec<Row>,
     pub summary: Value,
     pub(crate) routes: Vec<Vec<Cursor>>,
+    pub first_failure: Option<(usize, usize)>,
 }
 impl Run {
     pub fn length(&self, i: usize) -> u32 {
         self.routes[i].len() as u32
     }
     pub fn frame<'a>(&self, b: &Battle, lib: &'a Roster, t: u32) -> Result<Vec<Site<'a>>> {
+        let mut out = vec![];
+        self.visit_frame(b, lib, t, |_, site| out.push(site))?;
+        Ok(out)
+    }
+
+    /// Visit only the points actually scheduled, with their zero-based cast index.
+    pub fn visit_frame<'a>(
+        &self,
+        b: &Battle,
+        lib: &'a Roster,
+        t: u32,
+        mut visit: impl FnMut(usize, Site<'a>),
+    ) -> Result<()> {
         let row = self.rows.get(t as usize).context("超出战斗时间")?;
-        let mut result = vec![];
         for (i, tier) in row.tiers.iter().enumerate() {
             let Some(q) = *tier else { continue };
             if q == 0 {
@@ -166,10 +190,10 @@ impl Run {
                 for (x, v) in p.position.iter_mut().zip(c.offset) {
                     *x += v;
                 }
-                result.push(p);
+                visit(i, p);
             }
         }
-        Ok(result)
+        Ok(())
     }
 }
 impl Battle {
@@ -207,6 +231,7 @@ impl Battle {
                     && c.label.chars().count() <= 64
                     && c.start < 4096
                     && c.static_delay < 4096
+                    && c.min_points <= 64
                     && (1..=4).contains(&c.static_tier)
                     && (0.05..=10.).contains(&c.scale)
                     && c.offset.iter().all(|x| x.abs() <= 512.),
@@ -302,6 +327,41 @@ impl Battle {
         let points =
             doc.instance_frame(sources, cursor, View::Uniform(Some(0.)), Some(&mut ids))?;
         let mut layers = std::array::from_fn(|_| Vec::new());
+        // Partition the original sample sequence without modifying source geometry.
+        // Keep a fixed-size, evenly distributed silhouette, then add detail.
+        if c.min_points > 0 && self.mode == Mode::Dynamic {
+            let mut at = 0;
+            while at < points.len() {
+                let mut end = at + 1;
+                while end < points.len()
+                    && (ids[end] >> 17) == (ids[at] >> 17)
+                    && points[end].emitter == points[at].emitter
+                {
+                    end += 1;
+                }
+                let n = end - at;
+                let base = n.min(c.min_points as usize);
+                for (j, site) in points[at..end].iter().enumerate() {
+                    let mut site = site.clone();
+                    for x in &mut site.position {
+                        *x *= c.scale;
+                        ensure!(x.abs() <= 1_000_000., "战斗位置超出范围");
+                    }
+                    let layer = if (j * base).div_ceil(n) != ((j + 1) * base).div_ceil(n) {
+                        0
+                    } else {
+                        match j % 4 {
+                            0 => 1,
+                            2 => 2,
+                            _ => 3,
+                        }
+                    };
+                    layers[layer].push(site);
+                }
+                at = end;
+            }
+            return Ok(layers);
+        }
         let mut last = None;
         let mut seq = 0usize;
         for (id, mut site) in ids.into_iter().zip(points) {
@@ -331,6 +391,41 @@ impl Battle {
         }
         Ok(layers)
     }
+    // Carry only what future protected frames cannot recover through refill.
+    // Compute for the whole finite performance, even for a distant preview:
+    // a player can move into range before the next cue.
+    fn reserves(&self, lib: &Roster, routes: &[Vec<Cursor>], duration: usize) -> Result<Vec<u32>> {
+        let mut needs = vec![0u32; duration];
+        if self.mode != Mode::Dynamic {
+            return Ok(needs);
+        }
+        let mut total = 0;
+        for (i, c) in self
+            .casts
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.min_points > 0)
+        {
+            for (t, cursor) in routes[i].iter().enumerate() {
+                let layers = self.layers(lib, i, cursor)?;
+                total += layers.iter().map(Vec::len).sum::<usize>();
+                ensure!(total <= 4_000_000, "战斗原始发射点超过 400 万");
+                let need = &mut needs[c.start as usize + t];
+                *need = need
+                    .saturating_add(cost(&layers[0])?.req)
+                    .min(self.requested);
+            }
+        }
+        let mut carry = 0;
+        for n in needs.iter_mut().rev() {
+            let next = (*n + carry)
+                .min(self.requested)
+                .saturating_sub(self.sustain);
+            *n = carry;
+            carry = next;
+        }
+        Ok(needs)
+    }
     pub fn simulate(&self, lib: &Roster, eye: Option<[f64; 3]>) -> Result<Run> {
         let routes = self.routes(lib)?;
         let duration = self
@@ -347,15 +442,19 @@ impl Battle {
         let mut calls = BTreeMap::new();
         let mut births = 0usize;
         let order = self.order();
-        for t in 0..duration {
+        let reserved = self.reserves(lib, &routes, duration as usize)?;
+        let mut coverage = vec![Coverage::default(); self.casts.len()];
+        let mut first_failure = None;
+        for (t, hold) in reserved.into_iter().enumerate() {
             let mut row = Row {
                 tiers: vec![None; self.casts.len()],
+                reserved: hold,
                 ..Default::default()
             };
             let mut frames = vec![];
             for &i in &order {
                 let c = &self.casts[i];
-                let Some(tick) = t.checked_sub(c.begin(self.mode)) else {
+                let Some(tick) = (t as u32).checked_sub(c.begin(self.mode)) else {
                     continue;
                 };
                 let Some(cursor) = routes[i].get(tick as usize) else {
@@ -402,7 +501,7 @@ impl Battle {
                 let focus = c.focus.is_some_and(|[a, b]| (a..b).contains(&tick));
                 frames.push((i, layers, cap, focus));
             }
-            frames.sort_by_key(|x| !x.3);
+            frames.sort_by_key(|x| (self.casts[x.0].min_points == 0, !x.3));
             ensure!(row.demand <= 65536, "战斗单帧原始点数超过 65536");
             for pass in 0..2 {
                 for (i, layers, cap, _) in &frames {
@@ -412,9 +511,14 @@ impl Battle {
                         }
                         let sites = &layers[l];
                         let cost = cost(sites)?;
+                        let free = credit.saturating_sub(row.requested);
+                        let available = if l == 0 && self.casts[*i].min_points > 0 {
+                            free
+                        } else {
+                            free.saturating_sub(hold)
+                        };
                         if self.mode == Mode::Dynamic
-                            && (cost.cmds > self.commands - row.commands
-                                || cost.req > credit - row.requested)
+                            && (cost.cmds > self.commands - row.commands || cost.req > available)
                         {
                             break;
                         }
@@ -424,12 +528,34 @@ impl Battle {
                             .checked_add(cost.req)
                             .context("单刻请求数超限")?;
                         row.tiers[*i] = Some(l as u8 + 1);
-                        budget.observe(t, sites);
+                        budget.observe(t as u32, sites);
                     }
                 }
             }
-            for (i, layers, _, _) in frames {
+            for (i, layers, cap, _) in frames {
                 if layers.iter().any(|l| !l.is_empty()) {
+                    let stats = &mut coverage[i];
+                    stats.slot = i + 1;
+                    stats.protected = self.casts[i].min_points > 0 && self.mode == Mode::Dynamic;
+                    stats.frames += 1;
+                    let visible = layers
+                        .iter()
+                        .take(row.tiers[i].unwrap() as usize)
+                        .any(|v| !v.is_empty());
+                    if cap == 0 {
+                        row.culled.push(i + 1);
+                        stats.culled += 1;
+                    } else if !visible {
+                        row.missed.push(i + 1);
+                        stats.misses += 1;
+                        stats.first_miss.get_or_insert(t);
+                        if stats.protected {
+                            first_failure.get_or_insert((t, i + 1));
+                        }
+                    } else {
+                        stats.shown += 1;
+                    }
+
                     counts[row.tiers[i].unwrap() as usize] += 1;
                 } else {
                     row.tiers[i] = None;
@@ -454,7 +580,17 @@ impl Battle {
         while rows.len() > duration as usize && rows.last().unwrap().upper == 0 {
             rows.pop();
         }
+        for (i, s) in coverage.iter_mut().enumerate() {
+            s.slot = i + 1;
+            s.protected = self.casts[i].min_points > 0 && self.mode == Mode::Dynamic;
+            if s.protected && s.frames == 0 {
+                first_failure.get_or_insert((self.casts[i].start as usize, i + 1));
+            }
+        }
         let summary = json!({"id":self.id,"mode":self.mode,"duration_ticks":duration,
+            "visibility":coverage,"guard_failed":first_failure.is_some(),
+            "missed_frames":coverage.iter().map(|s|s.misses).sum::<usize>(),
+            "fully_missed":coverage.iter().filter(|s|s.misses>0 && s.shown==0).count(),
             "instances":self.casts.len(),"peak_instances":rows.iter().map(|r|r.active).max(),
             "particle_commands":rows.iter().map(|r|u64::from(r.commands)).sum::<u64>(),
             "peak_sites":rows.iter().map(|r|r.commands).max(),"peak_requested":rows.iter().map(|r|r.requested).max(),
@@ -465,8 +601,19 @@ impl Battle {
             rows,
             summary,
             routes,
+            first_failure,
         })
     }
+}
+#[derive(Clone, Default, Serialize)]
+struct Coverage {
+    slot: usize,
+    protected: bool,
+    frames: usize,
+    shown: usize,
+    misses: usize,
+    culled: usize,
+    first_miss: Option<usize>,
 }
 pub(crate) fn cost(sites: &[Site<'_>]) -> Result<Cost> {
     let req = sites

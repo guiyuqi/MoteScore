@@ -1,0 +1,128 @@
+{
+  "emitters": [
+    {
+      "id": "edge",
+      "label": "冲刺尾迹",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.31,
+              0.8,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.76
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 14,
+        "interval_ticks": 2,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.38,
+              0.05,
+              -0.42
+            ]
+          },
+          {
+            "position": [
+              -0.28500000000000003,
+              0.05,
+              -0.315
+            ]
+          },
+          {
+            "position": [
+              -0.19,
+              0.05,
+              -0.21
+            ]
+          },
+          {
+            "position": [
+              -0.095,
+              0.05,
+              -0.105
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.05,
+              -0.0
+            ]
+          },
+          {
+            "position": [
+              0.095,
+              0.05,
+              -0.105
+            ]
+          },
+          {
+            "position": [
+              0.19,
+              0.05,
+              -0.21
+            ]
+          },
+          {
+            "position": [
+              0.28500000000000003,
+              0.05,
+              -0.315
+            ]
+          },
+          {
+            "position": [
+              0.38,
+              0.05,
+              -0.42
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                0.0,
+                0.0,
+                -1.8
+              ]
+            },
+            {
+              "tick": 12,
+              "value": [
+                0.0,
+                0.0,
+                1.8
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "dash",
+  "label": "冲刺尾迹",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 18,
+    "loop": false
+  }
+}

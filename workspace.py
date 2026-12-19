@@ -97,7 +97,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.18.json"
+    files["publication/report.json"] = dist / "publication-0.19.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -107,6 +107,17 @@ def windows_bundle(args):
         files[f"previews/{name}.mp4"] = dist / f"studio-{name}-0.18.mp4"
     for name in ("battle", "battle-budget", "landing"):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
+    for name in ("field16", "field16_before"):
+        files[f"examples/{name}.battle.json"] = EXAMPLE.with_name(f"{name}.battle.json")
+    for path in (EXAMPLE.parent / "practice").glob("*.json"):
+        files[f"examples/practice/{path.name}"] = path
+    files["examples/PRACTICE.md"] = EXAMPLE.with_name("PRACTICE.md")
+    for name in PRACTICE:
+        filename = f"{name}-1.21.8.zip"
+        files[f"samples/practice/{filename}"] = dist / "practice" / filename
+    files["samples/practice/comparison.json"] = dist / "practice/comparison.json"
+    for panel in ("practice", "practice-check", "practice-guard", "practice-home"):
+        files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/eclipse-comparison.json"] = dist / "eclipse-comparison.json"
     for schema in ("effect", "scene", "budget", "battle"):
         filename = f"{schema}-v1.schema.json"
@@ -246,7 +257,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.18.json", report)
+        write(dist / "publication-0.19.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -486,6 +497,49 @@ def battle_packs(exe, dest):
             report[mode] = metrics
             pack.replace(dest / pack.name)
     (dest / "eclipse-comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+PRACTICE = ("circle", "sector", "lane", "spark", "mend", "dash", "wave", "training", "field16", "field16_before")
+
+
+def practice_packs(exe, dest):
+    dest.mkdir(exist_ok=True)
+    report = {}
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for name in PRACTICE:
+            parent = EXAMPLE.parent if name.startswith("field") else EXAMPLE.parent / "practice"
+            ns = "fxfield" if name.startswith("field") else ("fxtrain" if name == "training" else "fx"+name)
+            pack = Path(tmp) / f"{name}-1.21.8.zip"
+            cmd = [exe, "battle", parent / f"{name}.battle.json", "--namespace", ns, "--out", pack]
+            report[name] = json.loads(subprocess.check_output(cmd))
+            subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+            pack.replace(dest / pack.name)
+    assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
+    assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
+    (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def guard_smoke(exe, folder):
+    pack = folder / "guard"
+    subprocess.run([exe, "battle", EXAMPLE.with_name("field16.battle.json"), "--namespace", "fxfield",
+                    "--out", pack], check=True, stdout=subprocess.DEVNULL)
+    cmd = ["tick freeze","forceload add -16 -16 16 16","execute positioned 0 70 0 run function fxfield:spawn"]
+    checks = []
+    def expect(condition, key):
+        checks.append("MCFX_OK_guard_" + key)
+        cmd.append(f"execute {condition} run say {checks[-1]}.")
+    step = "function fxfield:dispatch"
+    cmd.append(step)
+    expect("if score #max fxfield.b matches 16 if score #warn fxfield.calls matches 16", "concurrent")
+    cmd.extend([step] * 35)
+    expect("if score #peak fxfield.b matches 96 if score #total fxfield.b matches 864", "density")
+    expect("if score #need fxfield.b matches 144 if score #shown fxfield.b matches 144", "coverage")
+    expect("if score #miss fxfield.b matches 0 if score #q0 fxfield.b matches 0", "zero")
+    expect("if score #hit fxfield.calls matches 16 if score #done fxfield.b matches 16", "impact")
+    expect("unless entity @e[tag=fxfield.actor]", "clean")
+    cmd.extend(["execute positioned 0 70 0 run function fxfield:spawn"]*2 + [step])
+    expect("if score #miss fxfield.b matches 16 if score #warn fxfield.calls matches 48", "extra")
+    run_assertions(pack, cmd, checks, "1.21.8")
 
 
 def battle_smoke(exe, folder):
@@ -791,6 +845,7 @@ def main():
             star.replace(ROOT / "dist" / star.name)
         verdict_packs(exe, ROOT / "dist")
         battle_packs(exe, ROOT / "dist")
+        practice_packs(exe, ROOT / "dist/practice")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -802,6 +857,7 @@ def main():
         astral_smoke(exe, Path(tmp))
         verdict_smoke(exe, Path(tmp))
         battle_smoke(exe, Path(tmp))
+        guard_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

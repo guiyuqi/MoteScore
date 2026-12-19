@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 mod arena;
 mod batch;
+mod desk;
 mod stages;
 const VERDICT: &[u8] = include_bytes!("../../../examples/verdict.scene.json");
 mod cues;
@@ -118,7 +119,7 @@ const STEPS: [(Step, &str, &str); 5] = [
     (
         Step::Review,
         "看负载",
-        "预览错峰和智能分配，或点「实机」采集 Observer 反馈。",
+        "预览错峰和智能分配，或点「实机报告」采集 Observer 反馈。",
     ),
     (
         Step::Publish,
@@ -133,6 +134,8 @@ enum Action {
     Open(PathBuf),
 }
 pub(super) struct Flow {
+    desk: Option<desk::Desk>,
+    shelf_tab: usize,
     arena: Option<arena::Arena>,
     pub(super) doc: Scene,
     lib: Library,
@@ -191,6 +194,8 @@ impl Flow {
             .map(|p| p.root.display().to_string())
             .unwrap_or_default();
         let mut app = Self {
+            desk: None,
+            shelf_tab: 0,
             arena: None,
             doc: doc.clone(),
             lib,
@@ -258,6 +263,26 @@ impl Flow {
                     {
                         paths.push((file.metadata().and_then(|m| m.modified()).ok(), file.path()));
                     }
+                }
+            }
+        }
+        if let Ok(dirs) = fs::read_dir(self.root.join("battles")) {
+            for dir in dirs.flatten() {
+                if !dir.file_type().is_ok_and(|x| x.is_dir()) {
+                    continue;
+                }
+                if let Ok(files) = fs::read_dir(dir.path())
+                    && let Some(file) = files
+                        .flatten()
+                        .filter(|x| {
+                            let f = x.file_name();
+                            let n = f.to_string_lossy();
+                            x.file_type().is_ok_and(|f| f.is_file())
+                                && (n.ends_with(".practice.json") || n.ends_with(".battle.json"))
+                        })
+                        .max_by_key(|x| x.file_name().to_string_lossy().ends_with(".practice.json"))
+                {
+                    paths.push((file.metadata().and_then(|m| m.modified()).ok(), file.path()));
                 }
             }
         }
@@ -497,6 +522,10 @@ impl Flow {
             return Ok(());
         }
         let filename = path.file_name().context("无效文件名")?.to_string_lossy();
+        if filename.ends_with(".practice.json") {
+            ensure!(fs::metadata(path)?.len() <= 8192, "作品文件过大");
+            return self.starter(mcfx::practice::Recipe::parse(&fs::read(path)?)?, false);
+        }
         if filename.ends_with(".battle.json") {
             self.running = false;
             self.arena = Some(arena::Arena::open(path, &self.root)?);
@@ -861,6 +890,10 @@ impl Flow {
         }
         self.poll_plan(ctx);
         self.poll_observer(ctx);
+        if self.desk.is_some() {
+            self.draw_desk(ctx, invert);
+            return;
+        }
         if let Some(mut arena) = self.arena.take() {
             match arena.draw(ctx, invert, &self.root) {
                 None => self.arena = Some(arena),
@@ -1109,6 +1142,9 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if tab.starts_with("practice") || tab.starts_with("training") {
+            return flow.practice_demo(tab, t);
+        }
         if matches!(tab, "eclipse" | "landing" | "eclipseplay" | "landingplay") {
             let mut arena = arena::Arena::sample(tab.starts_with("landing"), &flow.root)?;
             arena.demo(t, tab.ends_with("play"))?;

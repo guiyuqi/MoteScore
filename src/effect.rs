@@ -262,7 +262,7 @@ impl DustIR {
         }
     }
 }
-#[derive(Serialize, Debug, PartialEq)]
+#[derive(Clone, Serialize, Debug, PartialEq)]
 pub struct Site<'a> {
     pub emitter: &'a str,
     pub index: u32,

@@ -7,8 +7,14 @@ impl Battle {
     pub fn compile(&self, roster: &Roster, ns: &str) -> Result<Artifact> {
         namespace(ns)?;
         let run = self.simulate(roster, None)?;
+        if let Some((t, slot)) = run.first_failure {
+            anyhow::bail!(
+                "第 {t} t 实例 {slot} 无法保障预警。检查是否有发射点，降低保底点数、分开发射或提高可用预算"
+            );
+        }
         let duration = run.duration;
         let dynamic = self.mode == Mode::Dynamic;
+        let guarded = dynamic && self.casts.iter().any(|c| c.min_points > 0);
         let mut files = Files::new();
         files.insert(
             "pack.mcmeta".into(),
@@ -35,7 +41,7 @@ impl Battle {
         let mut reset = String::new();
         for name in [
             "peak", "max", "total", "events", "q0", "q1", "q2", "q3", "q4", "done", "starts",
-            "maxreq",
+            "maxreq", "need", "shown", "miss", "culled",
         ] {
             writeln!(reset, "scoreboard players set #{name} {b} 0")?;
         }
@@ -67,6 +73,24 @@ tag @s add {ns}.actor
             &format!("{init}tag @s add {ns}.instance\n"),
         );
         let mut schedule = format!("scoreboard players operation #owner {b} = @s {ns}.id\n");
+        if guarded {
+            let mut t = 0;
+            while t < duration as usize {
+                let hold = run.rows[t].reserved;
+                let mut end = t + 1;
+                while end < duration as usize && run.rows[end].reserved == hold {
+                    end += 1
+                }
+                if hold > 0 {
+                    writeln!(
+                        schedule,
+                        "execute if score @s {ns}.t matches {t}..{} run scoreboard players add #hold {b} {hold}",
+                        end - 1
+                    )?;
+                }
+                t = end;
+            }
+        }
         let mut variants = BTreeMap::new();
         let mut chunks = BTreeMap::new();
         let mut events = vec![];
@@ -201,6 +225,12 @@ scoreboard players add #starts {b} 1
                 if dynamic {
                     writeln!(paint, "execute if score #pass {b} matches 0 run return 0")?;
                 }
+                if guarded && c.min_points > 0 {
+                    writeln!(paint,"execute if score @s {ns}.cap matches 0 run scoreboard players add #culled {b} 1
+execute if score @s {ns}.cap matches 1.. run scoreboard players add #need {b} 1
+execute if score @s {ns}.q matches 1.. run scoreboard players add #shown {b} 1
+execute if score @s {ns}.cap matches 1.. if score @s {ns}.q matches 0 run scoreboard players add #miss {b} 1")?;
+                }
                 for q in 0..=cap {
                     writeln!(
                         paint,
@@ -308,6 +338,7 @@ scoreboard players reset #target {b}
         let mut tick = format!(
             "execute unless entity @e[tag={ns}.actor] run return 0
 scoreboard players set #active {b} 0
+scoreboard players set #hold {b} 0
 scoreboard players set #used {b} 0
 scoreboard players set #ask {b} 0
 scoreboard players set #cmd {b} {}
@@ -321,18 +352,31 @@ execute as @e[tag={ns}.unit] at @s run function {ns}:ready
         if dynamic {
             for pass in 0..=1 {
                 writeln!(tick, "scoreboard players set #pass {b} {pass}")?;
-                for hot in [1, 0] {
-                    for i in self.order() {
-                        if hot == 1 && self.casts[i].focus.is_none() {
-                            continue;
-                        }
+                for protected in [true, false] {
+                    if guarded && !protected && pass == 0 {
                         writeln!(
                             tick,
-                            "execute as @e[tag={ns}.live,tag={ns}.u{},scores={{{ns}.hot={hot}}}] at @s run function {ns}:paint",
-                            i + 1
+                            "scoreboard players operation #hold {b} < #bank {b}\nscoreboard players operation #bank {b} -= #hold {b}"
                         )?;
                     }
+                    for hot in [1, 0] {
+                        for i in self.order() {
+                            if (self.casts[i].min_points > 0) != protected
+                                || (hot == 1 && self.casts[i].focus.is_none())
+                            {
+                                continue;
+                            }
+                            writeln!(
+                                tick,
+                                "execute as @e[tag={ns}.live,tag={ns}.u{},scores={{{ns}.hot={hot}}}] at @s run function {ns}:paint",
+                                i + 1
+                            )?;
+                        }
+                    }
                 }
+            }
+            if guarded {
+                writeln!(tick, "scoreboard players operation #bank {b} += #hold {b}")?;
             }
         } else {
             writeln!(
@@ -352,6 +396,9 @@ execute as @e[tag={ns}.instance,tag=!{ns}.paused] run function {ns}:advance
         function(&mut files, ns, "dispatch", &tick);
         let mut stats = run.summary;
         stats["battle"] = json!({"version":1,"mode":self.mode,"commands":self.commands,"requested":self.requested,"sustain":self.sustain,"distances":self.distances});
+        if guarded {
+            stats["battle"]["guard"] = json!(true);
+        }
         stats["dependencies"] = json!(deps);
         stats["stored_particle_commands"] = json!(stored);
         stats["dispatch_checks_per_pass"] = json!(checks);

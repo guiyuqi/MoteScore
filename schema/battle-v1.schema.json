@@ -26,6 +26,7 @@
         "offset":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-512,"maximum":512}},
         "priority":{"enum":["core","important","normal","decorative"]},
         "focus":{"type":["array","null"],"minItems":2,"maxItems":2,"items":{"type":"integer","minimum":0,"maximum":4096}},
+        "min_points":{"type":"integer","minimum":0,"maximum":64,"default":0,"description":"动态版每个发射器的预警轮廓点数，0 为普通实例"},
         "static_tier":{"type":"integer","minimum":1,"maximum":4},
         "static_delay":{"$ref":"#/$defs/time"}
       }

@@ -1,8 +1,10 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.18.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.19.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
 
 ## 检查战斗编排
+
+0.19 的 `battle_plan` 在 `summary.visibility` 给出逐实例覆盖率所需的计数。先检查 `guard_failed` 和 `missed_frames`，再按 `first_miss` 取对应 `tick`，查看 `missed`、`culled` 与 `reserved`。`casts[].min_points` 只对动态版生效。`.practice.json` 供 Studio 继续编辑，Agent 使用旁边的标准效果、场景和战斗文档。
 
 `project_list` 的 `battles` 列出工程内 `content/mcfx-battles/*.battle.json`。用 `battle_plan` 比较同一份文件的原始版、静态优化版和动态调度版。只读试算按近景处理。工具返回 `document`、`summary` 和可选的 `tick` 记录。`tiers` 在逐刻记录中按槽位列出当前档位，0 表示停发，1–4 表示轮廓到完整，空值表示本刻无粒子点。示例应得到五个同时活跃的实例。
 

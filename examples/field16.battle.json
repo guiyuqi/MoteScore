@@ -1,0 +1,269 @@
+{
+  "format": "mc-particle-battle",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "field16",
+  "label": "落点 · 十六区保障",
+  "mode": "dynamic",
+  "commands": 100,
+  "requested": 100,
+  "sustain": 40,
+  "casts": [
+    {
+      "scene": "landing",
+      "label": "第1区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        -9,
+        0,
+        -9
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第2区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        -3,
+        0,
+        -9
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第3区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        3,
+        0,
+        -9
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第4区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        9,
+        0,
+        -9
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第5区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        -9,
+        0,
+        -3
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第6区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        -3,
+        0,
+        -3
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第7区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        3,
+        0,
+        -3
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第8区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        9,
+        0,
+        -3
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第9区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        -9,
+        0,
+        3
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第10区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        -3,
+        0,
+        3
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第11区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        3,
+        0,
+        3
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第12区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        9,
+        0,
+        3
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第13区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        -9,
+        0,
+        9
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第14区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        -3,
+        0,
+        9
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第15区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        3,
+        0,
+        9
+      ],
+      "min_points": 6
+    },
+    {
+      "scene": "landing",
+      "label": "第16区",
+      "priority": "core",
+      "focus": [
+        28,
+        34
+      ],
+      "static_tier": 4,
+      "offset": [
+        9,
+        0,
+        9
+      ],
+      "min_points": 6
+    }
+  ]
+}
