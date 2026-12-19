@@ -30,6 +30,7 @@ pub(super) struct Lab {
     pub tab: usize,
     pub panel: usize,
     pub segments: bool,
+    pub reveal_selection: bool,
     pub layout_scale: Option<f64>,
     pub cue: Option<(usize, String)>,
     pub selected_view: usize,
@@ -634,6 +635,8 @@ impl Flow {
         } else if self.lab.solo.is_some() {
             ui.colored_label(AMBER, "Pattern 独奏");
             ui.label(self.name(self.selected));
+        } else if self.listen.active() {
+            ui.colored_label(AMBER, format!("{} · 仅试听", self.listen.status()));
         } else {
             ui.strong(&self.doc.label);
             ui.label(format!("{} 个片段", self.doc.clips.len()));

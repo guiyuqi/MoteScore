@@ -233,3 +233,211 @@ fn split_and_chain_keep_source_time_and_mix_overlaps() -> Result<()> {
     f.doc.validate(&f.lib)?;
     Ok(())
 }
+
+fn click_at(ctx: &Context, app: &mut Studio, pos: Pos2, button: egui::PointerButton) {
+    for pressed in [true, false] {
+        draw(
+            ctx,
+            app,
+            vec![
+                Event::PointerMoved(pos),
+                Event::PointerButton {
+                    pos,
+                    button,
+                    pressed,
+                    modifiers: Default::default(),
+                },
+            ],
+        );
+    }
+}
+fn press(ctx: &Context, app: &mut Studio, key: egui::Key, modifiers: egui::Modifiers) {
+    for pressed in [true, false] {
+        draw(
+            ctx,
+            app,
+            vec![Event::Key {
+                key,
+                pressed,
+                repeat: false,
+                modifiers,
+                physical_key: None,
+            }],
+        );
+    }
+}
+#[test]
+fn arrangement_shelf_drops_on_exact_track_and_header() -> Result<()> {
+    let a = pos2(1100., 195.);
+    let f = gesture("time", a, pos2(645., 602.))?;
+    assert_eq!(f.doc.clips[6].effect, "bloom");
+    assert_eq!(f.doc.clips[6].start, 137);
+    assert_ne!(f.doc.clips[6].lane, 0);
+    assert_eq!(f.doc.clips[1].lane, f.doc.clips[6].lane);
+    assert_eq!(patterns::lanes(&f.doc)[1], vec![1, 6]);
+    let f = gesture("time", a, pos2(95., 602.))?;
+    assert_eq!(f.doc.clips[6].start, 112);
+    assert_eq!(f.doc.clips[1].lane, f.doc.clips[6].lane);
+    let f = gesture("time", pos2(350., 602.), pos2(350., 632.))?;
+    assert_ne!(f.doc.clips[1].lane, 0);
+    assert_eq!(f.doc.clips[1].lane, f.doc.clips[2].lane);
+    Ok(())
+}
+#[test]
+fn real_lamp_clicks_mute_whole_lane_solo_and_restore() -> Result<()> {
+    use egui::PointerButton::{Primary, Secondary};
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.demo_frame("patterns", 85)?;
+    for _ in 0..3 {
+        draw(&ctx, &mut app, vec![]);
+    }
+    let original = app.workflow.as_ref().unwrap().doc.clone();
+    let state = |a: &Studio| {
+        let f = a.workflow.as_ref().unwrap();
+        f.listen
+            .preview
+            .as_ref()
+            .unwrap_or(&f.doc)
+            .clips
+            .iter()
+            .map(|c| c.enabled)
+            .collect::<Vec<_>>()
+    };
+    let first = pos2(26., 573.);
+    let second = pos2(26., 602.);
+    click_at(&ctx, &mut app, first, Primary);
+    assert_eq!(state(&app), [false, false, true, true, true, true]);
+    click_at(&ctx, &mut app, second, Secondary);
+    assert_eq!(state(&app), [false, false, true, true, false, false]);
+    click_at(&ctx, &mut app, first, Secondary);
+    assert_eq!(state(&app), [true, true, false, false, false, false]);
+    press(&ctx, &mut app, egui::Key::F6, Default::default());
+    assert!(app.workflow.as_ref().unwrap().render);
+    press(&ctx, &mut app, egui::Key::Escape, Default::default());
+    assert!(!app.workflow.as_ref().unwrap().render);
+    assert_eq!(state(&app), [true, true, false, false, false, false]);
+    click_at(&ctx, &mut app, first, Secondary);
+    assert_eq!(state(&app), [false, false, true, true, true, true]);
+    press(&ctx, &mut app, egui::Key::Escape, Default::default());
+    assert_eq!(state(&app), vec![true; 6]);
+    let f = app.workflow.unwrap();
+    assert_eq!(original, f.doc);
+    assert!(f.undo.is_empty());
+    Ok(())
+}
+#[test]
+fn scoped_wheel_and_keyboard_do_not_damage_text_edits() -> Result<()> {
+    use egui::{Key, Modifiers, PointerButton::Primary};
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.demo_frame("time", 85)?;
+    for _ in 0..3 {
+        draw(&ctx, &mut app, vec![]);
+    }
+    let wheel = |a: &mut Studio, pos| {
+        draw(
+            &ctx,
+            a,
+            vec![
+                Event::PointerMoved(pos),
+                Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Line,
+                    delta: vec2(0., 1.),
+                    modifiers: Modifiers::CTRL,
+                },
+            ],
+        )
+    };
+    wheel(&mut app, pos2(400., 218.));
+    assert_eq!(app.workflow.as_ref().unwrap().zoom, 1.);
+    wheel(&mut app, pos2(552., 602.));
+    let f = app.workflow.as_ref().unwrap();
+    assert!(
+        f.zoom > 1. && (f.pan + 110. / f.zoom - 110.).abs() < 0.01,
+        "zoom={} pan={}",
+        f.zoom,
+        f.pan
+    );
+    click_at(&ctx, &mut app, pos2(1010., 160.), Primary);
+    press(&ctx, &mut app, Key::Delete, Modifiers::NONE);
+    assert_eq!(app.workflow.as_ref().unwrap().doc.clips.len(), 6);
+    click_at(&ctx, &mut app, pos2(350., 625.), Primary);
+    let id = app.workflow.as_ref().unwrap().selected;
+    let before = app.workflow.as_ref().unwrap().doc.clone();
+    press(&ctx, &mut app, Key::Delete, Modifiers::NONE);
+    let f = app.workflow.as_mut().unwrap();
+    assert_eq!(f.doc.clips.len(), 5);
+    assert_ne!(f.doc.clips[id].effect, before.clips[id].effect);
+    f.history(true);
+    assert_eq!(f.doc, before);
+    press(&ctx, &mut app, Key::D, Modifiers::CTRL);
+    assert_eq!(app.workflow.as_ref().unwrap().doc.clips.len(), 7);
+    Ok(())
+}
+#[test]
+fn saved_pattern_versions_remain_distinct_and_portable() -> Result<()> {
+    let root = test_directory("shelf")?;
+    let mut doc: Value = serde_json::from_slice(BLOOM)?;
+    for name in ["Morning", "Dusk"] {
+        doc["label"] = json!(name);
+        save_copy(&root.join("projects"), &doc, &Policy::default())?;
+    }
+    let mut f = Flow::start(root.clone(), None)?;
+    f.reset(Scene::empty("local"), Library::new(), Step::Time);
+    assert_eq!(f.copies.len(), 2);
+    for copy in f.copies.clone() {
+        f.add(&copy.id)?;
+    }
+    f.add("bloom")?;
+    assert_eq!(f.lib.len(), 3);
+    assert_ne!(f.doc.clips[0].effect, f.doc.clips[1].effect);
+    f.save()?;
+    let original = f.doc.clone();
+    f.open(&root.join("scenes/local-001/local.scene.json"))?;
+    assert_eq!(f.doc, original);
+    f.doc.validate(&f.lib)?;
+    fs::remove_dir_all(root)?;
+    Ok(())
+}
+
+#[test]
+fn overlapping_clips_share_a_lamp_across_split_and_deletion() -> Result<()> {
+    use egui::{Key, Modifiers, PointerButton::Primary};
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.demo_frame("time", 85)?;
+    for _ in 0..3 {
+        draw(&ctx, &mut app, vec![]);
+    }
+    click_at(&ctx, &mut app, pos2(26., 602.), Primary);
+    let f = app.workflow.as_mut().unwrap();
+    let before = f.doc.clone();
+    f.insert_pattern("bloom", 50, Some(1))?;
+    f.record(before, false);
+    let lane = f.doc.clips[1].lane;
+    assert_ne!(lane, 0);
+    assert_eq!(f.doc.clips[6].lane, lane);
+    assert_eq!(patterns::lanes(&f.doc).len(), 7);
+    f.stop(60);
+    press(&ctx, &mut app, Key::B, Modifiers::CTRL);
+    let f = app.workflow.as_ref().unwrap();
+    assert_eq!(f.doc.clips.len(), 8);
+    let muted_count = |f: &Flow| {
+        let preview = f.listen.preview.as_ref().unwrap();
+        preview
+            .clips
+            .iter()
+            .filter(|c| !c.enabled && c.lane == lane)
+            .count()
+    };
+    assert_eq!(muted_count(f), 3);
+    press(&ctx, &mut app, Key::Delete, Modifiers::NONE);
+    let f = app.workflow.as_mut().unwrap();
+    assert_eq!(muted_count(f), 2);
+    assert!(f.doc.clips.iter().all(|c| c.enabled));
+    f.move_to(Step::Review);
+    assert!(f.listen.preview.is_none());
+    assert!(!f.listen.active());
+    Ok(())
+}

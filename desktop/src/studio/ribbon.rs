@@ -193,7 +193,7 @@ impl Studio {
                     {
                         self.request(Pending::Flow(None));
                     }
-                    ui.label(RichText::new("0.15").size(12.).color(DIM));
+                    ui.label(RichText::new("0.15.1").size(12.).color(DIM));
                     ui.add_space(14.);
                     for (tab, title) in [
                         (Tab::Home, "主页"),

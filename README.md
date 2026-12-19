@@ -2,11 +2,19 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**0.15.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.15.1 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-0.15 的事件编排、分段画质与实机反馈在 `dev` 上开发。`main` 维护已经发布的稳定版本。两个版本沿用 `mcfx` 和 `mcfx-studio` 程序名。
+`dev` 上的 Studio 0.15.1 更新了主轨编辑，沿用 `mcfx` 0.15.0 和同一套工程格式。`main` 维护已发布的稳定版。
+
+## 把 Pattern 排成一场演出
+
+打开「跟做示例 · 天陨」，进入「排时间」。从右侧把「羽书」拖到第一行的轨道名，它会接在最后一段之后。拖到轨道中间可以指定出场时刻，重叠片段分行显示。右键轨道灯可以单独预览这一轨，再右键恢复之前的开关状态。
+
+![从右侧选择 Pattern，在左下主轨拼接片段](docs/images/arrangement.png)
+
+用 Ctrl + 滚轮在鼠标处缩放，按 Delete 移除选中的片段。原 Pattern 会保留，按 Ctrl + Z 可以撤销。轨道灯只影响预览，导出使用片段的「启用」状态。[查看操作表](docs/START-HERE.md#主轨操作)
 
 ## 双星陨 · 共鸣
 

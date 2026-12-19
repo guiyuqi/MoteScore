@@ -23,8 +23,8 @@ pub(super) fn lanes(doc: &Scene) -> Vec<Vec<usize>> {
     rows
 }
 impl Flow {
-    fn lane(&self) -> Result<u32> {
-        let lane = self.doc.clips[self.selected].lane;
+    pub(super) fn lane_for(&self, i: usize) -> Result<u32> {
+        let lane = self.doc.clips[i].lane;
         if lane != 0 {
             return Ok(lane);
         }
@@ -36,7 +36,7 @@ impl Flow {
         ensure!(self.doc.clips.len() < MAX_CLIPS, "最多 64 个片段");
         let i = self.selected;
         let mut a = self.doc.clips[i].clone();
-        a.lane = self.lane()?;
+        a.lane = self.lane_for(i)?;
         let mut b = a.clone();
         if split {
             ensure!(
@@ -56,14 +56,7 @@ impl Flow {
             }
         } else {
             if let Some(id) = other {
-                if !self.lib.contains_key(id) {
-                    let s = if let Some(p) = &self.project {
-                        p.scene_source(id)?
-                    } else {
-                        builtin(id)?
-                    };
-                    self.lib.insert(id.to_owned(), Arc::new(s));
-                }
+                self.load_pattern(id)?;
                 let src = &self.lib[id];
                 b = Clip::new(id, src.duration());
                 b.label = src.label.clone();
@@ -76,9 +69,13 @@ impl Flow {
         b.window = None;
         self.doc.duration_ticks = self.doc.duration_ticks.max(b.end());
         self.stop(b.start);
+        self.listen.promote(i, a.lane);
+        self.listen.inserting(i + 1);
         self.doc.clips[i] = a;
         self.doc.clips.insert(i + 1, b);
         self.selected += 1;
+        self.lab.reveal_selection = true;
+        self.reveal(self.tick);
         self.note = "片段引用同一份 Pattern。重叠时自动分行，并在主轨一起播放。".into();
         Ok(())
     }
@@ -102,7 +99,11 @@ impl Flow {
                 });
         });
         ui.horizontal(|ui| {
-            if ui.button("独奏").clicked() {
+            if ui
+                .button("单段独奏")
+                .on_hover_text("仅渲染这个片段。整轨独奏请右键轨道灯。")
+                .clicked()
+            {
                 let mut doc = self.doc.clone();
                 for (j, clip) in doc.clips.iter_mut().enumerate() {
                     clip.enabled = j == self.selected;
@@ -113,12 +114,13 @@ impl Flow {
                 self.tick = self.doc.clips[self.selected].start;
                 self.play();
             }
-            if ui.button("接续副本").clicked() {
+            if ui.button("接续副本").on_hover_text("Ctrl+D").clicked() {
                 let r = self.splice(None, false);
                 self.message(r);
             }
             if ui
                 .add_enabled(split, Button::new("切分"))
+                .on_hover_text("Ctrl+B")
                 .on_disabled_hover_text("把播放头放到未重复的片段内部")
                 .clicked()
             {

@@ -33,7 +33,7 @@ impl Flow {
                 ScrollArea::vertical().show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("MCFX").color(MINT).strong().size(24.));
-                        ui.label(RichText::new("STUDIO    0.15").color(DIM).size(14.));
+                        ui.label(RichText::new("STUDIO    0.15.1").color(DIM).size(14.));
                     });
                     ui.add_space(23.);
                     ui.label(RichText::new("开始创作").size(27.).strong());
@@ -368,11 +368,22 @@ impl Flow {
                 "点选或拖至时间轴。可拖入 .mcfx.json。"
             },
         );
-        ui.add(
-            egui::TextEdit::singleline(&mut self.filter)
-                .hint_text("搜索名称或 ID")
-                .desired_width(f32::INFINITY),
-        );
+        self.shelf_filter(ui);
+        self.pattern_list(ui);
+    }
+    fn shelf_filter(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut self.filter)
+                    .hint_text("搜索名称或 ID")
+                    .desired_width((ui.available_width() - 58.).max(50.)),
+            );
+            if ui.small_button("清空").clicked() {
+                self.filter.clear();
+            }
+        });
+    }
+    fn pattern_list(&mut self, ui: &mut Ui) {
         let entries: Vec<_> = if let Some(p) = &self.project {
             p.effects
                 .iter()
@@ -392,7 +403,9 @@ impl Flow {
                 .map(|(id, _)| (id.to_string(), (*id).to_owned()))
                 .collect();
             for (id, s) in &self.lib {
-                if !list.iter().any(|(key, _)| key == id) {
+                if !list.iter().any(|(key, _)| key == id)
+                    && !self.copies.iter().any(|copy| copy.id == *id)
+                {
                     list.push((id.clone(), s.label.clone()));
                 }
             }
@@ -414,39 +427,119 @@ impl Flow {
             ]) {
                 entry.1 = title.into();
             }
-            list
+            let copies = self
+                .copies
+                .iter()
+                .map(|copy| (copy.id.clone(), format!("本机   {}", copy.label)));
+            copies.chain(list).collect()
         };
         if entries.is_empty() {
             ui.label("此工程还没有效果。进入单效果编辑器，保存到工程后再来。");
         }
+        let filter = self.filter.trim().to_lowercase();
+        let mut matches = 0;
         for (id, label) in entries {
-            if !label.contains(&self.filter) && !id.contains(&self.filter) {
+            if !label.to_lowercase().contains(&filter) && !id.contains(&filter) {
                 continue;
             }
+            matches += 1;
             let n = self.doc.clips.iter().filter(|c| c.effect == id).count();
-            let count = if n == 0 {
-                String::new()
-            } else {
-                format!("   ×{n}")
-            };
-            let response = ui
-                .add_sized(
-                    [ui.available_width(), 31.],
-                    Button::new(format!("＋   {label}{count}")).sense(Sense::click_and_drag()),
-                )
-                .on_hover_text(format!("点击在 {} t 添加，或拖到时间轴", self.tick));
-            response.dnd_set_drag_payload(id.clone());
+            let (rect, response) =
+                ui.allocate_exact_size(vec2(ui.available_width(), 31.), Sense::click_and_drag());
+            let response = response
+                .on_hover_cursor(egui::CursorIcon::Grab)
+                .on_hover_text(format!(
+                    "{label}  ·  点击在 {} t 新建轨道。拖到轨道名接续，拖到轨内插入。",
+                    self.tick
+                ));
+            if ui.is_rect_visible(rect) {
+                let paint = ui.painter_at(rect);
+                let y = rect.center().y;
+                let active = response.hovered() || response.dragged();
+                paint.rect_filled(
+                    rect,
+                    5,
+                    if active {
+                        Color32::from_rgb(47, 76, 92)
+                    } else {
+                        Color32::from_rgb(35, 50, 70)
+                    },
+                );
+                for dx in [10., 14.] {
+                    for dy in [-4., 0., 4.] {
+                        paint.circle_filled(
+                            pos2(rect.left() + dx, y + dy),
+                            1.2,
+                            if active { MINT } else { DIM },
+                        );
+                    }
+                }
+                let tag = if n > 0 {
+                    format!("× {n}")
+                } else {
+                    "＋".into()
+                };
+                paint.text(
+                    pos2(rect.right() - 11., y),
+                    Align2::RIGHT_CENTER,
+                    tag,
+                    FontId::proportional(13.),
+                    if n > 0 { MINT } else { DIM },
+                );
+                paint
+                    .with_clip_rect(paint.clip_rect().intersect(Rect::from_min_max(
+                        rect.min,
+                        pos2(rect.right() - 46., rect.bottom()),
+                    )))
+                    .text(
+                        pos2(rect.left() + 25., y),
+                        Align2::LEFT_CENTER,
+                        label,
+                        FontId::proportional(14.),
+                        PAPER,
+                    );
+            }
+            if response.drag_started() {
+                let r = self.load_pattern(&id);
+                if self.message(r).is_some() {
+                    response.dnd_set_drag_payload(id.clone());
+                }
+            }
             if response.clicked() {
                 let r = self.add(&id);
                 self.message(r);
             }
+        }
+        if matches == 0 && !filter.is_empty() {
+            ui.colored_label(DIM, "没有匹配的 Pattern");
         }
     }
     pub(super) fn inspector(&mut self, ui: &mut Ui) {
         ui.spacing_mut().item_spacing.y = 7.;
         match self.step {
             Step::Pick => self.pick(ui),
-            Step::Time | Step::Place => self.properties(ui),
+            Step::Time | Step::Place => {
+                if self.step == Step::Time {
+                    egui::CollapsingHeader::new(
+                        RichText::new("Pattern  /  拖入轨道").color(MINT).strong(),
+                    )
+                    .id_salt("pattern-shelf")
+                    .default_open(true)
+                    .show_unindented(ui, |ui| {
+                        self.shelf_filter(ui);
+                        ScrollArea::vertical()
+                            .id_salt("pattern-list")
+                            .max_height(101.)
+                            .auto_shrink([false, true])
+                            .show(ui, |ui| {
+                                ui.spacing_mut().item_spacing.y = 4.;
+                                self.pattern_list(ui);
+                            });
+                    });
+                    ui.separator();
+                }
+                self.properties(ui)
+            }
             Step::Review => {
                 self.review_tabs(ui);
                 match self.lab.tab {
@@ -494,7 +587,11 @@ impl Flow {
     }
     fn properties(&mut self, ui: &mut Ui) {
         if self.doc.clips.is_empty() {
-            ui.label("从「选效果」添加第一条轨道。");
+            ui.label(if self.step == Step::Time {
+                "拖一个 Pattern 到时间轴，或点击它在播放头添加。"
+            } else {
+                "从「选效果」添加第一条轨道。"
+            });
             return;
         }
         let i = self.selected;
@@ -666,12 +763,12 @@ impl Flow {
                     self.name(i).chars().take(40).collect::<String>()
                 );
                 copy.window = None;
+                self.listen.inserting(i + 1);
                 self.doc.clips.insert(i + 1, copy);
                 self.selected = i + 1;
             }
             if ui.button("删除").clicked() {
-                self.doc.clips.remove(i);
-                self.selected = i.saturating_sub(1);
+                self.delete_clip();
             }
         });
         if !self.doc.clips.is_empty() {

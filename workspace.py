@@ -87,12 +87,13 @@ def windows_bundle(args):
     series = version.rsplit(".", 1)[0]
     gallery = "0.11"  # Keep the original single-effect gallery with its release.
     files = {"mcfx-studio.exe": studio, "mcfx.exe": studio.with_name("mcfx.exe"),
-             "START-HERE.md": ROOT / "docs/START-HERE.md", "studio.png": dist / f"studio-welcome-{series}.png"}
+             "START-HERE.md": ROOT / "docs/START-HERE.md", "studio.png": dist / f"studio-welcome-{version}.png"}
     for panel in ("lesson", "library", "time", "place", "review", "publish", "skyfall"):
         files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-0.12.png"
     files["previews/skyfall.mp4"] = dist / "studio-skyfall-0.12.mp4"
     files["MCP.md"] = ROOT / "docs/MCP.md"
     files["PUBLISH.md"] = ROOT / "docs/PUBLISH.md"
+    files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
     files["publication/report.json"] = dist / "publication-0.15.json"

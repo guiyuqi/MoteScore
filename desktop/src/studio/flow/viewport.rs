@@ -37,7 +37,11 @@ impl Drag {
 impl Flow {
     pub(super) fn paint_particles(&mut self, ui: &Ui, rect: Rect) {
         match self.simulation.scene_at(
-            self.lab.solo.as_ref().unwrap_or(&self.doc),
+            self.lab
+                .solo
+                .as_ref()
+                .or(self.listen.preview.as_ref())
+                .unwrap_or(&self.doc),
             &self.lib,
             self.tick,
             self.viewer(),
@@ -185,9 +189,15 @@ impl Flow {
             return;
         }
         let paint = ui.painter_at(rect);
+        let preview = self.listen.preview.as_ref().unwrap_or(&self.doc);
+        let active = preview
+            .clips
+            .iter()
+            .filter(|c| c.local(self.tick).is_some())
+            .count();
         match self
             .camera
-            .arrangement(ui, rect, &self.doc, &self.lib, self.tick, self.viewer())
+            .arrangement(ui, rect, preview, &self.lib, self.tick, self.viewer())
         {
             Ok(true) => {
                 paint.text(
@@ -223,16 +233,15 @@ impl Flow {
                 PAPER,
             );
         } else {
-            let active = self
-                .doc
-                .clips
-                .iter()
-                .filter(|c| c.local(self.tick).is_some())
-                .count();
+            let title = if self.listen.active() {
+                format!("{}  ·  仅试听", self.listen.status())
+            } else {
+                "联合预览".to_string()
+            };
             paint.text(
                 rect.left_top() + vec2(16., 15.),
                 Align2::LEFT_TOP,
-                format!("联合预览   /   {active} 个片段播放中"),
+                format!("{title}   /   {active} 个片段播放中"),
                 font.clone(),
                 MINT,
             );

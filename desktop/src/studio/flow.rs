@@ -24,7 +24,9 @@ const TWINS: [&[u8]; 3] = [
     include_bytes!("../../../examples/twins_smart.scene.json"),
 ];
 type Analysis = mpsc::Receiver<Result<(Mix, Option<Mix>)>>;
+mod shelf;
 mod timeline;
+mod tracks;
 mod viewport;
 
 const SKY: &[u8] = include_bytes!("../../../examples/skyfall.scene.json");
@@ -87,12 +89,12 @@ const STEPS: [(Step, &str, &str); 5] = [
     (
         Step::Pick,
         "选效果",
-        "点选效果，或拖到时间轴上的指定时刻。每次添加一条新轨道。",
+        "点选新建轨道，拖到轨内指定时刻，拖到轨道名可接续。",
     ),
     (
         Step::Time,
         "排时间",
-        "拖色条移动片段或事件组，拖两端裁剪。点击标尺后可设置分段画质。",
+        "拖入 Pattern 编排。左键轨道灯静音，右键独奏。Ctrl + 滚轮缩放。",
     ),
     (
         Step::Place,
@@ -126,6 +128,8 @@ pub(super) struct Flow {
     location: String,
     namespace: String,
     filter: String,
+    copies: Vec<shelf::CopyEntry>,
+    listen: tracks::Audition,
     step: Step,
     selected: usize,
     pub(super) tick: u32,
@@ -175,6 +179,8 @@ impl Flow {
             original: None,
             project,
             observer: observer::Observer::new(&root),
+            copies: shelf::scan(&root),
+            listen: Default::default(),
             root,
             location,
             namespace: "fxsky".into(),
@@ -281,6 +287,8 @@ impl Flow {
             self.lab.panel = 1;
         }
         self.filter.clear();
+        self.listen = Default::default();
+        self.copies = shelf::scan(&self.root);
         self.error = None;
         self.note.clear();
         self.gesture = None;
@@ -294,6 +302,7 @@ impl Flow {
         self.invalidate();
     }
     fn invalidate(&mut self) {
+        self.listen.sync(&self.doc);
         self.release.invalidate();
         self.lab.plan = None;
         self.lab.job = None;
@@ -329,6 +338,9 @@ impl Flow {
     }
     fn move_to(&mut self, to: Step) {
         self.observer.open = false;
+        if matches!(to, Step::Review | Step::Publish | Step::Welcome) {
+            self.reset_listening();
+        }
         self.step = to;
         self.running = false;
         if to == Step::Publish && self.project.is_some() {
@@ -469,24 +481,9 @@ impl Flow {
         Ok(())
     }
     fn add(&mut self, id: &str) -> Result<()> {
-        ensure!(self.doc.clips.len() < MAX_CLIPS, "最多 64 轨");
-        if !self.lib.contains_key(id) {
-            let source = if let Some(p) = &self.project {
-                p.scene_source(id)?
-            } else {
-                builtin(id)?
-            };
-            self.lib.insert(id.into(), Arc::new(source));
-        }
-        let src = &self.lib[id];
-        let mut c = Clip::new(id, src.duration());
-        c.label = src.label.clone();
-        c.start = self.tick.min(MAX_TIME - c.length);
-        self.doc.duration_ticks = self.doc.duration_ticks.max(c.end());
-        self.selected = self.doc.clips.len();
-        self.doc.clips.push(c);
-        self.note = format!("已添加 {}。继续添加，或进入「排时间」。", src.label);
-        Ok(())
+        self.load_pattern(id)?;
+        let at = self.tick.min(MAX_TIME - self.lib[id].duration());
+        self.insert_pattern(id, at, None)
     }
     fn save(&mut self) -> Result<()> {
         ensure!(self.job.is_none(), "正在写入，请稍候");
@@ -542,6 +539,7 @@ impl Flow {
             self.note = format!("已保存场景和引用副本   {}", dir.display());
         }
         self.saved = self.doc.clone();
+        self.listen.sync(&self.doc);
         self.release.invalidate();
         Ok(())
     }
@@ -587,6 +585,8 @@ impl Flow {
             (&mut self.redo, &mut self.undo)
         };
         if let Some(old) = from.pop() {
+            self.listen = Default::default();
+            self.lab.cue = None;
             to.push(std::mem::replace(&mut self.doc, old));
             self.invalidate();
             self.running = false;
@@ -761,6 +761,7 @@ impl Flow {
         }
         self.poll_plan(ctx);
         self.poll_observer(ctx);
+        let was_rendering = self.render;
         if self.pending.is_none() {
             if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
             {
@@ -857,6 +858,9 @@ impl Flow {
                     self.analyze(ctx);
                 }
                 let before = self.doc.clone();
+                if !was_rendering {
+                    self.clip_keys(ctx);
+                }
                 egui::TopBottomPanel::bottom("scene-status")
                     .exact_height(32.)
                     .show(ctx, |ui| {
@@ -1020,7 +1024,8 @@ impl Studio {
             flow.camera.target[1] = 2.0;
             flow.camera.zoom *= 0.9;
             flow.stop(t);
-            flow.note = "从下拉框选择 Pattern，点「接到末尾」。不同主轨同时播放。".into();
+            flow.note =
+                "拖到轨道名接续，拖到轨内插入。重叠片段自动分行，Shift + 滚轮左右移动。".into();
             return Ok(());
         }
         if tab.starts_with("twin") {
