@@ -37,7 +37,7 @@ fn tools(write: bool) -> Vec<V> {
         ),
         definition(
             "flight_plan",
-            "Read a projectile rehearsal and its runtime estimates. Optional tick returns contact positions and per-tick costs.",
+            "Read a projectile rehearsal, child-effect graph and runtime estimates. An optional tick includes contacts, admissions, budget rejections and costs.",
             json!({"id":id,"tick":{"type":"integer","minimum":0}}),
             &["id"],
             false,

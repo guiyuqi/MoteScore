@@ -15,6 +15,10 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         flights.join("volley.flight.json"),
         include_bytes!("../examples/volley/volley.flight.json"),
     )?;
+    fs::write(
+        flights.join("chain.flight.json"),
+        include_bytes!("../examples/chain/chain.flight.json"),
+    )?;
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_mcfx"));
     cmd.args(["mcp", "--project"]).arg(dir);
     if write {
@@ -66,7 +70,10 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let project = result(call("project_list", json!({}))?);
         assert_eq!(project["writable"], write);
         if !write {
-            assert_eq!(project["flights"], json!(["volley"]));
+            assert_eq!(project["flights"], json!(["chain", "volley"]));
+            let linked = result(call("flight_plan", json!({"id":"chain","tick":8}))?);
+            assert_eq!(linked["tick"]["chain"]["spawned"], 7);
+            assert_eq!(linked["summary"]["chain"]["finished"], 17);
             let flight = result(call("flight_plan", json!({"id":"volley","tick":0}))?);
             assert_eq!(flight["tick"]["active"], 6);
             assert_eq!(flight["summary"]["events"]["hit"], 7);

@@ -1,10 +1,18 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.21.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.22.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 检查连锁
+
+```json
+{"name":"flight_plan","arguments":{"id":"chain","tick":8}}
+```
+
+用 `document.shots[].links` 查触发入口，`document.chain.assets` 中的 `links` 表示后续事件。`summary.chain` 返回整轮或全程统计，`tick.chain` 只在该刻有活动时出现。`tick.chain.traces` 给出本刻实际播放项的路号、素材、局部时刻、起止位置与结束原因，可用于检查子弹路径。示例第 8 刻预订 7 个子效果，其中包含尚未亮起的延迟项。全程应完成 17 个。`blocked` 是限额拦截，`skipped` 是概率跳过，两者均不计入 `dropped_sites`。`flight_plan` 只读，编辑请使用 Studio 或修改工程中的飞行文档副本。
 
 ## 检查飞行物
 
-`project_list.flights` 列出 `content/mcfx-flights/*.flight.json`。示例工程提供 `seeker`、`volley` 和 `range16`。用 `schema_get` 读取 `flight` 格式，再通过只读工具 `flight_plan` 检查指定刻。多轮测试可传入整个播放区间内的零基刻数。
+`project_list.flights` 列出 `content/mcfx-flights/*.flight.json`。示例工程提供 `chain`、`seeker`、`volley` 和 `range16`。用 `schema_get` 读取 `flight` 格式，再通过只读工具 `flight_plan` 检查指定刻。多轮测试可传入整个播放区间内的零基刻数。
 
 ```json
 {"name":"flight_plan","arguments":{"id":"volley","tick":0}}
@@ -42,7 +50,7 @@ MCFX 0.21.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 
 1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
 2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
-3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 22 个 Pattern、14 个场景和三份战斗编排（星劫、落点、追猎）和三份飞行文档。用以下任务试用。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 22 个 Pattern、14 个场景和三份战斗编排（星劫、落点、追猎）和四份飞行文档。用以下任务试用。
 
 > 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
 

@@ -1365,6 +1365,22 @@ fn row_metrics(r: &mcfx::observer::Row) -> String {
                 b.dropped.unwrap_or(0)
             ));
         }
+        if b.chain {
+            lines.push(format!(
+                "子效果 {}/{} 完成  ·  在途峰值 {}  ·  新建峰值 {}/t",
+                b.ended.unwrap_or(0),
+                b.children.unwrap_or(0),
+                b.chpeak.unwrap_or(0),
+                b.born.unwrap_or(0)
+            ));
+            lines.push(format!(
+                "拦截 {}  ·  概率跳过 {}  ·  子弹碰撞 {}  ·  丢失 {}",
+                b.blocked.unwrap_or(0),
+                b.skipped.unwrap_or(0),
+                b.impacts.unwrap_or(0),
+                b.chlost.unwrap_or(0)
+            ));
+        }
         if let (Some(shown), Some(need), Some(miss), Some(culled)) =
             (b.shown, b.need, b.miss, b.culled)
         {

@@ -1,6 +1,8 @@
 //! Flight runtime. One moving marker per projectile. A shared probe tests
 //! each swept segment, and only actual contacts invoke gameplay functions.
+mod chain;
 use super::*;
+use crate::flight::chain::Tree;
 use crate::flight::{Event, Flight, Motion, Plan, Shot, Target};
 
 const COUNTERS: &[&str] = &[
@@ -34,7 +36,9 @@ impl Flight {
     pub fn compile(&self, ns: &str) -> Result<Artifact> {
         namespace(ns)?;
         let plans = self.plans()?;
-        let run = self.evaluate(&plans)?;
+        let tree = Tree::build(self)?;
+        let linked = !tree.nodes.is_empty();
+        let run = self.evaluate(&plans, &tree)?;
         let mut stats = run.stats;
         let mut files = Files::new();
         files.insert(
@@ -62,10 +66,16 @@ impl Flight {
             load,
             "scoreboard players add #serial {b} 0\nscoreboard players add #next {b} 0"
         )?;
+        if linked {
+            chain::load(ns, &mut load)?;
+        }
         function(&mut files, ns, "load", &load);
         let mut reset = String::new();
         for k in COUNTERS {
             writeln!(reset, "scoreboard players set #{k} {b} 0")?;
+        }
+        if linked {
+            chain::reset(ns, &mut reset)?;
         }
         function(&mut files, ns, "reset", &reset);
         function(
@@ -131,6 +141,9 @@ execute as @e[tag={ns}.owned] run scoreboard players add #obj {b} 1
 ",
             self.budget
         );
+        if linked {
+            chain::begin(ns, &mut dispatch)?;
+        }
         for (idx, (s, p)) in self.shots.iter().zip(&plans).enumerate() {
             let n = idx + 1;
             let [x, y, z] = s.offset.map(num);
@@ -142,7 +155,10 @@ execute as @e[tag={ns}.owned] run scoreboard players add #obj {b} 1
                 dispatch,
                 "execute as @e[tag={ns}.u{n},tag=!{ns}.pause] at @s run function {ns}:step/{n}"
             )?;
-            lane(&mut files, ns, n, s, p, &init, &reset_if)?;
+            lane(&mut files, ns, n, s, p, (&init, &reset_if), &tree)?;
+        }
+        if linked {
+            chain::compile(&mut files, ns, self, &tree, &mut dispatch)?;
         }
         function(&mut files, ns, "wave", &launch);
         function(
@@ -180,11 +196,18 @@ kill @s
 "
             ),
         );
-        for (cmd, action) in [
+        for (cmd, mut action) in [
             ("pause", format!("tag @s add {ns}.pause")),
             ("resume", format!("tag @s remove {ns}.pause")),
             ("kill", format!("function {ns}:retire")),
         ] {
+            if linked && cmd != "kill" {
+                let body = format!(
+                    "{action}\nscoreboard players operation #ship {b} = @s {ns}.id\nexecute as @e[tag={ns}.fx] if score @s {ns}.ref = #ship {b} run {action}\n"
+                );
+                function(&mut files, ns, &format!("fx/{cmd}"), &body);
+                action = format!("function {ns}:fx/{cmd}");
+            }
             function(
                 &mut files,
                 ns,
@@ -237,6 +260,9 @@ execute as @e[tag={ns}.actor] if score @s {ns}.id = #which {b} run {action}
             body.insert_str(at, &metering);
         }
         stats["battle"] = json!({"version":1,"mode":"dynamic","flight":true,"rounds":self.rounds,"commands":self.budget});
+        if linked {
+            stats["battle"]["chain"] = json!(true);
+        }
         stats["runtime_function_lines"] = json!(lines);
         let outputs: BTreeMap<_, _> = files.iter().map(|(k, v)| (k, hash(v.as_bytes()))).collect();
         files.insert(MANIFEST.into(),pretty(json!({"generator":GENERATOR,"compiler_version":env!("CARGO_PKG_VERSION"),
@@ -298,19 +324,26 @@ fn lane(
     n: usize,
     s: &Shot,
     plan: &Plan,
-    init: &str,
-    reset_if: &str,
+    (init, reset_if): (&str, &str),
+    tree: &Tree,
 ) -> Result<()> {
+    let linked = !tree.nodes.is_empty();
     let b = format!("{ns}.b");
     let height = num(s.height);
     let tracking = s.motion == Motion::Homing;
-    let base = format!(
+    let mut base = format!(
         "{init}tag @s add {ns}.unit
 tag @s add {ns}.u{n}
 scoreboard players set @s {ns}.count 0
 scoreboard players add #starts {b} 1
 "
     );
+    if linked {
+        writeln!(
+            base,
+            "scoreboard players set @s {ns}.made 0\nscoreboard players set @s {ns}.order 0"
+        )?;
+    }
     let mut mock = format!(
         "{base}scoreboard players operation @s {ns}.ref = #owner {b}
 scoreboard players operation #creating {b} = @s {ns}.id
@@ -322,7 +355,7 @@ execute store result score @s {ns}.floor run data get entity @s Pos[1] 64
         writeln!(
             mock,
             "execute store result score @s {ns}.wall run data get entity @s Pos[2] 64\nscoreboard players add @s {ns}.wall {}",
-            (w * 64.).ceil() as u32
+            Shot::wall_units(w)
         )?;
     }
     let mut step=format!("scoreboard players operation #ship {b} = @s {ns}.id
@@ -335,10 +368,22 @@ scoreboard players operation #age {b} = @s {ns}.t
 scoreboard players operation #caster {b} = @s {ns}.src
 scoreboard players set #stop {b} 0
 tag @s add {ns}.current
-execute if score @s {ns}.t matches 0 run function {ns}:event/{n}/launch
 ");
+    writeln!(
+        step,
+        "execute if score @s {ns}.t matches 0 run function {ns}:event/{n}/launch"
+    )?;
+    let mut movement = String::new();
     for (i, target) in s.targets.iter().enumerate() {
-        dummy(files, ns, n, i, target, &mut mock, &mut step)?;
+        dummy(files, ns, n, i, target, &mut mock, &mut movement)?;
+    }
+    step.push_str(&movement);
+    if linked {
+        writeln!(
+            mock,
+            "execute summon minecraft:marker run function {ns}:fx/caster"
+        )?;
+        chain::retention(files, ns, n, &movement)?;
     }
     let (yaw, pitch) = if tracking {
         (num(s.yaw), num(s.pitch))
@@ -348,8 +393,13 @@ execute if score @s {ns}.t matches 0 run function {ns}:event/{n}/launch
     writeln!(
         mock,
         "scoreboard players operation @s {ns}.dst = #aim {b}
-scoreboard players set @s {ns}.src 0
-tp @s ~ ~{height} ~ {yaw} {pitch}"
+{}
+tp @s ~ ~{height} ~ {yaw} {pitch}",
+        if linked {
+            format!("scoreboard players operation @s {ns}.src = #newsrc {b}")
+        } else {
+            format!("scoreboard players set @s {ns}.src 0")
+        }
     )?;
     function(files, ns, &format!("mock/{n}"), &mock);
     let mut live = format!(
@@ -394,7 +444,7 @@ tp @s ~ ~ ~ ~{yaw} {tilt}
 "
         ),
     );
-    feedback(files, ns, n, s, plan)?;
+    feedback(files, ns, n, s, plan, tree)?;
     collision(files, ns, n, s)?;
     // Reuse identical movement scripts, including constant-speed stretches.
     let mut route = Vec::<(usize, usize, String)>::new();
@@ -447,7 +497,12 @@ execute if score #stop {b} matches 1 run return 0"
         "tag @s remove {ns}.current
 scoreboard players add @s {ns}.t 1
 execute if score #stop {b} matches 1 run scoreboard players add #done {b} 1
-execute if score #stop {b} matches 1 run function {ns}:retire"
+execute if score #stop {b} matches 1 run function {ns}:{}",
+        if linked {
+            format!("fx/hold/{n}")
+        } else {
+            "retire".into()
+        }
     )?;
     function(files, ns, &format!("step/{n}"), &step);
     Ok(())
@@ -485,7 +540,14 @@ execute store result entity @s Rotation[{j}] float 0.01 run scoreboard players g
     Ok(())
 }
 
-fn feedback(files: &mut Files, ns: &str, n: usize, s: &Shot, plan: &Plan) -> Result<()> {
+fn feedback(
+    files: &mut Files,
+    ns: &str,
+    n: usize,
+    s: &Shot,
+    plan: &Plan,
+    tree: &Tree,
+) -> Result<()> {
     let b = format!("{ns}.b");
     for (&event, sites) in &plan.paint {
         let mut body = String::new();
@@ -516,6 +578,7 @@ fn feedback(files: &mut Files, ns: &str, n: usize, s: &Shot, plan: &Plan) -> Res
                 "execute if entity @e[tag={ns}.current,tag={ns}.real,limit=1] run function {hook}"
             )?;
         }
+        chain::fire(files, ns, s, n, event, tree, &mut body)?;
         writeln!(body,"execute unless score #free {b} matches {count}.. run return run scoreboard players add #dropped {b} {count}
 scoreboard players remove #free {b} {count}
 scoreboard players add #used {b} {count}

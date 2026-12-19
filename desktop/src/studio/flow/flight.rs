@@ -1,4 +1,5 @@
 //! Independent projectile document. A snapshot includes its event Patterns.
+mod chain;
 use super::*;
 use desk::{choice, pair, slider};
 use egui::{DragValue, Frame, Key, ScrollArea};
@@ -7,7 +8,7 @@ use mcfx::{
     observer::{Profile, Request},
 };
 
-const TABS: [&str; 6] = ["弹道", "拖尾", "碰撞", "事件", "测试", "发布"];
+const TABS: [&str; 7] = ["弹道", "拖尾", "碰撞", "事件", "测试", "发布", "编排"];
 const BLUE: Color32 = Color32::from_rgb(109, 177, 255);
 type Job = mpsc::Receiver<Result<(PathBuf, String)>>;
 
@@ -22,6 +23,7 @@ pub(super) struct StudioFlight {
     tab: usize,
     event: Event,
     hook: String,
+    route: chain::Editor,
     target: usize,
     held: Option<usize>,
     camera: Camera,
@@ -95,7 +97,15 @@ impl StudioFlight {
     pub(super) fn new(doc: Flight, root: &Path) -> Result<Self> {
         let run = doc.simulate()?;
         let camera = lens(&doc, &run);
-        let t = run.rows.iter().rposition(|r| r.active > 0).unwrap_or(0) as u32 / 2;
+        let linked = !doc.chain.assets.is_empty();
+        let t = if linked {
+            run.rows
+                .iter()
+                .position(|r| r.chain.spawned > 0)
+                .map_or(0, |t| (t + 4).min(run.rows.len() - 1) as u32)
+        } else {
+            run.rows.iter().rposition(|r| r.active > 0).unwrap_or(0) as u32 / 2
+        };
         let mut s = Self {
             saved: doc.clone(),
             doc,
@@ -104,7 +114,8 @@ impl StudioFlight {
             redo: vec![],
             gesture: None,
             slot: 0,
-            tab: 0,
+            tab: if linked { 6 } else { 0 },
+            route: Default::default(),
             event: Event::Hit,
             hook: String::new(),
             target: 0,
@@ -131,20 +142,32 @@ impl StudioFlight {
     #[cfg(test)]
     pub(super) fn demo(tab: &str, t: u32, root: &Path) -> Result<Self> {
         let mut editor = Self::new(
-            if tab == "flightcost" {
+            if tab == "flightchain" {
+                Flight::chain_group(6, false)
+            } else if tab == "flightcost" {
                 Flight::group(6, false)
             } else {
                 Flight::preset(1)
             },
             root,
         )?;
-        editor.tab = if tab == "flightcost" { 4 } else { 2 };
+        editor.tab = match tab {
+            "flightcost" => 4,
+            "flightchain" => 6,
+            _ => 2,
+        };
+        if tab == "flightchain" {
+            editor.slot = 5;
+            editor.route = Default::default();
+            editor.sync();
+        }
         editor.t = t.min(editor.doc.period() - 1);
         Ok(editor)
     }
     fn sync(&mut self) {
         self.slot = self.slot.min(self.doc.shots.len() - 1);
         let s = &self.doc.shots[self.slot];
+        self.route.sync(&self.doc, self.slot);
         self.target = self.target.min(s.targets.len().saturating_sub(1));
         self.hook = s.callbacks.get(&self.event).cloned().unwrap_or_default();
     }
@@ -210,6 +233,7 @@ impl StudioFlight {
             self.report.clear();
             self.last = None;
             self.error = None;
+            self.route = Default::default();
             self.sync();
         }
     }
@@ -311,6 +335,9 @@ impl StudioFlight {
             self.tab = 4;
             return Ok(());
         }
+        if self.tab == 6 {
+            return self.import_asset(path);
+        }
         ensure!(
             self.tab == 3 && path.to_string_lossy().ends_with(".mcfx.json"),
             "请在「事件」选中槽位再拖入 .mcfx.json，或拖入 profile.zip"
@@ -384,7 +411,8 @@ impl StudioFlight {
                     ui.add_enabled_ui(enabled, |ui| {
                         ui.horizontal_wrapped(|ui| {
                             home = desk::brand(ui);
-                            for (i, name) in TABS.into_iter().enumerate() {
+                            for i in [0, 1, 2, 3, 6, 4, 5] {
+                                let name = TABS[i];
                                 if desk::tab(ui, name, i == self.tab, true) {
                                     self.tab = i;
                                 }
@@ -520,7 +548,7 @@ impl StudioFlight {
     }
 
     fn inspector(&mut self, ui: &mut Ui, root: &Path) {
-        ui.heading(self.doc.label.replace("Ⅲ", "III"));
+        ui.heading(self.doc.label.replace("Ⅲ", "III").replace("Ⅳ", "IV"));
         ui.add_space(8.);
         if self.doc.shots.len() > 1 {
             let old = self.slot;
@@ -537,6 +565,7 @@ impl StudioFlight {
                     }
                 });
             if self.slot != old {
+                self.route = Default::default();
                 self.target = 0;
                 self.sync();
             }
@@ -800,6 +829,7 @@ impl StudioFlight {
                 }
             }
             4 => self.testing(ui, root),
+            6 => self.arrange(ui),
             _ => {
                 let ns = namespace(&self.doc);
                 ui.strong("Java 1.21.8   ·   独立数据包");
@@ -842,6 +872,10 @@ impl StudioFlight {
         }
     }
     fn testing(&mut self, ui: &mut Ui, root: &Path) {
+        if !self.doc.chain.assets.is_empty() {
+            self.limits(ui);
+            ui.separator();
+        }
         ui.strong("并发预演");
         ui.colored_label(DIM, "扩展时循环复制当前各路并横向排开。可撤销。");
         ui.horizontal(|ui| {
@@ -921,6 +955,9 @@ impl StudioFlight {
         let period = self.doc.period();
         let end = period * self.doc.rounds;
         let index = (self.t % period) as usize;
+        if self.tab == 6 && !self.large {
+            self.bars(ui);
+        }
         ui.horizontal_wrapped(|ui| {
             if ui
                 .button(if self.playing { "暂停" } else { "播放" })
@@ -968,6 +1005,15 @@ impl StudioFlight {
             ui.colored_label(MINT, format!("粒子 {} 条", row.commands));
             ui.colored_label(BLUE, format!("分段 {} 次", row.probes));
             ui.colored_label(AMBER, format!("事件 {} 次", row.contacts.len()));
+            if row.chain.active > 0 {
+                ui.colored_label(
+                    MINT,
+                    format!("处理 {}  ·  新建 {}", row.chain.active, row.chain.spawned),
+                );
+            }
+            if row.chain.blocked > 0 {
+                ui.colored_label(AMBER, format!("已拦截 {}", row.chain.blocked));
+            }
             if row.dropped > 0 {
                 ui.colored_label(Color32::LIGHT_RED, format!("舍弃 {} 点", row.dropped));
             }
@@ -1017,6 +1063,17 @@ impl StudioFlight {
                     ((w * 0.31).clamp(1., 18.), c),
                 );
             }
+            if r.chain.spawned + r.chain.blocked > 0 {
+                p.circle_filled(
+                    pos2(x, rect.top() + 12.),
+                    2.5,
+                    if r.chain.blocked > 0 {
+                        Color32::LIGHT_RED
+                    } else {
+                        MINT
+                    },
+                );
+            }
             if !r.contacts.is_empty() {
                 p.circle_filled(pos2(x, rect.top() + 6.), 3., AMBER);
             }
@@ -1041,6 +1098,25 @@ impl StudioFlight {
                     "粒子 {}  /  分段 {}  /  查块 {}  /  候选 {}",
                     row.commands, row.probes, row.block_tests, row.candidates
                 ));
+                if !row.chain.starts.is_empty() {
+                    ui.colored_label(MINT, format!("新建  ·  {}", row.chain.starts.join("  ")));
+                }
+                if row.chain.blocked > 0 {
+                    ui.colored_label(AMBER, format!("上限拦截 {} 次", row.chain.blocked));
+                }
+                for trace in &row.chain.traces {
+                    if let Some(outcome) = trace.outcome {
+                        ui.colored_label(
+                            BLUE,
+                            format!(
+                                "第 {} 路  ·  {}  ·  {}",
+                                trace.slot,
+                                self.doc.chain.assets[&trace.asset].label,
+                                outcome.title()
+                            ),
+                        );
+                    }
+                }
                 for c in &row.contacts {
                     ui.colored_label(AMBER, format!("第 {} 路  ·  {}", c.slot, c.event.title()));
                 }
@@ -1235,6 +1311,9 @@ impl StudioFlight {
             .get_or_insert_with(|| Atlas::upload(ui.ctx(), None));
         self.player.paint(ui, rect, cam, atlas);
         if overlay {
+            if self.tab == 6 {
+                self.draw_branches(&p, age as usize, proj);
+            }
             for c in &self.run.rows[age as usize].contacts {
                 p.circle_stroke(proj(c.pos), 14., (2., AMBER));
             }
@@ -1325,7 +1404,11 @@ mod tests {
     fn flight_tabs_and_exit_guard() -> Result<()> {
         let root = test_directory("flight-tabs")?;
         let ctx = egui::Context::default();
-        for doc in [Flight::preset(1), Flight::group(16, true)] {
+        for doc in [
+            Flight::preset(1),
+            Flight::group(16, true),
+            Flight::chain_group(6, false),
+        ] {
             let mut d = StudioFlight::new(doc, &root)?;
             for i in 0..TABS.len() + 1 {
                 d.tab = i.min(TABS.len() - 1);

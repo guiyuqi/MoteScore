@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+pub mod chain;
 pub type V = [f64; 3];
 pub const NAMES: [&str; 6] = ["灵矢", "追魂", "炎弹", "贯星", "回风", "断光"];
 pub const IDS: [&str; 6] = ["arrow", "seeker", "ember", "pierce", "recall", "ray"];
@@ -151,6 +152,8 @@ pub struct Shot {
     pub stamps: BTreeMap<Event, Stamp>,
     #[serde(default)]
     pub callbacks: BTreeMap<Event, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<chain::Link>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -167,6 +170,8 @@ pub struct Flight {
     /// Embedded .mcfx.json documents keep all event assets portable.
     #[serde(default)]
     pub patterns: BTreeMap<String, Value>,
+    #[serde(default, skip_serializing_if = "chain::Chain::standard")]
+    pub chain: chain::Chain,
 }
 #[derive(Clone, Debug)]
 pub(crate) struct Step {
@@ -184,6 +189,8 @@ pub struct Contact {
     pub event: Event,
     pub pos: V,
     pub victim: Option<usize>,
+    #[serde(skip)]
+    pub(crate) heading: V,
 }
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Frame {
@@ -195,6 +202,8 @@ pub struct Frame {
     pub requested: u32,
     pub active: u32,
     pub contacts: Vec<Contact>,
+    #[serde(default, skip_serializing_if = "chain::Activity::empty")]
+    pub chain: chain::Activity,
     #[serde(skip)]
     pub heads: Vec<(usize, V)>,
     #[serde(skip)]
@@ -276,6 +285,7 @@ impl Shot {
             wall: Some(12.),
             stamps: BTreeMap::new(),
             callbacks: BTreeMap::new(),
+            links: vec![],
         };
         let stationary = |z| Target {
             from: [0., 1., z],
@@ -333,6 +343,16 @@ impl Shot {
     pub fn inverse_control(&self, v: V) -> V {
         rotate(rotate(v, -self.yaw, 0.), 0., -self.pitch)
     }
+    // A virtual wall uses the same fixed-point grid as the training pack.
+    // Include the bin immediately below an exact boundary. Repeated local
+    // steps can end a few floating-point ulps short of that boundary.
+    pub(crate) fn wall_units(z: f64) -> u32 {
+        (z * 64.).ceil() as u32 - 1
+    }
+    fn wall_at(&self, pos: V) -> bool {
+        self.wall
+            .is_some_and(|z| pos[2] - self.offset[2] >= Self::wall_units(z) as f64 / 64. - 1e-6)
+    }
     pub fn origin(&self) -> V {
         add(self.offset, [0., self.height, 0.])
     }
@@ -378,7 +398,7 @@ impl Shot {
     }
     /// Coordinates in the horizontal launch frame. Homing uses its own
     /// mutable yaw/pitch. Curved paths are baked into local deltas.
-    fn delta(&self, t: u32) -> V {
+    pub(crate) fn delta(&self, t: u32) -> V {
         let age = t as f64;
         let n = self.ticks as f64;
         let speed = (self.speed + self.accel * age).clamp(0., 12.);
@@ -541,6 +561,7 @@ impl Flight {
             rounds: 1,
             budget: 640,
             patterns: BTreeMap::new(),
+            chain: Default::default(),
         }
     }
     pub fn group(count: usize, stress: bool) -> Self {
@@ -569,7 +590,7 @@ impl Flight {
     pub fn period(&self) -> u32 {
         self.shots
             .iter()
-            .map(|s| s.ticks)
+            .map(|s| s.ticks.saturating_add(self.chain.tail(&s.links)))
             .max()
             .unwrap_or(1)
             .max(self.interval)
@@ -578,6 +599,7 @@ impl Flight {
         ensure!(bytes.len() <= 2 << 20, "飞行作品不能超过 2 MiB");
         let doc: Self = serde_json::from_slice(bytes)?;
         doc.plans()?;
+        chain::Tree::build(&doc)?;
         Ok(doc)
     }
     pub(crate) fn plans(&self) -> Result<Vec<Plan>> {
@@ -622,9 +644,9 @@ impl Flight {
         Ok(plans)
     }
     pub fn simulate(&self) -> Result<Playback> {
-        self.evaluate(&self.plans()?)
+        self.evaluate(&self.plans()?, &chain::Tree::build(self)?)
     }
-    pub(crate) fn evaluate(&self, plans: &[Plan]) -> Result<Playback> {
+    pub(crate) fn evaluate(&self, plans: &[Plan], tree: &chain::Tree) -> Result<Playback> {
         let period = self.period();
         let mut rows = vec![Frame::default(); period as usize];
         let mut paths = vec![];
@@ -638,6 +660,11 @@ impl Flight {
             'flight: for (age, m) in plan.moves.iter().enumerate() {
                 let row = &mut rows[age];
                 row.active += 1;
+                let heading = std::cell::Cell::new(if s.motion == Motion::Homing {
+                    rotate([0., 0., 1.], yaw, pitch)
+                } else {
+                    s.delta(age as u32)
+                });
                 let mut draw = |kind: Event, at: V, victim: Option<usize>| {
                     if !matches!(kind, Event::Body | Event::Trail) {
                         row.contacts.push(Contact {
@@ -645,6 +672,7 @@ impl Flight {
                             event: kind,
                             pos: at,
                             victim,
+                            heading: heading.get(),
                         });
                         *events.entry(kind.key()).or_insert(0u32) += self.rounds;
                     }
@@ -679,14 +707,14 @@ impl Flight {
                 }
                 let vector = |d| if dynamic { rotate(d, yaw, pitch) } else { d };
                 for step in &m.steps {
+                    heading.set(vector(step.d));
                     pos = add(pos, vector(step.d));
                     path.push(pos);
                     row.probes += 1;
                     if s.blocks {
                         row.block_tests += 1;
                         let y = pos[1] - s.offset[1];
-                        if y < -0.000001 || s.wall.is_some_and(|z| pos[2] - s.offset[2] >= z - 1e-6)
-                        {
+                        if y < -0.000001 || s.wall_at(pos) {
                             draw(Event::Block, pos, None);
                             break 'flight;
                         }
@@ -731,13 +759,17 @@ impl Flight {
             }
             paths.push(path);
         }
+        let chain = tree.play(self, &mut rows)?;
         let total = |get: fn(&Frame) -> u32| rows.iter().map(get).sum::<u32>() * self.rounds;
         let peak = |get: fn(&Frame) -> u32| rows.iter().map(get).max().unwrap_or(0);
-        let stats = json!({"id":self.id,"instances":self.shots.len(),"duration_ticks":period*self.rounds,"rounds":self.rounds,
+        let mut stats = json!({"id":self.id,"instances":self.shots.len(),"duration_ticks":period*self.rounds,"rounds":self.rounds,
             "period":period,"launches":self.shots.len()*self.rounds as usize,"peak_instances":peak(|r|r.active),
             "particle_commands":total(|r|r.commands),"peak_sites":peak(|r|r.commands),"requested_particles":total(|r|r.requested),"peak_requested":peak(|r|r.requested),
             "dropped_sites":total(|r|r.dropped),"probes":total(|r|r.probes),"peak_probes":peak(|r|r.probes),
             "block_tests":total(|r|r.block_tests),"candidates":total(|r|r.candidates),"peak_candidates":peak(|r|r.candidates),"events":events});
+        if !tree.nodes.is_empty() {
+            stats["chain"] = chain;
+        }
         Ok(Playback { rows, paths, stats })
     }
 }

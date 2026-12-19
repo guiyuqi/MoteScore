@@ -100,7 +100,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.21.json"
+    files["publication/report.json"] = dist / "publication-0.22.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -120,6 +120,14 @@ def windows_bundle(args):
         files[f"examples/volley/{src}"] = EXAMPLE.parent / "volley" / src
         filename = f"{name}-1.21.8.zip"
         files[f"samples/volley/{filename}"] = dist / "volley" / filename
+    files["examples/CHAIN.md"] = EXAMPLE.with_name("CHAIN.md")
+    files["workflow/chain.png"] = ROOT / "docs/images/chain.png"
+    files["samples/chain/estimates.json"] = dist / "chain/estimates.json"
+    for name in CHAIN:
+        src = f"{name}.flight.json"
+        files[f"examples/chain/{src}"] = EXAMPLE.parent / "chain" / src
+        filename = f"{name}-1.21.8.zip"
+        files[f"samples/chain/{filename}"] = dist / "chain" / filename
     files["examples/HUNT.md"] = EXAMPLE.with_name("HUNT.md")
     files["workflow/hunt.png"] = ROOT / "docs/images/hunt.png"
     for path in (EXAMPLE.parent / "hunt").glob("*.json"):
@@ -259,6 +267,7 @@ def demo_project(exe):
         flights.mkdir()
         for name in ("seeker", "volley", "range16"):
             shutil.copy2(EXAMPLE.parent / "volley" / f"{name}.flight.json", flights)
+        shutil.copy2(EXAMPLE.parent / "chain/chain.flight.json", flights)
         lessons = EXAMPLE.parent / "hunt"
         for name in HUNT[:-1]:
             shutil.copy2(lessons / f"{name}.mcfx.json", sources)
@@ -284,7 +293,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.21.json", report)
+        write(dist / "publication-0.22.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -534,13 +543,16 @@ HUNT = ("bolt", "sweep", "thrust", "link", "aura", "hunt")
 VOLLEY = ("arrow","seeker","ember","pierce","recall","ray","volley","range1","range4","range8","range16")
 
 
-def flight_packs(exe, dest):
+CHAIN = ("frost","split","jump","blade","seed","ripple","chain","link8","link16")
+
+
+def flight_packs(exe, dest, collection="volley"):
     dest.mkdir(exist_ok=True)
     summary = {}
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
-        for name in VOLLEY:
+        for name in (CHAIN if collection=="chain" else VOLLEY):
             pack = Path(tmp) / f"{name}-1.21.8.zip"
-            cmd = [exe, "flight", EXAMPLE.parent / "volley" / f"{name}.flight.json",
+            cmd = [exe, "flight", EXAMPLE.parent / collection / f"{name}.flight.json",
                    "--namespace", "fx"+name, "--out", pack]
             report = json.loads(subprocess.check_output(cmd))
             assert report["battle"]["flight"] and report["dropped_sites"] == 0
@@ -579,6 +591,84 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def chain_smoke(exe, folder):
+    pack = folder / "chain"
+    doc = json.loads((EXAMPLE.parent / "chain/chain.flight.json").read_text(encoding="utf-8"))
+    doc["chain"]["per_tick"] = 10
+    doc["shots"][0]["callbacks"] = {"hit": "check:touch"}
+    # Force the gate without consuming an admission. The real demos use 100%.
+    doc["shots"][0]["links"].append(dict(doc["shots"][0]["links"][0], chance=0))
+    source = folder / "links.flight.json"
+    source.write_text(json.dumps(doc), encoding="utf-8")
+    subprocess.run([exe, "flight", source, "--namespace", "fxchain", "--out", pack],
+                   check=True, stdout=subprocess.DEVNULL)
+    hooks = pack / "data/check/function"
+    hooks.mkdir(parents=True)
+    (hooks / "touch.mcfunction").write_text("scoreboard players add @s test 1\n", encoding="utf-8")
+    cmd = ["tick freeze", "forceload add -32 -32 32 32", "scoreboard objectives add test dummy"]
+    checks = []
+
+    def step(n):
+        while n:
+            amount = min(10, n)
+            (hooks / f"step{amount}.mcfunction").write_text("function fxchain:dispatch\n" * amount, encoding="utf-8")
+            cmd.append(f"function check:step{amount}")
+            n -= amount
+
+    def expect(test, key):
+        checks.append("MCFX_OK_chain_" + key)
+        cmd.append(f"execute {test} run say {checks[-1]}.")
+
+    def score(key, value, label=""):
+        cmd.append(f"scoreboard players get #{key} fxchain.b")
+        expect(f"if score #{key} fxchain.b matches {value}", label + key)
+
+    spawn = "execute positioned 0.0 70.0 0.0 run function fxchain:spawn"
+    cmd.append(spawn)
+    step(9)
+    score("children", 7, "first")
+    expect("if entity @e[tag=fxchain.hold] if entity @e[tag=fxchain.fx,scores={fxchain.t=..-1}]", "delayed")
+    cmd.append("function fxchain:pause {id:1}")
+    step(3)
+    expect("unless entity @e[tag=fxchain.fx,tag=!fxchain.pause] if entity @e[tag=fxchain.instance,scores={fxchain.t=9}]", "paused")
+    cmd.append("function fxchain:resume {id:1}")
+    step(51)
+    for key, n in dict(starts=6, done=6, events=6, hits=4, walls=1, expired=1, children=17, ended=17,
+                       blocked=0, skipped=1, born=7, chpeak=12, impacts=3, chlost=0, total=931, probes=313).items():
+        score(key, n)
+    expect("unless entity @e[tag=fxchain.owned] unless entity @e[scores={test=1..}]", "mock_clean")
+    cmd.extend([spawn, spawn])
+    step(9)
+    score("born", 10, "cap")
+    score("blocked", 4, "cap")
+    cmd.append("function fxchain:kill {id:8}")
+    expect("if entity @e[tag=fxchain.fx] unless entity @e[tag=fxchain.unit,scores={fxchain.ref=8}]", "other_cast")
+    cmd.append("function fxchain:kill {id:9}")
+    expect("unless entity @e[tag=fxchain.owned]", "cancel")
+    cmd += ['summon marker 0.0 70.0 0.0 {Tags:["caster"]}',
+            'summon marker 0.0 70.0 3.0 {Tags:["a","fxchain.hurt"]}',
+            'summon marker 1.0 70.0 4.0 {Tags:["b","fxchain.hurt"]}',
+            'summon marker -1.0 70.0 5.0 {Tags:["c","fxchain.hurt"]}']
+    live = "execute as @e[tag=caster,limit=1] at @s run function fxchain:live/"
+    cmd += [live+"1", live+"3", live+"4", live+"5"]
+    step(4)
+    expect("if score @e[tag=a,limit=1] test matches 1 unless entity @e[tag=fxchain.u1]", "callback")
+    expect("if entity @e[tag=fxchain.fx] if entity @e[tag=fxchain.hold]", "survives")
+    cmd += ["tp @e[tag=caster] 1.0 70.0 -1.0"]
+    step(28)
+    score("done", 4, "live")
+    score("impacts", 3, "live")
+    score("ended", 8, "live")
+    expect("unless entity @e[tag=fxchain.owned] unless entity @e[tag=fxchain.goal] unless entity @e[tag=fxchain.pin]", "live_clean")
+    cmd += ["tp @e[tag=caster] 0.0 70.0 0.0 0 0", live+"1"]
+    step(4)
+    cmd.append("kill @e[tag=a]")
+    step(1)
+    score("chlost", 1, "live")
+    expect("unless entity @e[tag=fxchain.owned]", "lost_clean")
+    run_assertions(pack, cmd, checks, "1.21.8")
 
 
 def flight_smoke(exe, folder):
@@ -1097,6 +1187,7 @@ def run():
         practice_packs(exe, ROOT / "dist/practice")
         hunt_packs(exe, ROOT / "dist/hunt")
         flight_packs(exe, ROOT / "dist/volley")
+        flight_packs(exe, ROOT / "dist/chain", "chain")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -1111,6 +1202,7 @@ def run():
         guard_smoke(exe, Path(tmp))
         hunt_smoke(exe, Path(tmp))
         flight_smoke(exe, Path(tmp))
+        chain_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

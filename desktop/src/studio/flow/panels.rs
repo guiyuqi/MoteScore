@@ -93,9 +93,11 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            if ui.link("流矢 · 飞行物").clicked(){self.shelf_tab=7;}
+                            if ui.link("连锁 · 技能编排").clicked(){self.shelf_tab=8;}
                             ui.separator();
-                            if ui.link("追猎 · 实战模拟").clicked(){self.shelf_tab=6;}
+                            if ui.link("流矢").clicked(){self.shelf_tab=7;}
+                            ui.separator();
+                            if ui.link("追猎").clicked(){self.shelf_tab=6;}
                         });
                         ui.horizontal_wrapped(|ui|{
                             if ui.link("完整效果编辑器").clicked(){self.action(Action::Editor);}
@@ -213,11 +215,24 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            8=>{
+                                ui.strong("实战基础特效合集 IV   ·   连锁");
+                                ui.colored_label(DIM,"先试「涟漪」，拖动下方色条，调整命中后的节奏。");
+                                ui.columns(2,|col|{
+                                    for (i,name) in ["寒矢  ·  冰环","裂火  ·  三向飞溅","跳雷  ·  连跳","回刃  ·  返回施法者","星种  ·  延迟开花","涟漪  ·  三重扩散"].into_iter().enumerate(){
+                                        if large(&mut col[i%2],name,i==5){volley=Some(mcfx::flight::Flight::chain_demo(i));}
+                                    }
+                                    if large(&mut col[0],"六路合练",false){volley=Some(mcfx::flight::Flight::chain_group(6,false));}
+                                    if large(&mut col[1],"八路耐久",false){volley=Some(mcfx::flight::Flight::chain_group(8,true));}
+                                    if large(&mut col[0],"十六路限流",false){volley=Some(mcfx::flight::Flight::chain_group(16,true));}
+                                });
+                                ui.colored_label(DIM,"切到「测试」查看连锁预算和实机报告。");
+                            }
                             7=>{
                                 ui.strong("实战基础特效合集 III   ·   流矢");
                                 ui.colored_label(DIM,"选一支箭，拖动靶心。试试在飞行途中放一面墙。");

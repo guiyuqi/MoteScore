@@ -61,6 +61,16 @@ pub struct Perf {
 pub struct BattleStats {
     #[serde(default)]
     pub flight: bool,
+    #[serde(default)]
+    pub chain: bool,
+    pub children: Option<u32>,
+    pub ended: Option<u32>,
+    pub blocked: Option<u32>,
+    pub skipped: Option<u32>,
+    pub chpeak: Option<u32>,
+    pub born: Option<u32>,
+    pub impacts: Option<u32>,
+    pub chlost: Option<u32>,
     pub starts: Option<u32>,
     pub instances: Option<u32>,
     pub rounds: Option<u32>,
@@ -191,18 +201,28 @@ impl Profile {
                 for b in row.battle.iter().chain(&row.battle_live) {
                     ensure!(
                         if b.flight {
-                            [
-                                b.probes,
-                                b.blocktest,
-                                b.candidates,
-                                b.dropped,
-                                b.work,
-                                b.peakops,
-                                b.scans,
-                                b.objects,
-                            ]
-                            .iter()
-                            .all(Option::is_some)
+                            (!b.chain
+                                || ([
+                                    b.children, b.ended, b.blocked, b.skipped, b.chpeak, b.born,
+                                    b.impacts, b.chlost,
+                                ]
+                                .iter()
+                                .all(Option::is_some)
+                                    && b.children == b.ended
+                                    && b.impacts.unwrap().saturating_add(b.chlost.unwrap())
+                                        <= b.ended.unwrap()))
+                                && [
+                                    b.probes,
+                                    b.blocktest,
+                                    b.candidates,
+                                    b.dropped,
+                                    b.work,
+                                    b.peakops,
+                                    b.scans,
+                                    b.objects,
+                                ]
+                                .iter()
+                                .all(Option::is_some)
                                 && [b.hits, b.walls, b.expired, b.lost]
                                     .into_iter()
                                     .try_fold(0u32, |v, x| v.checked_add(x?))

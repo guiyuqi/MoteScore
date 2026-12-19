@@ -1,0 +1,212 @@
+{
+  "format": "mc-particle-flight",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "split",
+  "label": "裂火",
+  "shots": [
+    {
+      "label": "裂火",
+      "motion": "line",
+      "offset": [
+        0.0,
+        0.0,
+        -6.0
+      ],
+      "height": 1.0,
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "ticks": 18,
+      "speed": 0.8,
+      "accel": 0.0,
+      "gravity": 0.06,
+      "range": 13.0,
+      "turn": 6.0,
+      "curve": [
+        [
+          -3.0,
+          2.0,
+          4.0
+        ],
+        [
+          3.0,
+          0.0,
+          7.0
+        ]
+      ],
+      "radius": 0.55,
+      "trail": "world",
+      "spacing": 0.28,
+      "color": [
+        1.0,
+        0.32,
+        0.05
+      ],
+      "blocks": true,
+      "max_hits": 1,
+      "cooldown": 0,
+      "targets": [],
+      "wall": 8.0,
+      "stamps": {},
+      "callbacks": {},
+      "links": [
+        {
+          "on": "block",
+          "asset": "spark",
+          "enabled": true,
+          "delay": 0,
+          "repeat": 1,
+          "gap": 4,
+          "chance": 100,
+          "anchor": "contact",
+          "facing": "normal",
+          "yaw": -35.0,
+          "pitch": -6.0,
+          "scale": 1.0,
+          "inherit_color": true,
+          "inherit_speed": false
+        },
+        {
+          "on": "block",
+          "asset": "spark",
+          "enabled": true,
+          "delay": 0,
+          "repeat": 1,
+          "gap": 4,
+          "chance": 100,
+          "anchor": "contact",
+          "facing": "normal",
+          "yaw": 0.0,
+          "pitch": -32.0,
+          "scale": 1.0,
+          "inherit_color": true,
+          "inherit_speed": false
+        },
+        {
+          "on": "block",
+          "asset": "spark",
+          "enabled": true,
+          "delay": 0,
+          "repeat": 1,
+          "gap": 4,
+          "chance": 100,
+          "anchor": "contact",
+          "facing": "normal",
+          "yaw": 35.0,
+          "pitch": -6.0,
+          "scale": 1.0,
+          "inherit_color": true,
+          "inherit_speed": false
+        }
+      ]
+    }
+  ],
+  "interval": 60,
+  "rounds": 1,
+  "budget": 640,
+  "patterns": {},
+  "chain": {
+    "assets": {
+      "ember": {
+        "label": "余火",
+        "source": {
+          "kind": "pattern",
+          "document": {
+            "emitters": [
+              {
+                "id": "wave",
+                "label": "扩散",
+                "output": {
+                  "config": {
+                    "color": {
+                      "const": [
+                        1.0,
+                        0.87,
+                        0.42
+                      ]
+                    },
+                    "scale": {
+                      "const": 0.69
+                    }
+                  },
+                  "particle": "minecraft:dust"
+                },
+                "schedule": {
+                  "end_tick": 7,
+                  "interval_ticks": 2,
+                  "start_tick": 0,
+                  "type": "repeating"
+                },
+                "source": {
+                  "kind": "sphere",
+                  "settings": {
+                    "count": {
+                      "const": 6
+                    },
+                    "radius": {
+                      "keyframes": [
+                        {
+                          "easing": "linear",
+                          "tick": 0,
+                          "value": 0.17
+                        },
+                        {
+                          "easing": "step",
+                          "tick": 6,
+                          "value": 1.2
+                        }
+                      ]
+                    }
+                  },
+                  "type": "generator"
+                }
+              }
+            ],
+            "format": "mc-particle-effect",
+            "id": "ember",
+            "label": "ember",
+            "minecraft_version": "1.21.8",
+            "schema_version": 1,
+            "timeline": {
+              "duration_ticks": 7,
+              "loop": false
+            }
+          }
+        },
+        "links": []
+      },
+      "spark": {
+        "label": "火屑",
+        "source": {
+          "kind": "bolt",
+          "ticks": 6,
+          "speed": 0.52,
+          "seek": "forward"
+        },
+        "links": [
+          {
+            "on": "end",
+            "asset": "ember",
+            "enabled": true,
+            "delay": 0,
+            "repeat": 1,
+            "gap": 4,
+            "chance": 100,
+            "anchor": "contact",
+            "facing": "world",
+            "yaw": 0.0,
+            "pitch": 0.0,
+            "scale": 0.28,
+            "inherit_color": true,
+            "inherit_speed": false
+          }
+        ]
+      }
+    },
+    "depth": 4,
+    "per_cast": 16,
+    "per_tick": 32,
+    "pending": 64,
+    "seed": 17
+  }
+}

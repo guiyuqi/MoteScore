@@ -18,7 +18,7 @@ const GROUPS: [&[&str]; 4] = [
     &["负载估算", "并发模拟", "实机报告"],
     &["游戏数据包", "发布清单"],
 ];
-const TINT: Color32 = Color32::from_rgb(24, 62, 65);
+pub(super) const TINT: Color32 = Color32::from_rgb(24, 62, 65);
 const TILE: Color32 = Color32::from_rgb(34, 47, 65);
 
 pub(super) fn brand(ui: &mut Ui) -> bool {

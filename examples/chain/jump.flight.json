@@ -1,0 +1,263 @@
+{
+  "format": "mc-particle-flight",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "jump",
+  "label": "跳雷",
+  "shots": [
+    {
+      "label": "跳雷",
+      "motion": "line",
+      "offset": [
+        0.0,
+        0.0,
+        -6.0
+      ],
+      "height": 1.0,
+      "yaw": 0.0,
+      "pitch": 0.0,
+      "ticks": 18,
+      "speed": 0.8,
+      "accel": 0.0,
+      "gravity": 0.06,
+      "range": 13.0,
+      "turn": 6.0,
+      "curve": [
+        [
+          -3.0,
+          2.0,
+          4.0
+        ],
+        [
+          3.0,
+          0.0,
+          7.0
+        ]
+      ],
+      "radius": 0.55,
+      "trail": "world",
+      "spacing": 0.28,
+      "color": [
+        0.92,
+        0.72,
+        1.0
+      ],
+      "blocks": true,
+      "max_hits": 1,
+      "cooldown": 0,
+      "targets": [
+        {
+          "from": [
+            0.0,
+            1.0,
+            7.0
+          ],
+          "to": [
+            0.0,
+            1.0,
+            7.0
+          ],
+          "travel": 1
+        },
+        {
+          "from": [
+            1.5,
+            1.5,
+            9.0
+          ],
+          "to": [
+            1.5,
+            1.5,
+            9.0
+          ],
+          "travel": 1
+        },
+        {
+          "from": [
+            -0.8,
+            1.2,
+            10.8
+          ],
+          "to": [
+            -0.8,
+            1.2,
+            10.8
+          ],
+          "travel": 1
+        }
+      ],
+      "wall": 12.0,
+      "stamps": {},
+      "callbacks": {},
+      "links": [
+        {
+          "on": "hit",
+          "asset": "jump",
+          "enabled": true,
+          "delay": 0,
+          "repeat": 1,
+          "gap": 4,
+          "chance": 100,
+          "anchor": "contact",
+          "facing": "world",
+          "yaw": 0.0,
+          "pitch": 0.0,
+          "scale": 1.0,
+          "inherit_color": true,
+          "inherit_speed": false
+        }
+      ]
+    }
+  ],
+  "interval": 60,
+  "rounds": 1,
+  "budget": 640,
+  "patterns": {},
+  "chain": {
+    "assets": {
+      "echo": {
+        "label": "二跳",
+        "source": {
+          "kind": "bolt",
+          "ticks": 16,
+          "speed": 0.8,
+          "seek": "next"
+        },
+        "links": [
+          {
+            "on": "hit",
+            "asset": "flash",
+            "enabled": true,
+            "delay": 0,
+            "repeat": 1,
+            "gap": 4,
+            "chance": 100,
+            "anchor": "contact",
+            "facing": "world",
+            "yaw": 0.0,
+            "pitch": 0.0,
+            "scale": 0.58,
+            "inherit_color": true,
+            "inherit_speed": false
+          }
+        ]
+      },
+      "flash": {
+        "label": "电花",
+        "source": {
+          "kind": "pattern",
+          "document": {
+            "emitters": [
+              {
+                "id": "wave",
+                "label": "扩散",
+                "output": {
+                  "config": {
+                    "color": {
+                      "const": [
+                        1.0,
+                        0.87,
+                        0.42
+                      ]
+                    },
+                    "scale": {
+                      "const": 0.69
+                    }
+                  },
+                  "particle": "minecraft:dust"
+                },
+                "schedule": {
+                  "end_tick": 7,
+                  "interval_ticks": 2,
+                  "start_tick": 0,
+                  "type": "repeating"
+                },
+                "source": {
+                  "kind": "ring",
+                  "settings": {
+                    "count": {
+                      "const": 14
+                    },
+                    "radius": {
+                      "keyframes": [
+                        {
+                          "easing": "linear",
+                          "tick": 0,
+                          "value": 0.17
+                        },
+                        {
+                          "easing": "step",
+                          "tick": 6,
+                          "value": 1.65
+                        }
+                      ]
+                    }
+                  },
+                  "type": "generator"
+                }
+              }
+            ],
+            "format": "mc-particle-effect",
+            "id": "wave",
+            "label": "wave",
+            "minecraft_version": "1.21.8",
+            "schema_version": 1,
+            "timeline": {
+              "duration_ticks": 7,
+              "loop": false
+            }
+          }
+        },
+        "links": []
+      },
+      "jump": {
+        "label": "一跳",
+        "source": {
+          "kind": "bolt",
+          "ticks": 16,
+          "speed": 0.8,
+          "seek": "next"
+        },
+        "links": [
+          {
+            "on": "hit",
+            "asset": "flash",
+            "enabled": true,
+            "delay": 0,
+            "repeat": 1,
+            "gap": 4,
+            "chance": 100,
+            "anchor": "contact",
+            "facing": "world",
+            "yaw": 0.0,
+            "pitch": 0.0,
+            "scale": 0.58,
+            "inherit_color": true,
+            "inherit_speed": false
+          },
+          {
+            "on": "hit",
+            "asset": "echo",
+            "enabled": true,
+            "delay": 1,
+            "repeat": 1,
+            "gap": 4,
+            "chance": 100,
+            "anchor": "contact",
+            "facing": "world",
+            "yaw": 0.0,
+            "pitch": 0.0,
+            "scale": 1.0,
+            "inherit_color": true,
+            "inherit_speed": false
+          }
+        ]
+      }
+    },
+    "depth": 4,
+    "per_cast": 16,
+    "per_tick": 32,
+    "pending": 64,
+    "seed": 17
+  }
+}

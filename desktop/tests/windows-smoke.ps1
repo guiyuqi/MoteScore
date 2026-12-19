@@ -87,13 +87,22 @@ try {
         if ($name -eq 'range16' -and ($p.launches -ne 640 -or $p.duration_ticks -ne 1200)) { throw 'Flight stress mismatch' }
     }
     Write-Output 'Verified all 11 Volley packs'
+    foreach ($name in 'frost','split','jump','blade','seed','ripple','chain','link8','link16') {
+        $path = Join-Path $root "examples\chain\$name.flight.json"
+        $zip = Join-Path $root "samples\chain\$name-1.21.8.zip"
+        $p = & $cli flight $path --namespace "fx$name" --out $zip --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or !$p.battle.chain -or $p.chain.finished -ne $p.chain.spawned) { throw "Chain mismatch: $name" }
+        if ($name -eq 'chain' -and ($p.chain.finished -ne 17 -or $p.chain.impacts -ne 3)) { throw 'Child totals mismatch' }
+        if ($name -eq 'link16' -and ($p.chain.blocked -ne 56 -or $p.chain.peak_spawned -ne 10)) { throw 'Chain cap mismatch' }
+    }
+    Write-Output 'Verified all 9 Chain packs'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }
 $demo = Join-Path $root 'demo-project'
 if ((& $cli --help | Out-String) -notmatch 'mcfx battle INPUT') {throw 'Missing CLI help'}
 $catalog = & $cli project --project $demo --list | Out-String
-if ($catalog -notmatch 'flights=.*range16.*seeker.*volley') {throw 'Missing projectile documents'}
+if ($catalog -notmatch 'flights=.*chain.*range16.*seeker.*volley') {throw 'Missing projectile documents'}
 if ($catalog -notmatch 'battles=.*eclipse.*hunt.*landing') {throw 'Missing project battles'}
 & $cli project --project $demo --check | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Demo output differs on Windows' }
