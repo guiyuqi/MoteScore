@@ -2,15 +2,25 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.19.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.20.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和 `mcfx` 已更新到 0.19.0。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和 `mcfx` 已更新到 0.20.0。`main` 维护已发布的稳定版。
+
+## 实战基础特效合集Ⅱ · 追猎
+
+首页点「追猎 · 实战模拟」，选「扇形横扫」。拖动黄色路线的终点，观察第 20 刻锁定时的蓝色轮廓与第 30 刻的判定。区域的尺寸同时控制预警、闪光和命中检测。也可以打开已有战斗，在实例下启用「空间锚定与目标」。
+
+![拖动目标路线，观察预警锁定和命中预测](docs/images/hunt.png)
+
+[追猎制作与接入手册](examples/HUNT.md)包含追踪落雷、扇形横扫、直线突刺、灵魂链接和守护光环。十实例合练的 Observer 双机位复测均记录到 6 次判定、4 次命中、2 次躲开，保障发射 96/96。使用 `spawn` 安全排练，用 `live/N` 绑定实战实体。伤害、阵营和治疗由数据包自行定义。
+
+![十个实例同时运行的战斗模拟器](docs/images/hunt-arena.png)
 
 ## 实战基础特效合集
 
-从「新建作品」直接进入落点编辑。选「开始跟做」可练习修改半径、移动命中时刻、检查并发与导出。顶部的制作、编排、测试和发布共用作品与播放头。「示例与教程」按实战基础、图案与动画、多轨编排和性能测试分类。
+从「新建作品」直接进入落点编辑。选「开始跟做」可练习修改半径、移动命中时刻、检查并发与导出。顶部的制作、编排、测试和发布共用作品与播放头。「示例与教程」按实战基础、图案与动画、多轨编排、性能测试和追猎分类。
 
 ![工作区首页](docs/images/practice-home.png)
 

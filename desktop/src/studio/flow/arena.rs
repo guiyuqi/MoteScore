@@ -10,6 +10,14 @@ const LANDING: &[u8] = include_bytes!("../../../../examples/landing.scene.json")
 const SIMPLE: &[u8] = include_bytes!("../../../../examples/landing.battle.json");
 
 fn lens(doc: &Battle) -> Camera {
+    if doc.id == "hunt" {
+        return Camera {
+            yaw: 0.,
+            pitch: 1.25,
+            zoom: 0.27,
+            target: [0., 0.2, 0.],
+        };
+    }
     if doc.id == "training" {
         return Camera {
             yaw: 0.0,
@@ -185,6 +193,7 @@ impl Arena {
                 "eclipse" => "fxeclipse",
                 "landing" => "fxlanding",
                 "training" => "fxtrain",
+                "hunt" => "fxhunt",
                 "field16" | "field16_before" => "fxfield",
                 _ => "fxarena",
             }
@@ -398,6 +407,19 @@ impl Arena {
             end - 1,
             end + 99,
         ];
+        for c in &b.casts {
+            if let Some(a) = &c.anchor {
+                for at in [a.bind.lock, a.impact.as_ref().map(|h| h.tick)]
+                    .into_iter()
+                    .flatten()
+                {
+                    let t = c.begin(b.mode) + at;
+                    if !shots.contains(&t) && shots.len() < 32 {
+                        shots.push(t);
+                    }
+                }
+            }
+        }
         shots.sort_unstable();
         shots.dedup();
         let req = Request {
@@ -408,7 +430,9 @@ impl Arena {
                 vec!["wide".into()]
             },
             runs: self.runs,
-            aim: if b.id == "eclipse" {
+            aim: if b.casts.iter().any(|c| c.anchor.is_some()) {
+                0.5
+            } else if b.id == "eclipse" {
                 3.2
             } else if b.id == "training" || b.id.starts_with("field16") || b.id.ends_with("_test") {
                 0.3
@@ -507,6 +531,23 @@ impl Arena {
             ui.monospace(&cmd);
             if ui.button("复制播放命令").clicked() {
                 ui.ctx().copy_text(cmd);
+            }
+            if let Some(c) = self.doc.casts.get(self.selected)
+                && c.anchor.is_some()
+            {
+                let ns = &self.namespace;
+                let live = format!(
+                    "/execute as @s at @s run function {ns}:live/{}",
+                    self.selected + 1
+                );
+                if ui
+                    .button(format!("复制实战施放 · 实例 {}", self.selected + 1))
+                    .on_hover_text(&live)
+                    .clicked()
+                {
+                    ui.ctx().copy_text(live);
+                }
+                ui.colored_label(DIM, format!("选敌用 {ns}.target，判定用 {ns}.hurt。"));
             }
             ui.colored_label(DIM, "每个世界启用其中一版。导出会附上战斗与源文件副本。");
             ui.separator();
@@ -689,6 +730,28 @@ impl Arena {
             DIM,
             "动态版每个发射层优先保留这些点，0 关闭。距离剔除仍生效。",
         );
+        let len = self.run.length(i.min(self.run.rows[0].tiers.len() - 1));
+        ui.collapsing("空间锚定与目标", |ui| {
+            if let Some(a) = &mut c.anchor {
+                let end = a.impact.as_ref().map_or(len - 1, |h| h.tick);
+                desk::binding_ui(ui, &mut a.bind, end, a.link);
+                if let Some(h) = &a.impact {
+                    ui.colored_label(DIM, format!("判定 {} t · 尺寸随倍率缩放", h.tick));
+                }
+                if !a.link && a.impact.is_none() && ui.button("改为固定位置").clicked() {
+                    c.anchor = None;
+                }
+            } else if ui.button("跟随施法者").clicked() {
+                c.anchor = Some(mcfx::anchor::Anchor {
+                    bind: mcfx::anchor::Binding {
+                        lock: None,
+                        ..Default::default()
+                    },
+                    impact: None,
+                    link: false,
+                });
+            }
+        });
         ui.label("动态优先级");
         ui.horizontal(|ui| {
             for p in [
@@ -784,7 +847,15 @@ impl Arena {
             ui.label(format!("发射 {} / {} 条", row.commands, row.demand));
             ui.colored_label(AMBER, format!("单层预计 {} 颗", row.queue));
             if !row.callbacks.is_empty() {
-                ui.label(row.callbacks.join("   "));
+                let locked = row.anchors.iter().filter(|s| s.sample.locked).count();
+                let hits = row.anchors.iter().filter(|s| s.hit == Some(true)).count();
+                let dodges = row.anchors.iter().filter(|s| s.hit == Some(false)).count();
+                if !row.anchors.is_empty() && row.callbacks.len() > 3 {
+                    ui.label(format!("已锁定 {locked}   命中 {hits}   躲开 {dodges}"))
+                        .on_hover_text(row.callbacks.join("\n"));
+                } else {
+                    ui.label(row.callbacks.join("   "));
+                }
             }
         });
         let (rect, resp) = ui.allocate_exact_size(vec2(width, 76.), Sense::click_and_drag());
@@ -969,7 +1040,11 @@ impl Arena {
                     } else if ui.button("‹  返回").clicked() {
                         leave = true;
                     }
-                    ui.label(RichText::new(&self.doc.label).strong().size(19.));
+                    ui.label(
+                        RichText::new(self.doc.label.replace('Ⅱ', "II"))
+                            .strong()
+                            .size(19.),
+                    );
                     ui.separator();
                     for mode in Mode::ALL {
                         ui.selectable_value(&mut self.doc.mode, mode, mode.label());
@@ -1088,6 +1163,16 @@ impl Arena {
                 }
                 let atlas = self.atlas.get_or_insert_with(|| Atlas::upload(ctx, None));
                 self.simulation.paint(ui, rect, self.camera, atlas);
+                if !self.large {
+                    for (i, c) in current.casts.iter().enumerate() {
+                        if c.anchor.is_some()
+                            && let Some(t) = self.t.checked_sub(c.begin(current.mode))
+                            && t < self.run.length(i)
+                        {
+                            desk::overlay(&ui.painter_at(rect), self.camera, rect, c, t, false);
+                        }
+                    }
+                }
                 let label = if self.simulation.limited {
                     "预览达到容量"
                 } else {
@@ -1256,6 +1341,9 @@ fn row_metrics(r: &mcfx::observer::Row) -> String {
                 "保障帧  {shown}/{need}  ·  漏发 {miss}  ·  远距剔除 {culled}"
             ));
         }
+        if let (Some(l), Some(h), Some(d), Some(m)) = (b.locked, b.hits, b.dodged, b.lost) {
+            lines.push(format!("锁定 {l}  ·  命中 {h}  ·  躲开 {d}  ·  丢失 {m}"));
+        }
         lines.push(format!("每刻最多 {} 条  ·  累计停发 {} 次", b.peak, b.q0));
     }
     lines.push(format!(
@@ -1308,6 +1396,14 @@ mod tests {
             "26.6 ms",
         ] {
             assert!(report.contains(text), "{report}");
+        }
+        if let Some(dir) = std::env::var_os("MCFX_HUNT_STUDY") {
+            let report = Profile::open(&PathBuf::from(dir).join("profile.zip"))?;
+            let text = metrics(&report);
+            assert!(
+                text.contains("锁定 6") && text.contains("命中 4") && text.contains("躲开 2"),
+                "{text}"
+            );
         }
         if let Some(dir) = std::env::var_os("MCFX_PRACTICE_STUDY") {
             for (name, n) in [("field16", 144), ("mixed", 27)] {

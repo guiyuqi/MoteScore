@@ -1,0 +1,596 @@
+{
+  "format": "mc-particle-battle",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "hunt",
+  "label": "实战基础特效合集Ⅱ · 追猎",
+  "mode": "dynamic",
+  "commands": 192,
+  "requested": 192,
+  "sustain": 108,
+  "distances": null,
+  "casts": [
+    {
+      "scene": "bolt",
+      "label": "追踪落雷 · 移动",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        -16.0,
+        0.0,
+        -4.0
+      ],
+      "scale": 1.0,
+      "priority": "core",
+      "focus": [
+        26,
+        32
+      ],
+      "min_points": 6,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "target",
+          "heading": "world",
+          "lock": 20,
+          "reach": 32,
+          "caster": [
+            [
+              -1.0,
+              -2.0
+            ],
+            [
+              1.0,
+              -2.0
+            ]
+          ],
+          "target": [
+            [
+              -3.0,
+              0.0
+            ],
+            [
+              3.0,
+              0.0
+            ]
+          ],
+          "yaw": [
+            45,
+            -45
+          ],
+          "travel": 30
+        },
+        "impact": {
+          "tick": 30,
+          "region": {
+            "shape": "circle",
+            "radius": 1.6
+          },
+          "height": 1.5,
+          "on_hit": ""
+        },
+        "link": false
+      }
+    },
+    {
+      "scene": "bolt",
+      "label": "追踪落雷 · 留场",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        -16.0,
+        0.0,
+        4.0
+      ],
+      "scale": 1.0,
+      "priority": "core",
+      "focus": [
+        26,
+        32
+      ],
+      "min_points": 6,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "target",
+          "heading": "world",
+          "lock": 20,
+          "reach": 32,
+          "caster": [
+            [
+              -1.0,
+              -2.0
+            ],
+            [
+              1.0,
+              -2.0
+            ]
+          ],
+          "target": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              0.5,
+              1.0
+            ]
+          ],
+          "yaw": [
+            -30,
+            30
+          ],
+          "travel": 30
+        },
+        "impact": {
+          "tick": 30,
+          "region": {
+            "shape": "circle",
+            "radius": 1.6
+          },
+          "height": 1.5,
+          "on_hit": ""
+        },
+        "link": false
+      }
+    },
+    {
+      "scene": "sweep",
+      "label": "扇形横扫 · 移动",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        -8.0,
+        0.0,
+        -4.0
+      ],
+      "scale": 1.0,
+      "priority": "core",
+      "focus": [
+        26,
+        32
+      ],
+      "min_points": 6,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "caster",
+          "heading": "caster",
+          "lock": 20,
+          "reach": 32,
+          "caster": [
+            [
+              -1.0,
+              -2.0
+            ],
+            [
+              1.0,
+              -2.0
+            ]
+          ],
+          "target": [
+            [
+              -3.0,
+              1.0
+            ],
+            [
+              3.0,
+              1.0
+            ]
+          ],
+          "yaw": [
+            45,
+            -45
+          ],
+          "travel": 30
+        },
+        "impact": {
+          "tick": 30,
+          "region": {
+            "shape": "sector",
+            "radius": 4.5,
+            "angle": 110
+          },
+          "height": 1.5,
+          "on_hit": ""
+        },
+        "link": false
+      }
+    },
+    {
+      "scene": "sweep",
+      "label": "扇形横扫 · 留场",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        -8.0,
+        0.0,
+        4.0
+      ],
+      "scale": 1.0,
+      "priority": "core",
+      "focus": [
+        26,
+        32
+      ],
+      "min_points": 6,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "caster",
+          "heading": "caster",
+          "lock": 20,
+          "reach": 32,
+          "caster": [
+            [
+              -1.0,
+              -2.0
+            ],
+            [
+              1.0,
+              -2.0
+            ]
+          ],
+          "target": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              0.5,
+              1.0
+            ]
+          ],
+          "yaw": [
+            -30,
+            30
+          ],
+          "travel": 30
+        },
+        "impact": {
+          "tick": 30,
+          "region": {
+            "shape": "sector",
+            "radius": 4.5,
+            "angle": 110
+          },
+          "height": 1.5,
+          "on_hit": ""
+        },
+        "link": false
+      }
+    },
+    {
+      "scene": "thrust",
+      "label": "直线突刺 · 移动",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        0.0,
+        0.0,
+        -4.0
+      ],
+      "scale": 1.0,
+      "priority": "core",
+      "focus": [
+        26,
+        32
+      ],
+      "min_points": 6,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "caster",
+          "heading": "target",
+          "lock": 20,
+          "reach": 32,
+          "caster": [
+            [
+              -1.0,
+              -2.0
+            ],
+            [
+              1.0,
+              -2.0
+            ]
+          ],
+          "target": [
+            [
+              -3.0,
+              1.0
+            ],
+            [
+              3.0,
+              1.0
+            ]
+          ],
+          "yaw": [
+            45,
+            -45
+          ],
+          "travel": 30
+        },
+        "impact": {
+          "tick": 30,
+          "region": {
+            "shape": "lane",
+            "length": 6.0,
+            "width": 1.5
+          },
+          "height": 1.5,
+          "on_hit": ""
+        },
+        "link": false
+      }
+    },
+    {
+      "scene": "thrust",
+      "label": "直线突刺 · 留场",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        0.0,
+        0.0,
+        4.0
+      ],
+      "scale": 1.0,
+      "priority": "core",
+      "focus": [
+        26,
+        32
+      ],
+      "min_points": 6,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "caster",
+          "heading": "target",
+          "lock": 20,
+          "reach": 32,
+          "caster": [
+            [
+              -1.0,
+              -2.0
+            ],
+            [
+              1.0,
+              -2.0
+            ]
+          ],
+          "target": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              0.5,
+              1.0
+            ]
+          ],
+          "yaw": [
+            -30,
+            30
+          ],
+          "travel": 30
+        },
+        "impact": {
+          "tick": 30,
+          "region": {
+            "shape": "lane",
+            "length": 6.0,
+            "width": 1.5
+          },
+          "height": 1.5,
+          "on_hit": ""
+        },
+        "link": false
+      }
+    },
+    {
+      "scene": "link",
+      "label": "灵魂链接 · 移动",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        8.0,
+        0.0,
+        -4.0
+      ],
+      "scale": 1.0,
+      "priority": "normal",
+      "focus": null,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "caster",
+          "heading": "target",
+          "lock": null,
+          "reach": 32,
+          "caster": [
+            [
+              -3.0,
+              -1.0
+            ],
+            [
+              -1.0,
+              2.0
+            ]
+          ],
+          "target": [
+            [
+              3.0,
+              1.0
+            ],
+            [
+              2.0,
+              -2.0
+            ]
+          ],
+          "yaw": [
+            45,
+            -45
+          ],
+          "travel": 30
+        },
+        "link": true
+      }
+    },
+    {
+      "scene": "link",
+      "label": "灵魂链接 · 留场",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        8.0,
+        0.0,
+        4.0
+      ],
+      "scale": 1.0,
+      "priority": "normal",
+      "focus": null,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "caster",
+          "heading": "target",
+          "lock": null,
+          "reach": 32,
+          "caster": [
+            [
+              -3.0,
+              -1.0
+            ],
+            [
+              -1.0,
+              2.0
+            ]
+          ],
+          "target": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              0.5,
+              1.0
+            ]
+          ],
+          "yaw": [
+            -30,
+            30
+          ],
+          "travel": 30
+        },
+        "link": true
+      }
+    },
+    {
+      "scene": "aura",
+      "label": "守护光环 · 移动",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        16.0,
+        0.0,
+        -4.0
+      ],
+      "scale": 1.0,
+      "priority": "normal",
+      "focus": null,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "caster",
+          "heading": "caster",
+          "lock": null,
+          "reach": 32,
+          "caster": [
+            [
+              -2.0,
+              -1.0
+            ],
+            [
+              2.0,
+              1.0
+            ]
+          ],
+          "target": [
+            [
+              -3.0,
+              1.0
+            ],
+            [
+              3.0,
+              1.0
+            ]
+          ],
+          "yaw": [
+            45,
+            -45
+          ],
+          "travel": 30
+        },
+        "link": false
+      }
+    },
+    {
+      "scene": "aura",
+      "label": "守护光环 · 留场",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        16.0,
+        0.0,
+        4.0
+      ],
+      "scale": 1.0,
+      "priority": "normal",
+      "focus": null,
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "caster",
+          "heading": "caster",
+          "lock": null,
+          "reach": 32,
+          "caster": [
+            [
+              -2.0,
+              -1.0
+            ],
+            [
+              2.0,
+              1.0
+            ]
+          ],
+          "target": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              0.5,
+              1.0
+            ]
+          ],
+          "yaw": [
+            -30,
+            30
+          ],
+          "travel": 30
+        },
+        "link": false
+      }
+    }
+  ]
+}

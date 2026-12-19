@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "kind": 1,
+  "radius": 4.5,
+  "width": 1.6,
+  "angle": 110,
+  "points": 24,
+  "flash": 28,
+  "scale": 0.76,
+  "color": [
+    1.0,
+    0.34,
+    0.1
+  ],
+  "every": 2,
+  "span": 30,
+  "delay": 0,
+  "yaw": 0,
+  "offset": [
+    0.0,
+    0.15,
+    0.0
+  ],
+  "copies": 4,
+  "limit": 120,
+  "refill": 72,
+  "minimum": 6,
+  "binding": {
+    "origin": "caster",
+    "heading": "caster",
+    "lock": 20,
+    "reach": 32,
+    "caster": [
+      [
+        -1.0,
+        -2.0
+      ],
+      [
+        1.0,
+        -2.0
+      ]
+    ],
+    "target": [
+      [
+        -3.0,
+        1.0
+      ],
+      [
+        3.0,
+        1.0
+      ]
+    ],
+    "yaw": [
+      45,
+      -45
+    ],
+    "travel": 30
+  }
+}

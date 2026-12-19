@@ -1,0 +1,77 @@
+{
+  "format": "mc-particle-battle",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "thrust",
+  "label": "直线突刺",
+  "mode": "dynamic",
+  "commands": 1750,
+  "requested": 1900,
+  "sustain": 800,
+  "distances": null,
+  "casts": [
+    {
+      "scene": "thrust",
+      "label": "第1区",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "priority": "core",
+      "focus": [
+        26,
+        32
+      ],
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "caster",
+          "heading": "target",
+          "lock": 20,
+          "reach": 32,
+          "caster": [
+            [
+              -1.0,
+              -2.0
+            ],
+            [
+              1.0,
+              -2.0
+            ]
+          ],
+          "target": [
+            [
+              -3.0,
+              1.0
+            ],
+            [
+              3.0,
+              1.0
+            ]
+          ],
+          "yaw": [
+            45,
+            -45
+          ],
+          "travel": 30
+        },
+        "impact": {
+          "tick": 30,
+          "region": {
+            "shape": "lane",
+            "length": 6.0,
+            "width": 1.5
+          },
+          "height": 1.5,
+          "on_hit": ""
+        },
+        "link": false
+      }
+    }
+  ]
+}

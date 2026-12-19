@@ -65,13 +65,14 @@ impl Desk {
         let group = self.tools[self.task];
         let label = match (self.task, group) {
             (0, 0) if self.doc.warning() => "预警范围",
-            (0, 0) => TITLES[self.doc.kind],
+            (0, 0) => self.doc.title(),
             (0, 1) => "粒子外观",
             (0, 2) => "发射节奏",
             (0, 3) => "方向与位移",
             (0, 4) => "动画时长",
             (1, 0) => "场景片段",
             (1, 1) => "摆放位置",
+            (1, 3) => "空间锚定",
             (1, _) => "事件回调",
             (2, 0) => "单次效果",
             (2, 1) => "同时启动",
@@ -84,6 +85,15 @@ impl Desk {
         let r = &mut self.doc;
         let warn = r.warning();
         match (self.task, group) {
+            (1, 3) => self.anchors(ui),
+            (0, 0) if r.kind == 7 => {
+                ui.label("两端随实体移动，按距离等分。");
+                slider(ui, "采样点", &mut r.points, 6, 128, " 颗");
+                slider(ui, "连线高度", &mut r.offset[1], -16., 16., " 格");
+                if panels::large(ui, "调整两端路线", false) {
+                    self.change(1, 3);
+                }
+            }
             (0, 0) => {
                 if warn {
                     ui.colored_label(DIM, "形状");
@@ -121,6 +131,8 @@ impl Desk {
                             "十字向上浮动",
                             "箭头沿局部 Z 轴移动",
                             "圆环从中心向外扩散",
+                            "两端连线",
+                            "移动时保持圆环大小",
                         ][r.kind],
                     );
                 }
@@ -171,6 +183,13 @@ impl Desk {
                     ui.colored_label(AMBER, "间隔大于等于时长，只会发射一次。");
                 }
             }
+            (0, 3) | (1, 1) if r.binding.is_some() => {
+                slider(ui, "粒子高度", &mut r.offset[1], -16., 16., " 格");
+                ui.colored_label(DIM, "水平位置和方向来自绑定。判定以脚下为基准。");
+                if panels::large(ui, "调整锚定与路线", false) {
+                    self.change(1, 3);
+                }
+            }
             (0, 3) | (1, 1) => {
                 slider(ui, "水平旋转", &mut r.yaw, -180, 180, "°");
                 for (x, name) in r
@@ -208,6 +227,11 @@ impl Desk {
                     " t",
                 );
                 if warn {
+                    if let Some(b) = &mut r.binding
+                        && let Some(lock) = &mut b.lock
+                    {
+                        *lock = (*lock).min(r.delay + r.span);
+                    }
                     ui.colored_label(DIM, "闪光与命中回调同步移动。");
                     let event = r.event();
                     if ui.button("跳到命中").clicked() {
@@ -220,9 +244,20 @@ impl Desk {
                 ui.colored_label(DIM, "回调只提供触发时刻，伤害与治疗逻辑由游戏工程接入。");
             }
             (1, 0) => {
-                pair(ui, "片段", TITLES[r.kind], PAPER);
+                pair(ui, "片段", r.title(), PAPER);
                 slider(ui, "出场时间", &mut r.delay, 0, 100, " t");
+                if let Some(b) = &mut r.binding
+                    && let Some(lock) = &mut b.lock
+                {
+                    *lock = (*lock).min(r.delay + r.span);
+                }
                 pair(ui, "结束", format!("{} t", r.end()), MINT);
+                if r.binding.is_some() {
+                    ui.colored_label(
+                        AMBER,
+                        "多轨副本仅包含局部图案。锚定与命中请从本作品或战斗模拟器导出。",
+                    );
+                }
                 ui.add_space(14.);
                 if panels::large(ui, "转到多轨编排", false) {
                     *leave = Some(Leave::Scene);
@@ -356,9 +391,25 @@ impl Desk {
                 ui.label(&self.report);
             }
             (3, 0) => {
-                pair(ui, "作品", TITLES[r.kind], PAPER);
+                pair(ui, "作品", r.title(), PAPER);
                 pair(ui, "发布范围", "单次效果", MINT);
-                let cmd = format!("/function fx{}:spawn", IDS[r.kind]);
+                let cmd = format!("/function fx{}:spawn", r.id());
+                if let Some(b) = &r.binding {
+                    let ns = format!("fx{}", r.id());
+                    ui.colored_label(MINT, "实战 · 以施法者身份调用");
+                    if b.needs_target() {
+                        ui.label(format!("首次选取最近的 {ns}.target，之后保持绑定。"));
+                    }
+                    if r.warning() {
+                        ui.label(format!("只判定 {ns}.hurt，排除施法者。"));
+                    }
+                    let entry = format!("/execute as @s at @s run function {ns}:live/1");
+                    if ui.button("复制实战命令").on_hover_text(&entry).clicked() {
+                        ui.ctx().copy_text(entry);
+                    }
+                    ui.separator();
+                    ui.label("排练 · 只判定模拟目标");
+                }
                 ui.add_space(9.);
                 if panels::large(ui, "导出单个效果 ZIP", true) {
                     self.publish(root, false, false);
@@ -390,7 +441,7 @@ impl Desk {
                 ui.colored_label(DIM, "单次包与测试包共用命名空间，只启用其中一个。");
             }
             _ => {
-                let id = IDS[r.kind];
+                let id = r.id();
                 for ext in ["practice.json", "mcfx.json", "scene.json", "battle.json"] {
                     ui.monospace(format!("{id}.{ext}"));
                 }

@@ -1142,7 +1142,7 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
-        if tab.starts_with("practice") || tab.starts_with("training") {
+        if tab.starts_with("hunt") || tab.starts_with("practice") || tab.starts_with("training") {
             return flow.practice_demo(tab, t);
         }
         if matches!(tab, "eclipse" | "landing" | "eclipseplay" | "landingplay") {

@@ -1,0 +1,51 @@
+{
+  "emitters": [
+    {
+      "id": "edge",
+      "label": "守护光环",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.3,
+              1.0,
+              0.64
+            ]
+          },
+          "scale": {
+            "const": 0.76
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 30,
+        "interval_ticks": 2,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 18
+          },
+          "radius": {
+            "const": 1.4
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "aura",
+  "label": "守护光环",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 34,
+    "loop": false
+  }
+}

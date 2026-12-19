@@ -23,6 +23,7 @@ impl Flow {
         let mut publish = false;
         let mut starter = None;
         let mut training = false;
+        let mut pursuit = None;
         let mut pattern = None;
         egui::TopBottomPanel::top("home-banner")
             .exact_height(56.)
@@ -37,7 +38,10 @@ impl Flow {
                         self.shelf_tab = 0;
                     }
                     ui.separator();
-                    ui.colored_label(DIM, "MoteScore    /    0.19.0");
+                    ui.colored_label(
+                        DIM,
+                        concat!("MoteScore    /    ", env!("CARGO_PKG_VERSION")),
+                    );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if let Some(p) = &self.project {
                             if ui.button(&p.label).on_hover_text("查看工程").clicked() {
@@ -88,6 +92,8 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            if ui.link("追猎 · 实战模拟").clicked(){self.shelf_tab=6;}
+                            ui.separator();
                             if ui.link("完整效果编辑器").clicked(){self.action(Action::Editor);}
                             ui.separator();
                             if ui.link(if self.project.is_some(){"新建工程场景"}else{"空白多轨场景"}).clicked(){begin=Some(false);}
@@ -200,11 +206,22 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            6=>{
+                                ui.strong("实战基础特效合集 II   ·   追猎");
+                                ui.colored_label(DIM,"先选技能，拖动两条路线试试能否躲开。");
+                                ui.columns(2,|col|{
+                                    for (i,name) in mcfx::practice::HUNT_NAMES.into_iter().enumerate(){
+                                        if large(&mut col[i%2],name,i==1){pursuit=Some(i);}
+                                    }
+                                    if large(&mut col[1],"十实例合练",false){pursuit=Some(5);}
+                                });
+                                ui.colored_label(DIM,"实战接入在「发布」中。预演不会对实体造成伤害。");
+                            }
                             2=>{
                                 if large(ui,"跟做    ·    落点",true){starter=Some((0,true));}
                                 ui.columns(2,|col|{
@@ -242,6 +259,16 @@ impl Flow {
         if let Some((kind, guide)) = starter {
             let result = self.starter(mcfx::practice::Recipe::preset(kind), guide);
             self.message(result);
+        }
+        if let Some(k) = pursuit {
+            if k == 5 {
+                let result = mcfx::practice::hunt()
+                    .and_then(|(doc, lib)| arena::Arena::new(doc, lib, &self.root));
+                self.arena = self.message(result);
+            } else {
+                let result = self.starter(mcfx::practice::Recipe::hunt(k), false);
+                self.message(result);
+            }
         }
         if training {
             let result = mcfx::practice::training()

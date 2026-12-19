@@ -1,10 +1,16 @@
-# MCFX Studio 0.19.0 · 快速上手
+# MCFX Studio 0.20.0 · 快速上手
 
 适用于 Windows x64 和 Minecraft Java 1.21.8。编辑器需要可用的图形驱动，游戏只需原版数据包。
 
 ## 1. 打开编辑器
 
 解压 Windows 工具包到桌面等可写目录，双击 `mcfx-studio.exe`。无需 Python、Rust、网页服务或模组。先在首页选择你想做的事。
+
+### 试一次目标闪避
+
+首页点「追猎 · 实战模拟 → 追踪落雷」。点时间条上的「锁定 20 t」，再点「命中 30 t」。拖动黄色终点靠近蓝色圆心，观察预计躲开如何变成命中。按空格从头播放。青色代表施法者，黄色代表移动目标。拖空白处旋转，双击空白复位，F6 隐藏辅助线。
+
+选「十实例合练」查看五种技能的两排对照。把 `samples/hunt/hunt-1.21.8.zip` 放进世界，执行 `/reload`、`/function fxhunt:spawn`。角色路线和蓝色轮廓只在编辑器里显示。在「发布」中可分别复制排练与实战命令。选敌、显式指定目标、受击标签和回调见 [追猎手册](examples/HUNT.md)。
 
 ### 第一个作品
 
@@ -96,7 +102,7 @@
 
 ## 在游戏里查看
 
-**进游戏看效果**，优先单独安装 `samples/twins_smart-1.21.8.zip`。执行 `/reload` 后在空旷处输入 `/function fxsmart:spawn`，向后退约 8 格。三版的入口见下方表格。星图工坊是完整的创作工程，内含 17 个效果、9 个场景和 2 份战斗编排。要看「万象 · 星律」，安装 `samples/astral-1.21.8.zip` 后执行 `/function fxastral:spawn`。无需安装整个工程来预览单个样例。
+**进游戏看效果**，优先单独安装 `samples/twins_smart-1.21.8.zip`。执行 `/reload` 后在空旷处输入 `/function fxsmart:spawn`，向后退约 8 格。三版的入口见下方表格。星图工坊是完整的创作工程，内含 22 个效果、14 个场景和 3 份战斗编排。要看「万象 · 星律」，安装 `samples/astral-1.21.8.zip` 后执行 `/function fxastral:spawn`。无需安装整个工程来预览单个样例。
 
 **工程发布练习**可使用 `publication/constellation-twins-smart-1.21.8.zip`，命令是 `/function constellation:mcfx/scenes/twins_smart/spawn`。请单独安装。同命名空间的完整工程与精简包不能同时启用。`publication/report.json` 是对比报告。样例包 `samples/` 与工程发布包使用不同入口。
 

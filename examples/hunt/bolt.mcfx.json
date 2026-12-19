@@ -1,0 +1,218 @@
+{
+  "emitters": [
+    {
+      "id": "edge",
+      "label": "追踪落雷",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.42,
+              0.74,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.76
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 30,
+        "interval_ticks": 2,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 24
+          },
+          "radius": {
+            "const": 1.6
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "id": "hit",
+      "label": "命中闪光",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.95,
+              0.8
+            ]
+          },
+          "scale": {
+            "const": 0.95
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 31,
+        "interval_ticks": 1,
+        "start_tick": 30,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 28
+          },
+          "radius": {
+            "const": 1.6
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "id": "strike",
+      "label": "落雷",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.95,
+              0.8
+            ]
+          },
+          "scale": {
+            "const": 0.95
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 31,
+        "interval_ticks": 1,
+        "start_tick": 30,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.22,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.36,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.22,
+              0.72,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.11,
+              1.08,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.11000000000000001,
+              1.44,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.22,
+              1.7999999999999998,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              2.16,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.22,
+              2.52,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.11,
+              2.88,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.11000000000000001,
+              3.2399999999999998,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.22,
+              3.5999999999999996,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              3.96,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.22,
+              4.32,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.11,
+              4.68,
+              0.0
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "bolt",
+  "label": "追踪落雷",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 34,
+    "loop": false
+  }
+}

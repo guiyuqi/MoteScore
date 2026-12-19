@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import build_cache
 
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT.parent
@@ -26,6 +27,8 @@ import versions
 
 def cargo(*args, desktop=False, offline=False, cross_lib=None):
     env = os.environ.copy()
+    env.setdefault("CARGO_INCREMENTAL", "0")
+    env.setdefault("CARGO_PROFILE_DEV_DEBUG", "0")
     local = CACHE / "rust/bin"
     if (local / "cargo").is_file():
         env["PATH"] = str(local) + os.pathsep + env["PATH"]
@@ -97,7 +100,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.19.json"
+    files["publication/report.json"] = dist / "publication-0.20.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -109,6 +112,13 @@ def windows_bundle(args):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
     for name in ("field16", "field16_before"):
         files[f"examples/{name}.battle.json"] = EXAMPLE.with_name(f"{name}.battle.json")
+    files["examples/HUNT.md"] = EXAMPLE.with_name("HUNT.md")
+    files["workflow/hunt.png"] = ROOT / "docs/images/hunt.png"
+    for path in (EXAMPLE.parent / "hunt").glob("*.json"):
+        files[f"examples/hunt/{path.name}"] = path
+    for name in HUNT:
+        filename = f"{name}-1.21.8.zip"
+        files[f"samples/hunt/{filename}"] = dist / "hunt" / filename
     for path in (EXAMPLE.parent / "practice").glob("*.json"):
         files[f"examples/practice/{path.name}"] = path
     files["examples/PRACTICE.md"] = EXAMPLE.with_name("PRACTICE.md")
@@ -237,6 +247,11 @@ def demo_project(exe):
         shutil.copy2(EXAMPLE.with_name("warning.mcfx.json"), sources)
         battles = root / "content/mcfx-battles"
         battles.mkdir()
+        lessons = EXAMPLE.parent / "hunt"
+        for name in HUNT[:-1]:
+            shutil.copy2(lessons / f"{name}.mcfx.json", sources)
+            shutil.copy2(lessons / f"{name}.scene.json", scenes)
+        shutil.copy2(lessons / "hunt.battle.json", battles)
         for name in ("eclipse","landing"):
             shutil.copy2(EXAMPLE.with_name(name + ".battle.json"), battles)
         for name in (*TWINS, "resonance", "astral", "verdict", "sentinel", "landing"):
@@ -257,7 +272,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.19.json", report)
+        write(dist / "publication-0.20.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -387,12 +402,11 @@ def budget_pack(exe, folder):
     return archive_pack(pack)
 
 
-def budget_report(exe):
+def budget_report(exe, dist):
     """Reproducible one-viewer comparison from the actual source and compiled tiers."""
     import tomllib
     source = EXAMPLE.with_name("abyss.mcfx.json")
     version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
-    dist = ROOT / "dist"
     manifest = json.loads((dist / "abyss-budget-1.21.8/mcfx-manifest.json").read_text())["stats"]
 
     def predict(profile, distance, n=1, gap=0):
@@ -502,6 +516,23 @@ def battle_packs(exe, dest):
 PRACTICE = ("circle", "sector", "lane", "spark", "mend", "dash", "wave", "training", "field16", "field16_before")
 
 
+HUNT = ("bolt", "sweep", "thrust", "link", "aura", "hunt")
+
+
+def hunt_packs(exe, dest):
+    dest.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for name in HUNT:
+            pack = Path(tmp) / f"{name}-1.21.8.zip"
+            cmd = [exe, "battle", EXAMPLE.parent / "hunt" / f"{name}.battle.json",
+                   "--namespace", "fx"+name, "--out", pack]
+            report = json.loads(subprocess.check_output(cmd))
+            assert report["battle"]["anchors"] and not report["guard_failed"]
+            assert report["peak_instances"] == (10 if name == "hunt" else 1)
+            subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+            pack.replace(dest / pack.name)
+
+
 def practice_packs(exe, dest):
     dest.mkdir(exist_ok=True)
     report = {}
@@ -517,6 +548,103 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def hunt_smoke(exe, folder):
+    pack = folder / "hunt"
+    src = EXAMPLE.parent / "hunt"
+    for p in src.glob("*.json"):
+        shutil.copy(p, folder)
+    source = folder / "hunt.battle.json"
+    data = json.loads(source.read_text(encoding="utf-8"))
+    # A real external callback, with an independent per-victim counter.
+    for slot in data["casts"][:6]:
+        slot["anchor"]["impact"]["on_hit"] = "dummy:hit"
+    data["casts"][1]["anchor"]["bind"]["lock"] = 0
+    source.write_text(json.dumps(data), encoding="utf-8")
+    subprocess.run([exe, "battle", source, "--namespace", "fxhunt", "--out", pack],
+                   check=True, stdout=subprocess.DEVNULL)
+    probe = pack / "data/dummy/function"
+    probe.mkdir(parents=True)
+    (probe / "hit.mcfunction").write_text("scoreboard players add @s contacted 1\n", encoding="utf-8")
+    for ticks in (3, 5, 10):
+        (probe / f"t{ticks}.mcfunction").write_text("function fxhunt:dispatch\n"*ticks, encoding="utf-8")
+    cmd = ["tick freeze", "forceload add -48 -32 48 32", "scoreboard objectives add contacted dummy"]
+    checks = []
+    def expect(condition, key):
+        checks.append("MCFX_OK_hunt_" + key)
+        cmd.append(f"execute {condition} run say {checks[-1]}.")
+    def step(n):
+        for k in (10,5,3,1):
+            cmd.extend(["function fxhunt:dispatch" if k==1 else f"function dummy:t{k}"]*(n//k))
+            n %= k
+    spawn = "execute positioned 0 70 0 run function fxhunt:spawn"
+    cmd.append(spawn)
+    step(1)
+    expect("if score #max fxhunt.b matches 10 if score #locked fxhunt.b matches 1", "start")
+    step(20)
+    expect("if score #locked fxhunt.b matches 6", "lock")
+    expect("positioned -15 70 -4 if entity @e[tag=fxhunt.u1,distance=..0.01]", "track")
+    expect("if entity @e[tag=fxhunt.u3,y_rotation=-16..-14,x_rotation=-1..1]", "yaw")
+    step(10)
+    expect("if score #hits fxhunt.b matches 4 if score #dodged fxhunt.b matches 2", "evade")
+    expect("unless entity @e[scores={contacted=1..}]", "safe")
+    step(3)
+    expect("if score #done fxhunt.b matches 10 if score #lost fxhunt.b matches 0 if score #miss fxhunt.b matches 0", "finish")
+    expect("unless entity @e[tag=fxhunt.mock] unless entity @e[tag=fxhunt.actor]", "retire")
+    cmd += [spawn, "execute positioned 0 70 0 run function fxhunt:kill {id:12}"]
+    expect("unless entity @e[tag=fxhunt.actor]", "stop")
+    def summon(tags,xyz):
+        cmd.append(f"summon marker {xyz} "+json.dumps({"Tags":tags.split()}))
+    summon("caster", "0 70 0")
+    summon("victim fxhunt.target fxhunt.hurt", "0 70 4")
+    summon("high fxhunt.hurt", "0 73 4")
+    live = "execute as @e[tag=caster,limit=1] at @s run function fxhunt:live/"
+    cmd += [live+"1", "tp @e[tag=victim] 2 70 4"]
+    summon("bait fxhunt.target fxhunt.hurt", "0 70 1")
+    step(1)
+    expect("positioned 2 70 4 if entity @e[tag=fxhunt.u1,distance=..0.01]", "identity")
+    cmd += [live+"2", "tp @e[tag=caster] 0 70 0 -90 70", live+"3"]
+    step(1)
+    expect("if entity @e[tag=fxhunt.u3,y_rotation=-91..-89,x_rotation=-1..1]", "pitch")
+    cmd += ["tp @e[tag=bait] -3 70 1", "tp @e[tag=victim] 0 70 4"]
+    step(20)
+    expect("positioned 0 70 1 if entity @e[tag=fxhunt.u2,distance=..0.01]", "snapshot")
+    expect("positioned 0 70 4 if entity @e[tag=fxhunt.u1,distance=..0.01]", "frozen")
+    summon("front fxhunt.hurt", "3 70 0")
+    summon("back fxhunt.hurt", "-3 70 0")
+    summon("fixed fxhunt.hurt", "0 70 1")
+    step(13)
+    expect("if score @e[tag=front,limit=1] contacted matches 1 unless score @e[tag=back,limit=1] contacted matches 1..", "sector")
+    expect("if score @e[tag=victim,limit=1] contacted matches 1 unless score @e[tag=high,limit=1] contacted matches 1..", "height")
+    expect("if score @e[tag=fixed,limit=1] contacted matches 1", "callback")
+    cmd += ["tag @e[tag=bait] remove fxhunt.target", live+"5"]
+    step(21)
+    cmd += ["kill @e[tag=victim]"]
+    step(13)
+    expect("if score @e[tag=fixed,limit=1] contacted matches 2 unless score @e[tag=front,limit=1] contacted matches 2..", "lane")
+    cmd += ["tag @e[tag=bait] add fxhunt.target", live+"1", "tp @e[tag=bait] 0 70 40"]
+    step(1)
+    expect("if score #lost fxhunt.b matches 1 unless entity @e[tag=fxhunt.unit]", "lost")
+    cmd += [live+"1"]
+    expect("unless entity @e[tag=fxhunt.unit] unless entity @e[tag=fxhunt.from] unless entity @e[tag=fxhunt.aim]", "missing")
+    # One-shot explicit targets cannot be stolen by a closer tagged entity.
+    summon("second", "1 70 0")
+    cmd += ["tp @e[tag=bait] -1 70 0",
+            "execute as @e[tag=caster,limit=1] store result score @s fxhunt.pick as @e[tag=front,limit=1] run function fxhunt:identify",
+            "execute as @e[tag=second,limit=1] store result score @s fxhunt.pick as @e[tag=back,limit=1] run function fxhunt:identify",
+            live+"1", live.replace("tag=caster","tag=second")+"1"]
+    step(1)
+    expect("if score #max fxhunt.b matches 2 unless entity @e[scores={fxhunt.pick=0..}]", "consume")
+    expect("positioned 3 70 0 if entity @e[tag=fxhunt.u1,distance=..0.01] positioned -3 70 0 if entity @e[tag=fxhunt.u1,distance=..0.01]", "paired")
+    cmd += ["scoreboard players set @e[tag=caster] fxhunt.pick 99999", live+"1"]
+    expect("if score #starts fxhunt.b matches 2", "invalid")
+    cmd += ["kill @e[tag=front]"]
+    step(1)
+    expect("if score #lost fxhunt.b matches 1 positioned -3 70 0 if entity @e[tag=fxhunt.u1,distance=..0.01]", "isolated")
+    step(32)
+    expect("unless entity @e[tag=fxhunt.actor] unless entity @e[tag=fxhunt.mock]", "final")
+    run_assertions(pack, cmd, checks, "1.21.8")
 
 
 def guard_smoke(exe, folder):
@@ -777,6 +905,22 @@ def run_assertions(pack, commands, expected, version):
 
 
 def main():
+    args = sys.argv[1:]
+    if args[:2] == ["run","cache"]:
+        if len(args) > 3:
+            sys.exit("mc.py engine cache [status|clean]")
+        try:
+            build_cache.manage(CACHE, args[2] if len(args)==3 else "status")
+        except (OSError, ValueError) as exc:
+            sys.exit(f"缓存正在使用或检查未通过。{exc}")
+        return
+    with build_cache.building(CACHE):
+        run()
+    if args[:2] == ["run", "windows"] or args[:1] == ["test"]:
+        build_cache.after_success(CACHE, release=args[0]=="run")
+
+
+def run():
     # Cargo embeds these shared tables and the legacy fixture from the standalone
     # repository. Detect drift when running the full Minecraft workspace.
     for src, dest in (("data/versions.json", "data/versions.json"),
@@ -821,19 +965,28 @@ def main():
     cargo("build", "--release")
     exe = CACHE / "particle-target/release" / ("mcfx.exe" if os.name == "nt" else "mcfx")
     if mode == "run":
-        for name in EXAMPLES:
-            src = EXAMPLE.with_name(f"{name}.mcfx.json")
-            version = versions.normalize(json.loads(src.read_text(encoding="utf-8"))["minecraft_version"])
-            pack = ROOT / "dist" / f"{name}-{version}"
-            cmd = [exe, "build", src, "--namespace", f"fx{name}", "--out", pack]
-            subprocess.run(cmd, check=True)
-            subprocess.run([*cmd, "--check"], check=True)
-            print(archive_pack(pack))
-        print(budget_pack(exe, ROOT / "dist"))
-        budget_report(exe)
-        for auto in (False, True):
-            print(scene_pack(exe, ROOT / "dist", auto))
-        twin_packs(exe, ROOT / "dist")
+        # Expanded legacy packs are scratch files. Publish only the checked
+        # archives and reports, leaving existing user folders untouched.
+        dist = ROOT / "dist"
+        dist.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=dist) as tmp:
+            stage = Path(tmp)
+            for name in EXAMPLES:
+                src = EXAMPLE.with_name(f"{name}.mcfx.json")
+                version = versions.normalize(json.loads(src.read_text(encoding="utf-8"))["minecraft_version"])
+                pack = stage / f"{name}-{version}"
+                cmd = [exe, "build", src, "--namespace", f"fx{name}", "--out", pack]
+                subprocess.run(cmd, check=True)
+                subprocess.run([*cmd, "--check"], check=True)
+                archive_pack(pack)
+            budget_pack(exe, stage)
+            budget_report(exe, stage)
+            for auto in (False, True):
+                scene_pack(exe, stage, auto)
+            twin_packs(exe, stage)
+            for output in stage.iterdir():
+                if output.is_file() and output.suffix in (".zip", ".json"):
+                    print(output.replace(dist / output.name))
         with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
             pack = Path(tmp) / "resonance-1.21.8.zip"
             cmd = [exe, "scene", EXAMPLE.with_name("resonance.scene.json"), "--namespace", "fxres", "--out", pack]
@@ -846,6 +999,7 @@ def main():
         verdict_packs(exe, ROOT / "dist")
         battle_packs(exe, ROOT / "dist")
         practice_packs(exe, ROOT / "dist/practice")
+        hunt_packs(exe, ROOT / "dist/hunt")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -858,6 +1012,7 @@ def main():
         verdict_smoke(exe, Path(tmp))
         battle_smoke(exe, Path(tmp))
         guard_smoke(exe, Path(tmp))
+        hunt_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

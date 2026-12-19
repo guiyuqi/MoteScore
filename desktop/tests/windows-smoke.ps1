@@ -70,12 +70,20 @@ try {
         if ($name -eq 'training' -and ($p.peak_instances -ne 7 -or $p.particle_commands -ne 1357)) { throw 'Mixed practice mismatch' }
     }
     Write-Output 'Verified all 10 practice packs'
+    foreach ($name in 'bolt','sweep','thrust','link','aura','hunt') {
+        $path = Join-Path $root "examples\hunt\$name.battle.json"
+        $zip = Join-Path $root "samples\hunt\$name-1.21.8.zip"
+        $p = & $cli battle $path --namespace "fx$name" --out $zip --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $p.guard_failed -or !$p.battle.anchors) { throw "Anchored cast mismatch: $name" }
+        if ($name -eq 'hunt' -and ($p.peak_instances -ne 10 -or $p.particle_commands -ne 3049)) { throw 'Hunt mismatch' }
+    }
+    Write-Output 'Verified all 6 Hunt packs'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }
 $demo = Join-Path $root 'demo-project'
 if ((& $cli --help | Out-String) -notmatch 'mcfx battle INPUT') {throw 'Missing CLI help'}
-if ((& $cli project --project $demo --list | Out-String) -notmatch 'battles=.*eclipse.*landing') {throw 'Missing project battles'}
+if ((& $cli project --project $demo --list | Out-String) -notmatch 'battles=.*eclipse.*hunt.*landing') {throw 'Missing project battles'}
 & $cli project --project $demo --check | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Demo output differs on Windows' }
 Write-Output 'Demo project verified'

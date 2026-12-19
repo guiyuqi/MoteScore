@@ -69,6 +69,12 @@ pub struct BattleStats {
     pub shown: Option<u32>,
     pub miss: Option<u32>,
     pub culled: Option<u32>,
+    pub locked: Option<u32>,
+    pub hits: Option<u32>,
+    pub checks: Option<u32>,
+    pub dodged: Option<u32>,
+    pub lost: Option<u32>,
+    pub tracking: Option<u32>,
     #[serde(default)]
     pub mspt: Vec<TickSample>,
 }
@@ -168,6 +174,15 @@ impl Profile {
                     "场景摘要或轮次不符"
                 );
                 for b in row.battle.iter().chain(&row.battle_live) {
+                    ensure!(
+                        match (b.checks, b.hits, b.dodged, b.lost, b.tracking, b.locked) {
+                            (None, None, None, None, None, None) => true,
+                            (Some(c), Some(h), Some(d), Some(_), Some(_), Some(_)) =>
+                                h.checked_add(d) == Some(c),
+                            _ => false,
+                        },
+                        "Observer 锚定计数缺失或不一致"
+                    );
                     let counts = (b.need, b.shown, b.miss, b.culled);
                     ensure!(
                         match counts {

@@ -28,11 +28,51 @@
         "focus":{"type":["array","null"],"minItems":2,"maxItems":2,"items":{"type":"integer","minimum":0,"maximum":4096}},
         "min_points":{"type":"integer","minimum":0,"maximum":64,"default":0,"description":"动态版每个发射器的预警轮廓点数，0 为普通实例"},
         "static_tier":{"type":"integer","minimum":1,"maximum":4},
-        "static_delay":{"$ref":"#/$defs/time"}
+        "static_delay":{"$ref":"#/$defs/time"},
+        "anchor":{"$ref":"#/$defs/anchor"}
       }
     }}
   },
   "$defs":{
+    "path":{"type":"array","minItems":2,"maxItems":2,"items":{
+      "type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":-24,"maximum":24}
+    }},
+    "anchor":{
+      "type":"object","additionalProperties":false,"required":["bind"],
+      "properties":{
+        "bind":{
+          "type":"object","additionalProperties":false,"required":["origin","heading","reach","caster","target","yaw","travel"],
+          "properties":{
+            "origin":{"enum":["caster","target"]},
+            "heading":{"enum":["caster","target","world"]},
+            "lock":{"type":["integer","null"],"minimum":0,"maximum":4095},
+            "reach":{"type":"integer","minimum":1,"maximum":96},
+            "caster":{"$ref":"#/$defs/path"},
+            "target":{"$ref":"#/$defs/path"},
+            "yaw":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":-180,"maximum":180}},
+            "travel":{"type":"integer","minimum":1,"maximum":4095}
+          },
+          "not":{"properties":{"origin":{"const":"target"},"heading":{"const":"target"}}}
+        },
+        "link":{"type":"boolean","default":false},
+        "impact":{
+          "type":"object","additionalProperties":false,"required":["tick","height","region"],
+          "properties":{
+            "tick":{"$ref":"#/$defs/time"},
+            "height":{"type":"number","minimum":0.1,"maximum":8},
+            "on_hit":{"type":"string","maxLength":160,"pattern":"^([a-z0-9_.-]+:[a-z0-9_./-]+)?$"},
+            "region":{"oneOf":[
+              {"type":"object","additionalProperties":false,"required":["shape","radius"],"properties":{
+                "shape":{"const":"circle"},"radius":{"type":"number","exclusiveMinimum":0}}},
+              {"type":"object","additionalProperties":false,"required":["shape","radius","angle"],"properties":{
+                "shape":{"const":"sector"},"radius":{"type":"number","exclusiveMinimum":0},"angle":{"type":"integer","minimum":15,"maximum":300}}},
+              {"type":"object","additionalProperties":false,"required":["shape","length","width"],"properties":{
+                "shape":{"const":"lane"},"length":{"type":"number","exclusiveMinimum":0},"width":{"type":"number","exclusiveMinimum":0}}}
+            ]}
+          }
+        }
+      }
+    },
     "id":{"type":"string","pattern":"^[a-z0-9_]{1,48}$","not":{"pattern":"^(nul|con|prn|aux|com[0-9]|lpt[0-9])$"}},
     "time":{"type":"integer","minimum":0,"maximum":4095},
     "quota":{"type":"integer","minimum":1,"maximum":1000000}

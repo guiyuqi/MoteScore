@@ -1,18 +1,20 @@
 //! Contextual workbench for simple effects. Its single cast is the source of
 //! truth. Concurrency settings are applied only to the explicit test copy.
 use super::*;
+mod anchor;
 mod inspector;
+pub(super) use anchor::{binding_ui, overlay};
 mod preview;
 use egui::{Align, DragValue, Frame, Layout, ScrollArea};
 use mcfx::{
     battle::{Battle, Roster, Run},
     observer::{Profile, Request},
-    practice::{IDS, Recipe, TITLES},
+    practice::Recipe,
 };
 pub(super) const TASKS: [&str; 4] = ["制作", "编排", "测试", "发布"];
 const GROUPS: [&[&str]; 4] = [
     &["形状", "外观", "发射", "运动", "动画"],
-    &["片段", "位置", "事件"],
+    &["片段", "位置", "事件", "锚定"],
     &["负载估算", "并发模拟", "实机报告"],
     &["游戏数据包", "发布清单"],
 ];
@@ -141,6 +143,8 @@ type Job = mpsc::Receiver<Result<(PathBuf, String)>>;
 pub(super) struct Desk {
     doc: Recipe,
     saved: Recipe,
+    handle: Option<usize>,
+    hook: String,
     undo: Vec<Recipe>,
     redo: Vec<Recipe>,
     gesture: Option<Recipe>,
@@ -176,14 +180,17 @@ impl Desk {
         let test_run = test.simulate(&lib, None)?;
         let t = doc.delay + doc.span / 2;
         let camera = lens(&doc, false);
+        let anchored = doc.binding.is_some();
         Ok(Self {
+            handle: None,
+            hook: doc.on_hit.clone(),
             saved: doc.clone(),
             doc,
             undo: vec![],
             redo: vec![],
             gesture: None,
-            task: 0,
-            tools: [0, 0, 1, 0],
+            task: usize::from(anchored),
+            tools: [0, if anchored { 3 } else { 0 }, 1, 0],
             guide: guide.then_some(0),
             scene,
             lib,
@@ -236,7 +243,13 @@ impl Desk {
         self.error = None;
         self.note.clear();
         self.player = Simulation::default();
-        if self.doc.copies != before.copies || self.doc.kind != before.kind {
+        if self.doc.on_hit != before.on_hit {
+            self.hook = self.doc.on_hit.clone();
+        }
+        if self.doc.copies != before.copies
+            || self.doc.kind != before.kind
+            || self.doc.binding.is_some() != before.binding.is_some()
+        {
             self.reset_camera();
         } else if self.doc.spacing() != before.spacing() {
             let fit = lens(&self.doc, self.multi());
@@ -293,7 +306,7 @@ impl Desk {
         match snapshot(&self.doc, &self.test, &self.lib, root) {
             Ok(dir) => {
                 self.saved = self.doc.clone();
-                self.last = Some(dir.join(format!("{}.practice.json", IDS[self.doc.kind])));
+                self.last = Some(dir.join(format!("{}.practice.json", self.doc.id())));
                 self.note = "已保存可编辑副本".into();
                 self.error = None;
                 true
@@ -329,7 +342,7 @@ impl Desk {
         .into();
         std::thread::spawn(move || {
             let result = (|| -> Result<_> {
-                let ns = format!("fx{}", IDS[recipe.kind]);
+                let ns = format!("fx{}", recipe.id());
                 let pack = doc.compile(&lib, &ns)?;
                 let dir = snapshot(&recipe, &doc, &lib, &root)?;
                 let path = dir.join(format!("{}-1.21.8.zip", doc.id));
@@ -351,6 +364,9 @@ impl Desk {
                     end - 1,
                     end + 99,
                 ];
+                if let Some(t) = recipe.binding.as_ref().and_then(|b| b.lock) {
+                    shots.push(t);
+                }
                 shots.sort_unstable();
                 shots.dedup();
                 let req = Request {
@@ -415,7 +431,7 @@ impl Desk {
                         *leave = Some(Leave::Home);
                     }
                     ui.separator();
-                    ui.label(RichText::new(TITLES[self.doc.kind]).strong().size(16.));
+                    ui.label(RichText::new(self.doc.title()).strong().size(16.));
                     if ctx.content_rect().width() > 900. {
                         if self.doc != self.saved {
                             ui.colored_label(AMBER, "未保存");
@@ -471,7 +487,10 @@ impl Desk {
                         if ui.button("渲染   F6").clicked() {
                             self.large = true;
                         }
-                        if self.guide.is_none() && self.doc.kind == 0 && ui.button("跟做").clicked()
+                        if self.guide.is_none()
+                            && self.doc.kind == 0
+                            && self.doc.binding.is_none()
+                            && ui.button("跟做").clicked()
                         {
                             self.guide = Some(0);
                             self.change(0, 0);
@@ -588,8 +607,16 @@ impl Desk {
                         let r = &self.doc;
                         ui.strong(if self.t < r.delay {
                             "等待出场"
+                        } else if let Some(b) = &r.binding {
+                            if b.lock.is_some_and(|t| self.t >= t) {
+                                "已锁定"
+                            } else if b.needs_target() {
+                                "追踪目标"
+                            } else {
+                                "跟随施法者"
+                            }
                         } else if !r.warning() {
-                            TITLES[r.kind]
+                            r.title()
                         } else if self.t < r.event() {
                             "预警范围"
                         } else {
@@ -597,6 +624,9 @@ impl Desk {
                         });
                         if self.multi() {
                             ui.colored_label(DIM, format!("并发 {} 个   ·   标记发射点", r.copies));
+                        } else if r.binding.is_some() && !self.large {
+                            ui.colored_label(MINT, "施法者");
+                            ui.colored_label(AMBER, "目标");
                         } else {
                             ui.colored_label(
                                 DIM,
@@ -743,6 +773,18 @@ impl Desk {
 fn lens(r: &Recipe, multi: bool) -> Camera {
     let cols = if multi { r.copies.min(4) } else { 1 };
     let size = (r.spacing() as f32 * cols as f32).max(2.4);
+    if r.binding.is_some() {
+        return Camera {
+            yaw: 0.,
+            pitch: if cols == 1 { 0.87 } else { 1.29 },
+            target: [0., 0.3, 0.],
+            zoom: if cols == 1 {
+                (7.8 / (r.radius as f32 * 2.).max(8.)).clamp(0.2, 0.98)
+            } else {
+                (6.5 / size).clamp(0.035, 0.6)
+            },
+        };
+    }
     Camera {
         yaw: 0.,
         pitch: if cols > 1 {
@@ -765,7 +807,7 @@ fn lens(r: &Recipe, multi: bool) -> Camera {
 fn snapshot(recipe: &Recipe, b: &Battle, lib: &Roster, root: &Path) -> Result<PathBuf> {
     let dir = arena::snapshot(b, lib, root)?;
     fs::write(
-        dir.join(format!("{}.practice.json", IDS[recipe.kind])),
+        dir.join(format!("{}.practice.json", recipe.id())),
         serde_json::to_vec_pretty(recipe)?,
     )?;
     Ok(dir)
@@ -791,7 +833,7 @@ impl Flow {
             }
             Leave::Scene => {
                 self.project = None;
-                let (doc, lib) = desk.lib.remove(IDS[desk.doc.kind]).unwrap();
+                let (doc, lib) = desk.lib.remove(desk.doc.id()).unwrap();
                 self.reset(doc, lib, Step::Time);
                 self.copies = shelf::scan(&self.root);
                 self.camera = lens(&desk.doc, false);
@@ -807,6 +849,25 @@ impl Flow {
     }
     #[cfg(test)]
     pub(super) fn practice_demo(&mut self, tab: &str, t: u32) -> Result<()> {
+        if tab == "huntall" {
+            let (b, lib) = mcfx::practice::hunt()?;
+            let mut a = arena::Arena::new(b, lib, &self.root)?;
+            a.demo(t, false)?;
+            self.arena = Some(a);
+            return Ok(());
+        }
+        if tab.starts_with("hunt") {
+            let kind = match tab {
+                "huntbolt" => 0,
+                "huntlink" => 3,
+                "huntlane" => 2,
+                "huntaura" => 4,
+                _ => 1,
+            };
+            self.starter(Recipe::hunt(kind), false)?;
+            self.desk.as_mut().unwrap().seek(t);
+            return Ok(());
+        }
         if tab == "training" || tab == "trainingplay" {
             let (b, lib) = mcfx::practice::training()?;
             let mut a = arena::Arena::new(b, lib, &self.root)?;
@@ -911,6 +972,53 @@ mod tests {
     }
 
     #[test]
+    fn drag_target_and_reopen_keeps_lock_and_undo() -> Result<()> {
+        let ctx = egui::Context::default();
+        let dir = test_directory("hunt-gesture")?;
+        let mut work = Desk::new(Recipe::hunt(0), &dir, false)?;
+        let old = work.doc.clone();
+        let camera = work.camera;
+        let frame = |d: &mut Desk, p: Pos2, press: Option<bool>| {
+            let mut raw = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
+                ..Default::default()
+            };
+            raw.events.push(egui::Event::PointerMoved(p));
+            if let Some(pressed) = press {
+                raw.events.push(egui::Event::PointerButton {
+                    pos: p,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                });
+            }
+            let _ = ctx.run(raw, |ctx| {
+                d.draw(ctx, &dir, false);
+            });
+        };
+        let a = pos2(651., 429.);
+        let b = pos2(537., 425.);
+        frame(&mut work, a, None);
+        frame(&mut work, a, Some(true));
+        frame(&mut work, b, None);
+        frame(&mut work, b, Some(false));
+        assert_ne!(old, work.doc);
+        assert_eq!(camera.yaw, work.camera.yaw);
+        assert_eq!(work.run.rows[30].anchors[0].hit, Some(true));
+        assert_eq!(work.undo.len(), 1);
+        work.history(true);
+        assert_eq!(work.doc, old);
+        assert_eq!(work.run.rows[30].anchors[0].hit, Some(false));
+        work.history(false);
+        assert!(work.save(&dir));
+        let recipe = Recipe::parse(&fs::read(work.last.as_ref().unwrap())?)?;
+        assert_eq!(recipe, work.doc);
+        assert_eq!(recipe.binding.as_ref().unwrap().lock, Some(20));
+        fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
     fn starts_from_home_and_guards_changed_documents() -> Result<()> {
         let ctx = egui::Context::default();
         let dir = test_directory("practice-actions")?;
@@ -979,8 +1087,11 @@ mod tests {
     fn all_tabs_fit_small_window_and_guide_is_optional() -> Result<()> {
         let ctx = egui::Context::default();
         let dir = test_directory("practice-compact")?;
-        for i in 0..TITLES.len() {
-            let mut d = Desk::new(Recipe::preset(i), &dir, i == 0)?;
+        let templates = (0..mcfx::practice::TITLES.len())
+            .map(Recipe::preset)
+            .chain((0..5).map(Recipe::hunt));
+        for (i, r) in templates.enumerate() {
+            let mut d = Desk::new(r, &dir, i == 0)?;
             for (task, names) in GROUPS.iter().enumerate() {
                 for tool in 0..names.len() {
                     d.change(task, tool);

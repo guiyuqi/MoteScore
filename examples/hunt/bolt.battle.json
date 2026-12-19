@@ -1,0 +1,76 @@
+{
+  "format": "mc-particle-battle",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "bolt",
+  "label": "追踪落雷",
+  "mode": "dynamic",
+  "commands": 1750,
+  "requested": 1900,
+  "sustain": 800,
+  "distances": null,
+  "casts": [
+    {
+      "scene": "bolt",
+      "label": "第1区",
+      "demo": null,
+      "start": 0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "priority": "core",
+      "focus": [
+        26,
+        32
+      ],
+      "static_tier": 4,
+      "static_delay": 0,
+      "anchor": {
+        "bind": {
+          "origin": "target",
+          "heading": "world",
+          "lock": 20,
+          "reach": 32,
+          "caster": [
+            [
+              -1.0,
+              -2.0
+            ],
+            [
+              1.0,
+              -2.0
+            ]
+          ],
+          "target": [
+            [
+              -3.0,
+              0.0
+            ],
+            [
+              3.0,
+              0.0
+            ]
+          ],
+          "yaw": [
+            45,
+            -45
+          ],
+          "travel": 30
+        },
+        "impact": {
+          "tick": 30,
+          "region": {
+            "shape": "circle",
+            "radius": 1.6
+          },
+          "height": 1.5,
+          "on_hit": ""
+        },
+        "link": false
+      }
+    }
+  ]
+}

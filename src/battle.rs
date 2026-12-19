@@ -56,6 +56,8 @@ pub struct Cast {
     pub min_points: u8,
     pub static_tier: u8,
     pub static_delay: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<crate::anchor::Anchor>,
 }
 fn no_guard(x: &u8) -> bool {
     *x == 0
@@ -74,6 +76,7 @@ impl Default for Cast {
             min_points: 0,
             static_tier: 3,
             static_delay: 0,
+            anchor: None,
         }
     }
 }
@@ -142,6 +145,14 @@ pub struct Row {
     pub missed: Vec<usize>,
     pub culled: Vec<usize>,
     pub reserved: u32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub anchors: Vec<AnchorState>,
+}
+#[derive(Clone, Debug, Serialize)]
+pub struct AnchorState {
+    pub slot: usize,
+    pub sample: crate::anchor::Sample,
+    pub hit: Option<bool>,
 }
 #[derive(Clone, Debug)]
 pub struct Run {
@@ -187,6 +198,9 @@ impl Run {
                     .context("战斗轨迹已变化")?,
             )?;
             for mut p in frame.into_iter().take(q as usize).flatten() {
+                if let Some(a) = &c.anchor {
+                    p.position = a.point(local, p.position);
+                }
                 for (x, v) in p.position.iter_mut().zip(c.offset) {
                     *x += v;
                 }
@@ -309,6 +323,9 @@ impl Battle {
             if let Some([a, b]) = c.focus {
                 ensure!(a < b && b <= len, "优先区间必须在实例时长内");
             }
+            if let Some(a) = &c.anchor {
+                a.check(len, c.scale)?;
+            }
             routes.push(trace);
         }
         Ok(routes)
@@ -326,6 +343,22 @@ impl Battle {
         let mut ids = vec![];
         let points =
             doc.instance_frame(sources, cursor, View::Uniform(Some(0.)), Some(&mut ids))?;
+        if let Some(a) = &c.anchor {
+            ensure!(
+                points
+                    .iter()
+                    .all(|p| p.dust.count != 0 || p.dust.delta == [0.; 3] || p.dust.speed == 0.),
+                "锚定实例不支持定向速度，请改用位置动画"
+            );
+            if a.link {
+                ensure!(
+                    points
+                        .iter()
+                        .all(|p| p.position[0] == 0. && (0.0..=1.).contains(&p.position[2])),
+                    "连线需要 X = 0、Z = 0 至 1 的归一化采样"
+                );
+            }
+        }
         let mut layers = std::array::from_fn(|_| Vec::new());
         // Partition the original sample sequence without modifying source geometry.
         // Keep a fixed-size, evenly distributed silhouette, then add detail.
@@ -467,13 +500,50 @@ impl Battle {
                         *calls.entry(format!("{}/{}", c.scene, h.id)).or_insert(0u32) += 1;
                     }
                 }
+                let mut origin = c.offset;
+                if let Some(a) = &c.anchor {
+                    let s = a.bind.sample(tick);
+                    for (x, offset) in origin.iter_mut().zip(s.frame.pos) {
+                        *x += offset;
+                    }
+                    if a.bind.lock == Some(tick) {
+                        row.callbacks.push(format!("{} · 锁定", i + 1));
+                    }
+                    let mut sample = s;
+                    for p in [
+                        &mut sample.caster.pos,
+                        &mut sample.target,
+                        &mut sample.frame.pos,
+                    ] {
+                        for (v, d) in p.iter_mut().zip(c.offset) {
+                            *v += d;
+                        }
+                    }
+                    let hit = a
+                        .impact
+                        .as_ref()
+                        .filter(|h| h.tick == tick)
+                        .map(|h| h.contains(sample.frame, sample.target, c.scale));
+                    row.anchors.push(AnchorState {
+                        slot: i + 1,
+                        sample,
+                        hit,
+                    });
+                    if let Some(yes) = hit {
+                        row.callbacks.push(format!(
+                            "{} · {}",
+                            i + 1,
+                            if yes { "命中目标" } else { "目标躲开" }
+                        ));
+                    }
+                }
                 let cap = match self.mode {
                     Mode::Full => 4,
                     Mode::Static => c.static_tier,
                     Mode::Dynamic => {
                         if let (Some(pos), Some([a, b, d])) = (eye, self.distances) {
                             let dist =
-                                libm::sqrt((0..3).map(|j| (pos[j] - c.offset[j]).powi(2)).sum());
+                                libm::sqrt((0..3).map(|j| (pos[j] - origin[j]).powi(2)).sum());
                             if dist <= a as f64 {
                                 4
                             } else if dist <= b as f64 {

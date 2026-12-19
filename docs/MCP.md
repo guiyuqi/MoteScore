@@ -1,8 +1,14 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.19.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.20.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
 
 ## 检查战斗编排
+
+0.20 随附的 `demo-project` 可以直接试算十实例的 `hunt`。用下面的参数调用 `tools/call`，将 `tick` 分别换成 19、20、30，比较 `tick.anchors`。`slot` 从 1 开始，`sample` 包含排练施法者、目标、判定坐标系和锁定状态，位置包含实例偏移。`hit` 仅在有区域判定的时刻返回布尔值，其余为 `null`。实机采样时的活动实体以游戏端为准。
+
+```json
+{"name":"battle_plan","arguments":{"id":"hunt","tick":30}}
+```
 
 0.19 的 `battle_plan` 在 `summary.visibility` 给出逐实例覆盖率所需的计数。先检查 `guard_failed` 和 `missed_frames`，再按 `first_miss` 取对应 `tick`，查看 `missed`、`culled` 与 `reserved`。`casts[].min_points` 只对动态版生效。`.practice.json` 供 Studio 继续编辑，Agent 使用旁边的标准效果、场景和战斗文档。
 
@@ -26,7 +32,7 @@ MCFX 0.19.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 
 1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
 2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
-3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 17 个 Pattern、9 个场景和两份战斗编排（星劫、落点）。用以下任务试用。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 22 个 Pattern、14 个场景和三份战斗编排（星劫、落点、追猎）。用以下任务试用。
 
 > 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
 

@@ -129,7 +129,7 @@ fn unique<'a>(items: impl Iterator<Item = &'a str>) -> bool {
     let mut ids = BTreeSet::new();
     items.into_iter().all(|id| safe_id(id) && ids.insert(id))
 }
-fn valid_function(s: &str) -> bool {
+pub(crate) fn valid_function(s: &str) -> bool {
     let Some((ns, path)) = s.split_once(':') else {
         return false;
     };

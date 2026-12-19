@@ -2,7 +2,9 @@ use super::*;
 impl Desk {
     pub(super) fn canvas(&mut self, ui: &mut Ui, invert: bool) {
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
-        self.camera.navigate(&response, invert);
+        if !self.handles(ui, &response) {
+            self.camera.navigate(&response, invert);
+        }
         if response.double_clicked() {
             self.reset_camera();
         }
@@ -61,7 +63,9 @@ impl Desk {
         if multi {
             let mut contours = vec![vec![]; doc.casts.len()];
             if let Err(e) = run.visit_frame(doc, &self.lib, frame, |slot, point| {
-                contours[slot].push((point.index, project(point.position.map(|x| x as f32))));
+                if point.emitter != "strike" {
+                    contours[slot].push((point.index, project(point.position.map(|x| x as f32))));
+                }
             }) {
                 self.error = Some(e.to_string());
             }
@@ -91,6 +95,10 @@ impl Desk {
         }
         let missed = &run.rows[frame as usize].missed;
         for (i, cast) in doc.casts.iter().enumerate() {
+            if cast.anchor.is_some() {
+                overlay(&painting, cam, rect, cast, self.t, !multi);
+                continue;
+            }
             let origin = std::array::from_fn(|j| (cast.offset[j] + r.offset[j]) as f32);
             let center = project(origin);
             let hidden = missed.contains(&(i + 1));
@@ -157,6 +165,11 @@ impl Desk {
                 {
                     self.seek(event);
                 }
+                if let Some(t) = self.doc.binding.as_ref().and_then(|b| b.lock)
+                    && ui.button(format!("锁定  {t} t")).clicked()
+                {
+                    self.seek(t);
+                }
                 if ui.small_button("起点").clicked() {
                     self.seek(0);
                 }
@@ -200,6 +213,9 @@ impl Desk {
                 };
                 paint.vline(x(t), rect.y_range(), (2., color));
             }
+        }
+        if let Some(t) = r.binding.as_ref().and_then(|b| b.lock) {
+            paint.vline(x(t), rect.y_range(), (3., Color32::from_rgb(142, 188, 255)));
         }
         let p = pos2(x(self.t), rect.top());
         paint.vline(p.x, rect.y_range(), (2., MINT));

@@ -39,6 +39,14 @@ impl Battle {
             );
         }
         let mut reset = String::new();
+        let anchored = self.casts.iter().any(|c| c.anchor.is_some());
+        let retire = if anchored {
+            anchor::shared(&mut files, ns, &mut load, &mut reset)?;
+            format!("function {ns}:anchor/retire")
+        } else {
+            "kill @s".into()
+        };
+        let mut resolve = String::new();
         for name in [
             "peak", "max", "total", "events", "q0", "q1", "q2", "q3", "q4", "done", "starts",
             "maxreq", "need", "shown", "miss", "culled",
@@ -130,6 +138,15 @@ return run scoreboard players get #next {ns}.id
 "
                 ),
             );
+            let mut binding = String::new();
+            if let Some(a) = &c.anchor {
+                anchor::emit(&mut files, ns, n, a, c.scale)?;
+                writeln!(binding, "function {ns}:anchor/{n}/start")?;
+                writeln!(
+                    resolve,
+                    "execute if entity @s[tag={ns}.u{n}] run function {ns}:anchor/{n}/update"
+                )?;
+            }
             let cap = if self.mode == Mode::Static {
                 c.static_tier
             } else {
@@ -146,7 +163,7 @@ scoreboard players operation @s {ns}.owner = #owner {b}
 scoreboard players set @s {ns}.key {}
 scoreboard players set @s {ns}.cap {cap}
 scoreboard players add #starts {b} 1
-",
+{binding}",
                     i * 4096
                 ),
             );
@@ -158,6 +175,13 @@ scoreboard players add #starts {b} 1
                 )?;
             }
             let mut callbacks = String::new();
+            if let Some(i) = c.anchor.as_ref().and_then(|a| a.impact.as_ref()) {
+                writeln!(
+                    callbacks,
+                    "execute if score @s {ns}.t matches {} run function {ns}:anchor/{n}/impact",
+                    i.tick
+                )?;
+            }
             for (t, cursor) in run.routes[i].iter().enumerate() {
                 for hook in &doc.runtime.hooks {
                     if hook.at(doc) != Some(cursor.pos) {
@@ -202,8 +226,16 @@ scoreboard players add #starts {b} 1
                         body,
                         "scoreboard players add #used {b} {cmds}\nscoreboard players add #ask {b} {req}"
                     )?;
-                    for p in sites {
-                        body.push_str(&particle(p));
+                    if c.anchor.as_ref().is_some_and(|a| a.link) && !sites.is_empty() {
+                        anchor::link(&mut files, ns, &mut body, sites)?;
+                    } else {
+                        for p in sites {
+                            let mut line = particle(p);
+                            if c.anchor.is_some() {
+                                line = line.replace('~', "^");
+                            }
+                            body.push_str(&line);
+                        }
                     }
                     let id = chunks.len();
                     let name = chunks.entry(hash(body.as_bytes())).or_insert_with(|| {
@@ -257,7 +289,7 @@ execute if score @s {ns}.cap matches 1.. if score @s {ns}.q matches 0 run scoreb
 scoreboard players add @s {ns}.t 1
 scoreboard players add @s {ns}.key 1
 execute if score @s {ns}.t matches {}.. run scoreboard players add #done {b} 1
-execute if score @s {ns}.t matches {}.. run kill @s",
+execute if score @s {ns}.t matches {}.. run {retire}",
                 run.length(i),
                 run.length(i)
             )?;
@@ -279,6 +311,7 @@ execute if score @s {ns}.owner matches 1.. run function {ns}:owner
 execute unless entity @s[tag={ns}.unit] run return 0
 execute if score @s {ns}.owner matches 1.. unless score #ok {b} matches 1 run return 0
 execute if entity @s[tag={ns}.paused] run return 0
+{resolve}execute unless entity @s[tag={ns}.unit] run return 0
 tag @s add {ns}.live
 scoreboard players add #active {b} 1
 scoreboard players set @s {ns}.q 0
@@ -289,15 +322,15 @@ scoreboard players set @s {ns}.hot 0
 scoreboard players operation #find {b} = @s {ns}.owner
 execute as @e[tag={ns}.instance] if score @s {ns}.id = #find {b} run scoreboard players set #ok {b} 1
 execute as @e[tag={ns}.instance,tag={ns}.paused] if score @s {ns}.id = #find {b} run scoreboard players set #ok {b} 2
-execute if score #ok {b} matches 0 run kill @s
+execute if score #ok {b} matches 0 run {retire}
 "));
         if dynamic && let Some([a, m, f]) = self.distances {
             writeln!(
                 ready,
                 "scoreboard players set @s {ns}.cap 0
-execute if entity @a[distance=..{f}] run scoreboard players set @s {ns}.cap 2
-execute if entity @a[distance=..{m}] run scoreboard players set @s {ns}.cap 3
-execute if entity @a[distance=..{a}] run scoreboard players set @s {ns}.cap 4"
+execute at @s if entity @a[distance=..{f}] run scoreboard players set @s {ns}.cap 2
+execute at @s if entity @a[distance=..{m}] run scoreboard players set @s {ns}.cap 3
+execute at @s if entity @a[distance=..{a}] run scoreboard players set @s {ns}.cap 4"
             )?;
         }
         function(&mut files, ns, "ready", &ready);
@@ -324,7 +357,7 @@ scoreboard players reset #target {b}
             ns,
             "stop",
             &format!(
-                "execute if entity @s[tag={ns}.instance] as @e[tag={ns}.unit] if score @s {ns}.owner = #target {b} run kill @s\nkill @s\n"
+                "execute if entity @s[tag={ns}.instance] as @e[tag={ns}.unit] if score @s {ns}.owner = #target {b} run {retire}\n{retire}\n"
             ),
         );
         function(
@@ -398,6 +431,9 @@ execute as @e[tag={ns}.instance,tag=!{ns}.paused] run function {ns}:advance
         stats["battle"] = json!({"version":1,"mode":self.mode,"commands":self.commands,"requested":self.requested,"sustain":self.sustain,"distances":self.distances});
         if guarded {
             stats["battle"]["guard"] = json!(true);
+        }
+        if anchored {
+            stats["battle"]["anchors"] = json!(true);
         }
         stats["dependencies"] = json!(deps);
         stats["stored_particle_commands"] = json!(stored);
