@@ -1,0 +1,35 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "plume",
+  "label": "星律 · 流光瓣",
+  "parameters": {"height":{"type":"number","description":"花冠高度","default":1,"minimum":0,"maximum":6},"radius":{"type":"number","description":"花瓣开度","default":1,"minimum":0,"maximum":5}},
+  "timeline": {"duration_ticks":240,"loop":true},
+  "emitters": [
+    {
+      "id": "outer",
+      "label": "扶摇",
+      "source": {"type":"generator","kind":"bezier","settings":{"count":{"const":31},"start":{"const":[0.25,0,0]},"control1":{"const":[1,0.42,2]},"control2":{"const":[5.25,1.84,1]},"end":{"const":[3.3,4.72,0]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":240,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.19,0.91,1]},"scale":{"const":0.7}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":6},"phase_deg":{"const":0},"distance":{"const":0},"turns":{"const":0}}}]
+    },
+    {
+      "id": "inner",
+      "label": "鎏金",
+      "source": {"type":"generator","kind":"bezier","settings":{"count":{"const":26},"start":{"const":[0.65,0,0]},"control1":{"const":[1,0.56,0.1]},"control2":{"const":[1.31,2.89,-0.3]},"end":{"const":[3.3,4.72,0]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":240,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.71,0.26]},"scale":{"const":0.57}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":6},"phase_deg":{"const":0},"distance":{"const":0},"turns":{"const":0}}}]
+    },
+    {
+      "id": "vein",
+      "label": "星脉",
+      "source": {"type":"generator","kind":"bezier","settings":{"count":{"const":24},"start":{"const":[0.5,0,0]},"control1":{"const":[1.72,1,1.56]},"control2":{"const":[3.6,2.9,0]},"end":{"const":[3.3,4.72,0]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":240,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.82,0.99,1]},"scale":{"const":0.48}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":6},"phase_deg":{"const":0},"distance":{"const":0},"turns":{"const":0}}}]
+    }
+  ]
+}

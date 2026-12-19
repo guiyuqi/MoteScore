@@ -2,11 +2,21 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.15.1 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.16.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 0.15.1 更新了主轨编辑，沿用 `mcfx` 0.15.0 和同一套工程格式。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和 `mcfx` 已更新到 0.16.0。`main` 维护已发布的稳定版。
+
+## 万象 · 星律
+
+用三个 Pattern 编排九条轨道、十二个片段。打开「万象 · 星律」，在第 122 tick 看四颗巡天星核如何绕开中央悬心。拖动「天枢 · 启阵」的半径曲线，只改变地面星盘。双击片段进入源 Pattern，修改后返回原来的主轨位置，所有同源片段一起更新。
+
+![星律第 122 tick，主轨和星盘半径曲线](docs/images/astral.png)
+
+在空白处框选多个片段，按 Alt 拖动复制一组。在标尺上按 Shift 拖出循环区间，按 L 切换局部循环。查看[制作步骤、参数格式与三机位测量](examples/ASTRAL.md)。
+
+![双击片段进入源 Pattern 编辑器](docs/images/pattern-source.png)
 
 ## 把 Pattern 排成一场演出
 
@@ -40,11 +50,11 @@
 
 ## 只发布选中的场景
 
-在星图工坊里点 `twins_smart` 旁的「发布」，勾选全量对比并预检。编辑器会收集六个引用效果，保留预算配置，省去四个未选场景和七个未用效果。点击「导出游戏 ZIP」即可生成独立的数据包。工程里的三个对照稿都保留。
+在星图工坊里点 `twins_smart` 旁的「发布」，勾选全量对比并预检。编辑器会收集六个引用效果，保留预算配置，省去五个未选场景和十个未用效果。点击「导出游戏 ZIP」即可生成独立的数据包。工程里的三个对照稿都保留。
 
 ![发布前对比原工程和所选场景的堆用量、静态命令与依赖](docs/images/publication.png)
 
-五场景示例工程包含 1,510,699 条静态命令。只发布「双星陨」智能版后保留 305,338 条，减少 79.8%。详见[发布操作、测量条件与 CLI 用法](docs/PUBLISH.md)。
+六场景示例工程包含 1,671,259 条静态命令。只发布「双星陨」智能版后保留 305,338 条，减少 81.7%。详见[发布操作、测量条件与 CLI 用法](docs/PUBLISH.md)。
 
 ## 从源码运行
 

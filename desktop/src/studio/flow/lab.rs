@@ -45,6 +45,14 @@ pub(super) struct Lab {
     pub snap: usize,
     mode: usize,
 }
+pub(super) fn astral_camera() -> Camera {
+    Camera {
+        yaw: 0.04,
+        pitch: 0.45,
+        zoom: 0.275,
+        target: [0., 3.75, 0.],
+    }
+}
 pub(super) fn twin_camera() -> Camera {
     Camera {
         yaw: 0.08,
@@ -71,7 +79,9 @@ fn divider(ui: &mut Ui, label: &str) {
 }
 impl Flow {
     pub(super) fn default_camera(&self) -> Camera {
-        if self.doc.id == "resonance" {
+        if self.doc.id == "astral" {
+            astral_camera()
+        } else if self.doc.id == "resonance" {
             Camera {
                 zoom: 0.74 / 2.6,
                 target: [0., 6.45, 0.],

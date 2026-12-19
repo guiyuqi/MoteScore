@@ -97,7 +97,7 @@ impl Flow {
     ) -> Result<()> {
         ensure!(self.doc.clips.len() < MAX_CLIPS, "最多 64 个片段");
         self.load_pattern(id)?;
-        let src = &self.lib[id];
+        let src = self.lib[id].clone();
         let mut c = Clip::new(id, src.duration());
         c.label = src.label.clone();
         c.start = at;
@@ -116,6 +116,7 @@ impl Flow {
         if let Some(i) = target {
             self.listen.promote(i, doc.clips[i].lane);
         }
+        self.clear_batch();
         self.doc = doc;
         self.selected = self.doc.clips.len() - 1;
         self.lab.cue = None;

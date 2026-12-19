@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Directory).ProviderPath
 $cli = Join-Path $root 'mcfx.exe'
 $studio = Join-Path $root 'mcfx-studio.exe'
-foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall') {
+foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet') {
     $source = Join-Path $root "examples\$name.mcfx.json"
     & $cli frame $source 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
@@ -30,6 +30,9 @@ Write-Output 'Smart budget and 4 observers verified'
 $res = & $cli scene (Join-Path $root 'examples\resonance.scene.json') --namespace fxres --out (Join-Path $root 'samples\resonance-1.21.8.zip') --check | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $res.after.peak_sites -ne 2025 -or $res.after.particle_commands -ne 154638 -or ($res.starts -join ',') -ne '0,0,13,13,29,26,42,42,147,147,170,170') { throw 'Resonance cue or quality mismatch' }
 Write-Output 'Resonance and its standalone ZIP verified'
+$astral = & $cli scene (Join-Path $root 'examples\astral.scene.json') --namespace fxastral --out (Join-Path $root 'samples\astral-1.21.8.zip') --check | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $astral.after.peak_sites -ne 1236 -or $astral.after.particle_commands -ne 174274) { throw 'Automation bake mismatch' }
+Write-Output 'Astral and its standalone ZIP verified'
 $demo = Join-Path $root 'demo-project'
 & $cli project --project $demo --check | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Demo output differs on Windows' }

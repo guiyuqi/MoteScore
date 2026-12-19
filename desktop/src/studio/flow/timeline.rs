@@ -57,7 +57,7 @@ impl Flow {
             self.play();
         }
         if ui.button("重播").clicked() {
-            self.stop(0);
+            self.stop(self.interval().map_or(0, |[a, _]| a));
             self.play();
         }
         let mut t = self.tick;
@@ -84,7 +84,11 @@ impl Flow {
         let review = self.step == Step::Review;
         let h = (ctx.content_rect().height() * if review { 0.41 } else { 0.34 }).clamp(213., 340.);
         egui::TopBottomPanel::bottom("scene-schedule")
-            .exact_height(h)
+            .exact_height(if self.auto_open() {
+                h + (ctx.content_rect().height() * 0.065).min(60.)
+            } else {
+                h
+            })
             .frame(
                 egui::Frame::NONE
                     .fill(Color32::from_rgb(16, 24, 36))
@@ -104,6 +108,9 @@ impl Flow {
                 ui.spacing_mut().slider_width = 60.;
             }
             self.transport(ui);
+            if matches!(self.step, Step::Time | Step::Pick | Step::Place) {
+                self.range_button(ui);
+            }
             ui.separator();
             if review {
                 for (k, title) in ["命令", "请求", "存活", "上界"].iter().enumerate() {
@@ -124,7 +131,7 @@ impl Flow {
                 ui.colored_label(
                     DIM,
                     if self.step == Step::Time {
-                        "Ctrl+D 接续    Ctrl+B 切分    Delete 移除"
+                        "Shift 拖标尺循环   ·   空白处框选"
                     } else {
                         "场景时间轴    ·    点选轨道，点击标尺定位"
                     },
@@ -213,7 +220,47 @@ impl Flow {
                 }
             }
         }
-        if (seek.clicked() || seek.dragged())
+        if matches!(self.step, Step::Time | Step::Pick | Step::Place) {
+            seek.clone()
+                .on_hover_text("Shift 拖动设置 A–B 循环，L 暂停循环，右键清除。");
+            if seek.secondary_clicked() {
+                self.batch.range = None;
+                self.batch.looping = false;
+            }
+            if seek.drag_started() {
+                self.batch.marking = ctx.input(|i| i.modifiers.shift);
+            }
+            if self.batch.marking
+                && (seek.dragged() || seek.drag_stopped())
+                && let Some(start) = ctx.input(|i| {
+                    i.pointer
+                        .press_origin()
+                        .or_else(|| i.pointer.interact_pos())
+                })
+                && let Some(end) = seek.interact_pointer_pos()
+                && seek.dragged()
+            {
+                let (a, b) = (tick_at(start.x), tick_at(end.x));
+                self.batch.range = Some([a.min(b), a.max(b) + 1]);
+                self.batch.looping = true;
+                self.stop(a.min(b));
+            }
+            if seek.drag_stopped() {
+                self.batch.marking = false;
+            }
+            if let Some([a, b]) = self.interval() {
+                let left = x(a).max(x0);
+                let right = x(b).min(x1);
+                if right > left {
+                    let band =
+                        Rect::from_min_max(pos2(left, ruler.top()), pos2(right, ruler.bottom()));
+                    ui.painter().rect_filled(band, 3, MINT.gamma_multiply(0.20));
+                    ui.painter().hline(left..=right, ruler.top(), (2., MINT));
+                }
+            }
+        }
+        if !self.batch.marking
+            && (seek.clicked() || seek.dragged())
             && let Some(p) = seek.interact_pointer_pos()
             && p.x >= x0
         {
@@ -310,15 +357,23 @@ impl Flow {
                 self.stop(tick_at(p.x));
             }
         }
+        if self.auto_open() {
+            self.curve(ui, x0, x1, unit, pan);
+        }
         let can_edit = matches!(self.step, Step::Pick | Step::Time);
         let lamps = can_edit || self.step == Step::Place;
         let drop_pos = ctx.pointer_interact_pos();
         let mut target = None;
         let mut toggle = None;
+        let mut group = None;
+        let mut boxes = Vec::new();
+        let modifiers = ctx.input(|i| i.modifiers);
+        let mut area = ui.available_rect_before_wrap();
         egui::ScrollArea::vertical()
             .id_salt("arranged-rows")
             .auto_shrink([false, false])
             .show(ui, |ui| {
+                area=area.intersect(ui.clip_rect());
                 ui.spacing_mut().item_spacing.y = 1.;
                 let height = ((ui.available_height() - 5.) / 6. - 1.)
                     .clamp(18., if review { 24. } else { 28. });
@@ -383,6 +438,13 @@ impl Flow {
                     for t in ticks.clone() {
                         paint.vline(x(t), row.y_range(), (1., EDGE));
                     }
+                    if resp.drag_started() && can_edit
+                        && let Some(p)=ctx.input(|v|v.pointer.press_origin()) && p.x>=x0
+                        && (modifiers.ctrl || modifiers.command || !lane.iter().any(|&j|{
+                            let c=&self.doc.clips[j];(x(c.start)-3. ..=x(c.end())+3.).contains(&p.x)
+                        })) {
+                        self.batch.marquee=Some((p,if modifiers.ctrl||modifiers.command {self.selection()}else{Default::default()}));
+                    }
                     if resp.clicked() && let Some(p)=resp.interact_pointer_pos() && p.x>=x0
                         && !lane.iter().any(|&j|{let clip=&self.doc.clips[j];(x(clip.start)..x(clip.end())).contains(&p.x)}){
                         self.stop(tick_at(p.x));
@@ -403,7 +465,7 @@ impl Flow {
                         paint.rect_stroke(
                             bar,
                             4,
-                            (if i == self.selected { 1.8 } else { 0.8 }, color),
+                            (if self.chosen(i) { 1.8 } else { 0.8 }, if self.chosen(i) && self.batch.ids.len()>1 {MINT} else {color}),
                             egui::StrokeKind::Inside,
                         );
                         for n in 1..c.repeats {
@@ -460,8 +522,10 @@ impl Flow {
                             );
                         }
                         mark(&paint, row);
+                        let clipped=bar.intersect(base);
+                        if clipped.is_positive(){boxes.push((i,clipped));}
                         if resp.drag_started()
-                            && can_edit
+                            && can_edit && self.batch.marquee.is_none()
                             && let Some(p) = ctx.input(|v| v.pointer.press_origin())
                             && bar.expand(3.).contains(p)
                             && p.x >= x0
@@ -475,11 +539,16 @@ impl Flow {
                             } else {
                                 0
                             };
-                            self.selected = i;
+                            if modifiers.alt || (edge==0 && self.chosen(i) && self.batch.ids.len()>1) {
+                                group=Some((i,p.x,modifiers.alt));
+                                continue;
+                            }
+                            let clip=c.clone();
+                            self.select(i,Default::default());
                             self.running = false;
                             self.timeline_drag = Some(Drag {
                                 index: i,
-                                clip: c.clone(),
+                                clip,
                                 origin: p.x,
                                 edge,
                             });
@@ -488,9 +557,18 @@ impl Flow {
                             && let Some(p) = resp.interact_pointer_pos()
                             && (bar.contains(p) || (p.x < x0 && i == first))
                         {
-                            self.selected = i;
+                            self.select(i,modifiers);
                             if p.x >= x0 {
-                                self.stop(tick_at(p.x));
+                                let now=ctx.input(|v|v.time);
+                                let twice=self.batch.last_click.is_some_and(|(j,at,t)|j==i && at.distance(p)<=6. && now-t<0.4);
+                                self.batch.last_click=modifiers.is_none().then_some((i,p,now));
+                                if can_edit && twice && modifiers.is_none() {
+                                    self.batch.last_click=None;
+                                    self.batch.edit_source=true;
+                                    self.running=false;
+                                }else{
+                                    self.stop(tick_at(p.x));
+                                }
                             }
                         }
                         if resp.dragged()
@@ -555,6 +633,34 @@ impl Flow {
                     }
                 }
             });
+        if let Some((i, x, copy)) = group {
+            let result = self.begin_group(i, x, copy);
+            self.message(result);
+        }
+        if let Some(p) = drop_pos {
+            self.move_group(p, unit);
+            if let Some((origin, mut ids)) = self.batch.marquee.clone() {
+                let r = Rect::from_two_pos(origin, p).intersect(area);
+                ui.painter().rect_filled(r, 2, MINT.gamma_multiply(0.17));
+                ui.painter()
+                    .rect_stroke(r, 2, (1., MINT), egui::StrokeKind::Inside);
+                for (i, b) in boxes {
+                    if r.intersects(b) {
+                        ids.insert(i);
+                    }
+                }
+                if let Some(i) = ids.first() {
+                    self.selected = *i;
+                    self.batch.ids = ids;
+                    self.note = format!(
+                        "已选 {} 段    Ctrl+D 接续    Alt 拖动复制    Delete 移除",
+                        self.batch.ids.len()
+                    );
+                } else {
+                    self.batch.ids.clear();
+                }
+            }
+        }
         if let Some((track, right)) = toggle {
             self.lamp(track, right);
         }
@@ -593,6 +699,7 @@ impl Flow {
         }
         if !ctx.input(|i| i.pointer.primary_down()) {
             self.timeline_drag = None;
+            self.end_group();
         }
     }
 }

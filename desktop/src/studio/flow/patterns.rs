@@ -73,6 +73,7 @@ impl Flow {
         self.listen.inserting(i + 1);
         self.doc.clips[i] = a;
         self.doc.clips.insert(i + 1, b);
+        self.clear_batch();
         self.selected += 1;
         self.lab.reveal_selection = true;
         self.reveal(self.tick);

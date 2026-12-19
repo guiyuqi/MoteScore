@@ -1,6 +1,7 @@
 //! A scene references effects by ID. Each clip has an explicit source interval,
 //! a finite repeat count and a placement. Child clocks never advance independently.
 use crate::{
+    automation::{Automation, Control as P},
     budget::{Budget, LoadTick},
     effect::{Effect, LayerMap, Site},
     pack::hash,
@@ -15,6 +16,7 @@ use std::{collections::BTreeMap, fs, path::Path, sync::Arc};
 
 mod cues;
 pub use cues::{Cue, Link, QualityKey};
+const MAX_SCENE_BYTES: usize = 256 * 1024;
 pub const MAX_TIME: u32 = 72_000;
 pub const MAX_CLIPS: usize = 64;
 const TAIL: u32 = 160;
@@ -55,6 +57,8 @@ pub struct Clip {
     pub link: Option<Link>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub quality_keys: Vec<QualityKey>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub automation: Automation,
     #[serde(default)]
     pub offset: V,
     #[serde(default)]
@@ -143,6 +147,7 @@ impl Clip {
             window: None,
             link: None,
             quality_keys: vec![],
+            automation: Automation::new(),
             offset: [0.; 3],
             rotation_deg: [0.; 3],
             scale: 1.,
@@ -181,7 +186,11 @@ impl Clip {
     }
     pub(crate) fn origin(&self, s: &Source, t: u32) -> V {
         let shift = LayerMap::rotation(self.rotation_deg).vector(s.effect.offset(t));
-        std::array::from_fn(|i| self.offset[i] + self.scale * shift[i])
+        std::array::from_fn(|i| {
+            self.offset[i]
+                + self.scale * shift[i]
+                + self.parameter(&s.effect.parameters, [P::X, P::Y, P::Z][i], t)
+        })
     }
     // Only count=0 deltas are vectors. A positive count carries axis-wise spread.
     pub(crate) fn sample<'a>(
@@ -205,29 +214,69 @@ impl Clip {
             return Ok(Vec::new());
         }
         let mut sites = s.effect.raw_frame(t, p.active())?;
+        let defs = &s.effect.parameters;
+        let param = |k| self.parameter(defs, k, t);
+        let take = (sites.len() as f64 * param(P::Reveal)).round() as usize;
+        sites.truncate(take);
+        // Keep the original birth index through both density and LOD sampling.
+        let density = param(P::Density);
+        let mut kept = Vec::new();
+        if density < 1. {
+            let limit = (density * 4294967296.) as u64;
+            kept = sites
+                .iter()
+                .enumerate()
+                .filter(|(_, site)| u64::from(site.index.reverse_bits()) < limit)
+                .map(|(i, _)| i as u32)
+                .collect();
+            quality::retain(&mut sites, &kept);
+        }
         if p.active() {
-            let ids = p.select(&sites, b);
+            let mut ids = p.select(&sites, b);
             quality::retain(&mut sites, &ids);
             if let Some(out) = indices {
+                if density < 1. {
+                    for id in &mut ids {
+                        *id = kept[*id as usize];
+                    }
+                }
                 *out = ids;
             }
         } else if let Some(out) = indices {
-            out.extend(0..sites.len() as u32);
+            if density < 1. {
+                *out = kept;
+            } else {
+                out.extend(0..sites.len() as u32);
+            }
         }
         let r = LayerMap::rotation(self.rotation_deg);
+        let yaw = self.angle(defs, t);
+        let spin = (yaw != 0.).then(|| LayerMap::rotation([0., yaw, 0.]));
+        let axes = [param(P::Radius), param(P::Height), param(P::Radius)];
+        let shape = |v: V| std::array::from_fn(|i| v[i] * axes[i]);
+        let transform = |v: V| {
+            let v = shape(v);
+            r.vector(spin.as_ref().map_or(v, |m| m.vector(v)))
+                .map(|x| x * self.scale)
+        };
+        let rgb = [param(P::Red), param(P::Green), param(P::Blue)];
+        let size = param(P::Size);
+        let speed = param(P::Velocity);
         for site in &mut sites {
-            site.position = r.vector(site.position).map(|x| x * self.scale);
+            site.position = transform(site.position);
+            site.dust.speed *= speed;
             if site.dust.count == 0 {
-                site.dust.delta = r.vector(site.dust.delta).map(|x| x * self.scale);
+                site.dust.delta = transform(site.dust.delta);
             } else {
-                site.dust.delta = site.dust.delta.map(|x| x * self.scale);
+                site.dust.delta = shape(site.dust.delta).map(|x| x * self.scale);
             }
             if !site.dust.end_rod {
                 if self.swap_rb {
                     site.dust.color.swap(0, 2);
                 }
-                for (dst, tint) in site.dust.color.iter_mut().zip(self.tint) {
-                    *dst *= tint;
+                site.dust.scale = (site.dust.scale * size).clamp(0.01, 4.);
+                for ((dst, tint), gain) in site.dust.color.iter_mut().zip(self.tint).zip(rgb) {
+                    *dst = (*dst * tint * gain).clamp(0., 1.);
                 }
             }
         }
@@ -249,8 +298,20 @@ impl Scene {
             budget: Limits::default(),
         }
     }
+    /// Dense automation can exceed the file limit from indentation alone.
+    pub fn document_bytes(&self) -> Result<Vec<u8>> {
+        let mut bytes = serde_json::to_vec_pretty(self)?;
+        if bytes.len() > MAX_SCENE_BYTES {
+            bytes = serde_json::to_vec(self)?;
+        }
+        ensure!(
+            bytes.len() <= MAX_SCENE_BYTES,
+            "场景超过 256 KiB，请减少片段或自动化关键帧"
+        );
+        Ok(bytes)
+    }
     pub fn parse(bytes: &[u8]) -> Result<Self> {
-        ensure!(bytes.len() <= 262144, "场景文件超过 256 KiB");
+        ensure!(bytes.len() <= MAX_SCENE_BYTES, "场景文件超过 256 KiB");
         let doc: Self = serde_json::from_slice(bytes)?;
         doc.check()?;
         Ok(doc)
@@ -274,6 +335,10 @@ impl Scene {
         self.check_cues()?;
         for (i, c) in self.clips.iter().enumerate() {
             let row = i + 1;
+            for (&k, lane) in &c.automation {
+                lane.check(k, &BTreeMap::new(), MAX_TIME)
+                    .with_context(|| format!("第 {row} 段"))?;
+            }
             ensure!(
                 safe_id(&c.effect) && c.lane <= 64 && c.label.chars().count() <= 128,
                 "第 {row} 轨的引用或名称无效"
@@ -345,6 +410,10 @@ impl Scene {
                 c.effect,
                 s.duration()
             );
+            for (&k, lane) in &c.automation {
+                lane.check(k, &s.effect.parameters, s.duration())
+                    .with_context(|| format!("{} 的自动化无效", c.effect))?;
+            }
             if c.enabled {
                 ticks += c.span();
                 self.policy_at(c, s, 0).check_source(&s.effect)?;
@@ -409,6 +478,14 @@ impl Scene {
         for c in &mut next.clips {
             c.scale *= factor;
             c.offset = c.offset.map(|x| x * factor);
+            for axis in [P::X, P::Y, P::Z] {
+                if let Some(lane) = c.automation.get_mut(&axis) {
+                    lane.value = lane.value.map(|x| x * factor);
+                    for key in &mut lane.keys {
+                        key.value *= factor;
+                    }
+                }
+            }
         }
         next.check()?;
         *self = next;

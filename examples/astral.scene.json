@@ -1,0 +1,228 @@
+{
+  "format": "mc-particle-scene",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "astral",
+  "label": "万象 · 星律",
+  "duration_ticks": 260,
+  "loop": false,
+  "clips": [
+    {
+      "effect": "dial",
+      "label": "天枢 · 启阵",
+      "start": 0,
+      "length": 228,
+      "lane": 1,
+      "offset": [0,0.36,0],
+      "rotation_deg": [0,0,0],
+      "scale": 1,
+      "tint": [1,1,1],
+      "automation": {
+        "radius": {"keys":[{"tick":0,"value":0.21,"easing":"smooth"},{"tick":34,"value":2.22,"easing":"smooth"},{"tick":78,"value":1.93,"easing":"smooth"},{"tick":114,"value":2.43,"easing":"smooth"},{"tick":154,"value":2.48,"easing":"smooth"},{"tick":170,"value":2.32,"easing":"smooth"},{"tick":195,"value":1.24,"easing":"smooth"},{"tick":212,"value":2.72,"easing":"smooth"},{"tick":227,"value":3.24,"easing":"smooth"}]},
+        "density": {"keys":[{"tick":0,"value":0.04,"easing":"smooth"},{"tick":26,"value":0.93,"easing":"smooth"},{"tick":164,"value":0.95,"easing":"smooth"},{"tick":193,"value":0.32,"easing":"smooth"},{"tick":212,"value":0.93,"easing":"smooth"},{"tick":227,"value":0,"easing":"smooth"}]},
+        "spin": {"keys":[{"tick":0,"value":-24,"easing":"smooth"},{"tick":54,"value":-2,"easing":"smooth"},{"tick":156,"value":6,"easing":"smooth"},{"tick":192,"value":52,"easing":"smooth"},{"tick":227,"value":-4,"easing":"smooth"}]},
+        "red": {"keys":[{"tick":0,"value":0.5,"easing":"smooth"},{"tick":94,"value":1.1,"easing":"smooth"},{"tick":190,"value":1.9,"easing":"smooth"},{"tick":227,"value":0.62,"easing":"smooth"}]}
+      }
+    },
+    {
+      "effect": "plume",
+      "label": "初绽 · 六瓣",
+      "start": 23,
+      "length": 68,
+      "lane": 2,
+      "offset": [0,0.6,0],
+      "rotation_deg": [0,0,0],
+      "scale": 1,
+      "tint": [1,1,1],
+      "automation": {
+        "radius": {"keys":[{"tick":0,"value":0.2,"easing":"smooth"},{"tick":42,"value":2.63,"easing":"smooth"},{"tick":67,"value":1.38,"easing":"smooth"}]},
+        "height": {"keys":[{"tick":0,"value":0.12,"easing":"smooth"},{"tick":32,"value":1.46,"easing":"smooth"},{"tick":67,"value":0.6,"easing":"smooth"}]},
+        "spin": {"value":13},
+        "density": {"keys":[{"tick":0,"value":0.08,"easing":"smooth"},{"tick":28,"value":0.85,"easing":"smooth"},{"tick":67,"value":0,"easing":"smooth"}]}
+      }
+    },
+    {
+      "effect": "plume",
+      "label": "盛放 · 星冠",
+      "start": 91,
+      "length": 116,
+      "lane": 2,
+      "offset": [0,0.62,0],
+      "rotation_deg": [0,0,0],
+      "scale": 1,
+      "tint": [1,1,1],
+      "automation": {
+        "radius": {"keys":[{"tick":0,"value":1.52,"easing":"smooth"},{"tick":31,"value":2.23,"easing":"smooth"},{"tick":62,"value":2.42,"easing":"smooth"},{"tick":104,"value":0.38,"easing":"smooth"},{"tick":115,"value":0.05,"easing":"smooth"}]},
+        "height": {"keys":[{"tick":0,"value":0.61,"easing":"smooth"},{"tick":28,"value":1.98,"easing":"smooth"},{"tick":72,"value":2.38,"easing":"smooth"},{"tick":105,"value":3.4,"easing":"smooth"},{"tick":115,"value":3.8,"easing":"smooth"}]},
+        "spin": {"keys":[{"tick":0,"value":16,"easing":"smooth"},{"tick":35,"value":3,"easing":"smooth"},{"tick":66,"value":-2,"easing":"smooth"},{"tick":106,"value":-47,"easing":"smooth"}]},
+        "density": {"keys":[{"tick":0,"value":0.11,"easing":"smooth"},{"tick":24,"value":0.94,"easing":"smooth"},{"tick":96,"value":0.76,"easing":"smooth"},{"tick":115,"value":0,"easing":"smooth"}]},
+        "blue": {"keys":[{"tick":0,"value":1,"easing":"smooth"},{"tick":98,"value":0.24,"easing":"smooth"}]}
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "悬心 · 升空",
+      "start": 14,
+      "length": 194,
+      "lane": 3,
+      "offset": [0,0,0],
+      "rotation_deg": [0,0,0],
+      "scale": 1.21,
+      "tint": [1,1,1],
+      "automation": {
+        "y": {"keys":[{"tick":0,"value":0.55,"easing":"smooth"},{"tick":52,"value":5,"easing":"smooth"},{"tick":110,"value":8.05,"easing":"smooth"},{"tick":155,"value":7.1,"easing":"smooth"},{"tick":184,"value":14.4,"easing":"smooth"},{"tick":193,"value":15.0,"easing":"smooth"}]},
+        "radius": {"keys":[{"tick":0,"value":0.05,"easing":"smooth"},{"tick":40,"value":1,"easing":"smooth"},{"tick":128,"value":1.4,"easing":"smooth"},{"tick":193,"value":0.12,"easing":"smooth"}]},
+        "height": {"keys":[{"tick":0,"value":0.01,"easing":"smooth"},{"tick":52,"value":0.83,"easing":"smooth"},{"tick":130,"value":1.13,"easing":"smooth"},{"tick":193,"value":0.16,"easing":"smooth"}]},
+        "spin": {"keys":[{"tick":0,"value":-45,"easing":"smooth"},{"tick":130,"value":16,"easing":"smooth"},{"tick":193,"value":163,"easing":"smooth"}]}
+      }
+    },
+    {
+      "effect": "dial",
+      "label": "双环 · 日冕",
+      "start": 70,
+      "length": 112,
+      "lane": 4,
+      "offset": [0,0,0],
+      "rotation_deg": [40,0,10],
+      "scale": 0.88,
+      "tint": [1,1,1],
+      "automation": {
+        "y": {"keys":[{"tick":0,"value":5.2,"easing":"smooth"},{"tick":54,"value":8.09,"easing":"smooth"},{"tick":91,"value":7,"easing":"smooth"},{"tick":111,"value":9.9,"easing":"smooth"}]},
+        "radius": {"keys":[{"tick":0,"value":0.09,"easing":"smooth"},{"tick":37,"value":1.52,"easing":"smooth"},{"tick":87,"value":1.55,"easing":"smooth"},{"tick":111,"value":0.26,"easing":"smooth"}]},
+        "density": {"keys":[{"tick":0,"value":0.02,"easing":"smooth"},{"tick":25,"value":0.44,"easing":"smooth"},{"tick":94,"value":0.42,"easing":"smooth"},{"tick":111,"value":0,"easing":"smooth"}]},
+        "spin": {"value":-7},
+        "blue": {"value":0.14},
+        "green": {"value":0.67},
+        "red": {"value":2.92}
+      }
+    },
+    {
+      "effect": "dial",
+      "label": "双环 · 月华",
+      "start": 71,
+      "length": 112,
+      "lane": 5,
+      "offset": [0,0,0],
+      "rotation_deg": [-40,0,-10],
+      "scale": 0.88,
+      "tint": [1,1,1],
+      "automation": {
+        "y": {"keys":[{"tick":0,"value":5.2,"easing":"smooth"},{"tick":54,"value":8.09,"easing":"smooth"},{"tick":91,"value":7,"easing":"smooth"},{"tick":111,"value":9.9,"easing":"smooth"}]},
+        "radius": {"keys":[{"tick":0,"value":0.09,"easing":"smooth"},{"tick":37,"value":1.52,"easing":"smooth"},{"tick":87,"value":1.55,"easing":"smooth"},{"tick":111,"value":0.26,"easing":"smooth"}]},
+        "density": {"keys":[{"tick":0,"value":0.02,"easing":"smooth"},{"tick":25,"value":0.44,"easing":"smooth"},{"tick":94,"value":0.42,"easing":"smooth"},{"tick":111,"value":0,"easing":"smooth"}]},
+        "spin": {"value":7},
+        "red": {"value":0.39},
+        "green": {"value":0.82}
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "青龙 · 巡天",
+      "start": 45,
+      "length": 146,
+      "lane": 6,
+      "offset": [0,0,0],
+      "rotation_deg": [0,0,0],
+      "scale": 0.87,
+      "tint": [0.36,0.97,1],
+      "automation": {
+        "x": {"keys":[{"tick":0,"value":0.8253,"easing":"linear"},{"tick":25,"value":7.9102,"easing":"linear"},{"tick":50,"value":10.5087,"easing":"linear"},{"tick":75,"value":9.2924,"easing":"linear"},{"tick":100,"value":4.6019,"easing":"linear"},{"tick":125,"value":-0.7912,"easing":"linear"},{"tick":145,"value":-0.2777,"easing":"linear"}]},
+        "z": {"keys":[{"tick":0,"value":-0.2823,"easing":"linear"},{"tick":25,"value":-0.5978,"easing":"linear"},{"tick":50,"value":1.6254,"easing":"linear"},{"tick":75,"value":4.3284,"easing":"linear"},{"tick":100,"value":5.9184,"easing":"linear"},{"tick":125,"value":4.9843,"easing":"linear"},{"tick":145,"value":0.2374,"easing":"linear"}]},
+        "y": {"keys":[{"tick":0,"value":1,"easing":"smooth"},{"tick":54,"value":3.4,"easing":"smooth"},{"tick":105,"value":5.7,"easing":"smooth"},{"tick":145,"value":12.1,"easing":"smooth"}]},
+        "spin": {"value":-14},
+        "density": {"value":0.77}
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "朱雀 · 巡天",
+      "start": 45,
+      "length": 146,
+      "lane": 7,
+      "offset": [0,0,0],
+      "rotation_deg": [0,0,0],
+      "scale": 0.87,
+      "tint": [1,0.69,0.38],
+      "automation": {
+        "x": {"keys":[{"tick":0,"value":0.5646,"easing":"linear"},{"tick":25,"value":1.1955,"easing":"linear"},{"tick":50,"value":-3.2507,"easing":"linear"},{"tick":75,"value":-8.6568,"easing":"linear"},{"tick":100,"value":-11.8369,"easing":"linear"},{"tick":125,"value":-9.9687,"easing":"linear"},{"tick":145,"value":-0.4748,"easing":"linear"}]},
+        "z": {"keys":[{"tick":0,"value":0.4127,"easing":"linear"},{"tick":25,"value":3.9551,"easing":"linear"},{"tick":50,"value":5.2544,"easing":"linear"},{"tick":75,"value":4.6462,"easing":"linear"},{"tick":100,"value":2.301,"easing":"linear"},{"tick":125,"value":-0.3956,"easing":"linear"},{"tick":145,"value":-0.1388,"easing":"linear"}]},
+        "y": {"keys":[{"tick":0,"value":1,"easing":"smooth"},{"tick":54,"value":3.4,"easing":"smooth"},{"tick":105,"value":5.7,"easing":"smooth"},{"tick":145,"value":12.1,"easing":"smooth"}]},
+        "spin": {"value":16},
+        "density": {"value":0.77}
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "白虎 · 巡天",
+      "start": 45,
+      "length": 146,
+      "lane": 8,
+      "offset": [0,0,0],
+      "rotation_deg": [0,0,0],
+      "scale": 0.87,
+      "tint": [0.36,0.97,1],
+      "automation": {
+        "x": {"keys":[{"tick":0,"value":-0.8253,"easing":"linear"},{"tick":25,"value":-7.9102,"easing":"linear"},{"tick":50,"value":-10.5087,"easing":"linear"},{"tick":75,"value":-9.2924,"easing":"linear"},{"tick":100,"value":-4.6019,"easing":"linear"},{"tick":125,"value":0.7912,"easing":"linear"},{"tick":145,"value":0.2777,"easing":"linear"}]},
+        "z": {"keys":[{"tick":0,"value":0.2823,"easing":"linear"},{"tick":25,"value":0.5978,"easing":"linear"},{"tick":50,"value":-1.6254,"easing":"linear"},{"tick":75,"value":-4.3284,"easing":"linear"},{"tick":100,"value":-5.9184,"easing":"linear"},{"tick":125,"value":-4.9843,"easing":"linear"},{"tick":145,"value":-0.2374,"easing":"linear"}]},
+        "y": {"keys":[{"tick":0,"value":1,"easing":"smooth"},{"tick":54,"value":3.4,"easing":"smooth"},{"tick":105,"value":5.7,"easing":"smooth"},{"tick":145,"value":12.1,"easing":"smooth"}]},
+        "spin": {"value":-14},
+        "density": {"value":0.77}
+      }
+    },
+    {
+      "effect": "facet",
+      "label": "玄武 · 巡天",
+      "start": 45,
+      "length": 146,
+      "lane": 9,
+      "offset": [0,0,0],
+      "rotation_deg": [0,0,0],
+      "scale": 0.87,
+      "tint": [1,0.69,0.38],
+      "automation": {
+        "x": {"keys":[{"tick":0,"value":-0.5646,"easing":"linear"},{"tick":25,"value":-1.1955,"easing":"linear"},{"tick":50,"value":3.2507,"easing":"linear"},{"tick":75,"value":8.6568,"easing":"linear"},{"tick":100,"value":11.8369,"easing":"linear"},{"tick":125,"value":9.9687,"easing":"linear"},{"tick":145,"value":0.4748,"easing":"linear"}]},
+        "z": {"keys":[{"tick":0,"value":-0.4127,"easing":"linear"},{"tick":25,"value":-3.9551,"easing":"linear"},{"tick":50,"value":-5.2544,"easing":"linear"},{"tick":75,"value":-4.6462,"easing":"linear"},{"tick":100,"value":-2.301,"easing":"linear"},{"tick":125,"value":0.3956,"easing":"linear"},{"tick":145,"value":0.1388,"easing":"linear"}]},
+        "y": {"keys":[{"tick":0,"value":1,"easing":"smooth"},{"tick":54,"value":3.4,"easing":"smooth"},{"tick":105,"value":5.7,"easing":"smooth"},{"tick":145,"value":12.1,"easing":"smooth"}]},
+        "spin": {"value":16},
+        "density": {"value":0.77}
+      }
+    },
+    {
+      "effect": "plume",
+      "label": "回响 · 金浪",
+      "start": 201,
+      "length": 38,
+      "lane": 3,
+      "offset": [0,0.62,0],
+      "rotation_deg": [0,0,0],
+      "scale": 1,
+      "tint": [1,1,1],
+      "automation": {
+        "radius": {"keys":[{"tick":0,"value":0.16,"easing":"smooth"},{"tick":32,"value":3.3,"easing":"smooth"},{"tick":37,"value":3.6,"easing":"smooth"}]},
+        "height": {"keys":[{"tick":0,"value":2.79,"easing":"smooth"},{"tick":21,"value":0.1,"easing":"smooth"},{"tick":37,"value":0.12,"easing":"smooth"}]},
+        "density": {"keys":[{"tick":0,"value":0.18,"easing":"smooth"},{"tick":13,"value":0.97,"easing":"smooth"},{"tick":37,"value":0,"easing":"smooth"}]},
+        "spin": {"value":-12},
+        "red": {"value":4},
+        "green": {"value":0.64},
+        "blue": {"value":0.14}
+      }
+    },
+    {
+      "effect": "dial",
+      "label": "余韵 · 星潮",
+      "start": 201,
+      "length": 39,
+      "lane": 4,
+      "offset": [0,11,0],
+      "rotation_deg": [0,0,0],
+      "scale": 1,
+      "tint": [1,1,1],
+      "automation": {
+        "radius": {"keys":[{"tick":0,"value":0.14,"easing":"smooth"},{"tick":22,"value":2.72,"easing":"smooth"},{"tick":38,"value":3.86,"easing":"smooth"}]},
+        "density": {"keys":[{"tick":0,"value":0.04,"easing":"smooth"},{"tick":14,"value":0.86,"easing":"smooth"},{"tick":38,"value":0,"easing":"smooth"}]},
+        "spin": {"value":9},
+        "y": {"keys":[{"tick":0,"value":0,"easing":"smooth"},{"tick":38,"value":-9.8,"easing":"smooth"}]}
+      }
+    }
+  ]
+}

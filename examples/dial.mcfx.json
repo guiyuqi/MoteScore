@@ -1,0 +1,49 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "dial",
+  "label": "星律 · 八方星盘",
+  "parameters": {"radius":{"type":"number","description":"星盘径向倍率","default":1,"minimum":0.01,"maximum":6},"spin":{"type":"number","description":"星盘转速 °/秒","default":5,"minimum":-180,"maximum":180}},
+  "timeline": {"duration_ticks":240,"loop":true},
+  "emitters": [
+    {
+      "id": "rim",
+      "label": "天度环",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":152},"radius":{"const":3.7}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":240,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.19,0.91,1]},"scale":{"const":0.61}}}
+    },
+    {
+      "id": "pointers",
+      "label": "八方刻针",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":15},"vertices":{"const":[[2.61,0,0],[3.27,0,-0.21],[4.03,0,0],[3.27,0,0.21]]},"closed":{"const":true}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":240,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.71,0.26]},"scale":{"const":0.7}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":8},"phase_deg":{"const":0},"distance":{"const":0},"turns":{"const":0}}}]
+    },
+    {
+      "id": "star",
+      "label": "内接星芒",
+      "source": {"type":"generator","kind":"polygon","settings":{"count":{"const":149},"sides":{"const":8},"step":{"const":3},"radius":{"const":2.71}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":240,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.82,0.99,1]},"scale":{"const":0.48}}}
+    },
+    {
+      "id": "notches",
+      "label": "二十四刻",
+      "source": {"type":"generator","kind":"line","settings":{"count":{"const":3},"start":{"const":[3.29,0,0]},"end":{"const":[3.53,0,0]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":240,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.71,0.26]},"scale":{"const":0.62}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":24},"phase_deg":{"const":7.5},"distance":{"const":0},"turns":{"const":0}}}]
+    },
+    {
+      "id": "petals",
+      "label": "弦月",
+      "source": {"type":"generator","kind":"bezier","settings":{"count":{"const":21},"start":{"const":[1.15,0,0]},"control1":{"const":[2.2,0,-1.58]},"control2":{"const":[3.1,0,-0.5]},"end":{"const":[3.22,0,0]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":240,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.68,0.43,1]},"scale":{"const":0.49}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":8},"phase_deg":{"const":22.5},"distance":{"const":0},"turns":{"const":0}}}]
+    }
+  ]
+}

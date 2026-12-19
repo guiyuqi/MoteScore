@@ -9,6 +9,7 @@ use mcfx::{
 };
 use std::sync::Arc;
 
+mod batch;
 mod cues;
 mod lab;
 mod observer;
@@ -24,14 +25,17 @@ const TWINS: [&[u8]; 3] = [
     include_bytes!("../../../examples/twins_smart.scene.json"),
 ];
 type Analysis = mpsc::Receiver<Result<(Mix, Option<Mix>)>>;
+mod automation;
 mod shelf;
+mod source;
 mod timeline;
 mod tracks;
 mod viewport;
 
 const SKY: &[u8] = include_bytes!("../../../examples/skyfall.scene.json");
 pub(super) const FALL: &[u8] = include_bytes!("../../../examples/fall.mcfx.json");
-const BUILTINS: [(&str, &[u8]); 14] = [
+const ASTRAL: &[u8] = include_bytes!("../../../examples/astral.scene.json");
+const BUILTINS: [(&str, &[u8]); 17] = [
     ("bloom", BLOOM),
     ("glyph", GLYPH),
     ("rise", RISE),
@@ -46,6 +50,9 @@ const BUILTINS: [(&str, &[u8]); 14] = [
     ("orbit", ORBIT),
     ("nova", NOVA),
     ("example_ring", RING),
+    ("dial", include_bytes!("../../../examples/dial.mcfx.json")),
+    ("plume", include_bytes!("../../../examples/plume.mcfx.json")),
+    ("facet", include_bytes!("../../../examples/facet.mcfx.json")),
 ];
 const AMBER: Color32 = Color32::from_rgb(255, 193, 109);
 const PAPER: Color32 = Color32::from_rgb(225, 235, 247);
@@ -94,7 +101,7 @@ const STEPS: [(Step, &str, &str); 5] = [
     (
         Step::Time,
         "排时间",
-        "拖入 Pattern 编排。左键轨道灯静音，右键独奏。Ctrl + 滚轮缩放。",
+        "双击编辑源，空白处框选。Shift 拖标尺循环，Ctrl + 滚轮缩放。",
     ),
     (
         Step::Place,
@@ -130,6 +137,7 @@ pub(super) struct Flow {
     filter: String,
     copies: Vec<shelf::CopyEntry>,
     listen: tracks::Audition,
+    batch: batch::Batch,
     step: Step,
     selected: usize,
     pub(super) tick: u32,
@@ -148,8 +156,9 @@ pub(super) struct Flow {
     observer: observer::Observer,
     release: release::Release,
     metric: usize,
-    undo: Vec<Scene>,
-    redo: Vec<Scene>,
+    undo: Vec<source::Revision>,
+    redo: Vec<source::Revision>,
+    saved_sources: Library,
     gesture: Option<Scene>,
     drag: Option<viewport::Drag>,
     timeline_drag: Option<timeline::Drag>,
@@ -166,7 +175,7 @@ pub(super) struct Flow {
 }
 impl Flow {
     pub(super) fn start(root: PathBuf, project: Option<Project>) -> Result<Self> {
-        let doc = Scene::parse(TWINS[2])?;
+        let doc = Scene::parse(ASTRAL)?;
         let lib = doc.load(builtin)?;
         let location = project
             .as_ref()
@@ -181,16 +190,17 @@ impl Flow {
             observer: observer::Observer::new(&root),
             copies: shelf::scan(&root),
             listen: Default::default(),
+            batch: Default::default(),
             root,
             location,
             namespace: "fxsky".into(),
             filter: String::new(),
             step: Step::Welcome,
             selected: 0,
-            tick: 85,
+            tick: 122,
             running: false,
             clock: Instant::now(),
-            camera: lab::twin_camera(),
+            camera: lab::astral_camera(),
             render: false,
             render_start: 0,
             simulation: Default::default(),
@@ -202,6 +212,7 @@ impl Flow {
             lab: Lab::default(),
             release: Default::default(),
             metric: 0,
+            saved_sources: Library::new(),
             undo: vec![],
             redo: vec![],
             gesture: None,
@@ -246,6 +257,7 @@ impl Flow {
         self.lab = Lab::default();
         self.observer = observer::Observer::new(&self.root);
         self.release = Default::default();
+        self.saved_sources = lib.clone();
         self.saved = doc.clone();
         self.doc = doc;
         self.lib = lib;
@@ -279,6 +291,13 @@ impl Flow {
             .into();
             self.lab.tab = 1;
         }
+        if self.doc.id == "astral" {
+            self.camera = lab::astral_camera();
+            self.tick = 122.min(self.doc.duration_ticks - 1);
+            self.namespace = "fxastral".into();
+            self.observer.aim = 5.0;
+            self.lab.panel = 3;
+        }
         if self.doc.id == "resonance" {
             self.camera = self.default_camera();
             self.tick = 86.min(self.doc.duration_ticks - 1);
@@ -287,6 +306,7 @@ impl Flow {
             self.lab.panel = 1;
         }
         self.filter.clear();
+        self.batch = Default::default();
         self.listen = Default::default();
         self.copies = shelf::scan(&self.root);
         self.error = None;
@@ -303,6 +323,14 @@ impl Flow {
     }
     fn invalidate(&mut self) {
         self.listen.sync(&self.doc);
+        if self
+            .batch
+            .range
+            .is_some_and(|[_, b]| b > self.doc.duration_ticks)
+        {
+            self.batch.range = None;
+            self.batch.looping = false;
+        }
         self.release.invalidate();
         self.lab.plan = None;
         self.lab.job = None;
@@ -322,7 +350,16 @@ impl Flow {
         self.tick = self.tick.min(self.doc.duration_ticks - 1);
     }
     fn dirty(&self) -> bool {
-        self.step != Step::Welcome && self.doc != self.saved
+        self.step != Step::Welcome
+            && (self.doc != self.saved
+                || (self.project.is_none()
+                    && self.doc.clips.iter().any(|c| {
+                        let old = self.saved_sources.get(&c.effect);
+                        self.lib
+                            .get(&c.effect)
+                            .zip(old)
+                            .is_some_and(|(a, b)| a.digest != b.digest || a.policy != b.policy)
+                    })))
     }
     fn message<T>(&mut self, result: Result<T>) -> Option<T> {
         match result {
@@ -507,6 +544,7 @@ impl Flow {
                 p.label, self.doc.id
             );
         } else {
+            let bytes = self.doc.document_bytes()?;
             let parent = self.root.join("scenes");
             fs::create_dir_all(&parent)?;
             let mut n = 1;
@@ -532,12 +570,10 @@ impl Flow {
                     )?;
                 }
             }
-            fs::write(
-                dir.join(format!("{}.scene.json", self.doc.id)),
-                serde_json::to_vec_pretty(&self.doc)?,
-            )?;
+            fs::write(dir.join(format!("{}.scene.json", self.doc.id)), bytes)?;
             self.note = format!("已保存场景和引用副本   {}", dir.display());
         }
+        self.saved_sources = self.lib.clone();
         self.saved = self.doc.clone();
         self.listen.sync(&self.doc);
         self.release.invalidate();
@@ -587,7 +623,14 @@ impl Flow {
         if let Some(old) = from.pop() {
             self.listen = Default::default();
             self.lab.cue = None;
-            to.push(std::mem::replace(&mut self.doc, old));
+            let source = old
+                .source
+                .and_then(|(id, prev)| self.lib.insert(id.clone(), prev).map(|s| (id, s)));
+            to.push(source::Revision {
+                doc: std::mem::replace(&mut self.doc, old.doc),
+                source,
+            });
+            self.clear_batch();
             self.invalidate();
             self.running = false;
             self.error = None;
@@ -598,7 +641,7 @@ impl Flow {
         if self.doc != before {
             if let Err(e) = self.doc.validate(&self.lib) {
                 self.doc = before;
-                self.error = Some(e.to_string());
+                self.error = Some(format!("{e:#}"));
             } else {
                 self.gesture.get_or_insert(before);
                 self.invalidate();
@@ -613,7 +656,10 @@ impl Flow {
             if self.undo.len() >= 60 {
                 self.undo.remove(0);
             }
-            self.undo.push(old);
+            self.undo.push(source::Revision {
+                doc: old,
+                source: None,
+            });
             self.redo.clear();
         }
     }
@@ -624,8 +670,14 @@ impl Flow {
         self.tick = t.min(self.doc.duration_ticks - 1);
     }
     fn play(&mut self) {
-        if !self.running && self.tick + 1 >= self.doc.duration_ticks {
-            self.tick = 0;
+        if !self.running {
+            if let Some([a, b]) = self.interval() {
+                if !(a..b).contains(&self.tick) {
+                    self.tick = a;
+                }
+            } else if self.tick + 1 >= self.doc.duration_ticks {
+                self.tick = 0;
+            }
         }
         self.running = !self.running;
         self.clock = Instant::now();
@@ -688,6 +740,7 @@ impl Flow {
             }
             if let Some(a) = self.pending.take() {
                 if matches!(a, Action::Exit) {
+                    self.saved_sources = self.lib.clone();
                     self.saved = self.doc.clone();
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 } else {
@@ -801,14 +854,7 @@ impl Flow {
             let dt = (self.clock.elapsed().as_millis() / 50) as u32;
             if dt > 0 {
                 self.clock += Duration::from_millis(dt as u64 * 50);
-                let t = self.tick + dt;
-                if self.doc.looping {
-                    self.tick = t % self.doc.duration_ticks
-                } else if t >= self.doc.duration_ticks {
-                    self.stop(t)
-                } else {
-                    self.tick = t;
-                }
+                self.advance_scene(dt);
             }
             ctx.request_repaint_after(Duration::from_millis(12));
         }
@@ -934,6 +980,14 @@ impl Studio {
     pub(super) fn draw_flow(&mut self, ctx: &egui::Context) {
         let mut flow = self.workflow.take().unwrap();
         flow.draw(ctx, self.invert_x);
+        if std::mem::take(&mut flow.batch.edit_source) && flow.pending.is_none() {
+            self.workflow = Some(flow);
+            if let Err(e) = self.enter_pattern() {
+                self.workflow.as_mut().unwrap().error = Some(format!("打开 Pattern 失败  {e:#}"));
+            }
+            ctx.request_repaint();
+            return;
+        }
         if !flow.back {
             self.workflow = Some(flow);
             return;
@@ -983,6 +1037,24 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if matches!(
+            tab,
+            "astral" | "astralplay" | "astralloop" | "patternsource"
+        ) {
+            flow.astral()?;
+            flow.stop(t);
+            if tab == "astralplay" {
+                flow.toggle_render();
+            }
+            if tab == "astralloop" {
+                flow.batch.range = Some([91, 166]);
+                flow.batch.looping = true;
+            }
+            if tab == "patternsource" {
+                self.enter_pattern()?;
+            }
+            return Ok(());
+        }
         if matches!(tab, "resonance" | "segments" | "observer") {
             flow.resonance()?;
             flow.stop(t);

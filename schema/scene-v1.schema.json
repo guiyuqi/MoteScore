@@ -79,6 +79,24 @@
           "type":["null","object"], "additionalProperties":false, "required":["cue"],
           "properties":{"cue":{"$ref":"#/$defs/id"},"offset":{"type":"integer","minimum":-71999,"maximum":71999}}
         },
+        "automation": {
+          "description":"按源 Pattern 时间采样。没有关键帧时使用片段常量，否则首尾保持。",
+          "type":"object", "propertyNames":{"enum":["radius","height","angle","spin","x","y","z","density","reveal","size","red","green","blue","velocity"]},
+          "additionalProperties":{
+            "type":"object","additionalProperties":false,
+            "anyOf":[{"required":["value"]},{"required":["keys"],"properties":{"keys":{"minItems":1}}}],
+            "properties":{
+              "value":{"type":"number"},
+              "keys":{"type":"array","maxItems":128,"items":{
+                "type":"object","additionalProperties":false,"required":["tick","value"],
+                "properties":{
+                  "tick":{"$ref":"#/$defs/tick"},"value":{"type":"number"},
+                  "easing":{"enum":["step","linear","smooth","ease_in","ease_out"],"default":"linear"}
+                }
+              }}
+            }
+          }
+        },
         "quality_keys": {
           "description":"单次片段内递增的相对时刻，保持到下一节点，null 恢复基础画质。",
           "type":"array", "maxItems":128, "items":{

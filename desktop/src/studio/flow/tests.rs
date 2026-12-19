@@ -1,4 +1,5 @@
 use super::*;
+use anyhow::Context as _;
 use egui::{Context, Event};
 
 fn draw(ctx: &Context, app: &mut Studio, events: Vec<Event>) {
@@ -439,5 +440,242 @@ fn overlapping_clips_share_a_lamp_across_split_and_deletion() -> Result<()> {
     f.move_to(Step::Review);
     assert!(f.listen.preview.is_none());
     assert!(!f.listen.active());
+    Ok(())
+}
+
+fn drag_with(ctx: &Context, app: &mut Studio, a: Pos2, b: Pos2, m: egui::Modifiers) {
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: m,
+    };
+    for events in [
+        vec![Event::PointerMoved(a), button(a, true)],
+        vec![Event::PointerMoved(a.lerp(b, 0.48))],
+        vec![Event::PointerMoved(b)],
+        vec![button(b, false)],
+    ] {
+        let _ = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
+                events,
+                modifiers: m,
+                ..Default::default()
+            },
+            |ctx| app.draw(ctx),
+        );
+    }
+}
+fn master(ctx: &Context, tab: &str) -> Result<Studio> {
+    let mut app = Studio::start(ctx)?;
+    app.demo_frame(tab, 122)?;
+    for _ in 0..3 {
+        draw(ctx, &mut app, vec![]);
+    }
+    Ok(app)
+}
+#[test]
+fn marquee_drag_duplicate_and_remove_as_one_action() -> Result<()> {
+    use egui::{Key, Modifiers as M};
+    let ctx = Context::default();
+    let mut app = master(&ctx, "time")?;
+    drag_with(&ctx, &mut app, pos2(635., 570.), pos2(312., 610.), M::NONE);
+    let f = app.workflow.as_ref().unwrap();
+    assert_eq!(f.selection().into_iter().collect::<Vec<_>>(), [0, 1]);
+    assert!(f.undo.is_empty());
+    let original = f.doc.clone();
+    drag_with(&ctx, &mut app, pos2(350., 602.), pos2(384., 602.), M::NONE);
+    let f = app.workflow.as_ref().unwrap();
+    assert_eq!((f.doc.clips[0].start, f.doc.clips[1].start), (10, 22));
+    assert_eq!(f.undo.len(), 1);
+    press(&ctx, &mut app, Key::D, M::CTRL);
+    let f = app.workflow.as_ref().unwrap();
+    assert_eq!(f.doc.clips.len(), 8);
+    assert_eq!((f.doc.clips[6].start, f.doc.clips[7].start), (122, 134));
+    assert_eq!(f.selection().len(), 2);
+    press(&ctx, &mut app, Key::Delete, M::NONE);
+    let f = app.workflow.as_mut().unwrap();
+    assert_eq!(f.doc.clips.len(), 6);
+    assert_eq!(f.undo.len(), 3);
+    for _ in 0..3 {
+        f.history(true);
+    }
+    assert_eq!(f.doc, original);
+    f.select(0, M::NONE);
+    f.select(2, M::SHIFT);
+    f.select(1, M::CTRL);
+    assert_eq!(f.selection().into_iter().collect::<Vec<_>>(), [0, 2]);
+    f.select(1, M::NONE);
+    draw(&ctx, &mut app, vec![]);
+    drag_with(&ctx, &mut app, pos2(350., 602.), pos2(384., 602.), M::ALT);
+    let f = app.workflow.as_ref().unwrap();
+    assert_eq!(f.doc.clips.len(), 7);
+    assert_eq!((f.doc.clips[1].start, f.doc.clips[6].start), (12, 22));
+    assert_eq!(f.undo.len(), 1);
+    Ok(())
+}
+#[test]
+fn loop_ruler_wraps_and_never_edits_the_document() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = master(&ctx, "time")?;
+    let original = app.workflow.as_ref().unwrap().doc.clone();
+    drag_with(
+        &ctx,
+        &mut app,
+        pos2(500., 543.),
+        pos2(210., 543.),
+        egui::Modifiers::SHIFT,
+    );
+    let f = app.workflow.as_mut().unwrap();
+    let [a, b] = f.interval().context("ruler did not select interval")?;
+    assert_eq!([a, b], [9, 95]);
+    f.tick = b - 1;
+    f.play();
+    f.advance_scene(1);
+    assert_eq!(f.tick, a);
+    f.toggle_render();
+    f.advance_scene(2 * (b - a) + 4);
+    assert_eq!(f.tick, a + 4);
+    f.toggle_render();
+    f.move_to(Step::Review);
+    assert!(f.interval().is_none());
+    f.move_to(Step::Time);
+    assert_eq!(f.interval(), Some([a, b]));
+    press(&ctx, &mut app, egui::Key::L, Default::default());
+    let f = app.workflow.as_ref().unwrap();
+    assert!(f.interval().is_none());
+    assert!(f.undo.is_empty());
+    assert_eq!(f.doc, original);
+    Ok(())
+}
+#[test]
+fn double_click_origin_edit_preserves_context_history_and_save() -> Result<()> {
+    let ctx = Context::default();
+    let root = test_directory("pattern-roundtrip")?;
+    let mut app = master(&ctx, "astral")?;
+    let f = app.workflow.as_mut().unwrap();
+    f.root = root.clone();
+    f.camera.yaw = 0.61;
+    f.batch.range = Some([50, 148]);
+    f.batch.looping = true;
+    let old = f.lib["dial"].digest.clone();
+    let doc = f.doc.clone();
+    assert!(!f.dirty());
+    let point = pos2(529., 596.);
+    click_at(&ctx, &mut app, point, egui::PointerButton::Primary);
+    let t = app.workflow.as_ref().unwrap().tick;
+    click_at(&ctx, &mut app, point, egui::PointerButton::Primary);
+    assert!(app.parent.is_some());
+    assert_eq!(app.doc["id"], "dial");
+    assert_eq!(app.tick, t);
+    assert!(app.undo.is_empty());
+    app.doc["emitters"][0]["source"]["settings"]["radius"]["const"] = json!(3.23);
+    app.finish_edit();
+    assert!(app.dirty());
+    app.save_button(false);
+    draw(&ctx, &mut app, vec![]);
+    let f = app.workflow.as_mut().context("did not resume scene")?;
+    assert_eq!(
+        (f.tick, f.camera.yaw, f.interval(), f.lab.panel),
+        (t, 0.61, Some([50, 148]), 3)
+    );
+    assert_eq!(f.doc, doc);
+    assert!(f.dirty());
+    assert_ne!(f.lib["dial"].digest, old);
+    f.history(true);
+    assert_eq!(f.lib["dial"].digest, old);
+    assert!(!f.dirty());
+    f.history(false);
+    assert!(f.dirty());
+    let new = f.lib["dial"].digest.clone();
+    f.save()?;
+    assert!(!f.dirty());
+    f.open(&root.join("scenes/astral-001/astral.scene.json"))?;
+    assert_eq!(f.lib["dial"].digest, new);
+    app.enter_pattern()?;
+    app.doc["parameters"]["radius"]["maximum"] = json!(1.5);
+    app.finish_edit();
+    assert!(app.leave_pattern(true).is_err());
+    assert!(app.parent.is_some());
+    app.leave_pattern(false)?;
+    assert_eq!(app.workflow.unwrap().lib["dial"].digest, new);
+    fs::remove_dir_all(root)?;
+    Ok(())
+}
+#[test]
+fn source_project_rechecks_other_scenes_and_external_revisions() -> Result<()> {
+    let dir = test_directory("pattern-project")?;
+    fs::create_dir_all(dir.join("src/demo"))?;
+    fs::write(
+        dir.join("project.json"),
+        r#"{"id":"demo","namespace":"demo","datapack":"src/demo","minecraft_version":"1.21.8"}"#,
+    )?;
+    fs::write(
+        dir.join("src/demo/pack.mcmeta"),
+        r#"{"pack":{"pack_format":81}}"#,
+    )?;
+    let mut p = Project::open(&dir)?;
+    let src = builtin("dial")?;
+    p.save("dial", &src.bytes, None)?;
+    let mut doc = Scene::empty("main");
+    doc.clips.push(Clip::new("dial", 120));
+    p.save_scene(&doc, None)?;
+    doc.id = "other".into();
+    doc.clips[0].automation = serde_json::from_value(json!({"radius":{"value":5}}))?;
+    p.save_scene(&doc, None)?;
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(Some(dir.join("content/mcfx-scenes/main.scene.json")))?;
+    app.enter_pattern()?;
+    app.doc["parameters"]["radius"]["maximum"] = json!(3.);
+    app.finish_edit();
+    assert!(app.leave_pattern(true).is_err());
+    assert_eq!(p.read("dial")?, src.bytes);
+    app.doc["parameters"]["radius"]["maximum"] = json!(5.5);
+    app.finish_edit();
+    app.leave_pattern(true)?;
+    let bytes = p.read("dial")?;
+    assert_eq!(app.workflow.as_ref().unwrap().lib["dial"].bytes, bytes);
+    app.enter_pattern()?;
+    app.doc["label"] = json!("edit");
+    app.finish_edit();
+    let changed = [&bytes[..], b"\n"].concat();
+    fs::write(dir.join("content/mcfx/dial.mcfx.json"), &changed)?;
+    assert!(app.leave_pattern(true).is_err());
+    assert_eq!(p.read("dial")?, changed);
+    app.leave_pattern(false)?;
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+#[test]
+fn automation_graph_pointer_and_keyboard_share_one_track() -> Result<()> {
+    use mcfx::automation::Control;
+    let ctx = Context::default();
+    let mut app = master(&ctx, "astral")?;
+    let original = app.workflow.as_ref().unwrap().doc.clone();
+    drag_with(
+        &ctx,
+        &mut app,
+        pos2(274., 533.),
+        pos2(292., 559.),
+        Default::default(),
+    );
+    let f = app.workflow.as_mut().unwrap();
+    assert_eq!(f.undo.len(), 1);
+    let k = f.doc.clips[0].automation[&Control::Radius].keys[1];
+    assert_eq!(k.tick, 40);
+    assert!(k.value < 1.2);
+    f.history(true);
+    assert_eq!(f.doc, original);
+    f.stop(118);
+    press(&ctx, &mut app, egui::Key::K, Default::default());
+    let f = app.workflow.as_mut().unwrap();
+    assert!(
+        f.doc.clips[0].automation[&Control::Radius]
+            .keys
+            .iter()
+            .any(|k| k.tick == 118)
+    );
     Ok(())
 }

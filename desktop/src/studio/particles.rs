@@ -213,7 +213,15 @@ impl Simulation {
                     .iter()
                     .filter_map(|c| {
                         let local = c.local(s)?;
-                        Some(lib.get(&c.effect)?.effect.lifetimes()[local as usize] as usize)
+                        let e = &lib.get(&c.effect)?.effect;
+                        let age = e.lifetimes()[local as usize] as usize;
+                        let size =
+                            c.parameter(&e.parameters, mcfx::automation::Control::Size, local);
+                        Some(if size > 1. && age > 0 {
+                            ((age as f64 * size).ceil() as usize).min(160)
+                        } else {
+                            age
+                        })
                     })
                     .max()
                     .unwrap_or(0)

@@ -1,12 +1,12 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.15.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.16.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
 
 ## 首次连接
 
 1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
 2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
-3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 13 个 Pattern、天陨、双星陨三版和共鸣。用以下任务试用。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 16 个 Pattern、天陨、双星陨三版、共鸣和万象 · 星律。用以下任务试用。
 
 > 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
 
@@ -22,6 +22,10 @@ MCFX 0.15.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
   }
 }
 ```
+
+## Pattern 与自动化
+
+读取 `astral` 后查看 `clips[].automation`，再读取 `dial` 的 `parameters`。每条曲线使用源 tick 和数值，片段可提供常量或升序的关键帧。先预览第 122 tick，再比较改动前后的负载与画面。编辑一段时修改该 Clip 的参数。改源会影响所有引用，先核对其他场景。字段见 `examples/ASTRAL.md`。
 
 ## 编排事件与画质
 

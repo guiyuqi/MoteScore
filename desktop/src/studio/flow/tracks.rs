@@ -155,8 +155,10 @@ impl Flow {
                 {
                     use egui::Key;
                     match key {
-                        Key::Delete | Key::Escape if modifiers.is_none() => action = Some(*key),
-                        Key::D | Key::B
+                        Key::L | Key::Delete | Key::Escape if modifiers.is_none() => {
+                            action = Some(*key)
+                        }
+                        Key::A | Key::D | Key::B
                             if (modifiers.ctrl || modifiers.command)
                                 && !modifiers.shift
                                 && !modifiers.alt =>
@@ -169,8 +171,17 @@ impl Flow {
             }
         });
         match action {
-            Some(egui::Key::Delete) => self.delete_clip(),
-            Some(egui::Key::Escape) => self.reset_listening(),
+            Some(egui::Key::L) => self.toggle_range(),
+            Some(egui::Key::A) => self.batch.ids = (0..self.doc.clips.len()).collect(),
+            Some(egui::Key::Delete) => self.remove_selection(),
+            Some(egui::Key::Escape) => {
+                self.clear_batch();
+                self.reset_listening();
+            }
+            Some(egui::Key::D) if self.selection().len() > 1 => {
+                let r = self.duplicate_group(true);
+                self.message(r);
+            }
             Some(k) => {
                 let r = self.splice(None, k == egui::Key::B);
                 self.message(r);

@@ -293,7 +293,7 @@ impl Project {
         self.fresh()?;
         self.scene_library(scene)?;
         let path = self.scene_path(&scene.id)?;
-        let bytes = serde_json::to_vec_pretty(scene)?;
+        let bytes = scene.document_bytes()?;
         Scene::parse(&bytes)?;
         ensure!(
             read_opt(&path)?.as_deref() == old,

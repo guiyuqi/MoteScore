@@ -33,6 +33,10 @@ impl Studio {
             );
             self.sketch = None;
         }
+        if self.parent.is_some() && !copy {
+            self.return_choice = Some(true);
+            return Ok(());
+        }
         if self.workspace.project.is_some() && !copy {
             self.save_effect()?;
         } else {
@@ -51,6 +55,10 @@ impl Studio {
         }
     }
     pub(super) fn request(&mut self, action: Pending) {
+        if self.parent.is_some() {
+            self.confirm_return = true;
+            return;
+        }
         if self.pending.is_some() {
             return;
         }

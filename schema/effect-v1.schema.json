@@ -28,7 +28,7 @@
     },
     "parameters": {
       "type": "object",
-      "propertyNames": {"$ref": "#/$defs/id"},
+      "propertyNames": {"enum":["radius","height","angle","spin","x","y","z","density","reveal","size","red","green","blue","velocity"]},
       "additionalProperties": {"$ref": "#/$defs/parameter"}
     },
     "motion": {"$ref": "#/$defs/motion"},
@@ -143,63 +143,13 @@
       }
     },
     "parameter": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["type", "default"],
-      "properties": {
-        "type": {"enum": ["number", "integer", "boolean", "vec3", "rgb", "rgba"]},
-        "default": true,
-        "minimum": {"type": "number"},
-        "maximum": {"type": "number"},
-        "description": {"type": "string"}
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {"type": {"enum": ["number", "integer"]}}
-          },
-          "else": {
-            "not": {
-              "anyOf": [
-                {"required": ["minimum"]},
-                {"required": ["maximum"]}
-              ]
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {"type": {"const": "integer"}}
-          },
-          "then": {
-            "properties": {
-              "minimum": {"type": "integer"},
-              "maximum": {"type": "integer"},
-              "default": {"type": "integer"}
-            }
-          }
-        },
-        {
-          "if": {"properties": {"type": {"const": "number"}}},
-          "then": {"properties": {"default": {"type": "number"}}}
-        },
-        {
-          "if": {"properties": {"type": {"const": "boolean"}}},
-          "then": {"properties": {"default": {"type": "boolean"}}}
-        },
-        {
-          "if": {"properties": {"type": {"const": "vec3"}}},
-          "then": {"properties": {"default": {"$ref": "#/$defs/vec3"}}}
-        },
-        {
-          "if": {"properties": {"type": {"const": "rgb"}}},
-          "then": {"properties": {"default": {"$ref": "#/$defs/rgb"}}}
-        },
-        {
-          "if": {"properties": {"type": {"const": "rgba"}}},
-          "then": {"properties": {"default": {"$ref": "#/$defs/rgba"}}}
-        }
-      ]
+      "type":"object", "additionalProperties":false,
+      "required":["type","default"],
+      "properties":{
+        "type":{"const":"number"}, "default":{"type":"number"},
+        "minimum":{"type":"number"}, "maximum":{"type":"number"},
+        "description":{"type":"string","maxLength":32}
+      }
     },
     "timeline": {
       "type": "object",

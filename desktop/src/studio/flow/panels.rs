@@ -33,13 +33,14 @@ impl Flow {
                 ScrollArea::vertical().show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("MCFX").color(MINT).strong().size(24.));
-                        ui.label(RichText::new("STUDIO    0.15.1").color(DIM).size(14.));
+                        ui.label(RichText::new("STUDIO    0.16.0").color(DIM).size(14.));
                     });
                     ui.add_space(23.);
                     ui.label(RichText::new("开始创作").size(27.).strong());
                     ui.colored_label(DIM, "用效果搭建场景，再导出到 Minecraft。");
                     ui.add_space(12.);
-                    if large(ui,"双星陨 · 共鸣    /    事件与分段画质",true){twins=Some(3);}
+                    if large(ui,"万象 · 星律    /    Pattern 与自动化",true){twins=Some(4);}
+                    if large(ui,"双星陨 · 共鸣    /    事件与分段画质",false){twins=Some(3);}
                     if large(ui,"双星陨    ·    从原稿开始",false){twins=Some(0);}
                     ui.horizontal(|ui|{
                         let w=(ui.available_width()-ui.spacing().item_spacing.x)/2.;
@@ -162,15 +163,15 @@ impl Flow {
             .frame(Frame::NONE.fill(DEEP).inner_margin(28.))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.colored_label(MINT, "示例场景    /    02");
+                    ui.colored_label(MINT, "示例场景    /    04");
                     ui.separator();
-                    ui.colored_label(DIM, "12 个片段    ·    11 秒    ·    Java 1.21.8");
+                    ui.colored_label(DIM, "3 个 Pattern    ·    12 段    ·    13 秒");
                 });
                 ui.add_space(8.);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("双星陨").size(32.).strong());
+                    ui.label(RichText::new("万象 · 星律").size(32.).strong());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if accent(ui, "播放智能版") {
+                        if accent(ui, "播放星律") {
                             preview = true;
                         }
                     });
@@ -201,7 +202,9 @@ impl Flow {
             }
         }
         if twins.is_some() || preview {
-            let r = if twins == Some(3) {
+            let r = if twins == Some(4) || preview {
+                self.astral()
+            } else if twins == Some(3) {
                 self.resonance()
             } else {
                 self.twins(twins.unwrap_or(2))
@@ -227,6 +230,15 @@ impl Flow {
         }
     }
 
+    pub(super) fn astral(&mut self) -> Result<()> {
+        let doc = Scene::parse(ASTRAL)?;
+        let lib = doc.load(builtin)?;
+        self.project = None;
+        self.reset(doc, lib, Step::Time);
+        self.note =
+            "星律   ·   双击曲线插键，拖动金色节点。双击片段编辑共享源。L 循环选区。".into();
+        Ok(())
+    }
     pub(super) fn navigation(&mut self, ctx: &egui::Context) {
         let idx = STEPS.iter().position(|x| x.0 == self.step).unwrap_or(0);
         let compact = ctx.content_rect().width() < 1120.;
@@ -424,6 +436,9 @@ impl Flow {
                 "星轨",
                 "星涌",
                 "单环",
+                "星律 · 八方星盘",
+                "星律 · 流光瓣",
+                "星律 · 星核",
             ]) {
                 entry.1 = title.into();
             }
@@ -431,6 +446,9 @@ impl Flow {
                 .copies
                 .iter()
                 .map(|copy| (copy.id.clone(), format!("本机   {}", copy.label)));
+            if self.doc.id == "astral" {
+                list.sort_by_key(|(id, _)| !self.lib.contains_key(id));
+            }
             copies.chain(list).collect()
         };
         if entries.is_empty() {
@@ -594,6 +612,10 @@ impl Flow {
             });
             return;
         }
+        self.group_tools(ui);
+        if self.doc.clips.is_empty() {
+            return;
+        }
         let i = self.selected;
         ui.horizontal(|ui| {
             ui.colored_label(hue(i), format!("{:02}", i + 1));
@@ -603,7 +625,7 @@ impl Flow {
                 .show_ui(ui, |ui| {
                     for j in 0..self.doc.clips.len() {
                         if ui.selectable_label(j == i, self.name(j)).clicked() {
-                            self.selected = j;
+                            self.select(j, Default::default());
                         }
                     }
                 });
@@ -765,10 +787,11 @@ impl Flow {
                 copy.window = None;
                 self.listen.inserting(i + 1);
                 self.doc.clips.insert(i + 1, copy);
+                self.clear_batch();
                 self.selected = i + 1;
             }
             if ui.button("删除").clicked() {
-                self.delete_clip();
+                self.remove_selection();
             }
         });
         if !self.doc.clips.is_empty() {

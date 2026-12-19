@@ -34,7 +34,7 @@ struct Document {
     #[serde(rename = "$schema")]
     _schema: Option<String>,
     #[serde(default)]
-    parameters: std::collections::BTreeMap<String, serde_json::Value>,
+    parameters: crate::automation::Definitions,
     timeline: Timeline,
     motion: Option<motion::Motion>,
     #[serde(default)]
@@ -203,6 +203,7 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    pub parameters: crate::automation::Definitions,
     pub(crate) output: Option<crate::quality::Output>,
     profile: std::sync::OnceLock<Vec<LoadTick>>,
     lives: std::sync::OnceLock<Vec<u8>>,
@@ -416,10 +417,7 @@ impl Effect {
             .as_u64()
             .context("missing data_format")?;
         ensure!(valid_id(&doc.id) && doc.seed >= 0, "invalid id or seed");
-        ensure!(
-            doc.parameters.is_empty(),
-            "unsupported_parameters: baked v1 requires constants or supported keyframes"
-        );
+        crate::automation::validate(&doc.parameters)?;
         let duration = doc.timeline.duration_ticks;
         ensure!(
             (1..=72000).contains(&duration),
@@ -476,6 +474,7 @@ impl Effect {
             output: None,
             profile: Default::default(),
             lives: Default::default(),
+            parameters: doc.parameters,
             fields: doc.fields,
             parents,
             id: doc.id,

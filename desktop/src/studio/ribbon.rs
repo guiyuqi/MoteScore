@@ -186,14 +186,22 @@ impl Studio {
                     if ui
                         .add_enabled(
                             self.exporting.is_none(),
-                            Button::new(RichText::new("开始").strong().color(MINT)),
+                            Button::new(
+                                RichText::new(if self.parent.is_some() {
+                                    "返回"
+                                } else {
+                                    "开始"
+                                })
+                                .strong()
+                                .color(MINT),
+                            ),
                         )
                         .on_hover_text("创作流程和场景编排")
                         .clicked()
                     {
                         self.request(Pending::Flow(None));
                     }
-                    ui.label(RichText::new("0.15.1").size(12.).color(DIM));
+                    ui.label(RichText::new("0.16.0").size(12.).color(DIM));
                     ui.add_space(14.);
                     for (tab, title) in [
                         (Tab::Home, "主页"),
@@ -206,6 +214,9 @@ impl Studio {
                         (Tab::View, "视图"),
                         (Tab::Project, "工程"),
                     ] {
+                        if tab == Tab::Project && self.parent.is_some() {
+                            continue;
+                        }
                         let selected = tab == self.tab;
                         let response = ui.add_sized(
                             [
@@ -251,8 +262,19 @@ impl Studio {
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui
-                            .add_enabled(self.exporting.is_none(), Button::new("保存"))
-                            .on_hover_text("Ctrl+S   保存到当前工程，未关联工程时保存为副本")
+                            .add_enabled(
+                                self.exporting.is_none(),
+                                Button::new(if self.parent.is_some() {
+                                    "完成"
+                                } else {
+                                    "保存"
+                                }),
+                            )
+                            .on_hover_text(if self.parent.is_some() {
+                                "Ctrl+S   应用到引用它的片段并返回主轨"
+                            } else {
+                                "Ctrl+S   保存到当前工程，未关联工程时保存为副本"
+                            })
                             .clicked()
                         {
                             self.save_button(false);
@@ -308,29 +330,37 @@ impl Studio {
                         ui.horizontal_top(|ui| match self.tab {
                             Tab::Home => {
                                 group(ui, "工作流", |ui| {
-                                    if ui
-                                        .add_enabled(
-                                            self.can_render() && self.exporting.is_none(),
-                                            Button::new(
-                                                RichText::new("保存并放入场景").color(MINT),
-                                            ),
-                                        )
-                                        .clicked()
+                                    if ui.button("Pattern 参数").clicked() {
+                                        self.macro_panel = true;
+                                    }
+                                    if self.parent.is_none()
+                                        && ui
+                                            .add_enabled(
+                                                self.can_render() && self.exporting.is_none(),
+                                                Button::new(
+                                                    RichText::new("保存并放入场景").color(MINT),
+                                                ),
+                                            )
+                                            .clicked()
                                     {
                                         self.start_composition();
                                     }
                                 });
-                                group(ui, "文件", |ui| {
-                                    if ui.button("新建").clicked() {
-                                        *open = Some(new_project());
-                                    }
-                                    Self::example_menu(ui, open);
-                                    if ui.button("数据包工程").clicked() {
-                                        self.workspace.visible = true;
-                                    }
-                                });
+                                if self.parent.is_none() {
+                                    group(ui, "文件", |ui| {
+                                        if ui.button("新建").clicked() {
+                                            *open = Some(new_project());
+                                        }
+                                        Self::example_menu(ui, open);
+                                        if ui.button("数据包工程").clicked() {
+                                            self.workspace.visible = true;
+                                        }
+                                    });
+                                }
                                 group(ui, "三维编辑", |ui| self.tools(ui));
-                                group(ui, "保存与导出", |ui| self.export_tools(ui));
+                                if self.parent.is_none() {
+                                    group(ui, "保存与导出", |ui| self.export_tools(ui));
+                                }
                             }
                             Tab::Draw => {
                                 group(ui, "轮廓", |ui| {

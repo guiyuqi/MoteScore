@@ -207,6 +207,11 @@ fn save_copy(dir: &Path, doc: &Value, policy: &Policy) -> Result<PathBuf> {
 
 pub struct Studio {
     workflow: Option<flow::Flow>,
+    parent: Option<Box<Studio>>,
+    return_choice: Option<bool>,
+    confirm_return: bool,
+    macro_panel: bool,
+    macro_control: mcfx::automation::Control,
     lesson: Option<usize>,
     doc: Value,
     effect: Effect,
@@ -274,10 +279,18 @@ impl Studio {
     }
     pub fn start(ctx: &egui::Context) -> Result<Self> {
         setup(ctx);
+        Self::fresh()
+    }
+    fn fresh() -> Result<Self> {
         let root = std::env::current_exe()?.parent().unwrap().join("MCFX");
         let doc = serde_json::from_slice(WISP)?;
         Ok(Self {
             workflow: None,
+            parent: None,
+            return_choice: None,
+            confirm_return: false,
+            macro_panel: false,
+            macro_control: mcfx::automation::Control::Radius,
             lesson: None,
             snapshot: serde_json::to_vec(&doc)?,
             saved: serde_json::to_vec(&doc)?,
@@ -800,6 +813,11 @@ impl Studio {
             self.draw_flow(ctx);
             return;
         }
+        if self.parent.is_some() && ctx.input(|i| i.viewport().close_requested()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.render = None;
+            self.confirm_return = true;
+        }
         let duration = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
         let looping = self.doc["timeline"]["loop"].as_bool().unwrap();
         if let Some(rx) = &self.exporting {
@@ -901,6 +919,7 @@ impl Studio {
             self.perf.dragging = false;
         }
         if !modal
+            && self.parent.is_none()
             && let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
         {
             if p.to_string_lossy().ends_with(".scene.json") {
@@ -950,12 +969,17 @@ impl Studio {
                 }
             }
         }
+        if self.parent.is_some() {
+            self.return_bar(ctx);
+        }
         if self.lesson.is_some() {
             self.lesson_bar(ctx, &mut history);
         } else {
             self.ribbon(ctx, &mut open, &mut history);
         }
-        self.project_panel(ctx);
+        if self.parent.is_none() {
+            self.project_panel(ctx);
+        }
         self.import_dialog(ctx);
         egui::TopBottomPanel::bottom("message")
             .min_height(32.)
@@ -1083,7 +1107,12 @@ impl Studio {
             self.group_dialog(ctx);
             self.clip_dialog(ctx);
         }
-        self.protect(ctx);
+        self.parameters_window(ctx);
+        if self.parent.is_some() {
+            self.finish_return(ctx);
+        } else {
+            self.protect(ctx);
+        }
     }
 }
 impl eframe::App for Studio {

@@ -15,6 +15,7 @@ TOOLS = ROOT.parent
 CACHE = TOOLS / ".research"
 EXAMPLES = ("ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall")
 EXAMPLE = ROOT / "examples/ring.mcfx.json"
+ASTRAL_PATTERNS = ("dial", "plume", "facet")
 TWINS = {"twins": "fxtwins", "twins_shift": "fxshift", "twins_smart": "fxsmart"}
 SKYFALL = EXAMPLE.with_name("skyfall.scene.json")
 ABYSS_POLICY = EXAMPLE.parent / "profiles/abyss.budget.json"
@@ -96,7 +97,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.15.json"
+    files["publication/report.json"] = dist / "publication-0.16.json"
     for schema in ("effect", "scene", "budget"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
@@ -104,9 +105,14 @@ def windows_bundle(args):
         files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-0.13.png"
     for film in ("twinraw", "twinshift", "twinsmart", "twincompare"):
         files[f"previews/{film}.mp4"] = dist / f"studio-{film}-0.13.mp4"
-    for name in (*TWINS, "resonance"):
+    for name in (*TWINS, "resonance", "astral"):
         files[f"examples/{name}.scene.json"] = EXAMPLE.with_name(name + ".scene.json")
         files[f"samples/{name}-1.21.8.zip"] = dist / f"{name}-1.21.8.zip"
+    files["examples/ASTRAL.md"] = EXAMPLE.with_name("ASTRAL.md")
+    for name in ASTRAL_PATTERNS:
+        files[f"examples/{name}.mcfx.json"] = EXAMPLE.with_name(f"{name}.mcfx.json")
+    for panel in ("astral", "pattern-source"):
+        files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/RESONANCE.md"] = EXAMPLE.with_name("RESONANCE.md")
     for panel in ("resonance", "segments"):
         files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
@@ -192,13 +198,13 @@ def demo_project(exe):
         for tag, func in (("load", "init"), ("tick", "dispatch")):
             write(pack / f"data/minecraft/tags/function/{tag}.json",
                   {"values": [f"constellation:pose/{func}"]})
-        for name in ("wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
+        for name in (*ASTRAL_PATTERNS, "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
             shutil.copy2(EXAMPLE.with_name(f"{name}.mcfx.json"), sources)
         shutil.copy2(EXAMPLE.with_name("fall.mcfx.json"), sources)
         scenes = root / "content/mcfx-scenes"
         scenes.mkdir()
         shutil.copy2(SKYFALL, scenes)
-        for name in (*TWINS, "resonance"):
+        for name in (*TWINS, "resonance", "astral"):
             shutil.copy2(EXAMPLE.with_name(name + ".scene.json"), scenes)
         alternate = json.loads((sources / "abyss.mcfx.json").read_text(encoding="utf-8"))
         alternate.update(id="abyss_lod", label="归墟 · 预算对照")
@@ -216,7 +222,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.15.json", report)
+        write(dist / "publication-0.16.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -427,6 +433,30 @@ def scene_pack(exe, folder, auto):
     return archive_pack(out)
 
 
+def astral_pack(exe, folder):
+    pack = folder / "astral-1.21.8.zip"
+    cmd = [exe, "scene", EXAMPLE.with_name("astral.scene.json"), "--namespace", "fxastral", "--out", pack]
+    metrics = json.loads(subprocess.check_output(cmd))["after"]
+    assert metrics["peak_sites"] == 1236 and metrics["particle_commands"] == 174274
+    subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+    return pack
+
+
+def astral_smoke(exe, folder):
+    pack = astral_pack(exe, folder)
+    commands = ["tick freeze", "forceload add 0 0", "execute positioned 1 70 1 run function fxastral:spawn"]
+    expected = []
+    target = "@e[tag=fxastral.instance,limit=1]"
+    for tick, count in [(0, 1), (34, 2), (115, 3), (122, 4), (211, 5), (245, 5)]:
+        ok = f"MCFX_OK_astral_{tick}"
+        expected.append(ok)
+        commands.extend([f"scoreboard players set {target} fxastral.t {tick}", "function fxastral:dispatch",
+                         f"execute if entity @e[tag=fxastral.instance,scores={{fxastral.t={tick+1},fxastral.frames={count}}}] run say {ok}."])
+    commands.extend([f"scoreboard players set {target} fxastral.t 259", "function fxastral:dispatch",
+                     "execute unless entity @e[tag=fxastral.instance] run say MCFX_OK_astral_end."])
+    run_assertions(pack, commands, [*expected, "MCFX_OK_astral_end"], "1.21.8")
+
+
 def scene_smoke(exe, folder):
     pack = scene_pack(exe, folder, True)
     commands = ["tick freeze", "forceload add 0 0", "execute positioned 1 70 1 run function fxskyauto:spawn"]
@@ -611,6 +641,7 @@ def main():
             assert metrics["peak_sites"] == 2025 and metrics["particle_commands"] == 154638
             subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
             pack.replace(ROOT / "dist" / pack.name)
+        astral_pack(exe, ROOT / "dist")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -619,6 +650,7 @@ def main():
         smoke(exe, Path(tmp), "ring", looping=False)
         budget_smoke(exe, Path(tmp))
         scene_smoke(exe, Path(tmp))
+        astral_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

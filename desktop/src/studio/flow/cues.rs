@@ -22,7 +22,9 @@ impl Flow {
     }
     pub(super) fn time_tabs(&mut self, ui: &mut Ui) -> bool {
         ui.horizontal(|ui| {
-            for (n, text) in ["片段", "事件", "分段画质"].iter().enumerate() {
+            ui.spacing_mut().item_spacing.x = 4.;
+            ui.spacing_mut().button_padding.x = 6.;
+            for (n, text) in ["片段", "事件", "分段画质", "自动化"].iter().enumerate() {
                 ui.selectable_value(&mut self.lab.panel, n, *text);
             }
         });
@@ -37,6 +39,10 @@ impl Flow {
             2 => {
                 ui.separator();
                 self.keys_ui(ui);
+            }
+            3 => {
+                ui.separator();
+                self.automation_ui(ui);
             }
             _ => return false,
         }
