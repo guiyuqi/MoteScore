@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Directory).ProviderPath
 $cli = Join-Path $root 'mcfx.exe'
 $studio = Join-Path $root 'mcfx-studio.exe'
-foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet') {
+foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'warning') {
     $source = Join-Path $root "examples\$name.mcfx.json"
     & $cli frame $source 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
@@ -41,7 +41,26 @@ foreach ($route in 'normal','long','break','manual') {
     if ($cast.runtime.demos[1].callbacks.pulse -ne 6 -or $cast.runtime.demos[2].callbacks.impact -or $cast.runtime.demos[2].callbacks.cancel -ne 1) {throw 'Incorrect verdict callbacks'}
     Write-Output "Verdict $route verified"
 }
+$peaks = @{full=4788;static=1222;dynamic=1636}
+$previousEncoding = [Console]::OutputEncoding
+try {
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    foreach ($mode in 'full','static','dynamic') {
+        $source = Join-Path $root 'examples\eclipse.battle.json'
+        $target = Join-Path $root "samples\eclipse-$mode-1.21.8.zip"
+        $battle = & $cli battle $source --mode $mode --namespace fxeclipse --out $target --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $battle.peak_instances -ne 5 -or $battle.peak_sites -ne $peaks[$mode] -or $battle.callbacks.'sentinel/cancel' -ne 1 -or $battle.callbacks.'verdict/impact' -ne 1) { throw "Battle mismatch: $mode" }
+        Write-Output "Eclipse $mode verified"
+    }
+    $simple = & $cli battle (Join-Path $root 'examples\landing.battle.json') --namespace fxlanding --out (Join-Path $root 'samples\landing-1.21.8.zip') --check | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or $simple.peak_sites -ne 40 -or $simple.particle_commands -ne 296 -or $simple.callbacks.'landing/hit' -ne 1) { throw 'Landing mismatch' }
+    Write-Output 'Landing verified'
+} finally {
+    [Console]::OutputEncoding = $previousEncoding
+}
 $demo = Join-Path $root 'demo-project'
+if ((& $cli --help | Out-String) -notmatch 'mcfx battle INPUT') {throw 'Missing CLI help'}
+if ((& $cli project --project $demo --list | Out-String) -notmatch 'battles=.*eclipse.*landing') {throw 'Missing project battles'}
 & $cli project --project $demo --check | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Demo output differs on Windows' }
 Write-Output 'Demo project verified'

@@ -91,6 +91,64 @@ fn policy(file: &str, o: &Options<'_>) -> Result<Policy> {
     }
 }
 
+fn battle_command(file: &str, mut args: &[&str]) -> Result<()> {
+    use mcfx::battle::Battle;
+    let mut b = Battle::parse(&fs::read(file)?)?;
+    let mut dir = Path::new(file).parent().unwrap();
+    let (mut ns, mut out, mut check, mut timeline) = (None, None, false, false);
+    while !args.is_empty() {
+        match args {
+            ["--mode", mode, rest @ ..] => {
+                b.mode = serde_json::from_value(json!(mode))?;
+                args = rest;
+            }
+            ["--library", path, rest @ ..] => {
+                dir = Path::new(path);
+                args = rest;
+            }
+            ["--namespace", name, rest @ ..] => {
+                ns = Some(*name);
+                args = rest;
+            }
+            ["--out", path, rest @ ..] => {
+                out = Some(Path::new(path));
+                args = rest;
+            }
+            ["--check", rest @ ..] => {
+                check = true;
+                args = rest;
+            }
+            ["--timeline", rest @ ..] => {
+                timeline = true;
+                args = rest;
+            }
+            _ => bail!("未知战斗参数 {}", args[0]),
+        }
+    }
+    let roster = b.load(dir)?;
+    let mut result = match (ns, out) {
+        (Some(ns), Some(out)) => {
+            let artifact = b.compile(&roster, ns)?;
+            if out
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("zip"))
+            {
+                artifact.write_zip(out, check)?;
+            } else {
+                artifact.write(out, check)?;
+            }
+            artifact.stats
+        }
+        (None, None) if !check => b.simulate(&roster, None)?.summary,
+        _ => bail!("导出需要 --namespace NAME --out DIR|FILE.zip"),
+    };
+    if timeline {
+        result["ticks"] = json!(b.simulate(&roster, None)?.rows);
+    }
+    println!("{result}");
+    Ok(())
+}
+
 fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
     let mut doc = Scene::parse(&fs::read(file)?)?;
     let mut dir = Path::new(file).parent().unwrap();
@@ -255,7 +313,7 @@ fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
@@ -287,6 +345,7 @@ fn main() -> Result<()> {
                 json!({"profile":out,"peaks":report.report.rows.iter().map(|r|r.exact.peak).collect::<Vec<_>>()})
             );
         }
+        ["battle", file, opts @ ..] => battle_command(file, opts)?,
         ["scene", file, opts @ ..] => scene_command(file, opts)?,
         ["project", "--project", dir, opts @ ..]
             if opts.is_empty() || opts == ["--check"] || opts == ["--list"] =>
@@ -294,8 +353,15 @@ fn main() -> Result<()> {
             let p = mcfx::project::Project::open(Path::new(dir))?;
             if opts == ["--list"] {
                 println!(
-                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?}",
-                    p.label, p.namespace, p.effects, p.items, p.poses, p.legacy, p.scenes
+                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?}",
+                    p.label,
+                    p.namespace,
+                    p.effects,
+                    p.items,
+                    p.poses,
+                    p.legacy,
+                    p.scenes,
+                    p.battles
                 );
             } else {
                 let stats = p.build(!opts.is_empty())?;

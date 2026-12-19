@@ -30,6 +30,7 @@ pub struct Project {
     pub label: String,
     pub effects: Vec<String>,
     pub scenes: Vec<String>,
+    pub battles: Vec<String>,
     pub items: Vec<String>,
     pub poses: Vec<String>,
     pub legacy: Vec<String>,
@@ -136,6 +137,7 @@ impl Project {
             legacy: list(&root, "content/fx", ".json")?,
             effects: list(&root, "content/mcfx", ".mcfx.json")?,
             scenes: list(&root, "content/mcfx-scenes", ".scene.json")?,
+            battles: list(&root, "content/mcfx-battles", ".battle.json")?,
             label: c.label.unwrap_or(c.id),
             namespace: c.namespace,
             root,
@@ -281,6 +283,20 @@ impl Project {
             &self.root,
             Path::new(&format!("content/mcfx-scenes/{id}.scene.json")),
         )
+    }
+    pub fn read_battle(&self, id: &str) -> Result<crate::battle::Battle> {
+        ensure!(
+            safe_id(id) && self.battles.iter().any(|p| p == id),
+            "无效战斗 ID"
+        );
+        let path = inside(
+            &self.root,
+            Path::new(&format!("content/mcfx-battles/{id}.battle.json")),
+        )?;
+        ensure!(fs::metadata(&path)?.len() <= 131072, "战斗文档过大");
+        let b = crate::battle::Battle::parse(&fs::read(path)?)?;
+        ensure!(b.id == id, "战斗 ID 与文件名不同");
+        Ok(b)
     }
     pub fn read_scene(&self, id: &str) -> Result<Vec<u8>> {
         let path = self.scene_path(id)?;

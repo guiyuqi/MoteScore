@@ -1,0 +1,27 @@
+{
+  "format": "mc-particle-scene","schema_version":1,"minecraft_version":"1.21.8",
+  "id":"sentinel","label":"星劫 · 四方守星","duration_ticks":230,"loop":false,
+  "runtime":{
+    "stages":[
+      {"id":"rise","label":"引星","start":0,"exit":"next"},
+      {"id":"charge","label":"凝聚","start":40,"exit":"hold"},
+      {"id":"release","label":"星落","start":124,"exit":"end"},
+      {"id":"interrupt","label":"消散","start":190,"exit":"end"}
+    ],
+    "hooks":[{"id":"ready","tick":40},{"id":"strike","tick":164},{"id":"cancel","tick":190}],
+    "demos":[
+      {"id":"fall","label":"降临","at":124,"section":"release"},
+      {"id":"break","label":"碎散","at":74,"section":"interrupt"}
+    ],"autoplay":"fall"
+  },
+  "clips":[
+    {"effect":"dial","lane":1,"label":"地轨","start":0,"length":185,"offset":[0,0.19,0],
+     "automation":{"radius":{"keys":[{"tick":0,"value":0.08,"easing":"smooth"},{"tick":36,"value":1.18,"easing":"smooth"},{"tick":124,"value":1.18,"easing":"smooth"},{"tick":161,"value":0.47,"easing":"smooth"},{"tick":184,"value":1.5,"easing":"smooth"}]},"spin":{"value":-17},"density":{"value":0.78}}},
+    {"effect":"facet","lane":2,"label":"悬星","start":0,"length":166,"priority":"core",
+     "automation":{"y":{"keys":[{"tick":0,"value":0.5,"easing":"smooth"},{"tick":45,"value":3.6,"easing":"smooth"},{"tick":124,"value":3.6,"easing":"smooth"},{"tick":145,"value":7.8,"easing":"smooth"},{"tick":165,"value":0.38,"easing":"smooth"}]},"height":{"value":1.15},"spin":{"value":65}}},
+    {"effect":"plume","lane":3,"label":"星瓣","start":20,"length":144,"offset":[0,0.22,0],
+     "automation":{"radius":{"keys":[{"tick":0,"value":0.08,"easing":"smooth"},{"tick":28,"value":0.94,"easing":"smooth"},{"tick":104,"value":0.94,"easing":"smooth"},{"tick":143,"value":0.05,"easing":"smooth"}]},"density":{"value":0.65},"spin":{"value":35}}},
+    {"effect":"facet","lane":2,"label":"星屑","start":190,"length":37,"offset":[0,3.6,0],"swap_rb":true,
+     "automation":{"radius":{"keys":[{"tick":0,"value":1,"easing":"smooth"},{"tick":36,"value":4,"easing":"smooth"}]},"density":{"keys":[{"tick":0,"value":0.7,"easing":"smooth"},{"tick":36,"value":0.02,"easing":"smooth"}]}}}
+  ]
+}

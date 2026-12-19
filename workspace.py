@@ -97,8 +97,18 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.17.json"
-    for schema in ("effect", "scene", "budget"):
+    files["publication/report.json"] = dist / "publication-0.18.json"
+    for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
+                 "warning.mcfx.json", "ECLIPSE.md"):
+        files[f"examples/{name}"] = EXAMPLE.with_name(name)
+    for name in ("eclipse-full", "eclipse-static", "eclipse-dynamic", "landing"):
+        filename = f"{name}-1.21.8.zip"
+        files[f"samples/{filename}"] = dist / filename
+        files[f"previews/{name}.mp4"] = dist / f"studio-{name}-0.18.mp4"
+    for name in ("battle", "battle-budget", "landing"):
+        files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
+    files["examples/eclipse-comparison.json"] = dist / "eclipse-comparison.json"
+    for schema in ("effect", "scene", "budget", "battle"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
@@ -213,7 +223,12 @@ def demo_project(exe):
         scenes = root / "content/mcfx-scenes"
         scenes.mkdir()
         shutil.copy2(SKYFALL, scenes)
-        for name in (*TWINS, "resonance", "astral", "verdict"):
+        shutil.copy2(EXAMPLE.with_name("warning.mcfx.json"), sources)
+        battles = root / "content/mcfx-battles"
+        battles.mkdir()
+        for name in ("eclipse","landing"):
+            shutil.copy2(EXAMPLE.with_name(name + ".battle.json"), battles)
+        for name in (*TWINS, "resonance", "astral", "verdict", "sentinel", "landing"):
             shutil.copy2(EXAMPLE.with_name(name + ".scene.json"), scenes)
         alternate = json.loads((sources / "abyss.mcfx.json").read_text(encoding="utf-8"))
         alternate.update(id="abyss_lod", label="归墟 · 预算对照")
@@ -231,7 +246,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.17.json", report)
+        write(dist / "publication-0.18.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -452,6 +467,59 @@ def verdict_packs(exe, dest):
             assert report["autoplay"] == (None if name == "manual" else name)
             subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
             pack.replace(dest / pack.name)
+
+
+def battle_packs(exe, dest):
+    report = {}
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for mode in ("full", "static", "dynamic", "landing"):
+            simple = mode == "landing"
+            scene = "landing" if simple else "eclipse"
+            name = scene if simple else scene + "-" + mode
+            pack = Path(tmp) / f"{name}-1.21.8.zip"
+            cmd = [exe, "battle", EXAMPLE.with_name(scene + ".battle.json"), "--mode",
+                   "dynamic" if simple else mode, "--namespace", "fx" + scene, "--out", pack]
+            metrics = json.loads(subprocess.check_output(cmd))
+            subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+            if not simple:
+                assert metrics["peak_instances"] == 5 and metrics["callbacks"] == report.get("full", metrics)["callbacks"]
+            report[mode] = metrics
+            pack.replace(dest / pack.name)
+    (dest / "eclipse-comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def battle_smoke(exe, folder):
+    """Stress the shared bucket with two concurrent controllers and a late standalone cast."""
+    doc = json.loads(EXAMPLE.with_name("landing.battle.json").read_text(encoding="utf-8"))
+    doc.update(commands=24, requested=24, sustain=8)
+    doc["casts"] *= 2
+    src = folder / "landing.battle.json"
+    src.write_text(json.dumps(doc), encoding="utf-8")
+    pack = folder / "arena"
+    subprocess.run([exe, "battle", src, "--library", EXAMPLE.parent, "--namespace", "fxarena",
+                    "--out", pack], check=True, stdout=subprocess.DEVNULL)
+    cmd = ["tick freeze","forceload add 0 0"]
+    checks = []
+    def expect(condition, key):
+        checks.append("MCFX_OK_arena_" + key)
+        cmd.append(f"execute {condition} run say {checks[-1]}.")
+    start = "execute positioned 1 70 1 run function fxarena:spawn"
+    step = "function fxarena:dispatch"
+    cmd += [start, start, step]
+    expect("if score #max fxarena.b matches 4 if score #starts fxarena.b matches 4", "concurrent")
+    expect("if score #peak fxarena.b matches 24 if score #maxreq fxarena.b matches 24", "bounded")
+    expect("if score #warn fxarena.calls matches 4 if score #q0 fxarena.b matches 1", "callback")
+    cmd += ["function fxarena:pause {id:1}", step]
+    expect("if entity @e[tag=fxarena.unit,scores={fxarena.owner=1,fxarena.t=1}] if entity @e[tag=fxarena.unit,scores={fxarena.owner=2,fxarena.t=2}]", "pause")
+    cmd += ["function fxarena:kill {id:2}", "function fxarena:resume {id:1}", step]
+    expect("unless entity @e[tag=fxarena.unit,scores={fxarena.owner=2}] if entity @e[tag=fxarena.unit,scores={fxarena.owner=1,fxarena.t=2}]", "resume")
+    cmd += ["execute positioned 1 70 1 run function fxarena:cast/1", step]
+    expect("if score #active fxarena.b matches 3 if score #warn fxarena.calls matches 5", "join")
+    cmd += ["kill @e[tag=fxarena.instance]", step]
+    expect("unless entity @e[tag=fxarena.unit,scores={fxarena.owner=1}] if entity @e[tag=fxarena.unit,scores={fxarena.owner=0}]", "orphan")
+    cmd += ["function fxarena:kill {id:7}"]
+    expect("unless entity @e[tag=fxarena.actor]", "cleanup")
+    run_assertions(pack, cmd, checks, "1.21.8")
 
 
 def verdict_smoke(exe, folder):
@@ -722,6 +790,7 @@ def main():
             star = astral_pack(exe, Path(tmp))
             star.replace(ROOT / "dist" / star.name)
         verdict_packs(exe, ROOT / "dist")
+        battle_packs(exe, ROOT / "dist")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -732,6 +801,7 @@ def main():
         scene_smoke(exe, Path(tmp))
         astral_smoke(exe, Path(tmp))
         verdict_smoke(exe, Path(tmp))
+        battle_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

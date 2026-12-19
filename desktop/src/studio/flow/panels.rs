@@ -33,13 +33,15 @@ impl Flow {
                 ScrollArea::vertical().show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("MCFX").color(MINT).strong().size(24.));
-                        ui.label(RichText::new("STUDIO    0.17.0").color(DIM).size(14.));
+                        ui.label(RichText::new("STUDIO    0.18.0").color(DIM).size(14.));
                     });
                     ui.add_space(23.);
                     ui.label(RichText::new("开始创作").size(27.).strong());
                     ui.colored_label(DIM, "用效果搭建场景，再导出到 Minecraft。");
                     ui.add_space(12.);
-                    if large(ui,"万象 · 星裁    /    交互式场景",true){twins=Some(5);}
+                    if large(ui,"万象 · 星劫    /    战斗模拟",true){twins=Some(6);}
+                    if large(ui,"落点    /    单圈预警",false){twins=Some(7);}
+                    if large(ui,"万象 · 星裁    /    交互式场景",false){twins=Some(5);}
                     if large(ui,"万象 · 星律    /    Pattern 与自动化",false){twins=Some(4);}
                     if large(ui,"双星陨 · 共鸣    /    事件与分段画质",false){twins=Some(3);}
                     if large(ui,"双星陨    ·    从原稿开始",false){twins=Some(0);}
@@ -88,6 +90,9 @@ impl Flow {
                             MINT,
                             format!("{}    {} 个效果", p.label, p.effects.len()),
                         );
+                        for id in &p.battles {
+                            if ui.button(format!("战斗模拟    {id}")).clicked(){path=Some(p.root.join(format!("content/mcfx-battles/{id}.battle.json")));}
+                        }
                         for id in &p.scenes {
                             ui.horizontal(|ui| {
                                 let open = ui.button(format!("打开场景    {id}")).clicked();
@@ -203,7 +208,9 @@ impl Flow {
             }
         }
         if twins.is_some() || preview {
-            let r = if twins == Some(5) || preview {
+            let r = if matches!(twins, Some(6 | 7)) {
+                arena::Arena::sample(twins == Some(7), &self.root).map(|a| self.arena = Some(a))
+            } else if twins == Some(5) || preview {
                 self.verdict()
             } else if twins == Some(4) {
                 self.astral()

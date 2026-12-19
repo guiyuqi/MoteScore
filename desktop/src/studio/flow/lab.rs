@@ -172,6 +172,17 @@ impl Flow {
                 self.running = false;
                 self.observer.open = true;
             }
+            if ui
+                .link("战斗模拟")
+                .on_hover_text("多实例压力测试")
+                .clicked()
+            {
+                let result = arena::Arena::from_flow(self);
+                if let Some(a) = self.message(result) {
+                    self.running = false;
+                    self.arena = Some(a);
+                }
+            }
         });
         if self.lab.tab != tab {
             if tab == 0 || self.lab.tab == 0 {

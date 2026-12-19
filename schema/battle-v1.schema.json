@@ -1,0 +1,39 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"urn:mc-particle-engine:battle-v1",
+  "title":"MCFX Studio · 战斗 1",
+  "type":"object", "additionalProperties":false,
+  "required":["format","schema_version","minecraft_version","id","label","mode","commands","requested","sustain","casts"],
+  "properties":{
+    "format":{"const":"mc-particle-battle"},
+    "schema_version":{"const":1},
+    "minecraft_version":{"const":"1.21.8"},
+    "id":{"$ref":"#/$defs/id"},
+    "label":{"type":"string","maxLength":128},
+    "mode":{"enum":["full","static","dynamic"]},
+    "commands":{"type":"integer","minimum":1,"maximum":16384},
+    "requested":{"$ref":"#/$defs/quota"},
+    "sustain":{"$ref":"#/$defs/quota"},
+    "distances":{"type":["array","null"],"minItems":3,"maxItems":3,"items":{"type":"integer","minimum":1,"maximum":512}},
+    "casts":{"type":"array","minItems":1,"maxItems":32,"items":{
+      "type":"object","additionalProperties":false,"required":["scene"],
+      "properties":{
+        "label":{"type":"string","maxLength":64},
+        "scene":{"$ref":"#/$defs/id"},
+        "demo":{"anyOf":[{"$ref":"#/$defs/id"},{"type":"null"}]},
+        "start":{"$ref":"#/$defs/time"},
+        "scale":{"type":"number","minimum":0.05,"maximum":10},
+        "offset":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-512,"maximum":512}},
+        "priority":{"enum":["core","important","normal","decorative"]},
+        "focus":{"type":["array","null"],"minItems":2,"maxItems":2,"items":{"type":"integer","minimum":0,"maximum":4096}},
+        "static_tier":{"type":"integer","minimum":1,"maximum":4},
+        "static_delay":{"$ref":"#/$defs/time"}
+      }
+    }}
+  },
+  "$defs":{
+    "id":{"type":"string","pattern":"^[a-z0-9_]{1,48}$","not":{"pattern":"^(nul|con|prn|aux|com[0-9]|lpt[0-9])$"}},
+    "time":{"type":"integer","minimum":0,"maximum":4095},
+    "quota":{"type":"integer","minimum":1,"maximum":1000000}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "format": "mc-particle-battle", "schema_version": 1, "minecraft_version": "1.21.8",
+  "id": "eclipse", "label": "万象 · 星劫", "mode": "dynamic",
+  "commands": 1640, "requested": 1700, "sustain": 815, "distances": [25,32,45],
+  "casts": [
+    {"scene":"verdict","demo":"normal","label":"天心 · 星裁","start":24,"offset":[0,0,0],"scale":0.95,"priority":"core","focus":[140,186],"static_tier":3},
+    {"scene":"sentinel","demo":"fall","label":"西 · 青衡","start":0,"offset":[-10.2,0,-1.5],"priority":"important","focus":[150,175],"static_tier":2},
+    {"scene":"sentinel","demo":"fall","label":"北 · 玄枢","start":8,"offset":[0,0,-10.8],"priority":"normal","focus":[150,175],"static_tier":2,"static_delay":1},
+    {"scene":"sentinel","demo":"fall","label":"东 · 白曜","start":16,"offset":[10.2,0,-1.5],"priority":"important","focus":[150,175],"static_tier":2},
+    {"scene":"sentinel","demo":"break","label":"南 · 断星","start":30,"offset":[0,0,9],"priority":"normal","static_tier":2,"static_delay":1}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "format":"mc-particle-battle","schema_version":1,"minecraft_version":"1.21.8",
+  "id":"landing","label":"落点 · 实战预警","mode":"dynamic",
+  "commands":100,"requested":100,"sustain":40,
+  "casts":[{"scene":"landing","label":"落点","priority":"core","focus":[28,34],"static_tier":4}]
+}

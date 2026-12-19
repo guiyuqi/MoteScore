@@ -269,6 +269,30 @@ impl Simulation {
             },
         )
     }
+    pub fn battle(
+        &mut self,
+        battle: &mcfx::battle::Battle,
+        roster: &mcfx::battle::Roster,
+        run: &mcfx::battle::Run,
+        t: u32,
+    ) -> Result<()> {
+        self.reconstruct(
+            t,
+            run.rows.len() as u32,
+            false,
+            |s| {
+                if run.rows[s as usize].commands > 0 {
+                    HISTORY
+                } else {
+                    0
+                }
+            },
+            |s, n, age| {
+                let sites = run.frame(battle, roster, s)?;
+                Ok(Batch::from_sites(&sites, s, n, age, |i| i as u64))
+            },
+        )
+    }
     fn reconstruct(
         &mut self,
         tick: u32,

@@ -1,0 +1,6 @@
+{
+  "format":"mc-particle-scene","schema_version":1,"minecraft_version":"1.21.8",
+  "id":"landing","label":"落点 · 单圈预警","duration_ticks":36,"loop":false,
+  "clips":[{"effect":"warning","label":"危险区","lane":1,"start":0,"length":36,"offset":[0,0.15,0],"priority":"core"}],
+  "runtime":{"hooks":[{"id":"warn","tick":0},{"id":"hit","tick":32}]}
+}

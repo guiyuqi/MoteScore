@@ -36,9 +36,16 @@ fn tools(write: bool) -> Vec<V> {
             false,
         ),
         definition(
+            "battle_plan",
+            "Read a saved battle. Simulate all casts at near range, optionally overriding mode. A tick includes per-cast tiers and hooks.",
+            json!({"id":id,"mode":{"type":"string","enum":["full","static","dynamic"]},"tick":{"type":"integer","minimum":0}}),
+            &["id"],
+            false,
+        ),
+        definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","scene","budget"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle"]}}),
             &["kind"],
             false,
         ),
@@ -135,12 +142,13 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
         "project_list" => {
-            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"writable":write})
+            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"writable":write})
         }
         "schema_get" => {
             let s = match args["kind"].as_str() {
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
                 Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
+                Some("battle") => include_str!("../schema/battle-v1.schema.json"),
                 Some("budget") => include_str!("../schema/budget-v1.schema.json"),
                 _ => bail!("unknown kind"),
             };
@@ -154,6 +162,20 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 .map(Policy::parse)
                 .transpose()?;
             json!({"document":serde_json::from_slice::<V>(&bytes)?,"revision":revision(&bytes),"policy":policy})
+        }
+        "battle_plan" => {
+            let mut b = p.read_battle(id()?)?;
+            if let Some(m) = args.get("mode") {
+                b.mode = serde_json::from_value(m.clone())?;
+            }
+            let roster = b.load(&p.root.join("content/mcfx-battles"))?;
+            let run = b.simulate(&roster, None)?;
+            let mut out = json!({"document":b,"summary":run.summary});
+            if let Some(t) = args.get("tick") {
+                let t = usize::try_from(t.as_u64().context("invalid tick")?)?;
+                out["tick"] = json!(run.rows.get(t).context("battle tick out of range")?);
+            }
+            out
         }
         "scene_get" => {
             let bytes = p.read_scene(id()?)?;

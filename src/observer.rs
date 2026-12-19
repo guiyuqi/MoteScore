@@ -54,6 +54,24 @@ pub struct Perf {
     pub fps: f64,
     #[serde(rename = "frameMs")]
     pub frames: Timing,
+    #[serde(rename = "livePeak")]
+    pub live_peak: Option<u32>,
+}
+#[derive(Deserialize)]
+pub struct BattleStats {
+    pub mode: String,
+    pub max: u32,
+    pub done: u32,
+    pub events: u32,
+    pub peak: u32,
+    pub q0: u32,
+    #[serde(default)]
+    pub mspt: Vec<TickSample>,
+}
+#[derive(Deserialize)]
+pub struct TickSample {
+    #[serde(rename = "meanMs")]
+    pub mean_ms: f64,
 }
 #[derive(Deserialize)]
 pub struct Row {
@@ -62,6 +80,10 @@ pub struct Row {
     pub id: String,
     pub exact: Exact,
     pub perf: Option<Perf>,
+    #[serde(default)]
+    pub battle: Option<BattleStats>,
+    #[serde(default, rename = "battleLive")]
+    pub battle_live: Vec<BattleStats>,
     #[serde(skip)]
     pub ticks: Ticks,
 }

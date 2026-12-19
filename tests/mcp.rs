@@ -48,7 +48,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 12 } else { 8 }
+            if write { 13 } else { 9 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -57,7 +57,33 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             assert_eq!(v["result"]["isError"], false, "{v}");
             v["result"]["structuredContent"].clone()
         };
-        assert_eq!(result(call("project_list", json!({}))?)["writable"], write);
+        let project = result(call("project_list", json!({}))?);
+        assert_eq!(project["writable"], write);
+        if !write {
+            assert_eq!(project["battles"], json!(["duo"]));
+            assert_eq!(
+                result(call("schema_get", json!({"kind":"battle"}))?)["type"],
+                "object"
+            );
+            let plan = result(call(
+                "battle_plan",
+                json!({"id":"duo","tick":0,"mode":"dynamic"}),
+            )?);
+            assert_eq!(plan["tick"]["active"], 2);
+            assert_eq!(plan["summary"]["peak_instances"], 2);
+            assert!(plan["tick"]["commands"].as_u64().unwrap() <= 40);
+            assert_eq!(
+                result(call("battle_plan", json!({"id":"duo","mode":"full"}))?)["summary"]["peak_sites"],
+                336
+            );
+            for bad in [
+                json!({"id":"duo","tick":99999}),
+                json!({"id":"../duo"}),
+                json!({"id":"duo","mode":"invalid"}),
+            ] {
+                assert_eq!(call("battle_plan", bad)?["result"]["isError"], true);
+            }
+        }
         if !write {
             assert_eq!(
                 call("publish_zip", json!({"scenes":["master"]}))?["error"]["code"],
@@ -169,7 +195,22 @@ fn stdio_roundtrip_across_agent_and_studio_project() -> Result<()> {
         tmp.join("project.json"),
         r#"{"minecraft_version":"1.21.8","id":"game","namespace":"game","datapack":"src/game"}"#,
     )?;
-    let result = exercise(&tmp, true).and_then(|_| exercise(&tmp, false));
+    let result = exercise(&tmp, true).and_then(|_| {
+        let mut doc = mcfx::battle::Battle {
+            id: "duo".into(),
+            commands: 40,
+            ..Default::default()
+        };
+        let slot = mcfx::battle::Cast {
+            scene: "master".into(),
+            ..Default::default()
+        };
+        doc.casts = vec![slot.clone(), slot];
+        let battles = tmp.join("content/mcfx-battles");
+        fs::create_dir_all(&battles)?;
+        fs::write(battles.join("duo.battle.json"), serde_json::to_vec(&doc)?)?;
+        exercise(&tmp, false)
+    });
     fs::remove_dir_all(tmp)?;
     result
 }

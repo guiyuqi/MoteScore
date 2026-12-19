@@ -922,7 +922,9 @@ impl Studio {
             && self.parent.is_none()
             && let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
         {
-            if p.to_string_lossy().ends_with(".scene.json") {
+            if p.to_string_lossy().ends_with(".scene.json")
+                || p.to_string_lossy().ends_with(".battle.json")
+            {
                 self.request(Pending::Flow(Some(p)));
             } else if p.is_dir() || p.file_name().is_some_and(|v| v == "project.json") {
                 if let Err(e) = self.connect(&p) {
@@ -1493,9 +1495,11 @@ mod tests {
         let mut movie = movie.map(std::io::BufWriter::new);
         let frames = if movie.is_some() {
             app.workflow
-                .as_ref()
+                .as_mut()
                 .map(|f| {
-                    if f.doc.runtime.empty() {
+                    if let Some(n) = f.battle_movie(None) {
+                        n
+                    } else if f.doc.runtime.empty() {
                         f.doc.duration_ticks
                     } else {
                         let rt = &f.doc.runtime;
@@ -1517,7 +1521,9 @@ mod tests {
         for i in 0..frames + warmup {
             if movie.is_some() {
                 if let Some(flow) = &mut app.workflow {
-                    if flow.doc.runtime.empty() {
+                    if flow.battle_movie(Some(i.saturating_sub(warmup))).is_some() {
+                        // The battle owns its own clock.
+                    } else if flow.doc.runtime.empty() {
                         flow.tick = i.saturating_sub(warmup);
                     } else if i > warmup {
                         flow.advance_trial(1);

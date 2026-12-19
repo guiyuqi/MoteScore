@@ -9,6 +9,7 @@ use mcfx::{
 };
 use std::sync::Arc;
 
+mod arena;
 mod batch;
 mod stages;
 const VERDICT: &[u8] = include_bytes!("../../../examples/verdict.scene.json");
@@ -37,7 +38,7 @@ mod viewport;
 const SKY: &[u8] = include_bytes!("../../../examples/skyfall.scene.json");
 pub(super) const FALL: &[u8] = include_bytes!("../../../examples/fall.mcfx.json");
 const ASTRAL: &[u8] = include_bytes!("../../../examples/astral.scene.json");
-const BUILTINS: [(&str, &[u8]); 17] = [
+const BUILTINS: [(&str, &[u8]); 18] = [
     ("bloom", BLOOM),
     ("glyph", GLYPH),
     ("rise", RISE),
@@ -55,6 +56,10 @@ const BUILTINS: [(&str, &[u8]); 17] = [
     ("dial", include_bytes!("../../../examples/dial.mcfx.json")),
     ("plume", include_bytes!("../../../examples/plume.mcfx.json")),
     ("facet", include_bytes!("../../../examples/facet.mcfx.json")),
+    (
+        "warning",
+        include_bytes!("../../../examples/warning.mcfx.json"),
+    ),
 ];
 const AMBER: Color32 = Color32::from_rgb(255, 193, 109);
 const PAPER: Color32 = Color32::from_rgb(225, 235, 247);
@@ -128,6 +133,7 @@ enum Action {
     Open(PathBuf),
 }
 pub(super) struct Flow {
+    arena: Option<arena::Arena>,
     pub(super) doc: Scene,
     lib: Library,
     saved: Scene,
@@ -185,6 +191,7 @@ impl Flow {
             .map(|p| p.root.display().to_string())
             .unwrap_or_default();
         let mut app = Self {
+            arena: None,
             doc: doc.clone(),
             lib,
             saved: doc,
@@ -478,6 +485,10 @@ impl Flow {
             }
         }
     }
+    #[cfg(test)]
+    pub(super) fn battle_movie(&mut self, t: Option<u32>) -> Option<u32> {
+        self.arena.as_mut().map(|s| s.movie(t))
+    }
     pub(super) fn open(&mut self, path: &Path) -> Result<()> {
         if path.is_dir() || path.file_name().is_some_and(|v| v == "project.json") {
             let project = Project::open(path)?;
@@ -486,6 +497,11 @@ impl Flow {
             return Ok(());
         }
         let filename = path.file_name().context("无效文件名")?.to_string_lossy();
+        if filename.ends_with(".battle.json") {
+            self.running = false;
+            self.arena = Some(arena::Arena::open(path, &self.root)?);
+            return Ok(());
+        }
         if !filename.ends_with(".scene.json") {
             ensure!(
                 filename.ends_with(".mcfx.json")
@@ -845,6 +861,23 @@ impl Flow {
         }
         self.poll_plan(ctx);
         self.poll_observer(ctx);
+        if let Some(mut arena) = self.arena.take() {
+            match arena.draw(ctx, invert, &self.root) {
+                None => self.arena = Some(arena),
+                Some(exit) => {
+                    if exit {
+                        if self.dirty() || self.job.is_some() || self.observer.busy() {
+                            self.action(Action::Exit);
+                            self.guard(ctx);
+                        } else {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                    }
+                    ctx.request_repaint();
+                }
+            }
+            return;
+        }
         let was_rendering = self.render;
         if self.pending.is_none() && self.stage.draft.is_none() {
             if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
@@ -1076,6 +1109,12 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if matches!(tab, "eclipse" | "landing" | "eclipseplay" | "landingplay") {
+            let mut arena = arena::Arena::sample(tab.starts_with("landing"), &flow.root)?;
+            arena.demo(t, tab.ends_with("play"))?;
+            flow.arena = Some(arena);
+            return Ok(());
+        }
         if tab.starts_with("verdict") {
             flow.verdict()?;
             if tab == "verdictconfig" {

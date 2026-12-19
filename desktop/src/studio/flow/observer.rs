@@ -146,7 +146,7 @@ pub(super) struct Observer {
     view: usize,
     tick: usize,
 }
-fn workspace(root: &Path) -> String {
+pub(super) fn workspace(root: &Path) -> String {
     std::env::var("MCFX_WORKSPACE")
         .ok()
         .or_else(|| fs::read_to_string(root.join("observer-workspace.txt")).ok())

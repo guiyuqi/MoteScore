@@ -2,11 +2,25 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.17.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.18.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和 `mcfx` 已更新到 0.17.0。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和 `mcfx` 已更新到 0.18.0。`main` 维护已发布的稳定版。
+
+## 万象 · 星劫
+
+打开「战斗模拟」，把时间轴停在第 88 tick。切换原始、静态优化和动态调度三版，观察五个技能的画质变化。动态版按当前实例、关键时段和最近玩家距离分配额度。临时加入的独立施法也会参与同一份预算。
+
+![星劫的五个实例和联合时间轴](docs/images/battle.png)
+
+在「调度」把间隔改成 0，试试同时释放四个技能。原版 1.21.8 客户端广角逐刻回放中，默认五实例编排的队列淘汰从原始版的 227,313 颗降到静态和动态版的 0 颗。另一次动态版实时运行触及队列容量。条件、复测和约束见[制作与实机记录](examples/ECLIPSE.md)。
+
+![调度参数、观察位置与并发预设](docs/images/battle-budget.png)
+
+日常提示可以更简洁。打开「落点」，用一圈琥珀色粒子标出范围，第 32 tick 闪白。源文件为[单圈预警](examples/warning.mcfx.json)、[事件场景](examples/landing.scene.json)和[战斗预设](examples/landing.battle.json)。
+
+![落点单圈预警](docs/images/landing.png)
 
 ## 万象 · 星裁
 
@@ -68,11 +82,11 @@
 
 ## 只发布选中的场景
 
-在星图工坊里点 `twins_smart` 旁的「发布」，勾选全量对比并预检。编辑器会收集六个引用效果，保留预算配置，省去六个未选场景和十个未用效果。点击「导出游戏 ZIP」即可生成独立的数据包。工程里的三个对照稿都保留。
+在星图工坊里点 `twins_smart` 旁的「发布」，勾选全量对比并预检。编辑器会收集六个引用效果，保留预算配置，省去八个未选场景和十一个未用效果。点击「导出游戏 ZIP」即可生成独立的数据包。工程里的三个对照稿都保留。
 
 ![发布前对比原工程和所选场景的堆用量、静态命令与依赖](docs/images/publication.png)
 
-七场景示例工程包含 1,833,456 条静态命令。只发布「双星陨」智能版后保留 305,338 条，减少 83.3%。详见[发布操作、测量条件与 CLI 用法](docs/PUBLISH.md)。
+九场景示例工程包含 1,919,951 条静态命令。只发布「双星陨」智能版后保留 305,338 条，减少 84.1%。详见[发布操作、测量条件与 CLI 用法](docs/PUBLISH.md)。
 
 ## 从源码运行
 

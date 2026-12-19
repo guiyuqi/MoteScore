@@ -1,0 +1,12 @@
+{
+  "format":"mc-particle-effect","schema_version":1,"minecraft_version":"1.21.8",
+  "id":"warning","label":"落点 · 单圈预警","timeline":{"duration_ticks":36,"loop":false},
+  "emitters":[
+    {"id":"edge","label":"两格半边界","source":{"type":"generator","kind":"ring","settings":{"count":{"const":32},"radius":{"const":2.5}}},
+     "schedule":{"type":"repeating","start_tick":0,"end_tick":32,"interval_ticks":4},
+     "output":{"particle":"minecraft:dust","config":{"color":{"const":[1,0.48,0.09]},"scale":{"const":0.76}}}},
+    {"id":"hit","label":"落点闪白","source":{"type":"generator","kind":"ring","settings":{"count":{"const":40},"radius":{"const":2.5}}},
+     "schedule":{"type":"repeating","start_tick":32,"end_tick":33,"interval_ticks":1},
+     "output":{"particle":"minecraft:dust","config":{"color":{"const":[1,0.95,0.8]},"scale":{"const":0.95}}}}
+  ]
+}

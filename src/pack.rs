@@ -1,4 +1,5 @@
 //! One standalone, namespace-isolated datapack per build.
+mod battle;
 mod interactive;
 mod optimized;
 mod sequence;
