@@ -2,7 +2,11 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**0.13.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**0.14.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+
+[下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
+
+0.14 的工程发布功能在 `dev` 上开发。`main` 维护已经发布的稳定版本。两个版本沿用 `mcfx` 和 `mcfx-studio` 程序名。
 
 ![双星陨在同一时刻的原稿与智能预算版](docs/images/twins-comparison.png)
 
@@ -18,9 +22,17 @@
 
 [编辑器手册](docs/START-HERE.md) · [天陨编排练习](examples/SCENES.md) · [双星陨制作步骤与实测](examples/TWINS.md) · [单效果样例](examples/SHOWCASE.md)
 
+## 只发布选中的场景
+
+在星图工坊里点 `twins_smart` 旁的「发布」，勾选全量对比并预检。编辑器会收集六个引用效果，保留预算配置，省去三个未选场景和七个未用效果。点击「导出游戏 ZIP」即可生成独立的数据包。工程里的三个对照稿都保留。
+
+![发布前对比原工程和所选场景的堆用量、静态命令与依赖](docs/images/publication.png)
+
+「双星陨」智能版的静态命令比全部 MCFX 函数少 74.4%。同一台原版空服回收后，完整工程实测占用 1,715.5 MiB，精简包为 529.2 MiB。详见[发布操作、测量条件与 CLI 用法](docs/PUBLISH.md)。
+
 ## 从源码运行
 
-使用支持 Rust 2024 edition 的稳定工具链。仓库保留 0.13 的程序名 `mcfx-studio` 和 `mcfx`，与已有工程和脚本兼容。以下命令在仓库根目录执行。
+使用支持 Rust 2024 edition 的稳定工具链。以下命令在仓库根目录执行。
 
 ```sh
 cargo build --locked --release
@@ -56,7 +68,7 @@ cargo run --locked --release -- scene examples/twins_smart.scene.json --namespac
 cargo run --locked --release -- mcp --project /path/to/project
 ```
 
-MCP 服务经本地标准输入输出工作。默认只读，追加 `--write` 才会提供保存和构建工具。Agent 与 Studio 共用已保存的工程文件。详见 [MCP 接入与权限](docs/MCP.md)。
+MCP 服务经本地标准输入输出工作。默认只读，追加 `--write` 才会提供保存、构建和发布工具。Agent 与 Studio 共用已保存的工程文件。详见 [MCP 接入与权限](docs/MCP.md)。
 
 ## 开发和测试
 
@@ -73,6 +85,6 @@ cargo test --locked --manifest-path desktop/Cargo.toml
 | [schema](schema) · [data](data) | 文档格式和构建所需的版本、粒子信息 |
 | [tests](tests) | 引擎、场景、工程和 MCP 回归测试 |
 
-`workspace.py` 和 `tests/receiver.py` 用于开发工作区的跨工具集成与真服测试，依赖外部的 `mc-tools` 工具链和测试环境。源码仓库包含独立构建所需的示例和数据。手册中提到的 Windows 发行包、录屏、预编译数据包和完整示例工程属于发布产物。
+`workspace.py`、`tests/receiver.py` 和 `tests/load_probe.py` 用于开发工作区的跨工具集成与真服测试，依赖外部的 `mc-tools` 工具链和测试环境。源码仓库包含独立构建所需的示例和数据。手册中提到的 Windows 发行包、录屏、预编译数据包和完整示例工程属于发布产物。
 
 [领域词汇](CONTEXT.md) · [架构](docs/ARCHITECTURE.md) · [效果与场景格式](docs/EFFECT-SCHEMA.md) · [游戏内运行时](docs/GAME-RUNTIME.md)

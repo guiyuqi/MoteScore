@@ -12,6 +12,7 @@ use std::sync::Arc;
 mod lab;
 mod panels;
 mod patterns;
+mod release;
 use lab::Lab;
 use mcfx::planning::{Plan, Priority, View};
 const TWINS: [&[u8]; 3] = [
@@ -137,6 +138,7 @@ pub(super) struct Flow {
     suggestion: Option<Mix>,
     analysis: Option<Analysis>,
     lab: Lab,
+    release: release::Release,
     metric: usize,
     undo: Vec<Scene>,
     redo: Vec<Scene>,
@@ -187,6 +189,7 @@ impl Flow {
             suggestion: None,
             analysis: None,
             lab: Lab::default(),
+            release: Default::default(),
             metric: 0,
             undo: vec![],
             redo: vec![],
@@ -230,6 +233,7 @@ impl Flow {
     }
     fn reset(&mut self, doc: Scene, lib: Library, step: Step) {
         self.lab = Lab::default();
+        self.release = Default::default();
         self.saved = doc.clone();
         self.doc = doc;
         self.lib = lib;
@@ -277,6 +281,7 @@ impl Flow {
         self.invalidate();
     }
     fn invalidate(&mut self) {
+        self.release.invalidate();
         self.lab.plan = None;
         self.lab.job = None;
         self.lab.selected_view = self
@@ -312,6 +317,11 @@ impl Flow {
     fn move_to(&mut self, to: Step) {
         self.step = to;
         self.running = false;
+        if to == Step::Publish && self.project.is_some() {
+            self.note =
+                "游戏 ZIP 仅含所选场景及运行时。请单独安装，避免与同命名空间的工程包冲突。".into();
+            return;
+        }
         if let Some((_, _, hint)) = STEPS.iter().find(|v| v.0 == to) {
             self.note=if self.doc.id=="skyfall" && self.doc.clips.iter().map(|c| (c.effect.as_str(),c.start)).eq([("bloom",0),("glyph",12),("rise",26),("abyss",42),("fall",147),("burst",170)]) && self.doc.clips[4..].iter().all(|c| c.window.is_none()) {
                 match to{
@@ -518,6 +528,7 @@ impl Flow {
             self.note = format!("已保存场景和引用副本   {}", dir.display());
         }
         self.saved = self.doc.clone();
+        self.release.invalidate();
         Ok(())
     }
     fn export(&mut self, project: bool) -> Result<()> {
@@ -811,7 +822,10 @@ impl Flow {
         } else {
             self.navigation(ctx);
             if self.step != Step::Welcome {
-                self.analyze(ctx);
+                let publishing = self.step == Step::Publish && self.project.is_some();
+                if !publishing {
+                    self.analyze(ctx);
+                }
                 let before = self.doc.clone();
                 egui::TopBottomPanel::bottom("scene-status")
                     .exact_height(32.)
@@ -839,28 +853,32 @@ impl Flow {
                                 .on_hover_text(msg);
                         });
                     });
-                egui::SidePanel::right("scene-panel")
-                    .exact_width(if ctx.content_rect().width() < 1050. {
-                        286.
-                    } else {
-                        324.
-                    })
-                    .resizable(false)
-                    .frame(egui::Frame::NONE.fill(BG).inner_margin(14.))
-                    .show(ctx, |ui| {
-                        egui::ScrollArea::vertical()
-                            .id_salt(self.step as u8)
-                            .auto_shrink([false, false])
-                            .show(ui, |ui| {
-                                ui.set_min_width(ui.available_width().max(20.));
-                                self.inspector(ui);
-                                ui.add_space(20.);
-                            });
-                    });
-                self.timeline(ctx);
-                egui::CentralPanel::default()
-                    .frame(egui::Frame::NONE.fill(DEEP))
-                    .show(ctx, |ui| self.viewport(ui, invert, false));
+                if publishing {
+                    self.release_page(ctx);
+                } else {
+                    egui::SidePanel::right("scene-panel")
+                        .exact_width(if ctx.content_rect().width() < 1050. {
+                            286.
+                        } else {
+                            324.
+                        })
+                        .resizable(false)
+                        .frame(egui::Frame::NONE.fill(BG).inner_margin(14.))
+                        .show(ctx, |ui| {
+                            egui::ScrollArea::vertical()
+                                .id_salt(self.step as u8)
+                                .auto_shrink([false, false])
+                                .show(ui, |ui| {
+                                    ui.set_min_width(ui.available_width().max(20.));
+                                    self.inspector(ui);
+                                    ui.add_space(20.);
+                                });
+                        });
+                    self.timeline(ctx);
+                    egui::CentralPanel::default()
+                        .frame(egui::Frame::NONE.fill(DEEP))
+                        .show(ctx, |ui| self.viewport(ui, invert, false));
+                }
                 self.record(before, ctx.input(|i| i.pointer.primary_down()));
             }
         }
@@ -929,6 +947,13 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if tab == "release" {
+            let root = std::env::var_os("MCFX_PREVIEW_PROJECT").context("须提供示例工程")?;
+            flow.open(&PathBuf::from(root).join("content/mcfx-scenes/twins_smart.scene.json"))?;
+            flow.move_to(Step::Publish);
+            flow.preview_publication()?;
+            return Ok(());
+        }
         if tab == "patterns" {
             let mut d = Scene::empty("mix");
             d.label = "主轨练习".into();

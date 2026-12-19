@@ -1,6 +1,6 @@
 [package]
 name = "mcfx"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2024"
 default-run = "mcfx"
 
@@ -11,6 +11,8 @@ libm = "0.2.16"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.10"
+zip = { version = "4.6.1", default-features = false, features = ["deflate-flate2"] }
+flate2 = "1"
 
 [profile.release]
 strip = true

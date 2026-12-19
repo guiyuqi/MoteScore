@@ -48,7 +48,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 10 } else { 7 }
+            if write { 12 } else { 8 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -58,6 +58,12 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             v["result"]["structuredContent"].clone()
         };
         assert_eq!(result(call("project_list", json!({}))?)["writable"], write);
+        if !write {
+            assert_eq!(
+                call("publish_zip", json!({"scenes":["master"]}))?["error"]["code"],
+                -32602
+            );
+        }
         assert_eq!(
             result(call("schema_get", json!({"kind":"scene"}))?)["type"],
             "object"
@@ -97,10 +103,28 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             );
             let args = json!({"document":d,"revision":"new"});
             let rev = result(call("scene_put", args.clone())?)["revision"].clone();
+            let old_plan = result(call("publish_plan", json!({"scenes":["master"]}))?);
+            assert!(!dir.join("dist").exists());
             assert_eq!(call("scene_put", args)?["result"]["isError"], true);
             d.label = "updated".into();
             let args = json!({"document":d,"revision":rev});
             result(call("scene_put", args.clone())?);
+            assert_eq!(
+                call(
+                    "publish_zip",
+                    json!({"scenes":["master"],"revision":old_plan["revision"]})
+                )?["result"]["isError"],
+                true
+            );
+            let plan = result(call(
+                "publish_plan",
+                json!({"scenes":["master"],"compare":true}),
+            )?);
+            assert!(plan["full_load"]["commands"].as_u64().is_some());
+            let args_zip = json!({"scenes":["master"],"revision":plan["revision"]});
+            let bundle = result(call("publish_zip", args_zip)?);
+            let out = dir.join(bundle["output"].as_str().unwrap());
+            assert!(out.is_file() && out.starts_with(dir.join("dist/mcfx")));
             assert_eq!(call("scene_put", args)?["result"]["isError"], true);
             assert_eq!(
                 call("scene_frame", json!({"id":"master","tick":0,"observer":99}))?["result"]["isError"],

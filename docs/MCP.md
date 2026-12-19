@@ -1,6 +1,6 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.13.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.14.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
 
 ## 首次连接
 
@@ -23,7 +23,7 @@ MCFX 0.13.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 }
 ```
 
-## 工具
+## 八个只读工具
 
 | 默认工具 | 输入与返回 |
 |---|---|
@@ -33,6 +33,7 @@ MCFX 0.13.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 | `scene_get` | `id`。返回主轨 `document` 和 `revision` |
 | `scene_plan` | `id` 与完整场景 `document` 二选一。返回 `before`、`staggered`、`after`、`observers`、`together`、依赖与两个候选文档 `scene` 和 `staggered_scene` |
 | `scene_frame` | 同上，另传 `tick` 和可选的 `observer`，均从 0 开始。默认近景。返回单实例本帧命令数、请求数和最多 256 个发射点。`truncated` 指示截断 |
+| `publish_plan` | `scenes` 为 1 至 64 个不同的场景 ID。可选 `heap_mib` 和 `compare`。返回引用关系、剔除项、静态加载成本、播放命令和发布摘要 `revision` |
 | `project_check` | 空对象。检查工程生成物、依赖与函数标签，未构建或内容过期时会报错 |
 
 例如在 `tools/call` 的 `params` 中检查智能版第三个观察点的落地一帧。
@@ -43,12 +44,29 @@ MCFX 0.13.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 
 ## 授权编辑
 
-在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加三个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
+在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加四个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
 
 - `pattern_put` 和 `scene_put` 接收完整的 `document` 与 `revision`。新建传 `"new"` 并使用未占用的 ID，更新需传对应 get 工具返回的原文件 SHA-256。单效果预算文件保持不变。场景中的各个 `effect` 必须已经保存在同一工程。
 - `project_build` 接收空对象。它重建工程中受 MCFX 管理的函数、清单与加载和每 tick 的标签，再检查结果。它不会安装到游戏或执行服务器命令。
+- `publish_zip` 需要 `scenes` 和 `publish_plan` 的 `revision`，只写工程的 `dist/mcfx/`。返回的 `output` 相对工程根目录，`checked` 表示已核对 ZIP。它不会修改完整工程包或直接对外上传。
 
-推荐先用 `scene_get` 读取 `twins`，把副本 ID 改成 `twins_take2` 并调整预算，交给 `scene_plan` 试算。检查 `after.within_target` 和 `after.queue_risk`，再把返回的 `scene` 交给 `scene_put` 并传 `"new"`。需要发布时再调用 `project_build`。在 Studio 首页点「刷新工程列表」后打开新场景。只修改了源效果时，也可以在场景的「导出」中点「刷新引用」，这会清空场景撤销历史。
+### 让 Agent 发布智能版
+
+先在 `tools/call` 里预检，核对 `patterns`、`omitted_scenes`、`load` 和 `full_load`。
+
+```json
+{"name":"publish_plan","arguments":{"scenes":["twins_smart"],"heap_mib":1500,"compare":true}}
+```
+
+在启用写权限的服务中，把返回的 `revision` 原样传入下一步。若内容已变更，重新预检并检查差异。说明见 [按场景发布](PUBLISH.md)。
+
+```json
+{"name":"publish_zip","arguments":{"scenes":["twins_smart"],"revision":"替换为预检返回的完整摘要"}}
+```
+
+### 让 Agent 修改编排
+
+推荐先用 `scene_get` 读取 `twins`，把副本 ID 改成 `twins_take2` 并调整预算，交给 `scene_plan` 试算。检查 `after.within_target` 和 `after.queue_risk`，再把返回的 `scene` 交给 `scene_put` 并传 `"new"`。需要重建整个工程时再调用 `project_build`。在 Studio 首页点「刷新工程列表」后打开新场景。只修改了源效果时，也可以在场景的「导出」页左下角展开「场景另存、刷新引用与完整构建」，点「刷新引用」，这会清空场景撤销历史。
 
 若遇到版本冲突，重新获取最新文档，合并要保留的修改。场景版本只覆盖场景文件，依赖效果的摘要在试算结果 `dependencies` 中。跨文件编辑需逐个保存，中途可再次试算。服务没有删除、任意路径读写、执行脚本或修改客户端全局配置的工具。
 

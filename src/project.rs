@@ -35,7 +35,7 @@ pub struct Project {
     pub legacy: Vec<String>,
     pack: PathBuf,
 }
-fn inside(base: &Path, p: &Path) -> Result<PathBuf> {
+pub(crate) fn inside(base: &Path, p: &Path) -> Result<PathBuf> {
     let mut out = base.to_path_buf();
     for part in p.components() {
         ensure!(matches!(part, Component::Normal(_)), "invalid project path");
@@ -186,7 +186,7 @@ impl Project {
         );
         Ok(fs::read(path)?)
     }
-    fn fresh(&self) -> Result<Self> {
+    pub(crate) fn fresh(&self) -> Result<Self> {
         let updated = Self::open(&self.root)?;
         ensure!(
             self.namespace == updated.namespace && self.pack == updated.pack,
@@ -303,27 +303,28 @@ impl Project {
         *self = self.fresh()?;
         Ok(bytes)
     }
-    pub fn build(&self, check: bool) -> Result<Value> {
-        let current = self.fresh()?;
+    /// None builds all editor entry points. A selection compiles just its
+    /// reachable scene frames without exposing the referenced effects as roots.
+    pub(crate) fn functions(&self, selection: Option<&[String]>) -> Result<Artifact> {
         let ns = &self.namespace;
-        let dir = inside(&self.pack, Path::new(&format!("data/{ns}/function/mcfx")))?;
-        ensure!(
-            !current.effects.is_empty()
-                || !current.scenes.is_empty()
-                || (self.root.join("content/mcfx").is_dir() && dir.join(MANIFEST).is_file()),
-            "没有可构建的粒子效果"
-        );
+        let standalone: &[String] = if selection.is_none() {
+            &self.effects
+        } else {
+            &[]
+        };
+        let chosen = selection.unwrap_or(&self.scenes);
+        let mut sources = Library::new();
         let mut files = BTreeMap::new();
         let mut ids = BTreeSet::new();
         let mut effects = BTreeMap::new();
         let mut load = String::new();
         let mut tick = String::new();
-        for id in &current.effects {
-            let input = current.read(id).with_context(|| format!("effect {id}"))?;
+        for id in standalone {
+            let input = self.read(id).with_context(|| format!("effect {id}"))?;
             let score = format!("m{}", &hash(format!("{ns}:{id}").as_bytes())[..8]);
             ensure!(ids.insert(score.clone()), "scoreboard collision");
             let prefix = format!("{ns}:mcfx/{id}/");
-            let bytes = current
+            let bytes = self
                 .read_policy(id)
                 .with_context(|| format!("budget {id}"))?;
             let policy = bytes
@@ -347,17 +348,21 @@ impl Project {
             tick.push_str(&format!("function {prefix}dispatch\n"));
         }
         let mut scenes = BTreeMap::new();
-        let mut pool = (current.scenes.len() > 1).then(|| pack::FramePool::new(ns));
+        let mut pool = (chosen.len() > 1).then(|| pack::FramePool::new(ns));
         if let Some(p) = &pool {
             ensure!(ids.insert(p.score.clone()), "scoreboard collision");
             load.push_str(&format!("scoreboard objectives add {}.t dummy\n", p.score));
         }
-        for id in &current.scenes {
-            let input = current
-                .read_scene(id)
-                .with_context(|| format!("场景 {id}"))?;
-            let scene = Scene::parse(&input)?;
-            let lib = current.scene_library(&scene)?;
+        for id in chosen {
+            let input = self.read_scene(id).with_context(|| format!("场景 {id}"))?;
+            let mut scene = Scene::parse(&input)?;
+            if selection.is_some() {
+                scene.clips.retain(|c| c.enabled);
+                ensure!(!scene.clips.is_empty(), "场景 {id} 没有启用片段");
+            }
+            let lib = scene
+                .load_cached(&mut sources, |key| self.scene_source(key))
+                .with_context(|| format!("场景 {id} 的引用无效"))?;
             let score = format!("m{}", &hash(format!("{ns}:scenes/{id}").as_bytes())[..8]);
             ensure!(ids.insert(score.clone()), "scoreboard collision");
             let prefix = format!("{ns}:mcfx/scenes/{id}/");
@@ -395,6 +400,26 @@ impl Project {
         let manifest = json!({"generator":GENERATOR,"namespace":ns,"minecraft_version":"1.21.8",
             "compiler_version":env!("CARGO_PKG_VERSION"),"effects":effects,"scenes":scenes,"outputs":outputs});
         files.insert(MANIFEST.to_string(), format!("{manifest:#}\n"));
+        Ok(Artifact {
+            files,
+            stats: if scenes.is_empty() {
+                json!(effects)
+            } else {
+                json!({"effects":effects,"scenes":scenes})
+            },
+        })
+    }
+    pub fn build(&self, check: bool) -> Result<Value> {
+        let current = self.fresh()?;
+        let ns = &self.namespace;
+        let dir = inside(&self.pack, Path::new(&format!("data/{ns}/function/mcfx")))?;
+        ensure!(
+            !current.effects.is_empty()
+                || !current.scenes.is_empty()
+                || (self.root.join("content/mcfx").is_dir() && dir.join(MANIFEST).is_file()),
+            "没有可构建的粒子效果"
+        );
+        let a = current.functions(None)?;
         let mut tags = vec![];
         for key in ["load", "tick"] {
             let path = inside(
@@ -421,14 +446,6 @@ impl Project {
                 tags.push((path, old, format!("{doc:#}\n")));
             }
         }
-        let a = Artifact {
-            files,
-            stats: if scenes.is_empty() {
-                json!(effects)
-            } else {
-                json!({"effects":effects,"scenes":scenes})
-            },
-        };
         a.write(&dir, check)?;
         for (p, old, new) in tags {
             put(&p, old.as_deref(), new.as_bytes())?;

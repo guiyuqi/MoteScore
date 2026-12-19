@@ -1,7 +1,7 @@
 use super::*;
 use egui::{Align, Button, DragValue, Frame, Layout, ScrollArea};
 
-fn large(ui: &mut Ui, title: &str, highlight: bool) -> bool {
+pub(super) fn large(ui: &mut Ui, title: &str, highlight: bool) -> bool {
     let fill = if highlight {
         MINT
     } else {
@@ -20,6 +20,7 @@ impl Flow {
         let mut begin = None;
         let mut twins = None;
         let mut preview = false;
+        let mut publish = false;
         egui::SidePanel::left("start-left")
             .resizable(false)
             .exact_width((ctx.content_rect().width() * 0.355).clamp(348., 464.))
@@ -32,7 +33,7 @@ impl Flow {
                 ScrollArea::vertical().show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("MCFX").color(MINT).strong().size(24.));
-                        ui.label(RichText::new("STUDIO    0.13").color(DIM).size(14.));
+                        ui.label(RichText::new("STUDIO    0.14").color(DIM).size(14.));
                     });
                     ui.add_space(23.);
                     ui.label(RichText::new("开始创作").size(27.).strong());
@@ -85,11 +86,14 @@ impl Flow {
                             format!("{}    {} 个效果", p.label, p.effects.len()),
                         );
                         for id in &p.scenes {
-                            if ui.button(format!("打开场景    {id}")).clicked() {
-                                path = Some(
-                                    p.root.join(format!("content/mcfx-scenes/{id}.scene.json")),
-                                );
-                            }
+                            ui.horizontal(|ui| {
+                                let open = ui.button(format!("打开场景    {id}")).clicked();
+                                let export = ui.link("发布").clicked();
+                                if open || export {
+                                    path = Some(p.root.join(format!("content/mcfx-scenes/{id}.scene.json")));
+                                    publish = export;
+                                }
+                            });
                         }
                         if ui.button("刷新工程列表").on_hover_text("读取其他编辑器或 Agent 保存的新效果和场景").clicked(){
                             path = Some(p.root.clone());
@@ -191,6 +195,9 @@ impl Flow {
             });
         if let Some(p) = path {
             self.action(Action::Open(p));
+            if publish && self.step != Step::Welcome {
+                self.move_to(Step::Publish);
+            }
         }
         if twins.is_some() || preview {
             let r = self.twins(twins.unwrap_or(2));
@@ -219,6 +226,11 @@ impl Flow {
         let idx = STEPS.iter().position(|x| x.0 == self.step).unwrap_or(0);
         let compact = ctx.content_rect().width() < 1120.;
         let ready = !self.doc.clips.is_empty();
+        let hint = if self.step == Step::Publish && self.project.is_some() {
+            "勾选场景，预检依赖与加载成本，导出独立 ZIP。"
+        } else {
+            STEPS[idx].2
+        };
         let mut action = None;
         egui::TopBottomPanel::top("workflow-header")
             .exact_height(53.)
@@ -308,9 +320,9 @@ impl Flow {
                     ui.separator();
                     ui.add_sized(
                         [(ui.available_width() - 277.).max(100.), 26.],
-                        egui::Label::new(RichText::new(STEPS[idx].2).color(DIM)).truncate(),
+                        egui::Label::new(RichText::new(hint).color(DIM)).truncate(),
                     )
-                    .on_hover_text(STEPS[idx].2);
+                    .on_hover_text(hint);
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if idx + 1 < STEPS.len() {
                             if ui
@@ -793,7 +805,7 @@ impl Flow {
             });
         }
     }
-    fn publish(&mut self, ui: &mut Ui) {
+    pub(super) fn publish(&mut self, ui: &mut Ui) {
         ui.heading("保存与发布");
         let last = self.doc.clips.iter().filter(|c| c.enabled).count();
         ui.label(format!(

@@ -31,6 +31,12 @@ $demo = Join-Path $root 'demo-project'
 & $cli project --project $demo --check | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Demo output differs on Windows' }
 Write-Output 'Demo project verified'
+$zip = Join-Path $root 'publication\constellation-twins-smart-1.21.8.zip'
+$report = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'publication\report.json') | ConvertFrom-Json
+$pack = & $cli publish --project $demo --scene twins_smart --revision $report.revision --out $zip --check | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or !$pack.checked -or $pack.load.particle_commands -ne 299168 -or $pack.load.estimated_heap_mib -ne 530 -or $pack.scenes[0].patterns.Count -ne 6) { throw 'Published game ZIP mismatch' }
+Write-Output 'Selected scene, dependencies and retained heap verified'
+
 
 # Test the actual GUI executable. A successful CLI run does not test the GUI CRT.
 $p = Start-Process -FilePath $studio -WorkingDirectory $root -PassThru

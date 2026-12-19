@@ -78,7 +78,12 @@ fn tools(write: bool) -> Vec<V> {
             false,
         ),
     ];
+    let mut publish = json!({"scenes":{"type":"array","items":id,"uniqueItems":true,"minItems":1,"maxItems":mcfx::publish::MAX_SCENES},
+       "heap_mib":{"type":"integer","minimum":256,"maximum":131072},"compare":{"type":"boolean"}});
+    defs.push(definition("publish_plan","Dry-run selected scene IDs as a game pack. Returns dependencies, commands, estimated retained heap and a revision. Optional compare also compiles all project effects and scenes for comparison.",publish.clone(),&["scenes"],false));
     if write {
+        publish["revision"] = json!({"type":"string","description":"Exact publish_plan revision"});
+        defs.push(definition("publish_zip","Write a verified standalone ZIP under project dist/mcfx, preserving project sources. Requires a current publish_plan revision.",publish,&["scenes","revision"],true));
         let props = json!({"document":{"type":"object"},"revision":{"type":"string","description":"Use new to create, or supply the exact previous revision to replace."}});
         defs.push(definition(
             "pattern_put",
@@ -117,6 +122,8 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
             Some("object") if v.is_object() => (),
             Some("string") if v.is_string() => (),
             Some("integer") if v.is_u64() => (),
+            Some("array") if v.is_array() => (),
+            Some("boolean") if v.is_boolean() => (),
             _ => bail!("unexpected argument or type: {k}"),
         }
     }
@@ -206,6 +213,33 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 p.save_scene(&scene, old.as_deref())?
             };
             json!({"id":key,"revision":revision(&bytes),"built":false})
+        }
+        "publish_plan" | "publish_zip" => {
+            let selected = args["scenes"].as_array().context("expected scene list")?;
+            ensure!(
+                selected.len() <= mcfx::publish::MAX_SCENES,
+                "too many scenes"
+            );
+            let scenes = selected
+                .iter()
+                .map(|v| v.as_str().map(str::to_owned).context("expected scene ID"))
+                .collect::<Result<Vec<_>>>()?;
+            let heap = args["heap_mib"]
+                .as_u64()
+                .map(u32::try_from)
+                .transpose()?
+                .unwrap_or(mcfx::publish::DEFAULT_HEAP);
+            let mut plan =
+                p.publication(&scenes, heap, args["compare"].as_bool().unwrap_or(false))?;
+            if name == "publish_zip" {
+                ensure!(write, "read only");
+                plan.ensure_revision(args["revision"].as_str().context("missing revision")?)?;
+                let out = p.publication_path(&plan)?;
+                plan.write(&out, false)?;
+                plan.report["output"] = json!(out.strip_prefix(&p.root)?);
+                plan.report["checked"] = json!(true);
+            }
+            plan.report
         }
         "project_build" | "project_check" => {
             if name == "project_build" {

@@ -176,15 +176,64 @@ fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
     println!("{output}");
     Ok(())
 }
+fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
+    let p = mcfx::project::Project::open(Path::new(project))?;
+    let (mut ids, mut heap, mut out, mut revision) = (Vec::new(), None, None, None);
+    let (mut check, mut compare) = (false, false);
+    while !args.is_empty() {
+        match args {
+            ["--scene", id, rest @ ..] => {
+                ids.push(id.to_string());
+                args = rest;
+            }
+            ["--out", path, rest @ ..]
+                if out.is_none() && !path.starts_with("--") && !path.is_empty() =>
+            {
+                out = Some(Path::new(path));
+                args = rest;
+            }
+            ["--heap-mib", n, rest @ ..] if heap.is_none() => {
+                heap = Some(n.parse::<u32>()?);
+                args = rest;
+            }
+            ["--revision", v, rest @ ..] if revision.is_none() => {
+                revision = Some(*v);
+                args = rest;
+            }
+            ["--check", rest @ ..] if !check => {
+                check = true;
+                args = rest;
+            }
+            ["--compare", rest @ ..] if !compare => {
+                compare = true;
+                args = rest;
+            }
+            _ => bail!("invalid or duplicate publish option {}", args[0]),
+        }
+    }
+    anyhow::ensure!(!check || out.is_some(), "--check requires --out");
+    let mut plan = p.publication(&ids, heap.unwrap_or(mcfx::publish::DEFAULT_HEAP), compare)?;
+    if let Some(v) = revision {
+        plan.ensure_revision(v)?;
+    }
+    if let Some(path) = out {
+        plan.write(path, check)?;
+        plan.report["output"] = json!(path);
+        plan.report["checked"] = json!(true);
+    }
+    println!("{}", plan.report);
+    Ok(())
+}
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx mcp --project DIR [--write]\nmcfx scene INPUT [--library DIR] [--auto|--smart] [--distance N|none] [--namespace NAME --out DIR [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx scene INPUT [--library DIR] [--auto|--smart] [--distance N|none] [--namespace NAME --out DIR [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
             mcp::run(Path::new(dir), !opts.is_empty())?
         }
+        ["publish", "--project", dir, opts @ ..] => publish_command(dir, opts)?,
         ["scene", file, opts @ ..] => scene_command(file, opts)?,
         ["project", "--project", dir, opts @ ..]
             if opts.is_empty() || opts == ["--check"] || opts == ["--list"] =>

@@ -1287,18 +1287,20 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "mcfx"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "anyhow",
+ "flate2",
  "libm",
  "serde",
  "serde_json",
  "sha2",
+ "zip",
 ]
 
 [[package]]
 name = "mcfx-studio"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "anyhow",
  "bytemuck",

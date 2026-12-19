@@ -92,13 +92,17 @@ def windows_bundle(args):
         files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-0.12.png"
     files["previews/skyfall.mp4"] = dist / "studio-skyfall-0.12.mp4"
     files["MCP.md"] = ROOT / "docs/MCP.md"
+    files["PUBLISH.md"] = ROOT / "docs/PUBLISH.md"
+    files["workflow/release.png"] = ROOT / "docs/images/publication.png"
+    files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
+    files["publication/report.json"] = dist / "publication-0.14.json"
     for schema in ("effect", "scene", "budget"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
-        files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-{series}.png"
+        files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-0.13.png"
     for film in ("twinraw", "twinshift", "twinsmart", "twincompare"):
-        files[f"previews/{film}.mp4"] = dist / f"studio-{film}-{series}.mp4"
+        files[f"previews/{film}.mp4"] = dist / f"studio-{film}-0.13.mp4"
     for name in TWINS:
         files[f"examples/{name}.scene.json"] = EXAMPLE.with_name(name + ".scene.json")
         files[f"samples/{name}-1.21.8.zip"] = dist / f"{name}-1.21.8.zip"
@@ -199,6 +203,17 @@ def demo_project(exe):
         cmd = [exe, "project", "--project", root]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+        # Keep the game ZIP and its author-only report outside the project.
+        bundle = Path(tmp) / "constellation-twins-smart-1.21.8.zip"
+        publish = [exe, "publish", "--project", root, "--scene", "twins_smart", "--out", bundle]
+        report = json.loads(subprocess.check_output([*publish, "--compare"]))
+        subprocess.run([*publish, "--check", "--revision", report["revision"]],
+                       check=True, stdout=subprocess.DEVNULL)
+        assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
+        assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
+        report["output"] = bundle.name
+        write(dist / "publication-0.14.json", report)
+        bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
 

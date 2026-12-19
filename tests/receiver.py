@@ -3,7 +3,8 @@ the workspace's existing headless client. Use --budget for five distance cycles
 or --multi for two four-instance peak ticks. --scene [--auto] tests Skyfall.
 --twins [--auto|--smart] tests the three Twins editions, --observer 0..3
 selects a saved view for the original or smart scene. --twins --demo DIR
-loads a full extracted demo-project instead. Run separately from mc.py verify."""
+loads a full extracted demo-project instead, --bundle ZIP checks a published
+selection. Run separately from mc.py verify."""
 from pathlib import Path
 from queue import Empty, Queue
 from threading import Thread
@@ -116,7 +117,16 @@ def main():
         pack = ROOT / f"dist/{name}-1.21.8.zip"
     spawn = f"{ns}:spawn"
     heap = "-Xmx1500M"
-    if "--demo" in sys.argv:
+    if "--bundle" in sys.argv:
+        if not twins:
+            raise SystemExit("--bundle requires --twins")
+        pack = Path(sys.argv[sys.argv.index("--bundle") + 1]).resolve()
+        with zipfile.ZipFile(pack) as z:
+            manifest = json.loads(z.read("mcfx-manifest.json"))
+        entry = next(row for row in manifest["scenes"] if row["id"] == name)
+        ns = entry["scoreboard"]
+        spawn = entry["spawn"].removeprefix("/function ")
+    elif "--demo" in sys.argv:
         if not twins:
             raise SystemExit("--demo requires --twins")
         pack = Path(sys.argv[sys.argv.index("--demo") + 1]).resolve() / "src/constellation"

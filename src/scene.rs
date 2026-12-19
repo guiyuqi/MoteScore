@@ -288,17 +288,30 @@ impl Scene {
         }
         Ok(())
     }
-    pub fn load(&self, mut read: impl FnMut(&str) -> Result<Source>) -> Result<Library> {
+    pub fn load(&self, read: impl FnMut(&str) -> Result<Source>) -> Result<Library> {
+        self.load_cached(&mut Library::new(), read)
+    }
+    pub(crate) fn load_cached(
+        &self,
+        cache: &mut Library,
+        mut read: impl FnMut(&str) -> Result<Source>,
+    ) -> Result<Library> {
         self.check()?;
         let mut library = Library::new();
         let mut bytes = 0;
         for clip in &self.clips {
             if !library.contains_key(&clip.effect) {
-                let s = read(&clip.effect)
-                    .with_context(|| format!("找不到或无法读取效果 {}", clip.effect))?;
+                let s = match cache.entry(clip.effect.clone()) {
+                    std::collections::btree_map::Entry::Vacant(e) => e
+                        .insert(Arc::new(read(&clip.effect).with_context(|| {
+                            format!("找不到或无法读取效果 {}", clip.effect)
+                        })?))
+                        .clone(),
+                    std::collections::btree_map::Entry::Occupied(e) => e.get().clone(),
+                };
                 bytes += s.bytes.len();
                 ensure!(bytes <= 64_000_000, "场景引用超过 64 MB");
-                library.insert(clip.effect.clone(), Arc::new(s));
+                library.insert(clip.effect.clone(), s);
             }
         }
         self.validate(&library)?;
