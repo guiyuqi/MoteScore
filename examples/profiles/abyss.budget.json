@@ -1,0 +1,8 @@
+{
+  "mode": "enforce",
+  "quality": "balanced",
+  "commands": 420,
+  "requested": 640,
+  "culling": { "enabled": true, "near": 12, "middle": 20, "max_distance": 28 },
+  "weights": { "iris": 3, "stardust": 4, "mist": 1, "veil": 1, "front": 3 }
+}

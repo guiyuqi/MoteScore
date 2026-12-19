@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -64 128 128" fill="none" stroke="#00d6b7">
+  <title>双翼符文 · MCFX 轮廓采样示例</title>
+  <circle r="56"/>
+  <path d="M0 -49 L12 -20 L0 -5 L-12 -20 Z M0 49 L-7 32 L0 14 L7 32 Z"/>
+  <g>
+    <path d="M-7 -5 C-26 -9 -34 -14 -43 -33 Q-50 4 -13 11 L-26 19 L-9 24 L-15 36"/>
+    <path d="M-39 -10 L-46 -4 L-22 10 M-43 10 L-34 22 L-22 28"/>
+  </g>
+  <g transform="scale(-1 1)">
+    <path d="M-7 -5 C-26 -9 -34 -14 -43 -33 Q-50 4 -13 11 L-26 19 L-9 24 L-15 36"/>
+    <path d="M-39 -10 L-46 -4 L-22 10 M-43 10 L-34 22 L-22 28"/>
+  </g>
+  <circle cy="4" r="6"/>
+</svg>

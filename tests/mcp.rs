@@ -1,0 +1,147 @@
+use anyhow::Result;
+use mcfx::scene::{Clip, Scene};
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::{BufRead, BufReader, Write},
+    path::Path,
+    process::{Command, Stdio},
+};
+
+fn exercise(dir: &Path, write: bool) -> Result<()> {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_mcfx"));
+    cmd.args(["mcp", "--project"]).arg(dir);
+    if write {
+        cmd.arg("--write");
+    }
+    let mut child = cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    let mut input = child.stdin.take().unwrap();
+    let mut output = BufReader::new(child.stdout.take().unwrap());
+    {
+        let mut id = 0;
+        let mut send = |method: &str, params: Value| -> Result<Value> {
+            id += 1;
+            let mut message = json!({"jsonrpc":"2.0","method":method,"params":params});
+            let notify = method.starts_with("notifications/");
+            if !notify {
+                message["id"] = json!(id);
+            }
+            writeln!(input, "{message}")?;
+            if notify {
+                return Ok(Value::Null);
+            }
+            let mut line = String::new();
+            output.read_line(&mut line)?;
+            let msg: Value = serde_json::from_str(&line)?;
+            assert_eq!(msg["id"], id);
+            Ok(msg)
+        };
+        assert_eq!(send("tools/list", json!({}))?["error"]["code"], -32002);
+        let ver = if write { "2025-11-25" } else { "2025-03-26" };
+        let init = send(
+            "initialize",
+            json!({"protocolVersion":ver,"capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}),
+        )?;
+        assert_eq!(init["result"]["protocolVersion"], ver);
+        send("notifications/initialized", json!({}))?;
+        assert_eq!(send("ping", json!({}))?["result"], json!({}));
+        let tools = send("tools/list", json!({}))?;
+        assert_eq!(
+            tools["result"]["tools"].as_array().unwrap().len(),
+            if write { 10 } else { 7 }
+        );
+        let mut call = |name: &str, arguments: Value| {
+            send("tools/call", json!({"name":name,"arguments":arguments}))
+        };
+        let result = |v: Value| {
+            assert_eq!(v["result"]["isError"], false, "{v}");
+            v["result"]["structuredContent"].clone()
+        };
+        assert_eq!(result(call("project_list", json!({}))?)["writable"], write);
+        assert_eq!(
+            result(call("schema_get", json!({"kind":"scene"}))?)["type"],
+            "object"
+        );
+        for x in [
+            json!({"id":"../../file"}),
+            json!({"id":"fall","path":"file"}),
+            json!({"id":false}),
+        ] {
+            assert_eq!(call("pattern_get", x)?["result"]["isError"], true);
+        }
+        if !write {
+            assert_eq!(call("project_build", json!({}))?["error"]["code"], -32602);
+            assert_eq!(
+                result(call("scene_get", json!({"id":"master"}))?)["document"]["label"],
+                "updated"
+            );
+        } else {
+            let source: Value = serde_json::from_str(include_str!("../examples/fall.mcfx.json"))?;
+            let saved = result(call(
+                "pattern_put",
+                json!({"document":source,"revision":"new"}),
+            )?);
+            assert_eq!(
+                result(call("pattern_get", json!({"id":"fall"}))?)["revision"],
+                saved["revision"]
+            );
+            let mut d = Scene::empty("master");
+            d.clips.push(Clip::new("fall", 5));
+            assert_eq!(
+                result(call("scene_plan", json!({"document":d}))?)["before"]["peak_sites"],
+                168
+            );
+            assert_eq!(
+                call("scene_get", json!({"id":"master"}))?["result"]["isError"],
+                true
+            );
+            let args = json!({"document":d,"revision":"new"});
+            let rev = result(call("scene_put", args.clone())?)["revision"].clone();
+            assert_eq!(call("scene_put", args)?["result"]["isError"], true);
+            d.label = "updated".into();
+            let args = json!({"document":d,"revision":rev});
+            result(call("scene_put", args.clone())?);
+            assert_eq!(call("scene_put", args)?["result"]["isError"], true);
+            assert_eq!(
+                call("scene_frame", json!({"id":"master","tick":0,"observer":99}))?["result"]["isError"],
+                true
+            );
+            assert_eq!(
+                result(call(
+                    "scene_frame",
+                    json!({"id":"master","tick":0,"observer":0})
+                )?)["commands"],
+                168
+            );
+            assert_eq!(result(call("project_build", json!({}))?)["checked"], true);
+        }
+        assert_eq!(result(call("project_check", json!({}))?)["scenes"], 1);
+    }
+    drop(input);
+    assert!(child.wait()?.success());
+    Ok(())
+}
+
+#[test]
+fn stdio_roundtrip_across_agent_and_studio_project() -> Result<()> {
+    let tmp = std::env::temp_dir().join(format!(
+        "mcfx-mcp-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)?
+            .as_nanos()
+    ));
+    fs::create_dir(&tmp)?;
+    fs::create_dir_all(tmp.join("src/game"))?;
+    fs::write(
+        tmp.join("src/game/pack.mcmeta"),
+        r#"{"pack":{"pack_format":81}}"#,
+    )?;
+    fs::write(
+        tmp.join("project.json"),
+        r#"{"minecraft_version":"1.21.8","id":"game","namespace":"game","datapack":"src/game"}"#,
+    )?;
+    let result = exercise(&tmp, true).and_then(|_| exercise(&tmp, false));
+    fs::remove_dir_all(tmp)?;
+    result
+}

@@ -1,0 +1,32 @@
+{
+  "format":"mc-particle-effect","schema_version":1,"minecraft_version":"1.21.8",
+  "id":"burst","label":"白昼 · 星爆","seed":341,
+  "timeline":{"duration_ticks":100,"loop":true},
+  "emitters":[
+    {
+      "id":"core","label":"白色星爆",
+      "source":{"type":"generator","kind":"burst","settings":{"count":{"const":288},"region":{"const":"ellipsoid"},"extent":{"const":[0,0,0]},"speed_min":{"const":0.13},"speed_max":{"const":0.42},"cone_deg":{"const":180}}},
+      "schedule":{"type":"once","at_tick":0},
+      "output":{"particle":"minecraft:end_rod","count":{"const":0}}
+    },
+    {
+      "id":"dust","label":"流星尾迹",
+      "source":{"type":"generator","kind":"burst","settings":{"count":{"const":44},"region":{"const":"ellipsoid"},"extent":{"const":[0.05,0.05,0.05]},"speed_min":{"const":0.08},"speed_max":{"const":0.16},"cone_deg":{"const":145},"gravity":{"const":0.003}}},
+      "schedule":{"type":"repeating","start_tick":0,"end_tick":25,"interval_ticks":1},
+      "output":{"particle":"minecraft:dust","config":{"color":{"keyframes":[{"tick":0,"value":[1,0.96,0.8]},{"tick":10,"value":[1,0.64,0.22],"easing":"smooth"},{"tick":24,"value":[1,0.24,0.08]}]},"scale":{"keyframes":[{"tick":0,"value":1.05},{"tick":16,"value":0.68},{"tick":24,"value":0.28}]}}}
+    },
+    {
+      "id":"wave","label":"冲击环",
+      "source":{"type":"generator","kind":"ring","settings":{"count":{"const":112},"radius":{"keyframes":[{"tick":0,"value":0.2,"easing":"ease_out"},{"tick":18,"value":4.1}]}}},
+      "schedule":{"type":"repeating","start_tick":0,"end_tick":19,"interval_ticks":2},
+      "transform":{"rotation_deg":{"const":[0,0,14]}},
+      "output":{"particle":"minecraft:dust","config":{"color":{"const":[0.34,0.82,1]},"scale":{"keyframes":[{"tick":0,"value":1},{"tick":18,"value":0.32}]}}}
+    },
+    {
+      "id":"spark","label":"余辉 · 客户端随机",
+      "source":{"type":"generator","kind":"spray","settings":{}},
+      "schedule":{"type":"once","at_tick":18},
+      "output":{"particle":"minecraft:end_rod","count":{"const":128},"speed":{"const":0.112},"delta":{"const":[0.08,0.08,0.08]}}
+    }
+  ]
+}

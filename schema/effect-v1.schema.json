@@ -1,0 +1,427 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mc-particle-engine:effect-v1",
+  "title": "Minecraft Particle Engine EffectDocument Schema 1 (Draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schema_version",
+    "minecraft_version",
+    "id",
+    "timeline",
+    "emitters"
+  ],
+  "properties": {
+    "$schema": {"type": "string"},
+    "format": {"const": "mc-particle-effect"},
+    "schema_version": {"const": 1},
+    "minecraft_version": {"type": "string", "minLength": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "label": {"type": "string"},
+    "description": {"type": "string"},
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647,
+      "default": 0
+    },
+    "parameters": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/parameter"}
+    },
+    "motion": {"$ref": "#/$defs/motion"},
+    "transform": {"$ref": "#/$defs/transform"},
+    "pivot": {"$ref": "#/$defs/vec3"},
+    "fields": {"type":"array","maxItems":32,"items":{"$ref":"#/$defs/field"}},
+    "groups": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/group"}},
+    "clips": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/clip"}},
+    "timeline": {"$ref": "#/$defs/timeline"},
+    "emitters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/emitter"}
+    }
+  },
+  "$defs": {
+    "motion": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "radius", "height", "phase_deg", "turns"],
+          "properties": {
+            "kind": {"const": "orbit"},
+            "radius": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000},
+            "height": {"type": "number", "minimum": -1000000, "maximum": 1000000},
+            "phase_deg": {"type": "number", "minimum": -1000000, "maximum": 1000000},
+            "turns": {"type": "integer", "not": {"const": 0}}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "start", "control1", "control2", "end", "ping_pong"],
+          "properties": {
+            "kind": {"const": "bezier"},
+            "start": {"$ref": "#/$defs/vec3"}, "end": {"$ref": "#/$defs/vec3"},
+            "control1": {"$ref": "#/$defs/vec3"}, "control2": {"$ref": "#/$defs/vec3"},
+            "ping_pong": {"type": "boolean"}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "points", "ping_pong"],
+          "properties": {
+            "kind": {"const": "polyline"}, "ping_pong": {"type": "boolean"},
+            "points": {"type": "array", "minItems": 2, "maxItems": 4096, "items": {"$ref": "#/$defs/vec3"}}
+          }
+        }
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "resourceLocation": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+    },
+    "vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {"type": "number"}
+    },
+    "rgb": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {"type": "number", "minimum": 0, "maximum": 1}
+    },
+    "rgba": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {"type": "number", "minimum": 0, "maximum": 1}
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["const"],
+          "properties": {"const": true}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["param"],
+          "properties": {"param": {"$ref": "#/$defs/id"}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["keyframes"],
+          "properties": {
+            "keyframes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/keyframe"}
+            }
+          }
+        }
+      ]
+    },
+    "keyframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tick", "value"],
+      "properties": {
+        "tick": {"type": "integer", "minimum": 0},
+        "value": true,
+        "easing": {"enum": ["linear", "step", "smooth", "ease_in", "ease_out"], "default": "linear"}
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "default"],
+      "properties": {
+        "type": {"enum": ["number", "integer", "boolean", "vec3", "rgb", "rgba"]},
+        "default": true,
+        "minimum": {"type": "number"},
+        "maximum": {"type": "number"},
+        "description": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"type": {"enum": ["number", "integer"]}}
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {"required": ["minimum"]},
+                {"required": ["maximum"]}
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {"type": {"const": "integer"}}
+          },
+          "then": {
+            "properties": {
+              "minimum": {"type": "integer"},
+              "maximum": {"type": "integer"},
+              "default": {"type": "integer"}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "number"}}},
+          "then": {"properties": {"default": {"type": "number"}}}
+        },
+        {
+          "if": {"properties": {"type": {"const": "boolean"}}},
+          "then": {"properties": {"default": {"type": "boolean"}}}
+        },
+        {
+          "if": {"properties": {"type": {"const": "vec3"}}},
+          "then": {"properties": {"default": {"$ref": "#/$defs/vec3"}}}
+        },
+        {
+          "if": {"properties": {"type": {"const": "rgb"}}},
+          "then": {"properties": {"default": {"$ref": "#/$defs/rgb"}}}
+        },
+        {
+          "if": {"properties": {"type": {"const": "rgba"}}},
+          "then": {"properties": {"default": {"$ref": "#/$defs/rgba"}}}
+        }
+      ]
+    },
+    "timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["duration_ticks", "loop"],
+      "properties": {
+        "duration_ticks": {"type": "integer", "minimum": 1},
+        "loop": {"type": "boolean"}
+      }
+    },
+    "group": {
+      "type":"object", "additionalProperties":false, "required":["id"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"}, "label":{"type":"string"}, "enabled":{"type":"boolean"},
+        "pivot":{"$ref":"#/$defs/vec3"}, "transform":{"$ref":"#/$defs/transform"}
+      }
+    },
+    "clip": {
+      "type":"object", "additionalProperties":false, "required":["label","duration_ticks","tracks"],
+      "properties":{
+        "label":{"type":"string","minLength":1,"maxLength":64},
+        "duration_ticks":{"type":"integer","minimum":2,"maximum":72000},
+        "tracks":{
+          "type":"object", "minProperties":1,
+          "propertyNames":{"enum":["translation","rotation_deg","scale","density","reveal","color","radius","size","rate","speed","cone_deg"]},
+          "additionalProperties":{
+            "type":"object","required":["keyframes"],"additionalProperties":false,
+            "properties":{"keyframes":{"type":"array","minItems":2,"items":{"$ref":"#/$defs/keyframe"}}}
+          }
+        }
+      }
+    },
+    "field": {
+      "type":"object","additionalProperties":false,
+      "required":["id","kind","enabled","center","axis","radius","strength","falloff"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"}, "label":{"type":"string"}, "enabled":{"type":"boolean"},
+        "kind":{"enum":["attract","repel","vortex","wind","turbulence","guide"]},
+        "center":{"$ref":"#/$defs/value"}, "axis":{"$ref":"#/$defs/vec3"},
+        "radius":{"$ref":"#/$defs/value"}, "strength":{"$ref":"#/$defs/value"},
+        "falloff":{"type":"number","minimum":0,"maximum":4},
+        "points":{"type":"array","minItems":2,"maxItems":32,"items":{"$ref":"#/$defs/vec3"}}
+      },
+      "if":{"properties":{"kind":{"const":"guide"}}},"then":{"required":["points"]}
+    },
+    "life":{
+      "type":"object","additionalProperties":false,
+      "required":["enabled","shorten","size_variation","color","size","speed","gravity","drag","spin_deg"],
+      "properties":{
+        "enabled":{"type":"boolean"}, "shorten":{"type":"number","minimum":0,"maximum":1},
+        "size_variation":{"type":"number","minimum":0,"maximum":1},
+        "color":{"$ref":"#/$defs/value"}, "size":{"$ref":"#/$defs/value"},
+        "speed":{"$ref":"#/$defs/value"}, "gravity":{"$ref":"#/$defs/value"},
+        "drag":{"$ref":"#/$defs/value"}, "spin_deg":{"$ref":"#/$defs/value"}
+      }
+    },
+    "emission": {
+      "type":"object","additionalProperties":false,
+      "required":["enabled","draw_source","mode","timing","delay","interval","period","width","direction","axis","region","extent","rate","speed","cone_deg","variation","seed","reroll","trail_ticks","gravity","drag","spin_deg"],
+      "properties":{
+        "enabled":{"type":"boolean"},"draw_source":{"type":"boolean"},
+        "mode":{"enum":["native","trail","hybrid"]},
+        "timing":{"enum":["follow","once","stream","pulse"]},
+        "delay":{"type":"integer","minimum":0,"maximum":71999},
+        "interval":{"type":"integer","minimum":1,"maximum":72000},
+        "period":{"type":"integer","minimum":1,"maximum":72000},
+        "width":{"type":"integer","minimum":1,"maximum":72000},
+        "direction":{"enum":["axis","outward","inward","tangent"]},
+        "axis":{"$ref":"#/$defs/vec3"},
+        "region":{"enum":["point","box","ellipsoid","cone"]},
+        "extent":{"$ref":"#/$defs/vec3"},
+        "rate":{"$ref":"#/$defs/value"},"speed":{"$ref":"#/$defs/value"},"cone_deg":{"$ref":"#/$defs/value"},
+        "variation":{"type":"number","minimum":0,"maximum":1},
+        "seed":{"type":"integer","minimum":0,"maximum":4294967295},
+        "reroll":{"type":"boolean"},
+        "trail_ticks":{"type":"integer","minimum":1,"maximum":80},
+        "gravity":{"type":"number","minimum":-10,"maximum":10},
+        "drag":{"type":"number","minimum":0,"maximum":1},
+        "spin_deg":{"type":"number","minimum":-360,"maximum":360},
+        "life":{"$ref":"#/$defs/life"},
+        "fields":{"type":"array","uniqueItems":true,"maxItems":32,"items":{"$ref":"#/$defs/id"}}
+      }
+    },
+    "emitter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "schedule", "output"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"type": "string"},
+        "group": {"$ref": "#/$defs/id"},
+        "enabled": {"type": "boolean", "default": true},
+        "density": {"$ref": "#/$defs/value", "default": {"const": 1}},
+        "reveal": {"$ref": "#/$defs/value", "default": {"const": 1}},
+        "reveal_mode": {"enum": ["together", "sequential"], "default": "together"},
+        "source": {"$ref": "#/$defs/source"},
+        "schedule": {"$ref": "#/$defs/schedule"},
+        "transform": {"$ref": "#/$defs/transform"},
+        "modifiers": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/modifier"},
+          "default": []
+        },
+        "emission":{"$ref":"#/$defs/emission"},
+        "output": {"$ref": "#/$defs/output"}
+      }
+    },
+    "source": {
+      "oneOf": [
+        {"$ref": "#/$defs/pointsSource"},
+        {"$ref": "#/$defs/generatorSource"}
+      ]
+    },
+    "pointsSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "points"],
+      "properties": {
+        "type": {"const": "points"},
+        "points": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/point"}
+        },
+        "provenance": {"$ref": "#/$defs/provenance"}
+      }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position"],
+      "properties": {
+        "position": {"$ref": "#/$defs/vec3"},
+        "color": {"$ref": "#/$defs/rgba"}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format"],
+      "properties": {
+        "format": {"type": "string", "minLength": 1},
+        "name": {"type": "string"},
+        "settings": {"type": "object"}
+      }
+    },
+    "generatorSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "kind", "settings"],
+      "properties": {
+        "type": {"const": "generator"},
+        "kind": {
+          "enum": ["ring", "disc", "sphere", "line", "bezier", "box", "helix", "wave", "random_cloud", "burst", "spray", "polygon", "prism", "octahedron", "stroke"]
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": {"$ref": "#/$defs/value"}
+        }
+      }
+    },
+    "schedule": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "at_tick"],
+          "properties": {
+            "type": {"const": "once"},
+            "at_tick": {"type": "integer", "minimum": 0}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "start_tick", "end_tick", "interval_ticks"],
+          "properties": {
+            "type": {"const": "repeating"},
+            "start_tick": {"type": "integer", "minimum": 0},
+            "end_tick": {"type": "integer", "minimum": 1},
+            "interval_ticks": {"type": "integer", "minimum": 1}
+          }
+        }
+      ]
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "translation": {"$ref": "#/$defs/value"},
+        "rotation_deg": {"$ref": "#/$defs/value"},
+        "scale": {"$ref": "#/$defs/value"}
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "settings"],
+      "properties": {
+        "type": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+        "settings": {
+          "type": "object",
+          "additionalProperties": {"$ref": "#/$defs/value"}
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["particle"],
+      "properties": {
+        "particle": {"$ref": "#/$defs/resourceLocation"},
+        "config": {
+          "type": "object",
+          "additionalProperties": {"$ref": "#/$defs/value"},
+          "default": {}
+        },
+        "count": {"$ref": "#/$defs/value", "default": {"const": 1}},
+        "delta": {"$ref": "#/$defs/value", "default": {"const": [0, 0, 0]}},
+        "speed": {"$ref": "#/$defs/value", "default": {"const": 0}},
+        "visibility": {"enum": ["normal", "force"], "default": "normal"},
+        "point_color": {"enum": ["ignore", "replace"], "default": "ignore"}
+      }
+    }
+  }
+}

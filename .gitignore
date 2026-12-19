@@ -1,0 +1,29 @@
+# Build output, packed data packs, recordings and local editor state
+/target/
+/desktop/target/
+/dist/
+/MCFX/
+/desktop/MCFX/
+/out/
+*.rgba
+*.exe
+*.zip
+*.jar
+*.mp4
+*.log
+*.tmp
+
+# Local workspace notes, old discussions and test caches
+/PROGRESS.md
+/WORKSPACE.md
+/docs/history/
+.research/
+__pycache__/
+*.py[cod]
+node_modules/
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

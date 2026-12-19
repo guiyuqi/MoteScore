@@ -1,0 +1,278 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "orbit",
+  "label": "星轨",
+  "seed": 7,
+  "timeline": {
+    "duration_ticks": 80,
+    "loop": true
+  },
+  "emitters": [
+    {
+      "id": "equator",
+      "label": "黄道",
+      "source": {
+        "type": "generator",
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 96
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "tick": 0,
+                "value": 2.6
+              },
+              {
+                "tick": 40,
+                "value": 2.95
+              },
+              {
+                "tick": 79,
+                "value": 2.6
+              }
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 80,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        },
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.68,
+              0.27
+            ]
+          },
+          "scale": {
+            "const": 0.85
+          }
+        }
+      }
+    },
+    {
+      "id": "aurora",
+      "label": "极光",
+      "source": {
+        "type": "generator",
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 76
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "tick": 0,
+                "value": 2.25
+              },
+              {
+                "tick": 40,
+                "value": 1.75
+              },
+              {
+                "tick": 79,
+                "value": 2.25
+              }
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 80,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            55,
+            20,
+            -18
+          ]
+        },
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              0.17,
+              0.88,
+              0.85
+            ]
+          },
+          "scale": {
+            "const": 0.75
+          }
+        }
+      }
+    },
+    {
+      "id": "dusk",
+      "label": "暮光",
+      "source": {
+        "type": "generator",
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 64
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "tick": 0,
+                "value": 1.75
+              },
+              {
+                "tick": 40,
+                "value": 2.15
+              },
+              {
+                "tick": 79,
+                "value": 1.75
+              }
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 80,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            51,
+            -18,
+            72
+          ]
+        },
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              0.47,
+              0.59,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.75
+          }
+        }
+      }
+    },
+    {
+      "id": "core",
+      "label": "星核",
+      "source": {
+        "type": "generator",
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 22
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "tick": 0,
+                "value": 0.38
+              },
+              {
+                "tick": 40,
+                "value": 0.72
+              },
+              {
+                "tick": 79,
+                "value": 0.38
+              }
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 80,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        },
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.9,
+              0.6
+            ]
+          },
+          "scale": {
+            "const": 0.95
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "format":"mc-particle-scene","schema_version":1,"minecraft_version":"1.21.8",
+  "id":"skyfall","label":"天陨","duration_ticks":220,"loop":false,
+  "clips":[
+    {"effect":"bloom","label":"绽星 · 地阵","start":0,"length":100,"scale":1.18,"quality":"balanced"},
+    {"effect":"glyph","label":"羽书 · 展翼","start":12,"length":100,"window":[8,18],"offset":[0,2.8,-0.6],"rotation_deg":[90,12,0],"scale":0.91,"quality":"balanced"},
+    {"effect":"rise","label":"升华 · 天柱","start":26,"length":140,"window":[20,34],"scale":0.92,"quality":"economy"},
+    {"effect":"abyss","label":"归墟 · 星门","start":42,"length":151,"offset":[0,4.32,0],"scale":0.8,"quality":"balanced"},
+    {"effect":"fall","label":"坠星 · 破空","start":147,"length":24},
+    {"effect":"burst","label":"白昼 · 落地","start":170,"length":25,"offset":[0,0.35,0],"scale":1.12,"tint":[1,0.78,0.62]}
+  ]
+}

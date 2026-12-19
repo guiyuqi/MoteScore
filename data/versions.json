@@ -1,0 +1,35 @@
+{
+  "1.21.8": {
+    "label": "Java 1.21.8（默认）",
+    "mcfx_backend": "baked-v1",
+    "data_format": 81,
+    "resource_format": 64,
+    "meta_style": "pack_format",
+    "vanilla": "vanilla-1.21.8",
+    "registries": "registries-1.21.8.json",
+    "particles": "particles-1.21.8.json",
+    "server_jar": "server-1.21.8.jar",
+    "server_url": "https://piston-data.mojang.com/v1/objects/6bce4ef400e4efaa63a13d5e6f6b500be969ef81/server.jar",
+    "java": "system",
+    "client_jar": "client-1.21.8.jar"
+  },
+  "26.3": {
+    "label": "Java 26.3（可选，旧 profile）",
+    "data_format": [
+      121,
+      0
+    ],
+    "resource_format": [
+      97,
+      1
+    ],
+    "meta_style": "min_max",
+    "vanilla": "vanilla-26.3",
+    "registries": "registries-26.3.json",
+    "particles": "particles-26.3.json",
+    "server_jar": "server-26.3.jar",
+    "server_url": "https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar",
+    "java": "jre25",
+    "client_jar": "client-26.3.jar"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "bloom",
+  "label": "绽星 · 法阵展开",
+  "timeline": {"duration_ticks":100,"loop":true},
+  "emitters": [
+    {
+      "id": "petals",
+      "label": "八瓣星莲",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":56},"vertices":{"const":[[0.18,0,0],[0.73,0,-0.22],[1.35,0,-0.31],[1.76,0,-0.23],[2.23,0,0],[1.76,0,0.23],[1.35,0,0.31],[0.73,0,0.22]]},"closed":{"const":true}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"keyframes":[{"tick":4,"value":[0.22,0.54,1],"easing":"smooth"},{"tick":36,"value":[0.1,1,0.81]},{"tick":70,"value":[0.1,1,0.81]},{"tick":86,"value":[1,0.91,0.54]}]},"scale":{"const":0.59}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":8},"distance":{"const":0},"phase_deg":{"const":0},"turns":{"const":0}}}],
+      "reveal": {"keyframes":[{"tick":4,"value":0,"easing":"smooth"},{"tick":36,"value":1},{"tick":80,"value":1,"easing":"smooth"},{"tick":96,"value":0}]},
+      "transform": {"scale":{"keyframes":[{"tick":4,"value":[0.12,0.12,0.12],"easing":"ease_out"},{"tick":32,"value":[1.065,1.065,1.065],"easing":"smooth"},{"tick":40,"value":[1,1,1]},{"tick":82,"value":[1,1,1],"easing":"ease_in"},{"tick":98,"value":[0.12,0.12,0.12]}]},"rotation_deg":{"keyframes":[{"tick":4,"value":[0,52,0],"easing":"ease_out"},{"tick":36,"value":[0,0,0]},{"tick":98,"value":[0,-13.0,0]}]},"translation":{"keyframes":[{"tick":4,"value":[0,-0.22,0],"easing":"smooth"},{"tick":40,"value":[0,0.05,0]},{"tick":80,"value":[0,0,0]}]}}
+    },
+    {
+      "id": "lattice",
+      "label": "交织星芒",
+      "source": {"type":"generator","kind":"polygon","settings":{"count":{"const":224},"sides":{"const":8},"step":{"const":3},"radius":{"const":1.98}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.62,0.14]},"scale":{"const":0.54}}},
+      "reveal": {"keyframes":[{"tick":12,"value":0,"easing":"smooth"},{"tick":40,"value":1},{"tick":80,"value":1,"easing":"smooth"},{"tick":96,"value":0}]},
+      "transform": {"scale":{"keyframes":[{"tick":12,"value":[0.12,0.12,0.12],"easing":"ease_out"},{"tick":36,"value":[1.065,1.065,1.065],"easing":"smooth"},{"tick":44,"value":[1,1,1]},{"tick":82,"value":[1,1,1],"easing":"ease_in"},{"tick":98,"value":[0.12,0.12,0.12]}]},"rotation_deg":{"keyframes":[{"tick":12,"value":[0,-32,0],"easing":"ease_out"},{"tick":40,"value":[0,0,0]},{"tick":98,"value":[0,8.0,0]}]}}
+    },
+    {
+      "id": "outer",
+      "label": "天球外缘",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":198},"radius":{"const":3.13}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"keyframes":[{"tick":8,"value":[0.22,0.54,1]},{"tick":42,"value":[1,0.62,0.14]},{"tick":82,"value":[1,0.91,0.54]}]},"scale":{"const":0.52}}},
+      "reveal": {"keyframes":[{"tick":2,"value":0,"easing":"smooth"},{"tick":40,"value":1},{"tick":80,"value":1,"easing":"smooth"},{"tick":96,"value":0}]},
+      "transform": {"scale":{"keyframes":[{"tick":2,"value":[0.12,0.12,0.12],"easing":"ease_out"},{"tick":36,"value":[1.065,1.065,1.065],"easing":"smooth"},{"tick":44,"value":[1,1,1]},{"tick":82,"value":[1,1,1],"easing":"ease_in"},{"tick":98,"value":[0.12,0.12,0.12]}]}}
+    },
+    {
+      "id": "inner",
+      "label": "天球内缘",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":156},"radius":{"const":2.57}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.22,0.54,1]},"scale":{"const":0.46}}},
+      "reveal": {"keyframes":[{"tick":2,"value":0,"easing":"smooth"},{"tick":32,"value":1},{"tick":80,"value":1,"easing":"smooth"},{"tick":96,"value":0}]},
+      "transform": {"scale":{"keyframes":[{"tick":2,"value":[0.12,0.12,0.12],"easing":"ease_out"},{"tick":28,"value":[1.065,1.065,1.065],"easing":"smooth"},{"tick":36,"value":[1,1,1]},{"tick":82,"value":[1,1,1],"easing":"ease_in"},{"tick":98,"value":[0.12,0.12,0.12]}]}}
+    },
+    {
+      "id": "diamonds",
+      "label": "方位星印",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":18},"vertices":{"const":[[-0.31,0,0],[0,0,-0.14],[0.42,0,0],[0,0,0.14]]},"closed":{"const":true}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.91,0.54]},"scale":{"const":0.57}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":8},"distance":{"const":2.84},"phase_deg":{"const":0},"turns":{"const":0}}}],
+      "reveal": {"keyframes":[{"tick":24,"value":0,"easing":"smooth"},{"tick":56,"value":1},{"tick":80,"value":1,"easing":"smooth"},{"tick":96,"value":0}]},
+      "transform": {"scale":{"keyframes":[{"tick":24,"value":[0.12,0.12,0.12],"easing":"ease_out"},{"tick":52,"value":[1.065,1.065,1.065],"easing":"smooth"},{"tick":60,"value":[1,1,1]},{"tick":82,"value":[1,1,1],"easing":"ease_in"},{"tick":98,"value":[0.12,0.12,0.12]}]}},
+      "reveal_mode": "sequential"
+    },
+    {
+      "id": "ticks",
+      "label": "流光刻度",
+      "source": {"type":"generator","kind":"line","settings":{"count":{"const":3},"start":{"const":[-0.09,0,0]},"end":{"const":[0.09,0,0]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.1,1,0.81]},"scale":{"const":0.44}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":48},"distance":{"const":2.86},"phase_deg":{"const":3.75},"turns":{"const":0.16666666666666666}}}],
+      "reveal": {"keyframes":[{"tick":26,"value":0,"easing":"smooth"},{"tick":62,"value":1},{"tick":80,"value":1,"easing":"smooth"},{"tick":96,"value":0}]},
+      "transform": {"scale":{"keyframes":[{"tick":26,"value":[0.12,0.12,0.12],"easing":"ease_out"},{"tick":58,"value":[1.065,1.065,1.065],"easing":"smooth"},{"tick":66,"value":[1,1,1]},{"tick":82,"value":[1,1,1],"easing":"ease_in"},{"tick":98,"value":[0.12,0.12,0.12]}]}},
+      "reveal_mode": "sequential"
+    },
+    {
+      "id": "arrows",
+      "label": "八方折纹",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":13},"vertices":{"const":[[-0.09,0,-0.26],[0.18,0,0],[-0.09,0,0.26]]},"closed":{"const":false}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.22,0.54,1]},"scale":{"const":0.52}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":8},"distance":{"const":2.14},"phase_deg":{"const":22.5},"turns":{"const":0}}}],
+      "reveal": {"keyframes":[{"tick":20,"value":0,"easing":"smooth"},{"tick":46,"value":1},{"tick":80,"value":1,"easing":"smooth"},{"tick":96,"value":0}]},
+      "transform": {"scale":{"keyframes":[{"tick":20,"value":[0.12,0.12,0.12],"easing":"ease_out"},{"tick":42,"value":[1.065,1.065,1.065],"easing":"smooth"},{"tick":50,"value":[1,1,1]},{"tick":82,"value":[1,1,1],"easing":"ease_in"},{"tick":98,"value":[0.12,0.12,0.12]}]},"rotation_deg":{"keyframes":[{"tick":20,"value":[0,-38,0],"easing":"ease_out"},{"tick":46,"value":[0,0,0]},{"tick":98,"value":[0,9.5,0]}]}}
+    },
+    {
+      "id": "seed",
+      "label": "星核脉冲",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":42},"radius":{"keyframes":[{"tick":0,"value":0.08,"easing":"ease_out"},{"tick":12,"value":0.86,"easing":"smooth"},{"tick":26,"value":0.48},{"tick":72,"value":0.48,"easing":"ease_in"},{"tick":98,"value":0.08}]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"keyframes":[{"tick":0,"value":[1,0.91,0.54]},{"tick":12,"value":[1,0.62,0.14]},{"tick":40,"value":[0.1,1,0.81]},{"tick":80,"value":[1,0.62,0.14]},{"tick":98,"value":[1,0.91,0.54]}]},"scale":{"keyframes":[{"tick":0,"value":0.48},{"tick":8,"value":0.95,"easing":"smooth"},{"tick":28,"value":0.48},{"tick":84,"value":0.48},{"tick":98,"value":0.48}]}}},
+      "density": {"keyframes":[{"tick":0,"value":0.24},{"tick":12,"value":1},{"tick":80,"value":1},{"tick":98,"value":0.24}]}
+    }
+  ]
+}

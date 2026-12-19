@@ -1,0 +1,57 @@
+# 让 Agent 与 Studio 在同一工程工作
+
+MCFX 0.13.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 首次连接
+
+1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
+2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 13 个 Pattern、天陨和双星陨三版。用以下任务试用。
+
+> 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
+
+下面的示例假定解压目录为 `C:\MCFX`。客户端自行启动服务，手动运行后等待输入属于正常行为。
+
+```json
+{
+  "mcpServers": {
+    "mcfx": {
+      "command": "C:\\MCFX\\mcfx.exe",
+      "args": ["mcp", "--project", "C:\\MCFX\\demo-project"]
+    }
+  }
+}
+```
+
+## 工具
+
+| 默认工具 | 输入与返回 |
+|---|---|
+| `project_list` | 空对象。返回工程、命名空间、版本、Pattern 和场景 ID 列表、写权限 |
+| `schema_get` | `kind` 取 `pattern`、`scene` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
+| `pattern_get` | `id`。返回 `document`、`revision` 和独立预算 `policy` |
+| `scene_get` | `id`。返回主轨 `document` 和 `revision` |
+| `scene_plan` | `id` 与完整场景 `document` 二选一。返回 `before`、`staggered`、`after`、`observers`、`together`、依赖与两个候选文档 `scene` 和 `staggered_scene` |
+| `scene_frame` | 同上，另传 `tick` 和可选的 `observer`，均从 0 开始。默认近景。返回单实例本帧命令数、请求数和最多 256 个发射点。`truncated` 指示截断 |
+| `project_check` | 空对象。检查工程生成物、依赖与函数标签，未构建或内容过期时会报错 |
+
+例如在 `tools/call` 的 `params` 中检查智能版第三个观察点的落地一帧。
+
+```json
+{"name":"scene_frame","arguments":{"id":"twins_smart","tick":170,"observer":2}}
+```
+
+## 授权编辑
+
+在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加三个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
+
+- `pattern_put` 和 `scene_put` 接收完整的 `document` 与 `revision`。新建传 `"new"` 并使用未占用的 ID，更新需传对应 get 工具返回的原文件 SHA-256。单效果预算文件保持不变。场景中的各个 `effect` 必须已经保存在同一工程。
+- `project_build` 接收空对象。它重建工程中受 MCFX 管理的函数、清单与加载和每 tick 的标签，再检查结果。它不会安装到游戏或执行服务器命令。
+
+推荐先用 `scene_get` 读取 `twins`，把副本 ID 改成 `twins_take2` 并调整预算，交给 `scene_plan` 试算。检查 `after.within_target` 和 `after.queue_risk`，再把返回的 `scene` 交给 `scene_put` 并传 `"new"`。需要发布时再调用 `project_build`。在 Studio 首页点「刷新工程列表」后打开新场景。只修改了源效果时，也可以在场景的「导出」中点「刷新引用」，这会清空场景撤销历史。
+
+若遇到版本冲突，重新获取最新文档，合并要保留的修改。场景版本只覆盖场景文件，依赖效果的摘要在试算结果 `dependencies` 中。跨文件编辑需逐个保存，中途可再次试算。服务没有删除、任意路径读写、执行脚本或修改客户端全局配置的工具。
+
+## 对接细节
+
+使用 [MCP 初始化流程](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)、[stdio 传输](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) 和 [工具调用](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)。默认协商 2025-11-25，也接受 2025-06-18、2025-03-26 和 2024-11-05。`initialize` 后发送 `notifications/initialized`，再调 `tools/list` 与 `tools/call`。每行一个 UTF-8 JSON 对象，单条请求上限 8 MiB。客户端应同时检查 JSON-RPC 错误与工具结果中的 `isError`。返回值在 `structuredContent` 中，`content` 也提供文本副本。关闭标准输入即可退出。

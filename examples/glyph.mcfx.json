@@ -1,0 +1,96 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "glyph",
+  "label": "羽书 · 符文逐绘",
+  "timeline": {"duration_ticks":100,"loop":true},
+  "emitters": [
+    {
+      "id": "quill",
+      "label": "羽书主笔",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":203},"vertices":{"const":[[0,0,1.88],[-0.48,0,0.77],[-0.18,0,0.18],[-0.68,0,-0.47],[0,0,-1.97],[0.68,0,-0.47],[0.18,0,0.18],[0.48,0,0.77],[0,0,1.88],[0,0,-0.35],[-0.25,0,-0.72],[0,0,-1.2],[0.25,0,-0.72],[0,0,-0.35]]},"closed":{"const":false}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"keyframes":[{"tick":0,"value":[1,0.62,0.14]},{"tick":36,"value":[1,0.91,0.54]},{"tick":60,"value":[1,0.62,0.14]},{"tick":92,"value":[1,0.32,0.54]}]},"scale":{"const":0.69}}},
+      "reveal": {"keyframes":[{"tick":0,"value":0},{"tick":36,"value":1},{"tick":82,"value":1,"easing":"smooth"},{"tick":98,"value":0}]}
+    },
+    {
+      "id": "east",
+      "label": "右翼",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":108},"vertices":{"const":[[0.22,0,0.16],[1.24,0,-0.41],[2.18,0,-1.13],[1.74,0,-0.03],[1.27,0,0.5],[0.63,0,0.8],[1.52,0,0.19],[1.91,0,-0.37]]},"closed":{"const":false}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"keyframes":[{"tick":0,"value":[0.22,0.54,1]},{"tick":38,"value":[0.1,1,0.81]},{"tick":80,"value":[0.1,1,0.81]},{"tick":94,"value":[1,0.91,0.54]}]},"scale":{"const":0.62}}},
+      "reveal": {"keyframes":[{"tick":12,"value":0},{"tick":40,"value":1},{"tick":82,"value":1,"easing":"smooth"},{"tick":98,"value":0}]}
+    },
+    {
+      "id": "east_tip",
+      "label": "流羽",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":62},"vertices":{"const":[[1.54,0,0.58],[0.89,0,1.19],[0.46,0,1.27],[0.77,0,1.7]]},"closed":{"const":false}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.22,0.54,1]},"scale":{"const":0.52}}},
+      "reveal": {"keyframes":[{"tick":28,"value":0},{"tick":46,"value":1},{"tick":82,"value":1,"easing":"smooth"},{"tick":98,"value":0}]}
+    },
+    {
+      "id": "west",
+      "label": "左翼",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":108},"vertices":{"const":[[-0.22,0,0.16],[-1.24,0,-0.41],[-2.18,0,-1.13],[-1.74,0,-0.03],[-1.27,0,0.5],[-0.63,0,0.8],[-1.52,0,0.19],[-1.91,0,-0.37]]},"closed":{"const":false}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"keyframes":[{"tick":0,"value":[0.22,0.54,1]},{"tick":38,"value":[0.1,1,0.81]},{"tick":80,"value":[0.1,1,0.81]},{"tick":94,"value":[1,0.91,0.54]}]},"scale":{"const":0.62}}},
+      "reveal": {"keyframes":[{"tick":12,"value":0},{"tick":40,"value":1},{"tick":82,"value":1,"easing":"smooth"},{"tick":98,"value":0}]}
+    },
+    {
+      "id": "west_tip",
+      "label": "流羽",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":62},"vertices":{"const":[[-1.54,0,0.58],[-0.89,0,1.19],[-0.46,0,1.27],[-0.77,0,1.7]]},"closed":{"const":false}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.22,0.54,1]},"scale":{"const":0.52}}},
+      "reveal": {"keyframes":[{"tick":28,"value":0},{"tick":46,"value":1},{"tick":82,"value":1,"easing":"smooth"},{"tick":98,"value":0}]}
+    },
+    {
+      "id": "glyphs",
+      "label": "十二刻文",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":27},"vertices":{"const":[[-0.16,0,-0.15],[0.16,0,-0.15],[0.06,0,0],[0.16,0,0.15],[-0.16,0,0.15],[0.06,0,0],[-0.16,0,0]]},"closed":{"const":false}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.91,0.54]},"scale":{"const":0.56}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":12},"distance":{"const":2.94},"phase_deg":{"const":-90},"turns":{"const":0}}}],
+      "reveal": {"keyframes":[{"tick":20,"value":0},{"tick":74,"value":1},{"tick":82,"value":1,"easing":"smooth"},{"tick":98,"value":0}]},
+      "reveal_mode": "sequential"
+    },
+    {
+      "id": "orb",
+      "label": "星图内圈",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":210},"radius":{"const":2.62}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.69,0.36,1]},"scale":{"const":0.55}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":1},"distance":{"const":0},"phase_deg":{"const":-90},"turns":{"const":0}}}],
+      "reveal": {"keyframes":[{"tick":8,"value":0},{"tick":46,"value":1},{"tick":82,"value":1,"easing":"smooth"},{"tick":98,"value":0}]}
+    },
+    {
+      "id": "arc",
+      "label": "星图外圈",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":230},"radius":{"const":3.27}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.22,0.54,1]},"scale":{"const":0.51}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":1},"distance":{"const":0},"phase_deg":{"const":-90},"turns":{"const":0}}}],
+      "reveal": {"keyframes":[{"tick":32,"value":0},{"tick":74,"value":1},{"tick":82,"value":1,"easing":"smooth"},{"tick":98,"value":0}]}
+    },
+    {
+      "id": "dot",
+      "label": "星图刻线",
+      "source": {"type":"generator","kind":"line","settings":{"count":{"const":4},"start":{"const":[-0.14,0,0]},"end":{"const":[0.14,0,0]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.62,0.14]},"scale":{"const":0.54}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":12},"distance":{"const":2.94},"phase_deg":{"const":-75},"turns":{"const":0}}}],
+      "reveal": {"keyframes":[{"tick":24,"value":0},{"tick":78,"value":1},{"tick":82,"value":1,"easing":"smooth"},{"tick":98,"value":0}]},
+      "reveal_mode": "sequential"
+    },
+    {
+      "id": "spark",
+      "label": "起笔星火",
+      "source": {"type":"generator","kind":"polygon","settings":{"count":{"const":16},"sides":{"const":4},"step":{"const":1},"radius":{"keyframes":[{"tick":0,"value":0.08},{"tick":42,"value":0.18},{"tick":70,"value":0.1},{"tick":98,"value":0.08}]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.91,0.54]},"scale":{"const":0.56}}},
+      "transform": {"translation":{"keyframes":[{"tick":0,"value":[0,0,1.88],"easing":"smooth"},{"tick":36,"value":[0,0,-0.72]},{"tick":80,"value":[0,0,-0.72],"easing":"smooth"},{"tick":98,"value":[0,0,1.88]}]}}
+    }
+  ]
+}

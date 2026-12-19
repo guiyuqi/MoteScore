@@ -1,0 +1,603 @@
+"""Optional workspace adapter. The standalone mcfx binary has no Python dependency."""
+import json
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parent
+TOOLS = ROOT.parent
+CACHE = TOOLS / ".research"
+EXAMPLES = ("ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall")
+EXAMPLE = ROOT / "examples/ring.mcfx.json"
+TWINS = {"twins": "fxtwins", "twins_shift": "fxshift", "twins_smart": "fxsmart"}
+SKYFALL = EXAMPLE.with_name("skyfall.scene.json")
+ABYSS_POLICY = EXAMPLE.parent / "profiles/abyss.budget.json"
+sys.path.insert(0, str(TOOLS / "servers"))
+import server_test
+import versions
+
+
+def cargo(*args, desktop=False, offline=False, cross_lib=None):
+    env = os.environ.copy()
+    local = CACHE / "rust/bin"
+    if (local / "cargo").is_file():
+        env["PATH"] = str(local) + os.pathsep + env["PATH"]
+        env["CARGO_HOME"] = str(CACHE / "cargo-home")
+    if not shutil.which("cargo", path=env["PATH"]):
+        sys.exit("需要 Rust 工具链，或直接运行独立的 mcfx 可执行文件。")
+    env["CARGO_TARGET_DIR"] = str(CACHE / "particle-target")
+    if cross_lib is not None:
+        mingw = CACHE / "mingw/usr"
+        linker = CACHE / "rust/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld"
+        if not linker.is_file() or not (cross_lib / "libmsvcrt.a").is_file():
+            sys.exit("需要本地 rust-lld 和 Windows Rust GNU 工具链的 lib/self-contained 目录")
+        env["PATH"] = str(mingw / "bin") + os.pathsep + env["PATH"]
+        # Rust's crt2.o calls _onexit. The other MinGW runtime redirects it
+        # back to atexit, causing recursion before the window opens.
+        flags = ["-C", "linker-flavor=ld.lld", "-C", f"linker={linker}",
+                 "-C", "link-self-contained=yes", "-L", f"native={cross_lib}",
+                 "-L", f"native={mingw / 'x86_64-w64-mingw32/lib'}"]
+        env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(flags)
+    if desktop and args[0] == "test":
+        env["CARGO_TARGET_DIR"] = str(CACHE / "studio-test")
+        env["CARGO_PROFILE_DEV_DEBUG"] = "0"
+    manifest = (ROOT / "desktop" if desktop else ROOT) / "Cargo.toml"
+    if offline:
+        env["CARGO_NET_OFFLINE"] = "true"
+    subprocess.run(["cargo", args[0], "--locked", "--manifest-path", manifest,
+                    *args[1:]], env=env, check=True)
+
+
+def archive_pack(pack):
+    archive = pack.with_name(pack.name + ".zip")
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(pack.rglob("*")):
+            if p.is_file():
+                z.write(p, p.relative_to(pack))
+    return archive
+
+
+def windows_bundle(args):
+    import tomllib
+    if len(args) != (0 if os.name == "nt" else 1):
+        sys.exit("mc.py engine windows [WSL 下提供 Windows Rust GNU 的 lib/self-contained 路径]")
+    cross_lib = Path(args[0]).resolve() if args else None
+    target = "x86_64-pc-windows-gnu"
+    build = ["build", "--release"]
+    binaries = CACHE / "particle-target"
+    if cross_lib:
+        build.extend(["--target", target])
+        binaries /= target
+    for desktop in (False, True):
+        cargo(*build, desktop=desktop, cross_lib=cross_lib)
+    dist = ROOT / "dist"
+    studio = binaries / "release/mcfx-studio.exe"
+    if cross_lib:
+        dump = CACHE / "mingw/usr/bin/x86_64-w64-mingw32-objdump"
+        imports = subprocess.check_output([dump, "-p", studio])
+        if not re.search(rb"\s_onexit\s", imports):
+            sys.exit("未找到预期的 _onexit 动态导入，请核对 Windows CRT 链接顺序")
+    version = tomllib.loads((ROOT / "desktop/Cargo.toml").read_text())["package"]["version"]
+    series = version.rsplit(".", 1)[0]
+    gallery = "0.11"  # Keep the original single-effect gallery with its release.
+    files = {"mcfx-studio.exe": studio, "mcfx.exe": studio.with_name("mcfx.exe"),
+             "START-HERE.md": ROOT / "docs/START-HERE.md", "studio.png": dist / f"studio-welcome-{series}.png"}
+    for panel in ("lesson", "library", "time", "place", "review", "publish", "skyfall"):
+        files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-0.12.png"
+    files["previews/skyfall.mp4"] = dist / "studio-skyfall-0.12.mp4"
+    files["MCP.md"] = ROOT / "docs/MCP.md"
+    for schema in ("effect", "scene", "budget"):
+        filename = f"{schema}-v1.schema.json"
+        files[f"schema/{filename}"] = ROOT / "schema" / filename
+    for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
+        files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-{series}.png"
+    for film in ("twinraw", "twinshift", "twinsmart", "twincompare"):
+        files[f"previews/{film}.mp4"] = dist / f"studio-{film}-{series}.mp4"
+    for name in TWINS:
+        files[f"examples/{name}.scene.json"] = EXAMPLE.with_name(name + ".scene.json")
+        files[f"samples/{name}-1.21.8.zip"] = dist / f"{name}-1.21.8.zip"
+    files["examples/TWINS.md"] = EXAMPLE.with_name("TWINS.md")
+    files["examples/twins-load.json"] = dist / "twins-load.json"
+    files["examples/skyfall.scene.json"] = SKYFALL
+    files["examples/SCENES.md"] = SKYFALL.with_name("SCENES.md")
+    files["examples/skyfall-load.json"] = dist / "skyfall-load.json"
+    for sample in ("skyfall", "skyfall-auto"):
+        filename = f"{sample}-1.21.8.zip"
+        files[f"samples/{filename}"] = dist / filename
+    files["examples/profiles/abyss.budget.json"] = ABYSS_POLICY
+    files["samples/abyss-budget-1.21.8.zip"] = dist / "abyss-budget-1.21.8.zip"
+    files["examples/QUALITY.md"] = EXAMPLE.with_name("QUALITY.md")
+    files["examples/budget-report.json"] = dist / f"abyss-budget-{series}.json"
+    files["examples/comparison.png"] = dist / f"studio-compare-{gallery}.png"
+    for panel in ("middle", "far", "shock", "stagger"):
+        files[f"examples/{panel}.png"] = dist / f"studio-{panel}-{gallery}.png"
+    files["previews/comparison.mp4"] = dist / f"studio-compare-{gallery}.mp4"
+    files["examples/SHOWCASE.md"] = EXAMPLE.with_name("SHOWCASE.md")
+    files["examples/rune.svg"] = EXAMPLE.with_name("rune.svg")
+    files["examples/boss_ring.json"] = TOOLS / "examples/fx/boss_ring.json"
+    files["SVG-LICENSES.txt"] = ROOT / "docs/SVG-LICENSES.txt"
+    files["LIBM-LICENSE.txt"] = ROOT / "docs/LIBM-LICENSE.txt"
+    files["clips.png"] = dist / f"studio-clips-{gallery}.png"
+    for license_name in ("ZIP", "PNG"):
+        files[f"{license_name}-LICENSE.txt"] = ROOT / f"docs/{license_name}-LICENSE.txt"
+    for panel in ("load", "burst", "rise", "abyss", "life", "layers", "budget"):
+        files[f"{panel}.png"] = dist / f"studio-{panel}-{gallery}.png"
+    for name in ("orrery", "bloom", "glyph", "burst", "rise", "abyss"):
+        preview = dist / f"studio-{name}-{gallery}.mp4"
+        if preview.is_file():
+            files[f"previews/{name}.mp4"] = preview
+    for name in EXAMPLES:
+        src = EXAMPLE.with_name(name + ".mcfx.json")
+        pack = dist / f"{name}-1.21.8.zip"
+        files["examples/" + src.name] = src
+        files["samples/" + pack.name] = pack
+    demo = dist / "demo-project.zip"
+    bundle = dist / f"MCFX-Studio-{version}-windows-x64.zip"
+    with tempfile.TemporaryDirectory(dir=dist) as tmp:
+        staged = Path(tmp) / bundle.name
+        with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            for name, path in files.items():
+                z.write(path, name)
+            with zipfile.ZipFile(demo) as project:
+                for name in project.namelist():
+                    z.writestr("demo-project/" + name, project.read(name))
+        staged.replace(bundle)
+    print(bundle)
+
+
+def demo_project(exe):
+    """Create an isolated, portable example without touching live projects."""
+    dist = ROOT / "dist"
+    with tempfile.TemporaryDirectory(dir=dist) as tmp:
+        root = Path(tmp) / "demo-project"
+        sources = root / "content/mcfx"
+        pack = root / "src/constellation"
+        sources.mkdir(parents=True)
+        pack.mkdir(parents=True)
+        config = {"id": "constellation", "label": "星图工坊", "namespace": "constellation",
+                  "datapack": "src/constellation", "minecraft_version": "1.21.8"}
+        (root / "project.json").write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
+        meta = {"pack": {"description": "MCFX Studio / Constellation", "pack_format": versions.profile("1.21.8")["data_format"]}}
+        (pack / "pack.mcmeta").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        def write(path, value):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        write(root / "src/resourcepack/pack.mcmeta", {"pack": {
+            "pack_format": versions.profile("1.21.8")["resource_format"], "description": "Constellation"}})
+        write(root / "content/items/star_chart.json", {
+            "id": "star_chart", "base_item": "minecraft:paper",
+            "name": {"text": "星图", "italic": False, "color": "gold"},
+            "lore": [{"text": "巡星环绕观星者。", "color": "aqua"}],
+            "custom_data": {"constellation": {"star_chart": 1}}})
+        (root / "content/poses").mkdir()
+        shutil.copy2(EXAMPLE.with_name("watcher.json"), root / "content/poses")
+        for tool in ("items", "poses"):
+            subprocess.run([sys.executable, TOOLS / "mc.py", "build", tool, "--project", root],
+                           check=True, stdout=subprocess.DEVNULL)
+        for tag, func in (("load", "init"), ("tick", "dispatch")):
+            write(pack / f"data/minecraft/tags/function/{tag}.json",
+                  {"values": [f"constellation:pose/{func}"]})
+        for name in ("wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
+            shutil.copy2(EXAMPLE.with_name(f"{name}.mcfx.json"), sources)
+        shutil.copy2(EXAMPLE.with_name("fall.mcfx.json"), sources)
+        scenes = root / "content/mcfx-scenes"
+        scenes.mkdir()
+        shutil.copy2(SKYFALL, scenes)
+        for name in TWINS:
+            shutil.copy2(EXAMPLE.with_name(name + ".scene.json"), scenes)
+        alternate = json.loads((sources / "abyss.mcfx.json").read_text(encoding="utf-8"))
+        alternate.update(id="abyss_lod", label="归墟 · 预算对照")
+        write(sources / "abyss_lod.mcfx.json", alternate)
+        shutil.copy2(ABYSS_POLICY, sources / "abyss_lod.budget.json")
+        cmd = [exe, "project", "--project", root]
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+        archive_pack(root).replace(dist / "demo-project.zip")
+
+
+def smoke(exe, temp, name, looping=True):
+    source = EXAMPLE.with_name(f"{name}.mcfx.json")
+    doc = json.loads(source.read_text(encoding="utf-8"))
+    version = doc["minecraft_version"]
+    if looping:
+        src = source
+    else:
+        doc["timeline"]["loop"] = False
+        src = temp / "test.json"
+        src.write_text(json.dumps(doc), encoding="utf-8")
+    pack = temp / (name if name != "ring" else "ring_loop" if looping else "ring_once")
+    ns = f"fx{name}"
+    cmd = [exe, "build", src, "--namespace", ns, "--out", pack]
+    subprocess.run(cmd, check=True)
+    subprocess.run([*cmd, "--check"], check=True)
+    meta = json.loads((pack / "pack.mcmeta").read_text())
+    if meta["pack"]["pack_format"] != versions.profile(version)["data_format"]:
+        sys.exit("pack format differs from workspace profile")
+    if looping:
+        pack = archive_pack(pack)
+    commands = ["tick freeze", "forceload add 0 0"]
+    expected = []
+
+    def expect(condition, label):
+        expected.append("MCFX_OK_" + label)
+        commands.append(f"execute {condition} run say {expected[-1]}.")
+
+    def score(who, tick, frames, label):
+        expect(f"if entity @e[tag=fxring.instance,scores={{fxring.id={who},fxring.t={tick},fxring.frames={frames}}}]", label)
+
+    spawn = "execute positioned 1 70 1 run function fxring:spawn"
+    step = "function fxring:dispatch"
+    commands.append(spawn)
+    score(1, 0, 0, "init")
+    if name in ("wisp", "arc"):
+        commands.extend([step, "function fxring:kill {id:1}"])
+    elif name == "abyss":
+        for tick, hits, label in [(0, 0, "dark"), (1, 1, "mist"), (62, 2, "swirl"),
+                                  (98, 3, "collapse"), (105, 4, "burst"), (115, 5, "wave"),
+                                  (133, 6, "embers"), (139, 6, "rest"), (159, 6, "wrap")]:
+            commands.extend([f"scoreboard players set @e[scores={{fxring.id=1}}] fxring.t {tick}", step])
+            score(1, (tick + 1) % 160, hits, label)
+        commands.append("function fxring:kill {id:1}")
+    elif name == "fall":
+        commands.extend([step, "scoreboard players set @e[scores={fxring.id=1}] fxring.t 23"])
+        score(1, 23, 1, "dive")
+        commands.append(step)
+    elif name == "rise":
+        for tick, hits, label in [(0,0,"delay"), (6,1,"unfold"), (28,2,"pulse"),
+                                  (60,3,"column"), (61,4,"tail"), (130,5,"last_trail"), (136,5,"rest"), (139,5,"wrap")]:
+            commands.extend([f"scoreboard players set @e[scores={{fxring.id=1}}] fxring.t {tick}", step])
+            score(1, (tick + 1) % 140, hits, label)
+        commands.append("function fxring:kill {id:1}")
+    elif name == "burst":
+        commands.append(step)
+        score(1, 1, 1, "vectors")
+        commands.extend(["scoreboard players set @e[scores={fxring.id=1}] fxring.t 18", step])
+        score(1, 19, 2, "spray")
+        commands.extend(["scoreboard players set @e[scores={fxring.id=1}] fxring.t 25", step])
+        score(1, 26, 2, "decay")
+        commands.extend(["scoreboard players set @e[scores={fxring.id=1}] fxring.t 99", step])
+        score(1, 0, 2, "wrap")
+        commands.append("function fxring:kill {id:1}")
+    elif name in ("bloom", "glyph", "orrery"):
+        commands.extend([step, step])
+        score(1, 2, 1, "first")
+        commands.append(step)
+        score(1, 3, 2, "second")
+        commands.extend(["scoreboard players set @e[scores={fxring.id=1}] fxring.t 54", step])
+        score(1, 55, 3, "draw")
+        commands.extend(["scoreboard players set @e[scores={fxring.id=1}] fxring.t 98", step, step])
+        score(1, 0, 4, "wrap")
+        commands.append("function fxring:kill {id:1}")
+    elif name in ("sigil", "crystal"):
+        commands.extend([step, step, step, step])
+        score(1, 4, 1, "held")
+        commands.append(step)
+        score(1, 5, 2, "array")
+        commands.append("function fxring:kill {id:1}")
+    elif name in ("orbit", "nova"):
+        commands.extend([step,step,step])
+        score(1,3,1,"interval")
+        commands.append(step)
+        score(1,4,2,"emit")
+        commands.append("function fxring:kill {id:1}")
+    elif looping:
+        commands.extend([spawn, "function fxring:pause {id:1}", step])
+        score(1, 0, 0, "paused")
+        score(2, 1, 1, "other")
+        commands.extend(["function fxring:resume {id:1}", step])
+        score(1, 1, 1, "resume")
+        score(2, 2, 1, "quiet")
+        commands.extend(["function fxring:kill {id:1}", spawn, "function fxring:kill {id:1}"])
+        expect("unless entity @e[scores={fxring.id=1}]", "removed")
+        score(3, 0, 0, "stale")
+        commands.append("execute store result score #observed fxring.frames run function fxring:stats {id:1}")
+        expect("if score #observed fxring.frames matches -1", "stale_stats")
+        commands.extend(["function fxring:kill {id:3}",
+                         "scoreboard players set @e[scores={fxring.id=2}] fxring.t 39", step])
+        score(2, 0, 1, "wrap")
+        commands.append(step)
+        score(2, 1, 2, "restart")
+        commands.append("execute store result score #observed fxring.frames run function fxring:stats {id:2}")
+        expect("if score #observed fxring.frames matches 2", "stats")
+        commands.append("function fxring:kill {id:2}")
+    else:
+        commands.extend(["scoreboard players set @e[scores={fxring.id=1}] fxring.t 38", step])
+        score(1, 39, 1, "last")
+        commands.append(step)
+    expect("unless entity @e[type=minecraft:marker,tag=fxring.instance]", "cleanup")
+    commands.extend([spawn, "tick step 1"])
+    score(4 if looping and name == "ring" else 2, 1, 0 if name in ("rise", "abyss") else 1, "tick_tag")
+    commands = [cmd.replace("fxring", ns) for cmd in commands]
+    run_assertions(pack, commands, expected, version)
+
+
+def budget_pack(exe, folder):
+    pack = folder / "abyss-budget-1.21.8"
+    cmd = [exe, "build", EXAMPLE.with_name("abyss.mcfx.json"), "--namespace", "fxabyssq", "--out", pack,
+           "--budget", ABYSS_POLICY]
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+    return archive_pack(pack)
+
+
+def budget_report(exe):
+    """Reproducible one-viewer comparison from the actual source and compiled tiers."""
+    import tomllib
+    source = EXAMPLE.with_name("abyss.mcfx.json")
+    version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
+    dist = ROOT / "dist"
+    manifest = json.loads((dist / "abyss-budget-1.21.8/mcfx-manifest.json").read_text())["stats"]
+
+    def predict(profile, distance, n=1, gap=0):
+        cmd = [exe, "analyze", source, "--budget", profile, "--distance", str(distance),
+               "--instances", str(n), "--spacing", str(gap)]
+        return json.loads(subprocess.check_output(cmd))
+
+    distances = [predict(ABYSS_POLICY, d) for d in (8, 16, 24, 29)]
+    for result in distances[:3]:
+        stats = manifest["tiers"][result["band"]]
+        for key in ("particle_commands", "peak_sites", "requested_particles", "peak_requested"):
+            assert stats[key] == result["after"][key], (key, result["band"])
+        assert stats["viewer_estimate"]["peak_expected_demand"] == result["after"]["peak_expected_demand"]
+    assert distances[3]["after"]["particle_commands"] == 0
+    settings = json.loads(ABYSS_POLICY.read_text())
+    qualities = {}
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        path = Path(tmp) / "tier.budget.json"
+        for q in ("high", "balanced", "economy"):
+            path.write_text(json.dumps(dict(settings, quality=q)), encoding="utf-8")
+            qualities[q] = predict(path, 8)["after"]
+    report = {
+        "compiler_version": version, "minecraft_version": "1.21.8",
+        "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+        "budget_sha256": hashlib.sha256(ABYSS_POLICY.read_bytes()).hexdigest(),
+        "scope": "one viewer, all instances at the same distance, steady loop, simulation only",
+        "policy": settings, "quality_at_8_blocks": qualities, "original": distances[0]["before"],
+        "distance_bands": {str(r["distance"]): r["after"] for r in distances},
+        "four_instances": {str(gap): predict(ABYSS_POLICY, 8, 4, gap) for gap in (0, "auto")},
+        "max_timeline_tests": manifest["dispatch_checks_per_instance_tick"],
+        "max_distance_tests": manifest["distance_checks_max"],
+        "stored_particle_commands": manifest["stored_particle_commands"],
+    }
+    path = dist / ("abyss-budget-" + version.rsplit(".", 1)[0] + ".json")
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def twin_packs(exe, folder):
+    """The three saved scores must still match the deterministic planner."""
+    source = EXAMPLE.with_name("twins.scene.json")
+    result = json.loads(subprocess.check_output([exe, "scene", source, "--smart"]))
+    plan = result["plan"]
+    for (name, ns), key, mode in zip(TWINS.items(), (None, "staggered_scene", "scene"), ("before","staggered","after")):
+        scene = source.with_name(name + ".scene.json")
+        data = json.loads(scene.read_text(encoding="utf-8"))
+        if key:
+            assert data == dict(plan[key], id=name, label=data["label"]), name
+        assert data["id"] == name
+        out = folder / f"{name}-1.21.8"
+        cmd = [exe, "scene", scene, "--namespace", ns, "--out", out]
+        report = json.loads(subprocess.check_output(cmd))
+        subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+        for metric in ("particle_commands", "peak_sites", "requested_particles", "peak_per_queue"):
+            assert report["after"][metric] == plan[mode][metric]
+        print(archive_pack(out))
+    (folder / "twins-load.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def scene_pack(exe, folder, auto):
+    suffix = "-auto" if auto else ""
+    out = folder / f"skyfall{suffix}-1.21.8"
+    ns = "fxskyauto" if auto else "fxsky"
+    cmd = [exe, "scene", SKYFALL, "--namespace", ns, "--out", out]
+    if auto:
+        cmd.append("--auto")
+    result = json.loads(subprocess.check_output(cmd))
+    subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+    assert result["after"]["peak_sites"] == (1614 if auto else 2592)
+    assert result["after"]["particle_commands"] == 113882
+    assert result["starts"][-2:] == [147, 170]
+    if auto:
+        (folder / "skyfall-load.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return archive_pack(out)
+
+
+def scene_smoke(exe, folder):
+    pack = scene_pack(exe, folder, True)
+    commands = ["tick freeze", "forceload add 0 0", "execute positioned 1 70 1 run function fxskyauto:spawn"]
+    expected = []
+
+    def check(condition, label):
+        expected.append("MCFX_OK_" + label)
+        commands.append(f"execute {condition} run say {expected[-1]}.")
+
+    def score(tick, count, label):
+        check(f"if entity @e[tag=fxskyauto.instance,scores={{fxskyauto.t={tick},fxskyauto.frames={count}}}]", label)
+
+    target = "@e[tag=fxskyauto.instance,limit=1]"
+    step = "function fxskyauto:dispatch"
+    score(0, 0, "new")
+    commands.append(step)
+    score(1, 1, "first")
+    commands.extend(["function fxskyauto:pause {id:1}", step])
+    score(1, 1, "paused")
+    commands.append("function fxskyauto:resume {id:1}")
+    for tick, count in [(78, 2), (147, 3), (170, 4), (194, 5), (209, 5)]:
+        commands.extend([f"scoreboard players set {target} fxskyauto.t {tick}", step])
+        score(tick+1, count, f"frame_{tick}")
+    commands.extend([f"scoreboard players set {target} fxskyauto.t 219", step])
+    check("unless entity @e[tag=fxskyauto.instance]", "finished")
+    commands.extend(["execute positioned 1 70 1 run function fxskyauto:spawn", "tick step 1"])
+    score(1, 1, "tick_tag")
+    commands.extend(["function fxskyauto:kill {id:2}", step])
+    check("unless entity @e[tag=fxskyauto.instance]", "stopped")
+    run_assertions(pack, commands, expected, "1.21.8")
+
+
+def budget_smoke(exe, folder):
+    pack = budget_pack(exe, folder)
+    score = "@e[tag=fxabyssq.instance,limit=1]"
+    commands = ["tick freeze", "forceload add 0 0", "execute positioned 1 70 1 run function fxabyssq:spawn"]
+    expected = []
+
+    def expect(key, value, label):
+        expected.append("MCFX_OK_" + label)
+        commands.append(f"execute if score {score} fxabyssq.{key} matches {value} run say {expected[-1]}.")
+
+    for tick, n in [(0, 0), (1, 1), (62, 2), (105, 3), (133, 4), (139, 4), (159, 4)]:
+        commands.extend([f"scoreboard players set {score} fxabyssq.t {tick}", "function fxabyssq:dispatch"])
+        expect("none", n, f"no_viewer_{tick}")
+        expect("t", (tick + 1) % 160, f"advance_{tick}")
+    expect("frames", 0, "no_frame")
+    expect("out", 0, "same_dimension")
+    commands.extend(["function fxabyssq:pause {id:1}", "function fxabyssq:dispatch"])
+    expect("t", 0, "pause")
+    commands.extend(["function fxabyssq:resume {id:1}", "function fxabyssq:dispatch"])
+    expect("t", 1, "resume")
+    commands.append("function fxabyssq:kill {id:1}")
+    run_assertions(pack, commands, expected, "1.21.8")
+
+
+def project_smoke(exe, temp):
+    # Private project copy, never build test effects into a real adventure pack.
+    root = temp / "project"
+    source = TOOLS.parent / "datapacks/white-scroll"
+    root.mkdir()
+    shutil.copy2(source / "project.json", root)
+    pack = root / "src/white_scroll"
+    shutil.copytree(source / "src/white_scroll", pack)
+    assets = root / "content/mcfx"
+    assets.mkdir(parents=True)
+    for name in ("wisp", "nova"):
+        shutil.copy2(EXAMPLE.with_name(f"{name}.mcfx.json"), assets)
+    cmd = [exe, "project", "--project", root]
+    subprocess.run(cmd, check=True)
+    subprocess.run([*cmd, "--check"], check=True)
+    generated = pack / "data/white_scroll/function/mcfx"
+    effects = json.loads((generated / "mcfx-manifest.json").read_text())["effects"]
+    ns, other = (effects[k]["scoreboard"] for k in ("wisp", "nova"))
+    prefix = "white_scroll:mcfx/wisp"
+    target = "@e[tag=mcfx_test,limit=1]"
+    attach = f"execute as {target} run function {prefix}/attach"
+    dispatch = "function white_scroll:mcfx/tick"
+    commands = ["tick freeze", "forceload add 0 0",
+                'summon minecraft:armor_stand 1 70 1 {NoGravity:1b,Tags:["mcfx_test"]}',
+                attach, attach, f"execute as {target} run function white_scroll:mcfx/nova/attach"]
+    expected = []
+
+    def expect(condition, label):
+        expected.append("MCFX_OK_" + label)
+        commands.append(f"execute {condition} run say {expected[-1]}.")
+
+    expect(f"if score #next {ns}.id matches 1", "idempotent")
+    expect(f"if entity @e[tag=mcfx_test,tag={ns}.bound,tag={other}.bound]", "stack")
+    commands.extend([dispatch, f"tp {target} 8 72 8", dispatch])
+    expect(f"positioned 8 72 8 if entity @e[tag=mcfx_test,distance=..0.01,scores={{{ns}.frames=2,{other}.frames=1}}]", "move")
+    commands.extend([f"function {prefix}/pause {{id:1}}", dispatch, dispatch])
+    expect(f"if entity @e[tag=mcfx_test,scores={{{ns}.t=2,{other}.t=4}}]", "independent")
+    commands.extend([f"function {prefix}/resume {{id:1}}",f"scoreboard players set {target} {ns}.t 79",dispatch])
+    expect(f"if entity @e[tag=mcfx_test,scores={{{ns}.t=0,{ns}.frames=3}}]", "wrap")
+    commands.extend([f"function {prefix}/kill {{id:1}}","tick step 1"])
+    expect(f"if entity @e[tag=mcfx_test,tag=!{ns}.instance,tag=!{ns}.bound,scores={{{other}.t=6}}]", "safe_detach")
+    commands.append(f"execute as {target} run function white_scroll:mcfx/nova/detach")
+    expect(f"if entity @e[tag=mcfx_test,tag=!{other}.bound,tag=!{other}.instance]", "self_detach")
+    commands.extend([
+                     'summon minecraft:marker 1 70 1 {Tags:["guest"]}',
+                     f"execute as @e[tag=guest] run function {prefix}/attach",f"function {prefix}/kill {{id:2}}"])
+    expect(f"if entity @e[tag=guest,tag=!{ns}.instance]", "preserve_marker")
+    expect("if score #init ws.sys matches 1", "original_load")
+    run_assertions(pack, commands, expected, "1.21.8")
+
+
+def run_assertions(pack, commands, expected, version):
+    lines, started, _ = server_test.run_session(str(pack), commands, delay=0.22, version=version)
+    log = "\n".join(lines)
+    (CACHE / (pack.stem + ".log")).write_text(log, encoding="utf-8")
+    missing = [key for key in expected if key+"." not in log]
+    errors = [line for line in lines if "/ERROR]" in line or
+              any(re.search(pattern, line, re.I) for pattern, _ in server_test.ERROR_PATTERNS)]
+    if not started or errors or missing:
+        sys.exit(f"{pack.name}: missing {missing}, errors {errors[:3]}\n{log[-3000:]}")
+    print(f"{pack.name}: {len(expected)} server assertions passed")
+
+
+def main():
+    # Cargo embeds these shared tables and the legacy fixture from the standalone
+    # repository. Detect drift when running the full Minecraft workspace.
+    for src, dest in (("data/versions.json", "data/versions.json"),
+                      ("data/particles-1.21.8.json", "data/particles-1.21.8.json"),
+                      ("examples/fx/boss_ring.json", "examples/boss_ring.json")):
+        if (TOOLS / src).read_bytes() != (ROOT / dest).read_bytes():
+            sys.exit(f"共享数据已变化，请将 mc-tools/{src} 同步到粒子引擎的 {dest}")
+    mode, *args = sys.argv[1:]
+    if mode == "run" and args[:1] == ["windows"]:
+        windows_bundle(args[1:])
+        return
+    if mode == "run" and args[:1] == ["studio"]:
+        cargo("run", "--release", "--", *args[1:], desktop=True)
+        return
+    if mode == "run" and args != ["examples"]:
+        cargo("run", "--quiet", "--release", "--", *args)
+        return
+    if mode == "test":
+        if args == ["--desktop"]:
+            # Compare against the original builder without touching any real project.
+            with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+                root = Path(tmp)
+                pack = root / "src/golden"
+                pack.mkdir(parents=True)
+                (root / "content/fx").mkdir(parents=True)
+                shutil.copy2(TOOLS / "examples/fx/boss_ring.json", root / "content/fx")
+                (root / "project.json").write_text(json.dumps({
+                    "id": "golden", "namespace": "golden", "datapack": "src/golden",
+                    "minecraft_version": "1.21.8"}), encoding="utf-8")
+                (pack / "pack.mcmeta").write_text(json.dumps({"pack": {
+                    "description": "MCFX test", "pack_format": versions.profile("1.21.8")["data_format"]}}), encoding="utf-8")
+                subprocess.run([sys.executable, TOOLS / "mc.py", "build", "fx", "--project", root],
+                               check=True, stdout=subprocess.DEVNULL)
+                os.environ["MCFX_LEGACY_TEST_DIR"] = str(pack / "data/golden/function/fx/frames")
+                cargo("test", "--", "--include-ignored", desktop=True)
+            return
+        if args not in ([], ["--offline-only"]):
+            sys.exit("mc.py test engine [--offline-only|--desktop]")
+        cargo("test", offline=bool(args))
+        if args:
+            return
+    cargo("build", "--release")
+    exe = CACHE / "particle-target/release" / ("mcfx.exe" if os.name == "nt" else "mcfx")
+    if mode == "run":
+        for name in EXAMPLES:
+            src = EXAMPLE.with_name(f"{name}.mcfx.json")
+            version = versions.normalize(json.loads(src.read_text(encoding="utf-8"))["minecraft_version"])
+            pack = ROOT / "dist" / f"{name}-{version}"
+            cmd = [exe, "build", src, "--namespace", f"fx{name}", "--out", pack]
+            subprocess.run(cmd, check=True)
+            subprocess.run([*cmd, "--check"], check=True)
+            print(archive_pack(pack))
+        print(budget_pack(exe, ROOT / "dist"))
+        budget_report(exe)
+        for auto in (False, True):
+            print(scene_pack(exe, ROOT / "dist", auto))
+        twin_packs(exe, ROOT / "dist")
+        demo_project(exe)
+        return
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for name in EXAMPLES:
+            smoke(exe, Path(tmp), name)
+        smoke(exe, Path(tmp), "ring", looping=False)
+        budget_smoke(exe, Path(tmp))
+        scene_smoke(exe, Path(tmp))
+        project_smoke(exe, Path(tmp))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)

@@ -1,0 +1,86 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "crystal",
+  "label": "星棱 · 浮空晶体",
+  "timeline": {
+    "duration_ticks": 80,
+    "loop": true
+  },
+  "emitters": [
+    {
+      "id": "crystal",
+      "label": "晶体外棱",
+      "source": {"type": "generator", "kind": "octahedron", "settings": {"count": {"const": 318}, "radius": {"const": 1.44}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.065, 1, 0.84]}, "scale": {"const": 0.85}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 1}, "distance": {"const": 0}, "phase_deg": {"const": 0}, "turns": {"const": 0.25}}}],
+      "transform": {"scale": {"const": [0.94, 1.52, 0.94]}}
+    },
+    {
+      "id": "heart",
+      "label": "内悬立方",
+      "source": {"type": "generator", "kind": "box", "settings": {"count": {"const": 152}, "radius": {"keyframes": [{"tick": 0, "value": 0.55}, {"tick": 40, "value": 0.78}, {"tick": 79, "value": 0.55}]}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.64, 0.14]}, "scale": {"const": 0.83}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 1}, "distance": {"const": 0}, "phase_deg": {"const": 22.5}, "turns": {"const": -0.25}}}],
+      "transform": {"rotation_deg": {"const": [17, 0, 22]}}
+    },
+    {
+      "id": "core",
+      "label": "凝聚星尘",
+      "source": {"type": "generator", "kind": "random_cloud", "settings": {"count": {"const": 52}, "radius": {"const": 0.32}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.89, 0.47]}, "scale": {"const": 0.6}}}
+    },
+    {
+      "id": "prisms",
+      "label": "六方棱锥",
+      "source": {"type": "generator", "kind": "prism", "settings": {"count": {"const": 48}, "sides": {"const": 4}, "height_ratio": {"const": 2.8}, "top_ratio": {"const": 0}, "radius": {"const": 0.255}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.68, 0.94, 1]}, "scale": {"const": 0.63}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 6}, "distance": {"const": 2.32}, "phase_deg": {"const": 0}, "turns": {"const": -0.16666666666666666}}}]
+    },
+    {
+      "id": "equator",
+      "label": "赤道环",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 202}, "radius": {"const": 2.32}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.18, 0.55, 1]}, "scale": {"const": 0.6}}}
+    },
+    {
+      "id": "meridian",
+      "label": "偏转轨道",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 196}, "radius": {"const": 2.25}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.68, 0.37, 1]}, "scale": {"const": 0.6}}},
+      "transform": {"rotation_deg": {"const": [54, 0, 35]}}
+    },
+    {
+      "id": "base",
+      "label": "底部法阵",
+      "source": {"type": "generator", "kind": "polygon", "settings": {"count": {"const": 144}, "sides": {"const": 6}, "step": {"const": 2}, "radius": {"const": 1.58}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.18, 0.55, 1]}, "scale": {"const": 0.65}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 1}, "distance": {"const": 0}, "phase_deg": {"const": 30}, "turns": {"const": -0.16666666666666666}}}],
+      "transform": {"translation": {"const": [0, -2.27, 0]}}
+    },
+    {
+      "id": "base_ring",
+      "label": "底部外环",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 142}, "radius": {"const": 1.75}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.065, 1, 0.84]}, "scale": {"const": 0.59}}},
+      "transform": {"translation": {"const": [0, -2.27, 0]}}
+    },
+    {
+      "id": "peak",
+      "label": "顶部光环",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 44}, "radius": {"const": 0.53}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.89, 0.47]}, "scale": {"const": 0.63}}},
+      "transform": {"translation": {"const": [0, 2.0, 0]}}
+    }
+  ]
+}

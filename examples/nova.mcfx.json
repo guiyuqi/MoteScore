@@ -1,0 +1,774 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "nova",
+  "label": "星涌",
+  "timeline": {
+    "duration_ticks": 60,
+    "loop": true
+  },
+  "emitters": [
+    {
+      "id": "tide",
+      "label": "潮汐",
+      "source": {
+        "type": "generator",
+        "kind": "helix",
+        "settings": {
+          "count": {
+            "const": 114
+          },
+          "height": {
+            "const": 3.46
+          },
+          "turns": {
+            "const": 1.45
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "tick": 0,
+                "value": 0.61
+              },
+              {
+                "tick": 30,
+                "value": 1.18
+              },
+              {
+                "tick": 59,
+                "value": 0.61
+              }
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            -0.24,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              0.16,
+              0.96,
+              0.87
+            ]
+          },
+          "scale": {
+            "const": 0.87
+          }
+        },
+        "point_color": "ignore"
+      }
+    },
+    {
+      "id": "veil",
+      "label": "暮光",
+      "source": {
+        "type": "generator",
+        "kind": "helix",
+        "settings": {
+          "count": {
+            "const": 114
+          },
+          "height": {
+            "const": 3.46
+          },
+          "turns": {
+            "const": 1.45
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "tick": 0,
+                "value": 0.61
+              },
+              {
+                "tick": 30,
+                "value": 1.18
+              },
+              {
+                "tick": 59,
+                "value": 0.61
+              }
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            -0.24,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            180,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              0.61,
+              0.41,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.86
+          }
+        },
+        "point_color": "ignore"
+      }
+    },
+    {
+      "id": "sun",
+      "label": "星核",
+      "source": {
+        "type": "generator",
+        "kind": "sphere",
+        "settings": {
+          "count": {
+            "const": 92
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "tick": 0,
+                "value": 0.48
+              },
+              {
+                "tick": 30,
+                "value": 0.78
+              },
+              {
+                "tick": 59,
+                "value": 0.48
+              }
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            1.63,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              1,
+              0.7,
+              0.23
+            ]
+          },
+          "scale": {
+            "const": 0.86
+          }
+        },
+        "point_color": "ignore"
+      }
+    },
+    {
+      "id": "pool",
+      "label": "光池",
+      "source": {
+        "type": "generator",
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 100
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "tick": 0,
+                "value": 1.8
+              },
+              {
+                "tick": 30,
+                "value": 2.28
+              },
+              {
+                "tick": 59,
+                "value": 1.8
+              }
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            -2,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              1,
+              0.7,
+              0.23
+            ]
+          },
+          "scale": {
+            "const": 0.76
+          }
+        },
+        "point_color": "ignore"
+      }
+    },
+    {
+      "id": "petal0",
+      "label": "光翼 1",
+      "source": {
+        "type": "generator",
+        "kind": "bezier",
+        "settings": {
+          "count": {
+            "const": 48
+          },
+          "start": {
+            "const": [
+              0.12,
+              -1.94,
+              0
+            ]
+          },
+          "control1": {
+            "const": [
+              1.08,
+              -1.92,
+              0
+            ]
+          },
+          "control2": {
+            "const": [
+              2.88,
+              -0.74,
+              -1.25
+            ]
+          },
+          "end": {
+            "const": [
+              2.83,
+              1.08,
+              0
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.46,
+              0.64
+            ]
+          },
+          "scale": {
+            "const": 0.69
+          }
+        },
+        "point_color": "ignore"
+      }
+    },
+    {
+      "id": "petal1",
+      "label": "光翼 2",
+      "source": {
+        "type": "generator",
+        "kind": "bezier",
+        "settings": {
+          "count": {
+            "const": 48
+          },
+          "start": {
+            "const": [
+              0.12,
+              -1.94,
+              0
+            ]
+          },
+          "control1": {
+            "const": [
+              1.08,
+              -1.92,
+              0
+            ]
+          },
+          "control2": {
+            "const": [
+              2.88,
+              -0.74,
+              -1.25
+            ]
+          },
+          "end": {
+            "const": [
+              2.83,
+              1.08,
+              0
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            90,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              0.25,
+              0.64,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.69
+          }
+        },
+        "point_color": "ignore"
+      }
+    },
+    {
+      "id": "petal2",
+      "label": "光翼 3",
+      "source": {
+        "type": "generator",
+        "kind": "bezier",
+        "settings": {
+          "count": {
+            "const": 48
+          },
+          "start": {
+            "const": [
+              0.12,
+              -1.94,
+              0
+            ]
+          },
+          "control1": {
+            "const": [
+              1.08,
+              -1.92,
+              0
+            ]
+          },
+          "control2": {
+            "const": [
+              2.88,
+              -0.74,
+              -1.25
+            ]
+          },
+          "end": {
+            "const": [
+              2.83,
+              1.08,
+              0
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            180,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.46,
+              0.64
+            ]
+          },
+          "scale": {
+            "const": 0.69
+          }
+        },
+        "point_color": "ignore"
+      }
+    },
+    {
+      "id": "petal3",
+      "label": "光翼 4",
+      "source": {
+        "type": "generator",
+        "kind": "bezier",
+        "settings": {
+          "count": {
+            "const": 48
+          },
+          "start": {
+            "const": [
+              0.12,
+              -1.94,
+              0
+            ]
+          },
+          "control1": {
+            "const": [
+              1.08,
+              -1.92,
+              0
+            ]
+          },
+          "control2": {
+            "const": [
+              2.88,
+              -0.74,
+              -1.25
+            ]
+          },
+          "end": {
+            "const": [
+              2.83,
+              1.08,
+              0
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            270,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              0.25,
+              0.64,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.69
+          }
+        },
+        "point_color": "ignore"
+      }
+    },
+    {
+      "id": "spine",
+      "label": "光轴",
+      "source": {
+        "type": "generator",
+        "kind": "line",
+        "settings": {
+          "count": {
+            "const": 29
+          },
+          "start": {
+            "const": [
+              0,
+              -2,
+              0
+            ]
+          },
+          "end": {
+            "const": [
+              0,
+              2.82,
+              0
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              1,
+              0.94,
+              0.7
+            ]
+          },
+          "scale": {
+            "const": 0.46
+          }
+        },
+        "point_color": "ignore"
+      }
+    },
+    {
+      "id": "tips",
+      "label": "星芒",
+      "source": {
+        "type": "points",
+        "points": [
+          {
+            "position": [
+              2.83,
+              1.08,
+              0
+            ],
+            "color": [
+              1.0,
+              0.85,
+              0.6,
+              1
+            ]
+          },
+          {
+            "position": [
+              -2.83,
+              1.08,
+              0
+            ]
+          },
+          {
+            "position": [
+              0,
+              1.08,
+              2.83
+            ],
+            "color": [
+              0.62,
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "position": [
+              0,
+              1.08,
+              -2.83
+            ],
+            "color": [
+              0.62,
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "position": [
+              0,
+              2.88,
+              0
+            ]
+          }
+        ]
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 60,
+        "interval_ticks": 3
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rotation_deg": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              1,
+              0.7,
+              0.23
+            ]
+          },
+          "scale": {
+            "const": 1.5
+          }
+        },
+        "point_color": "replace"
+      }
+    }
+  ]
+}

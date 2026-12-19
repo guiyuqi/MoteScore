@@ -1,0 +1,175 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "arc",
+  "label": "星弧",
+  "timeline": {
+    "duration_ticks": 80,
+    "loop": true
+  },
+  "motion": {
+    "kind": "bezier",
+    "start": [
+      -2.65,
+      0.3,
+      0.4
+    ],
+    "control1": [
+      -1.6,
+      3.7,
+      -0.45
+    ],
+    "control2": [
+      1.8,
+      3.2,
+      -0.8
+    ],
+    "end": [
+      2.45,
+      0.3,
+      0.7
+    ],
+    "ping_pong": true
+  },
+  "emitters": [
+    {
+      "id": "nucleus",
+      "label": "金色星核",
+      "source": {
+        "type": "generator",
+        "kind": "sphere",
+        "settings": {
+          "radius": {
+            "const": 0.19
+          },
+          "count": {
+            "const": 18
+          }
+        }
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 80,
+        "interval_ticks": 1
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              1,
+              0.7,
+              0.23
+            ]
+          },
+          "scale": {
+            "const": 0.48
+          }
+        }
+      }
+    },
+    {
+      "id": "halo",
+      "label": "冰环",
+      "source": {
+        "type": "generator",
+        "kind": "ring",
+        "settings": {
+          "radius": {
+            "const": 0.52
+          },
+          "count": {
+            "const": 26
+          }
+        }
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            38,
+            0,
+            28
+          ]
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 80,
+        "interval_ticks": 1
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              0.1,
+              1,
+              0.86
+            ]
+          },
+          "scale": {
+            "const": 0.38
+          }
+        }
+      }
+    },
+    {
+      "id": "wing",
+      "label": "光翼",
+      "source": {
+        "type": "generator",
+        "kind": "ring",
+        "settings": {
+          "radius": {
+            "const": 0.4
+          },
+          "count": {
+            "const": 20
+          }
+        }
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            -32,
+            0,
+            -46
+          ]
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 80,
+        "interval_ticks": 1
+      },
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {
+            "const": [
+              0.76,
+              0.61,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.34
+          }
+        }
+      }
+    }
+  ]
+}

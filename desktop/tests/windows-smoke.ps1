@@ -1,0 +1,53 @@
+param([Parameter(Mandatory = $true)][string]$Directory)
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path -LiteralPath $Directory).ProviderPath
+$cli = Join-Path $root 'mcfx.exe'
+$studio = Join-Path $root 'mcfx-studio.exe'
+foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall') {
+    $source = Join-Path $root "examples\$name.mcfx.json"
+    & $cli frame $source 0 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
+    Write-Output "$name loaded"
+}
+
+$profilePath = Join-Path $root 'examples\profiles\abyss.budget.json'
+$case = & $cli analyze (Join-Path $root 'examples\abyss.mcfx.json') --budget $profilePath --instances 4 --spacing auto | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $case.spacing -ne 40 -or $case.after.peak_sites -ne 1009) { throw 'Budget forecast mismatch' }
+$scenePath = Join-Path $root 'examples\skyfall.scene.json'
+$scene = & $cli scene $scenePath --distance 8 --auto | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $scene.before.peak_sites -ne 2592 -or $scene.after.peak_sites -ne 1614 -or $scene.after.particle_commands -ne 113882 -or ($scene.starts -join ',') -ne '0,17,34,42,147,170') { throw 'Scene forecast mismatch' }
+# The proposal contains UTF-8 scene and clip labels. Windows PowerShell
+# otherwise decodes a native pipe with the current OEM code page.
+$previousEncoding = [Console]::OutputEncoding
+try {
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    $twins = & $cli scene (Join-Path $root 'examples\twins.scene.json') --smart | ConvertFrom-Json
+} finally {
+    [Console]::OutputEncoding = $previousEncoding
+}
+if ($LASTEXITCODE -ne 0 -or $twins.plan.before.peak_sites -ne 5184 -or $twins.plan.staggered.peak_sites -ne 3096 -or $twins.plan.after.peak_sites -ne 2000 -or !$twins.plan.after.within_target -or ($twins.plan.observers.after.peak_sites -join ',') -ne '2000,1710,706,0') { throw 'Scene allocation or observer mismatch' }
+Write-Output 'Smart budget and 4 observers verified'
+$demo = Join-Path $root 'demo-project'
+& $cli project --project $demo --check | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Demo output differs on Windows' }
+Write-Output 'Demo project verified'
+
+# Test the actual GUI executable. A successful CLI run does not test the GUI CRT.
+$p = Start-Process -FilePath $studio -WorkingDirectory $root -PassThru
+$timer = [Diagnostics.Stopwatch]::StartNew()
+do {
+    Start-Sleep -Milliseconds 250
+    $p.Refresh()
+    if ($p.HasExited) { throw "Studio exited during startup ($($p.ExitCode))" }
+    if ($timer.Elapsed.TotalSeconds -gt 30) { throw 'Studio window timeout' }
+} until ($p.MainWindowHandle -ne 0 -and $p.MainWindowTitle -eq 'MCFX Studio')
+Start-Sleep -Seconds 4
+$p.Refresh()
+if ($p.HasExited -or $p.MainWindowTitle -ne 'MCFX Studio' -or !$p.Responding) {
+    throw 'Studio window stopped responding'
+}
+Write-Output "MCFX Studio responding (PID $($p.Id))"
+if (!$p.CloseMainWindow() -or !$p.WaitForExit(10000) -or $p.ExitCode -ne 0) {
+    throw 'Studio did not exit cleanly'
+}
+Write-Output 'Studio closed normally'

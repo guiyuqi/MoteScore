@@ -1,0 +1,731 @@
+//! Schema 1 subset. Only validated documents reach the evaluator.
+pub use crate::budget::{CAPACITY, LoadTick};
+use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+mod animation;
+mod composition;
+pub use animation::track_samples;
+use animation::{Curve, RevealMode, Sampling, Selection, full};
+use composition::{Clip, Group, Parents, valid_vec};
+mod array;
+mod pattern;
+pub use array::LayerMap;
+use array::{Modifier, Placement};
+mod emission;
+mod geometry;
+mod motion;
+use geometry::{Geometry, Source};
+
+type Vec3 = [f64; 3];
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Document {
+    format: String,
+    schema_version: u32,
+    minecraft_version: String,
+    id: String,
+    #[serde(default)]
+    seed: i32,
+    #[serde(rename = "label")]
+    _label: Option<String>,
+    #[serde(rename = "description")]
+    _description: Option<String>,
+    #[serde(rename = "$schema")]
+    _schema: Option<String>,
+    #[serde(default)]
+    parameters: std::collections::BTreeMap<String, serde_json::Value>,
+    timeline: Timeline,
+    motion: Option<motion::Motion>,
+    #[serde(default)]
+    transform: Transform,
+    #[serde(default)]
+    pivot: Vec3,
+    #[serde(default)]
+    groups: Vec<Group>,
+    #[serde(default)]
+    fields: Vec<emission::Field>,
+    #[serde(default)]
+    clips: Vec<Clip>,
+    emitters: Vec<Emitter>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Timeline {
+    duration_ticks: u32,
+    r#loop: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Emitter {
+    id: String,
+    #[serde(rename = "label")]
+    _label: Option<String>,
+    #[serde(default = "enabled")]
+    enabled: bool,
+    group: Option<String>,
+    source: Source,
+    schedule: Schedule,
+    #[serde(default)]
+    transform: Transform,
+    #[serde(default)]
+    modifiers: Vec<Modifier>,
+    #[serde(default = "full")]
+    density: Curve,
+    #[serde(default = "full")]
+    reveal: Curve,
+    #[serde(default)]
+    reveal_mode: RevealMode,
+    emission: Option<emission::Emission>,
+    output: Output,
+}
+fn enabled() -> bool {
+    true
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Fixed<T> {
+    r#const: T,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
+enum Schedule {
+    Once {
+        at_tick: u32,
+    },
+    Repeating {
+        start_tick: u32,
+        end_tick: u32,
+        interval_ticks: u32,
+    },
+}
+impl Schedule {
+    fn ticks(&self) -> impl ExactSizeIterator<Item = u32> {
+        let (start, end, step) = match *self {
+            Self::Once { at_tick } => (at_tick, at_tick + 1, 1),
+            Self::Repeating {
+                start_tick,
+                end_tick,
+                interval_ticks,
+            } => (start_tick, end_tick, interval_ticks),
+        };
+        (start..end).step_by(step as usize)
+    }
+    fn hits(&self, t: u32) -> bool {
+        match *self {
+            Self::Once { at_tick } => t == at_tick,
+            Self::Repeating {
+                start_tick,
+                end_tick,
+                interval_ticks,
+            } => {
+                (start_tick..end_tick).contains(&t)
+                    && (t - start_tick).is_multiple_of(interval_ticks)
+            }
+        }
+    }
+}
+fn zero() -> Fixed<Vec3> {
+    Fixed { r#const: [0.; 3] }
+}
+#[derive(Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct Transform {
+    translation: Curve<Vec3>,
+    rotation_deg: Curve<Vec3>,
+    scale: Curve<Vec3>,
+}
+impl Default for Transform {
+    fn default() -> Self {
+        Self {
+            translation: Curve::constant([0.; 3]),
+            rotation_deg: Curve::constant([0.; 3]),
+            scale: Curve::constant([1.; 3]),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Output {
+    particle: String,
+    config: Option<Dust>,
+    #[serde(default = "one")]
+    count: Fixed<u32>,
+    #[serde(default = "zero")]
+    delta: Fixed<Vec3>,
+    #[serde(default = "still")]
+    speed: Fixed<f64>,
+    #[serde(default)]
+    visibility: Visibility,
+    #[serde(default)]
+    point_color: PointColor,
+}
+fn one() -> Fixed<u32> {
+    Fixed { r#const: 1 }
+}
+fn still() -> Fixed<f64> {
+    Fixed { r#const: 0. }
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Dust {
+    color: Curve<Vec3>,
+    scale: Curve,
+}
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+enum Visibility {
+    #[default]
+    Normal,
+    Force,
+}
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+enum PointColor {
+    #[default]
+    Ignore,
+    Replace,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct SiteCounts {
+    pub peak: usize,
+    pub events: usize,
+    pub total: usize,
+}
+impl SiteCounts {
+    pub fn within_limits(self) -> bool {
+        self.peak <= 16384 && self.events <= 4096 && self.total <= 1_000_000
+    }
+}
+pub struct Effect {
+    pub(crate) output: Option<crate::quality::Output>,
+    profile: std::sync::OnceLock<Vec<LoadTick>>,
+    lives: std::sync::OnceLock<Vec<u8>>,
+    pub counts: SiteCounts,
+    pub(crate) id: String,
+    pub(crate) version: String,
+    pub(crate) pack_format: u64,
+    pub(crate) seed: i32,
+    pub(crate) duration: u32,
+    pub(crate) looping: bool,
+    fields: Vec<emission::Field>,
+    parents: Parents,
+    emitters: Vec<EmitterIR>,
+    offsets: Vec<Vec3>,
+    pub closed_path: bool,
+}
+struct EmitterIR {
+    id: String,
+    group: Option<usize>,
+    geometry: Geometry,
+    placement: Placement,
+    schedule: Schedule,
+    dust: DustIR,
+    appearance: Dust,
+    stream: Option<emission::Stream>,
+    sampling: Sampling,
+    profile: std::sync::OnceLock<Vec<LoadTick>>,
+}
+impl EmitterIR {
+    fn selection(&self, tick: u32) -> Selection {
+        self.sampling.select(
+            tick,
+            self.geometry.samples.len(),
+            self.placement.copies() as usize,
+        )
+    }
+}
+#[derive(Clone, Copy, Serialize, Debug, PartialEq)]
+pub struct DustIR {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub end_rod: bool,
+    pub color: Vec3,
+    pub scale: f64,
+    pub count: u32,
+    pub delta: Vec3,
+    pub speed: f64,
+    pub force: bool,
+}
+impl DustIR {
+    /// Conservative lifetime used before expanding candidate births in previews.
+    pub fn max_age(self) -> u8 {
+        if self.end_rod {
+            71
+        } else {
+            ((40. * self.scale).ceil() as u8).max(1)
+        }
+    }
+}
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Site<'a> {
+    pub emitter: &'a str,
+    pub index: u32,
+    pub position: Vec3,
+    pub dust: DustIR,
+}
+pub(crate) fn valid_id(s: &str) -> bool {
+    (1..=48).contains(&s.len())
+        && s.bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+}
+impl Emitter {
+    fn lower(self, duration: u32, seed: i32, group: Option<usize>) -> Result<EmitterIR> {
+        match self.schedule {
+            Schedule::Once { at_tick } => {
+                ensure!(at_tick < duration, "schedule.at_tick out of range")
+            }
+            Schedule::Repeating {
+                start_tick,
+                end_tick,
+                interval_ticks,
+            } => ensure!(
+                start_tick < end_tick && end_tick <= duration && interval_ticks > 0,
+                "invalid schedule"
+            ),
+        }
+        let out = self.output;
+        ensure!(
+            out.particle == "minecraft:dust" || out.particle == "minecraft:end_rod",
+            "unsupported_particle: {}",
+            out.particle
+        );
+        let tf = self.transform;
+        tf.validate(duration)?;
+        ensure!(valid_vec(out.delta.r#const), "delta too large");
+        let ratio = |x: f64| (0.0..=1.0).contains(&x);
+        self.density.validate(duration, "density", ratio)?;
+        self.reveal.validate(duration, "reveal", ratio)?;
+        let end_rod = out.particle == "minecraft:end_rod";
+        ensure!(
+            end_rod == out.config.is_none(),
+            "dust requires config, end_rod has no config"
+        );
+        let config = out.config.unwrap_or_else(|| Dust {
+            color: Curve::constant([1.; 3]),
+            scale: Curve::constant(1.),
+        });
+        config
+            .color
+            .validate(duration, "output.config.color", |v| {
+                v.into_iter().all(ratio)
+            })?;
+        config
+            .scale
+            .validate(duration, "output.config.scale", |x| {
+                (0.01..=4.0).contains(&x)
+            })?;
+        let dust = DustIR {
+            end_rod,
+            color: config.color.at(0),
+            scale: config.scale.at(0),
+            count: out.count.r#const,
+            speed: out.speed.r#const,
+            force: matches!(out.visibility, Visibility::Force),
+            delta: out.delta.r#const,
+        };
+        ensure!(
+            (0.0..=1_000_000.).contains(&dust.speed),
+            "output.speed out of range"
+        );
+        ensure!(dust.count <= i32::MAX as u32, "output.count out of range");
+        let placement = Placement::new(tf, self.modifiers, duration)?;
+        let stream = self.id.bytes().fold(seed as u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+        });
+        let mut geometry = self
+            .source
+            .lower(
+                stream,
+                duration,
+                matches!(out.point_color, PointColor::Replace),
+            )
+            .context("source")?;
+        if geometry.spray {
+            ensure!(
+                end_rod && dust.count > 0 && dust.delta.iter().all(|v| *v >= 0.),
+                "spray requires end_rod with positive count and nonnegative deviations"
+            );
+        } else if let Some(gravity) = geometry.gravity {
+            ensure!(
+                dust.delta == [0.; 3]
+                    && dust.speed == 0.
+                    && if end_rod {
+                        dust.count == 0 && gravity == 0.
+                    } else {
+                        dust.count == 1
+                    },
+                "burst owns velocity, use end_rod count 0 or dust count 1"
+            );
+        } else {
+            ensure!(!end_rod, "end_rod requires burst or spray");
+        }
+        if matches!(self.reveal, Curve::Constant(Fixed { r#const: 1. }))
+            && matches!(self.density, Curve::Constant(Fixed { r#const: 1. }))
+        {
+            geometry.order.clear();
+        }
+        ensure!(
+            geometry.samples.len() * placement.copies() as usize <= 16384,
+            "阵列展开后单层不能超过 16384 个发射点"
+        );
+        let mut ir = EmitterIR {
+            stream: None,
+            profile: Default::default(),
+            group,
+            placement,
+            id: self.id,
+            geometry,
+            schedule: self.schedule,
+            dust,
+            appearance: config,
+            sampling: Sampling {
+                density: self.density,
+                reveal: self.reveal,
+                mode: self.reveal_mode,
+            },
+        };
+        if let Some(emission) = self.emission {
+            ir.setup(emission, stream, duration)?;
+        }
+        Ok(ir)
+    }
+}
+
+impl Effect {
+    pub fn parse(bytes: &[u8]) -> Result<Self> {
+        let doc: Document =
+            serde_json::from_slice(bytes).context("invalid or unsupported Schema 1 document")?;
+        ensure!(
+            doc.format == "mc-particle-effect" && doc.schema_version == 1,
+            "unsupported_schema"
+        );
+        let profiles: serde_json::Value =
+            serde_json::from_str(include_str!("../data/versions.json"))?;
+        let profile = &profiles[&doc.minecraft_version];
+        ensure!(
+            profile["mcfx_backend"] == "baked-v1",
+            "unsupported_version: {}",
+            doc.minecraft_version
+        );
+        let pack_format = profile["data_format"]
+            .as_u64()
+            .context("missing data_format")?;
+        ensure!(valid_id(&doc.id) && doc.seed >= 0, "invalid id or seed");
+        ensure!(
+            doc.parameters.is_empty(),
+            "unsupported_parameters: baked v1 requires constants or supported keyframes"
+        );
+        let duration = doc.timeline.duration_ticks;
+        ensure!(
+            (1..=72000).contains(&duration),
+            "timeline.duration_ticks must be 1..72000"
+        );
+        ensure!(
+            (1..=128).contains(&doc.emitters.len()),
+            "expected 1..128 emitters"
+        );
+        composition::validate_clips(doc.clips)?;
+        let parents = Parents::new(doc.transform, doc.pivot, doc.groups, duration)?;
+        emission::validate_fields(&doc.fields, duration)?;
+        let mut remaining = 1_000_000usize;
+        let mut ids = HashSet::new();
+        let mut emitters = Vec::new();
+        for (i, e) in doc.emitters.into_iter().enumerate() {
+            ensure!(
+                valid_id(&e.id) && ids.insert(e.id.clone()),
+                "emitters[{i}].id invalid or duplicate"
+            );
+            let group = e
+                .group
+                .as_deref()
+                .map(|id| parents.index(id))
+                .transpose()
+                .with_context(|| format!("emitters[{i}].group"))?;
+            let enabled = e.enabled && parents.enabled(group);
+            if let Some(s) = &e.emission {
+                s.validate_fields(&doc.fields)?;
+            }
+            let mut emitter = e
+                .lower(duration, doc.seed, group)
+                .with_context(|| format!("emitters[{i}]"))?;
+            if enabled {
+                emitter
+                    .prepare_dynamics(&doc.fields, duration, &mut remaining)
+                    .with_context(|| format!("emitters[{i}]"))?;
+                emitters.push(emitter);
+            }
+        }
+        ensure!(!emitters.is_empty(), "no enabled emitters");
+        // Account for coincidences between schedules without expanding particle positions.
+        let mut loads = vec![0usize; duration as usize];
+        for e in &emitters {
+            e.each_tick(duration, |t| e.runs(t, |n, _| loads[t as usize] += n));
+        }
+        let counts = SiteCounts {
+            peak: *loads.iter().max().unwrap(),
+            events: loads.iter().filter(|&&n| n > 0).count(),
+            total: loads.iter().sum(),
+        };
+        Ok(Self {
+            counts,
+            output: None,
+            profile: Default::default(),
+            lives: Default::default(),
+            fields: doc.fields,
+            parents,
+            id: doc.id,
+            version: doc.minecraft_version,
+            pack_format,
+            seed: doc.seed,
+            duration,
+            looping: doc.timeline.r#loop,
+            closed_path: matches!(&doc.motion, Some(motion::Motion::Orbit { .. })),
+            offsets: doc
+                .motion
+                .map(|m| m.offsets(duration))
+                .transpose()?
+                .unwrap_or_default(),
+            emitters,
+        })
+    }
+    /// Maximum possible lifetime for a birth at each tick. Rendering can skip
+    /// inactive ticks and expired batches before expanding any site coordinates.
+    pub fn lifetimes(&self) -> &[u8] {
+        self.lives.get_or_init(|| {
+            let mut lives = vec![0; self.duration as usize];
+            for e in &self.emitters {
+                e.each_tick(self.duration, |t| {
+                    e.runs(t, |n, d| {
+                        if n == 0 {
+                            return;
+                        }
+                        let life = d.max_age();
+                        let x = &mut lives[t as usize];
+                        *x = life.max(*x);
+                    })
+                });
+            }
+            lives
+        })
+    }
+    /// Non-looping previews can show decay after the last scheduled emission.
+    pub fn preview_duration(&self) -> u32 {
+        if self.looping {
+            return self.duration;
+        }
+        self.lifetimes()
+            .iter()
+            .enumerate()
+            .fold(self.duration, |d, (t, &life)| {
+                d.max(t as u32 + u32::from(life) + 1)
+            })
+    }
+    /// Build on demand and drop with the compiled effect. No position expansion.
+    pub fn load_profile(&self) -> Option<&[LoadTick]> {
+        if let Some(out) = &self.output {
+            return Some(&out.ticks[..self.duration as usize]);
+        }
+        self.source_profile()
+    }
+    pub(crate) fn with_tail(&self) -> Result<Vec<LoadTick>> {
+        ensure!(self.source_profile().is_some(), "负载超出分析上限");
+        let mut b = crate::budget::Budget::new(self.duration + 160, false);
+        for e in &self.emitters {
+            e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
+        }
+        Ok(b.ticks)
+    }
+    pub fn source_profile(&self) -> Option<&[LoadTick]> {
+        // Keep diagnostics available when geometry exceeds export limits.
+        // Bound the number of lifetime convolutions independently of site counts.
+        if self
+            .emitters
+            .iter()
+            .map(|e| {
+                if e.stream.is_some() {
+                    self.duration as usize
+                } else {
+                    e.schedule.ticks().len()
+                }
+            })
+            .sum::<usize>()
+            > 1_000_000
+        {
+            return None;
+        }
+        Some(self.profile.get_or_init(|| {
+            let mut b = crate::budget::Budget::new(self.duration, self.looping);
+            for e in &self.emitters {
+                e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
+            }
+            b.ticks
+        }))
+    }
+    /// Lazily cache the requested layer only. Long sparse projects keep the global
+    /// chart without allocating duration × layers worth of dense histories.
+    pub fn layer_profile(&self, id: &str) -> Option<&[LoadTick]> {
+        if let Some(out) = &self.output {
+            return out.layers.get(id).map(Vec::as_slice);
+        }
+        let e = self.emitters.iter().find(|e| e.id == id)?;
+        if self.duration as usize * self.emitters.len() > 1_000_000 {
+            return None;
+        }
+        Some(e.profile.get_or_init(|| {
+            let mut b = crate::budget::Budget::new(self.duration, self.looping);
+            e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
+            b.ticks
+        }))
+    }
+    /// The editor can sample the radius even on a tick without an emission.
+    pub fn radius_at(&self, emitter: &str, tick: u32) -> Option<f64> {
+        self.emitters
+            .iter()
+            .find(|r| r.id == emitter && tick < self.duration)
+            .and_then(|r| r.geometry.radius.as_ref().map(|c| c.at(tick)))
+    }
+    /// The first copy is the control geometry edited by the viewport.
+    pub fn layer_map(&self, id: &str, tick: u32) -> Option<LayerMap> {
+        self.emitters.iter().find(|e| e.id == id).map(|e| {
+            let parent = self.parents.at(e.group, tick);
+            e.placement
+                .at(tick, parent)
+                .map(0)
+                .0
+                .shift(self.offset(tick))
+        })
+    }
+    /// Highest one-tick demand by emitter, without generating point positions.
+    pub fn busiest(&self, tick: u32) -> Option<(&str, u64)> {
+        if let Some(out) = &self.output {
+            return out
+                .layers
+                .iter()
+                .filter_map(|(id, ticks)| Some((id.as_str(), ticks.get(tick as usize)?.requested)))
+                .filter(|(_, n)| *n > 0)
+                .max_by_key(|(_, n)| *n);
+        }
+        self.emitters
+            .iter()
+            .filter(|_| tick < self.duration)
+            .map(|e| {
+                let mut total = 0;
+                e.runs(tick, |n, d| total += n as u64 * u64::from(d.count.max(1)));
+                (e.id.as_str(), total)
+            })
+            .filter(|(_, n)| *n > 0)
+            .max_by_key(|(_, n)| *n)
+    }
+    /// Map from the selected node's parent coordinates into the viewport.
+    /// Whole effect has only the path, a group also inherits the whole transform.
+    pub fn parent_map(&self, tick: u32, whole: bool, group: Option<&str>) -> Option<LayerMap> {
+        if tick >= self.duration {
+            return None;
+        }
+        let parent = if whole {
+            LayerMap::identity()
+        } else {
+            let index = group.map(|id| self.parents.index(id)).transpose().ok()?;
+            self.parents.at(index, tick).0
+        };
+        Some(parent.shift(self.offset(tick)))
+    }
+    pub fn layer_count(&self, id: &str) -> usize {
+        self.emitters.iter().find(|e| e.id == id).map_or(0, |e| {
+            e.geometry.samples.len() * e.placement.copies() as usize
+        })
+    }
+    pub fn frame(&self, tick: u32) -> Result<Vec<Site<'_>>> {
+        let mut sites = self.local_frame(tick)?;
+        let offset = self.offset(tick);
+        for site in &mut sites {
+            for (pos, d) in site.position.iter_mut().zip(offset) {
+                *pos += d;
+            }
+        }
+        Ok(sites)
+    }
+    pub fn path(&self) -> &[Vec3] {
+        &self.offsets
+    }
+    pub(crate) fn offset(&self, tick: u32) -> Vec3 {
+        self.offsets.get(tick as usize).copied().unwrap_or([0.; 3])
+    }
+    pub(crate) fn layer_ids(&self) -> impl ExactSizeIterator<Item = &str> {
+        self.emitters.iter().map(|e| e.id.as_str())
+    }
+    pub(crate) fn local_frame(&self, tick: u32) -> Result<Vec<Site<'_>>> {
+        let mut raw = self.raw_frame(tick, self.output.is_some())?;
+        if let Some(out) = &self.output {
+            crate::quality::retain(&mut raw, &out.kept[tick as usize]);
+        }
+        Ok(raw)
+    }
+    pub(crate) fn raw_frame(&self, tick: u32, optimized: bool) -> Result<Vec<Site<'_>>> {
+        let limit = if optimized { 65536 } else { 16384 };
+        ensure!(tick < self.duration, "tick outside timeline");
+        let offset = self.offset(tick);
+        let mut sites = Vec::new();
+        for r in &self.emitters {
+            self.stream_sites(r, tick, &mut sites, limit)?;
+            if !r.show_source() || !r.schedule.hits(tick) {
+                continue;
+            }
+            let len = r.geometry.samples.len();
+            let selection = r.selection(tick);
+            if selection.total == 0 {
+                continue;
+            }
+            ensure!(
+                sites.len() + selection.total <= limit,
+                "tick {tick} 的总发射点数超过 {limit}，请减少份数或采样点"
+            );
+            let transform = r.placement.at(tick, self.parents.at(r.group, tick));
+            let appearance = DustIR {
+                color: r.appearance.color.at(tick),
+                scale: r.appearance.scale.at(tick),
+                ..r.dust
+            };
+            for copy in 0..r.placement.copies() {
+                let (map, rotation) = transform.map(copy);
+                let mut dust = appearance;
+                if dust.count == 0 {
+                    dust.delta = rotation.point(dust.delta);
+                }
+                for slot in selection.indices(copy as usize) {
+                    let index = r.geometry.order.get(slot).copied().unwrap_or(slot);
+                    let p = &r.geometry.samples[index];
+                    if dust.end_rod && dust.count == 0 {
+                        dust.delta = rotation.point(p.radial);
+                        dust.speed = 1.;
+                    }
+                    let local = r.local_point(tick, index);
+                    let position = map.point(local);
+                    ensure!(
+                        position
+                            .iter()
+                            .zip(offset)
+                            .all(|(v, d)| v.abs() <= 30_000_000. && (v + d).abs() <= 30_000_000.),
+                        "{}: position out of range",
+                        r.id
+                    );
+                    sites.push(Site {
+                        emitter: &r.id,
+                        index: copy * len as u32 + index as u32,
+                        position,
+                        dust: DustIR {
+                            color: p.color.unwrap_or(dust.color),
+                            ..dust
+                        },
+                    });
+                }
+            }
+        }
+        Ok(sites)
+    }
+}

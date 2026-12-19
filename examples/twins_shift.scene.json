@@ -1,0 +1,391 @@
+{
+  "budget": {
+    "commands": 2400,
+    "distance_lod": true,
+    "instances": 1,
+    "observers": [
+      [
+        0.0,
+        1.6,
+        8.0
+      ],
+      [
+        -14.0,
+        1.6,
+        0.0
+      ],
+      [
+        0.0,
+        1.6,
+        24.0
+      ],
+      [
+        0.0,
+        1.6,
+        32.0
+      ]
+    ],
+    "queue": 16384,
+    "requested": 2600,
+    "reserve": 5
+  },
+  "clips": [
+    {
+      "effect": "bloom",
+      "enabled": true,
+      "first": 0,
+      "label": "霜 · 地阵",
+      "length": 100,
+      "offset": [
+        -2.42,
+        0.0,
+        0.0
+      ],
+      "quality": "balanced",
+      "repeats": 1,
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.038,
+      "start": 0,
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1.0
+      ],
+      "window": null
+    },
+    {
+      "effect": "bloom",
+      "enabled": true,
+      "first": 0,
+      "label": "曜 · 地阵",
+      "length": 100,
+      "offset": [
+        2.42,
+        0.0,
+        0.0
+      ],
+      "quality": "balanced",
+      "repeats": 1,
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.038,
+      "start": 0,
+      "tint": [
+        1.0,
+        0.68,
+        0.23
+      ],
+      "window": null
+    },
+    {
+      "effect": "glyph",
+      "enabled": true,
+      "first": 0,
+      "label": "霜 · 星翼",
+      "length": 100,
+      "offset": [
+        -2.42,
+        2.8,
+        -0.6
+      ],
+      "priority": "decorative",
+      "quality": "balanced",
+      "repeats": 1,
+      "rotation_deg": [
+        90.0,
+        14.0,
+        0.0
+      ],
+      "scale": 0.91,
+      "start": 9,
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1.0
+      ],
+      "window": [
+        8,
+        18
+      ]
+    },
+    {
+      "effect": "glyph",
+      "enabled": true,
+      "first": 0,
+      "label": "曜 · 星翼",
+      "length": 100,
+      "offset": [
+        2.42,
+        2.8,
+        -0.6
+      ],
+      "priority": "decorative",
+      "quality": "balanced",
+      "repeats": 1,
+      "rotation_deg": [
+        90.0,
+        -14.0,
+        0.0
+      ],
+      "scale": 0.91,
+      "start": 17,
+      "tint": [
+        1.0,
+        0.68,
+        0.23
+      ],
+      "window": [
+        8,
+        18
+      ]
+    },
+    {
+      "effect": "rise",
+      "enabled": true,
+      "first": 0,
+      "label": "霜 · 光柱",
+      "length": 140,
+      "offset": [
+        -2.42,
+        0.0,
+        0.0
+      ],
+      "quality": "economy",
+      "repeats": 1,
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 0.81,
+      "start": 29,
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1.0
+      ],
+      "window": [
+        20,
+        34
+      ]
+    },
+    {
+      "effect": "rise",
+      "enabled": true,
+      "first": 0,
+      "label": "曜 · 光柱",
+      "length": 140,
+      "offset": [
+        2.42,
+        0.0,
+        0.0
+      ],
+      "quality": "economy",
+      "repeats": 1,
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 0.81,
+      "start": 26,
+      "tint": [
+        1.0,
+        0.68,
+        0.23
+      ],
+      "window": [
+        20,
+        34
+      ]
+    },
+    {
+      "effect": "abyss",
+      "enabled": true,
+      "first": 0,
+      "label": "霜 · 星门",
+      "length": 151,
+      "offset": [
+        -2.42,
+        4.32,
+        0.0
+      ],
+      "priority": "important",
+      "quality": "balanced",
+      "repeats": 1,
+      "rotation_deg": [
+        180.0,
+        0.0,
+        0.0
+      ],
+      "scale": 0.704,
+      "start": 42,
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1.0
+      ],
+      "window": null
+    },
+    {
+      "effect": "abyss",
+      "enabled": true,
+      "first": 0,
+      "label": "曜 · 星门",
+      "length": 151,
+      "offset": [
+        2.42,
+        4.32,
+        0.0
+      ],
+      "priority": "important",
+      "quality": "balanced",
+      "repeats": 1,
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 0.704,
+      "start": 42,
+      "tint": [
+        1.0,
+        0.68,
+        0.23
+      ],
+      "window": null
+    },
+    {
+      "effect": "fall",
+      "enabled": true,
+      "first": 0,
+      "label": "霜 · 星核",
+      "length": 24,
+      "offset": [
+        -2.42,
+        0.0,
+        0.0
+      ],
+      "priority": "core",
+      "quality": null,
+      "repeats": 1,
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "start": 147,
+      "swap_rb": true,
+      "tint": [
+        0.65,
+        0.95,
+        1.0
+      ],
+      "window": null
+    },
+    {
+      "effect": "fall",
+      "enabled": true,
+      "first": 0,
+      "label": "曜 · 星核",
+      "length": 24,
+      "offset": [
+        2.42,
+        0.0,
+        0.0
+      ],
+      "priority": "core",
+      "quality": null,
+      "repeats": 1,
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "start": 147,
+      "tint": [
+        1.0,
+        0.93,
+        0.58
+      ],
+      "window": null
+    },
+    {
+      "effect": "burst",
+      "enabled": true,
+      "first": 0,
+      "label": "霜 · 冲击波",
+      "length": 25,
+      "offset": [
+        -2.42,
+        0.35,
+        0.0
+      ],
+      "priority": "core",
+      "quality": null,
+      "repeats": 1,
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.28,
+      "start": 170,
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1.0
+      ],
+      "window": null
+    },
+    {
+      "effect": "burst",
+      "enabled": true,
+      "first": 0,
+      "label": "曜 · 冲击波",
+      "length": 25,
+      "offset": [
+        2.42,
+        0.35,
+        0.0
+      ],
+      "priority": "core",
+      "quality": null,
+      "repeats": 1,
+      "rotation_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.28,
+      "start": 170,
+      "tint": [
+        1.0,
+        0.68,
+        0.23
+      ],
+      "window": null
+    }
+  ],
+  "duration_ticks": 220,
+  "format": "mc-particle-scene",
+  "id": "twins_shift",
+  "label": "双星陨 · 错峰",
+  "loop": false,
+  "minecraft_version": "1.21.8",
+  "schema_version": 1
+}

@@ -1,0 +1,167 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "orrery",
+  "label": "星仪 · 双环共振",
+  "timeline": {"duration_ticks":100,"loop":true},
+  "transform": {"translation":{"keyframes":[{"tick":0,"value":[0,-0.12,0],"easing":"smooth"},{"tick":28,"value":[0,0.12,0],"easing":"smooth"},{"tick":52,"value":[0,0.03,0],"easing":"smooth"},{"tick":76,"value":[0,0.17,0],"easing":"smooth"},{"tick":98,"value":[0,-0.12,0],"easing":"smooth"}]},"scale":{"keyframes":[{"tick":0,"value":[0.74,0.74,0.74],"easing":"smooth"},{"tick":24,"value":[1.03,1.03,1.03],"easing":"smooth"},{"tick":34,"value":[1,1,1],"easing":"smooth"},{"tick":78,"value":[1,1,1],"easing":"smooth"},{"tick":98,"value":[0.74,0.74,0.74],"easing":"smooth"}]},"rotation_deg":{"keyframes":[{"tick":0,"value":[0,-9,0],"easing":"smooth"},{"tick":50,"value":[0,9,0],"easing":"smooth"},{"tick":98,"value":[0,-9,0],"easing":"smooth"}]}},
+  "groups": [
+    {
+      "id": "sun",
+      "label": "日轮",
+      "transform": {"rotation_deg":{"keyframes":[{"tick":6,"value":[0,0,0],"easing":"smooth"},{"tick":28,"value":[53,14,5],"easing":"smooth"},{"tick":52,"value":[65,46,7],"easing":"smooth"},{"tick":72,"value":[50,84,8],"easing":"smooth"},{"tick":88,"value":[0,90,0],"easing":"smooth"}]},"scale":{"keyframes":[{"tick":6,"value":[0.62,0.62,0.62],"easing":"smooth"},{"tick":24,"value":[1.04,1.04,1.04],"easing":"smooth"},{"tick":34,"value":[1,1,1],"easing":"smooth"},{"tick":72,"value":[1,1,1],"easing":"smooth"},{"tick":88,"value":[0.62,0.62,0.62],"easing":"smooth"}]}}
+    },
+    {
+      "id": "moon",
+      "label": "月轮",
+      "transform": {"rotation_deg":{"keyframes":[{"tick":10,"value":[0,0,0],"easing":"smooth"},{"tick":34,"value":[-49,-18,-8],"easing":"smooth"},{"tick":52,"value":[-61,-42,-6],"easing":"smooth"},{"tick":72,"value":[-57,-70,-4],"easing":"smooth"},{"tick":94,"value":[0,-90,0],"easing":"smooth"}]},"scale":{"keyframes":[{"tick":10,"value":[0.62,0.62,0.62],"easing":"smooth"},{"tick":28,"value":[1.04,1.04,1.04],"easing":"smooth"},{"tick":38,"value":[1,1,1],"easing":"smooth"},{"tick":76,"value":[1,1,1],"easing":"smooth"},{"tick":94,"value":[0.62,0.62,0.62],"easing":"smooth"}]}}
+    },
+    {
+      "id": "heart",
+      "label": "星核",
+      "transform": {"rotation_deg":{"keyframes":[{"tick":0,"value":[0,0,0],"easing":"linear"},{"tick":98,"value":[0,180,0],"easing":"smooth"}]},"scale":{"keyframes":[{"tick":0,"value":[0.9,0.9,0.9],"easing":"smooth"},{"tick":14,"value":[1.21,1.21,1.21],"easing":"smooth"},{"tick":24,"value":[1,1,1],"easing":"smooth"},{"tick":48,"value":[0.9,0.9,0.9],"easing":"smooth"},{"tick":62,"value":[1.21,1.21,1.21],"easing":"smooth"},{"tick":72,"value":[1,1,1],"easing":"smooth"},{"tick":98,"value":[0.9,0.9,0.9],"easing":"smooth"}]}}
+    },
+    {
+      "id": "base",
+      "label": "星盘",
+      "transform": {"rotation_deg":{"keyframes":[{"tick":0,"value":[0,0,0],"easing":"linear"},{"tick":98,"value":[0,30,0],"easing":"smooth"}]},"scale":{"keyframes":[{"tick":0,"value":[0.78,0.78,0.78],"easing":"smooth"},{"tick":18,"value":[1,1,1],"easing":"smooth"},{"tick":82,"value":[1,1,1],"easing":"smooth"},{"tick":98,"value":[0.78,0.78,0.78],"easing":"smooth"}]},"translation":{"const":[0,-1.68,0]}}
+    }
+  ],
+  "clips": [
+    {
+      "label": "星核脉冲",
+      "duration_ticks": 49,
+      "tracks": {"scale":{"keyframes":[{"tick":0,"value":[0.9,0.9,0.9],"easing":"smooth"},{"tick":14,"value":[1.21,1.21,1.21],"easing":"smooth"},{"tick":24,"value":[1,1,1],"easing":"smooth"},{"tick":48,"value":[0.9,0.9,0.9],"easing":"smooth"}]}}
+    },
+    {
+      "label": "升起与回落",
+      "duration_ticks": 41,
+      "tracks": {"translation":{"keyframes":[{"tick":0,"value":[0,0,0],"easing":"smooth"},{"tick":14,"value":[0,1,0],"easing":"ease_out"},{"tick":24,"value":[0,0.92,0],"easing":"smooth"},{"tick":40,"value":[0,0,0],"easing":"smooth"}]},"scale":{"keyframes":[{"tick":0,"value":[1,1,1],"easing":"smooth"},{"tick":15,"value":[1.18,1.18,1.18],"easing":"smooth"},{"tick":25,"value":[1.1,1.1,1.1],"easing":"smooth"},{"tick":40,"value":[1,1,1],"easing":"smooth"}]}}
+    },
+    {
+      "label": "流光换色",
+      "duration_ticks": 35,
+      "tracks": {"color":{"keyframes":[{"tick":0,"value":[0.08,1,0.9],"easing":"smooth"},{"tick":16,"value":[0.54,0.44,1],"easing":"smooth"},{"tick":34,"value":[1,0.7,0.19],"easing":"smooth"}]}}
+    },
+    {
+      "label": "旋转半圈",
+      "duration_ticks": 65,
+      "tracks": {"rotation_deg":{"keyframes":[{"tick":0,"value":[0,0,0],"easing":"smooth"},{"tick":64,"value":[0,180,0],"easing":"smooth"}]}}
+    }
+  ],
+  "emitters": [
+    {
+      "id": "sun_arc",
+      "label": "金焰环",
+      "group": "sun",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":140},"radius":{"const":2.24}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.6,0.13]},"scale":{"const":0.58}}}
+    },
+    {
+      "id": "sun_marks",
+      "label": "四方星芒",
+      "group": "sun",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":26},"vertices":{"const":[[-0.4,0,0],[-0.08,0,-0.07],[0,0,-0.29],[0.08,0,-0.07],[0.4,0,0],[0.08,0,0.07],[0,0,0.29],[-0.08,0,0.07]]},"closed":{"const":true}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.93,0.53]},"scale":{"const":0.57}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":4},"distance":{"const":2.24},"phase_deg":{"const":0},"turns":{"const":0.25}}}]
+    },
+    {
+      "id": "sun_rays",
+      "label": "流动刻度",
+      "group": "sun",
+      "source": {"type":"generator","kind":"line","settings":{"count":{"const":3},"start":{"const":[-0.055,0,0]},"end":{"const":[0.055,0,0]}}},
+      "schedule": {"type":"repeating","start_tick":8,"end_tick":92,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.6,0.13]},"scale":{"const":0.44}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":24},"distance":{"const":2.1050000000000004},"phase_deg":{"const":0},"turns":{"const":0.25}}}]
+    },
+    {
+      "id": "moon_arc",
+      "label": "青辉环",
+      "group": "moon",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":140},"radius":{"const":2.04}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.08,1,0.88]},"scale":{"const":0.58}}}
+    },
+    {
+      "id": "moon_marks",
+      "label": "四方星芒",
+      "group": "moon",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":26},"vertices":{"const":[[-0.4,0,0],[-0.08,0,-0.07],[0,0,-0.29],[0.08,0,-0.07],[0.4,0,0],[0.08,0,0.07],[0,0,0.29],[-0.08,0,0.07]]},"closed":{"const":true}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.49,0.86,1]},"scale":{"const":0.57}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":4},"distance":{"const":2.04},"phase_deg":{"const":0},"turns":{"const":-0.25}}}]
+    },
+    {
+      "id": "moon_rays",
+      "label": "流动刻度",
+      "group": "moon",
+      "source": {"type":"generator","kind":"line","settings":{"count":{"const":3},"start":{"const":[-0.055,0,0]},"end":{"const":[0.055,0,0]}}},
+      "schedule": {"type":"repeating","start_tick":12,"end_tick":96,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.08,1,0.88]},"scale":{"const":0.44}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":24},"distance":{"const":1.905},"phase_deg":{"const":0},"turns":{"const":-0.25}}}]
+    },
+    {
+      "id": "diamond",
+      "label": "星核晶体",
+      "group": "heart",
+      "source": {"type":"generator","kind":"octahedron","settings":{"count":{"const":116},"radius":{"const":0.73}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.93,0.53]},"scale":{"const":0.58}}},
+      "transform": {"scale":{"const":[1,1.62,1]}}
+    },
+    {
+      "id": "core",
+      "label": "内核",
+      "group": "heart",
+      "source": {"type":"generator","kind":"octahedron","settings":{"count":{"const":68},"radius":{"const":0.42}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":2},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.08,1,0.88]},"scale":{"const":0.65}}},
+      "transform": {"scale":{"const":[1,1.62,1]}}
+    },
+    {
+      "id": "dial",
+      "label": "罗盘外环",
+      "group": "base",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":162},"radius":{"const":2.99}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":4},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.26,0.49,1]},"scale":{"const":0.53}}}
+    },
+    {
+      "id": "dial_inner",
+      "label": "罗盘内环",
+      "group": "base",
+      "source": {"type":"generator","kind":"ring","settings":{"count":{"const":144},"radius":{"const":2.57}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":4},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.08,1,0.88]},"scale":{"const":0.5}}}
+    },
+    {
+      "id": "dial_marks",
+      "label": "十二星刻",
+      "group": "base",
+      "source": {"type":"generator","kind":"stroke","settings":{"count":{"const":14},"vertices":{"const":[[-0.28,0,0],[0,0,-0.105],[0.33,0,0],[0,0,0.105]]},"closed":{"const":true}}},
+      "schedule": {"type":"repeating","start_tick":2,"end_tick":100,"interval_ticks":4},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[1,0.93,0.53]},"scale":{"const":0.55}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":12},"distance":{"const":2.79},"phase_deg":{"const":0},"turns":{"const":0}}}]
+    },
+    {
+      "id": "half",
+      "label": "星芒投影",
+      "group": "base",
+      "source": {"type":"generator","kind":"polygon","settings":{"count":{"const":144},"radius":{"const":1.77},"sides":{"const":6},"step":{"const":2}}},
+      "schedule": {"type":"repeating","start_tick":2,"end_tick":100,"interval_ticks":4},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.67,0.54,1]},"scale":{"const":0.42}}}
+    },
+    {
+      "id": "tone",
+      "label": "巡游刻度",
+      "group": "base",
+      "source": {"type":"generator","kind":"line","settings":{"count":{"const":2},"start":{"const":[-0.045,0,0]},"end":{"const":[0.045,0,0]}}},
+      "schedule": {"type":"repeating","start_tick":0,"end_tick":100,"interval_ticks":4},
+      "output": {"particle":"minecraft:dust","config":{"color":{"const":[0.08,1,0.88]},"scale":{"const":0.43}}},
+      "modifiers": [{"type":"radial","settings":{"copies":{"const":48},"distance":{"const":2.71},"phase_deg":{"const":0},"turns":{"const":0}}}]
+    }
+  ]
+}

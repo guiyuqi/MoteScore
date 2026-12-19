@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mc-particle-engine:budget-v1",
+  "title": "MCFX deployment budget",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode", "quality", "commands", "requested", "culling"],
+  "properties": {
+    "mode": {"enum": ["report_only", "enforce"]},
+    "quality": {"enum": ["high", "balanced", "economy"]},
+    "commands": {"type": "integer", "minimum": 1, "maximum": 16384},
+    "requested": {"type": "integer", "minimum": 1, "maximum": 1000000},
+    "culling": {
+      "description": "Distances in blocks. The compiler also enforces near < middle < max_distance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "near", "middle", "max_distance"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "near": {"type": "integer", "minimum": 1, "maximum": 510},
+        "middle": {"type": "integer", "minimum": 2, "maximum": 511},
+        "max_distance": {"type": "integer", "minimum": 3, "maximum": 512}
+      }
+    },
+    "weights": {
+      "type": "object",
+      "maxProperties": 128,
+      "propertyNames": {"pattern": "^[a-z0-9_]{1,48}$"},
+      "additionalProperties": {"type": "integer", "minimum": 1, "maximum": 4}
+    }
+  }
+}

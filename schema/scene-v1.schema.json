@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mc-particle-engine:scene-v1",
+  "title": "MCFX Studio · 场景 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "schema_version", "minecraft_version", "id", "label", "duration_ticks", "loop", "clips"],
+  "properties": {
+    "format": { "const": "mc-particle-scene" },
+    "schema_version": { "const": 1 },
+    "minecraft_version": { "const": "1.21.8" },
+    "id": { "$ref": "#/$defs/id" },
+    "label": { "$ref": "#/$defs/label" },
+    "duration_ticks": { "$ref": "#/$defs/duration" },
+    "loop": { "type": "boolean" },
+    "budget": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "commands": {"type":"integer","minimum":1,"maximum":1048576,"default":2400},
+        "requested": {"type":"integer","minimum":1,"maximum":64000000,"default":2600},
+        "queue": {"type":"integer","minimum":1,"maximum":16384,"default":16384},
+        "instances": {"type":"integer","minimum":1,"maximum":64,"default":1},
+        "reserve": {"type":"integer","minimum":0,"maximum":90,"default":5},
+        "distance_lod": {"type":"boolean","default":false},
+        "observers": {"type":"array","minItems":1,"maxItems":8,"items":{"$ref":"#/$defs/vector"}}
+      }
+    },
+    "clips": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/clip" } }
+  },
+  "$defs": {
+    "id": {
+      "type": "string", "pattern": "^[a-z0-9_]{1,48}$",
+      "not": { "pattern": "^(nul|con|prn|aux|com[0-9]|lpt[0-9])$" }
+    },
+    "label": { "type": "string", "maxLength": 128 },
+    "tick": { "type": "integer", "minimum": 0, "maximum": 71999 },
+    "duration": { "type": "integer", "minimum": 1, "maximum": 72000 },
+    "vector": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": { "type": "number", "minimum": -100000, "maximum": 100000 }
+    },
+    "clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["effect", "start", "length"],
+      "properties": {
+        "effect": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/label" },
+        "start": { "$ref": "#/$defs/tick" },
+        "first": { "$ref": "#/$defs/tick", "default": 0 },
+        "length": { "$ref": "#/$defs/duration" },
+        "repeats": { "type": "integer", "minimum": 1, "maximum": 64, "default": 1 },
+        "enabled": { "type": "boolean", "default": true },
+        "window": {
+          "description": "场景绝对起点的闭区间，省略或 null 表示锁定。",
+          "type": ["null", "array"], "minItems": 2, "maxItems": 2,
+          "items": { "$ref": "#/$defs/tick" }
+        },
+        "offset": { "$ref": "#/$defs/vector", "default": [0,0,0] },
+        "rotation_deg": { "$ref": "#/$defs/vector", "default": [0,0,0] },
+        "scale": { "type": "number", "minimum": 0.01, "maximum": 100, "default": 1 },
+        "tint": {
+          "type": "array", "minItems": 3, "maxItems": 3, "default": [1,1,1],
+          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "priority": {"enum":["core","important","normal","decorative"],"default":"normal"},
+        "lane": {"type":"integer","minimum":0,"maximum":64,"default":0},
+        "swap_rb": {"type":"boolean","default":false},
+        "quality": { "enum": [null, "high", "balanced", "economy"] }
+      }
+    }
+  }
+}

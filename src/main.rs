@@ -1,0 +1,308 @@
+mod mcp;
+use anyhow::{Context, Result, bail};
+use mcfx::{
+    effect::Effect,
+    pack,
+    quality::{Policy, totals},
+    scene::{Mix, Scene, Source},
+};
+use serde_json::json;
+use std::{env, fs, path::Path};
+#[derive(Default)]
+struct Options<'a> {
+    config: Option<&'a str>,
+    namespace: Option<&'a str>,
+    output: Option<&'a str>,
+    check: bool,
+    instances: Option<u32>,
+    spacing: u32,
+    auto: bool,
+    distance: Option<f64>,
+}
+fn options<'a>(mut args: &[&'a str], command: &str) -> Result<Options<'a>> {
+    let mut out = Options {
+        distance: Some(0.),
+        ..Options::default()
+    };
+    while !args.is_empty() {
+        match args {
+            ["--namespace", ns, tail @ ..] if command == "build" && out.namespace.is_none() => {
+                anyhow::ensure!(!ns.starts_with("--"), "missing --namespace value");
+                out.namespace = Some(ns);
+                args = tail;
+            }
+            ["--out", dir, tail @ ..] if command == "build" && out.output.is_none() => {
+                anyhow::ensure!(
+                    !dir.is_empty() && !dir.starts_with("--"),
+                    "missing --out directory"
+                );
+                out.output = Some(dir);
+                args = tail;
+            }
+            ["--check", tail @ ..] if command == "build" && !out.check => {
+                out.check = true;
+                args = tail;
+            }
+            ["--budget", file, tail @ ..] if out.config.is_none() => {
+                anyhow::ensure!(
+                    !file.is_empty() && !file.starts_with("--"),
+                    "missing --budget path"
+                );
+                out.config = Some(file);
+                args = tail;
+            }
+            ["--instances", n, tail @ ..] if command == "analyze" => {
+                out.instances = Some(n.parse()?);
+                args = tail;
+            }
+            ["--spacing", n, tail @ ..] if command == "analyze" => {
+                out.auto = *n == "auto";
+                if !out.auto {
+                    out.spacing = n.parse()?;
+                }
+                args = tail;
+            }
+            ["--distance", d, tail @ ..] if command != "build" => {
+                if *d == "none" {
+                    out.distance = None;
+                } else {
+                    let value = d.parse::<f64>()?;
+                    anyhow::ensure!(value.is_finite() && value >= 0., "invalid distance");
+                    out.distance = Some(value);
+                }
+                args = tail;
+            }
+            _ => bail!("unexpected option: {}", args[0]),
+        }
+    }
+    if command == "build" {
+        anyhow::ensure!(
+            out.namespace.is_some() && out.output.is_some(),
+            "build requires --namespace NAME and --out DIR"
+        );
+    }
+    Ok(out)
+}
+fn policy(file: &str, o: &Options<'_>) -> Result<Policy> {
+    if let Some(p) = o.config {
+        Policy::read(Path::new(p))
+    } else {
+        Policy::beside(Path::new(file))
+    }
+}
+
+fn scene_command(file: &str, mut args: &[&str]) -> Result<()> {
+    let mut doc = Scene::parse(&fs::read(file)?)?;
+    let mut dir = Path::new(file).parent().unwrap();
+    let mut ns = None;
+    let mut out = None;
+    let mut check = false;
+    let mut auto = false;
+    let mut smart = false;
+    let mut distance = Some(0.);
+    while !args.is_empty() {
+        match args {
+            ["--library", d, rest @ ..] if !d.starts_with("--") => {
+                dir = Path::new(d);
+                args = rest;
+            }
+            ["--namespace", v, rest @ ..] if ns.is_none() && !v.starts_with("--") => {
+                ns = Some(*v);
+                args = rest;
+            }
+            ["--out", v, rest @ ..] if out.is_none() && !v.starts_with("--") => {
+                out = Some(*v);
+                args = rest;
+            }
+            ["--check", rest @ ..] => {
+                check = true;
+                args = rest;
+            }
+            ["--smart", rest @ ..] => {
+                smart = true;
+                args = rest;
+            }
+            ["--auto", rest @ ..] => {
+                auto = true;
+                args = rest;
+            }
+            ["--distance", v, rest @ ..] => {
+                distance = if *v == "none" {
+                    None
+                } else {
+                    let x = v.parse::<f64>()?;
+                    anyhow::ensure!(x.is_finite() && x >= 0., "invalid distance");
+                    Some(x)
+                };
+                args = rest;
+            }
+            _ => bail!("unknown scene option {}", args[0]),
+        }
+    }
+    let lib = doc.load(|id| Source::read(dir, id))?;
+    anyhow::ensure!(!(smart && auto), "choose --smart or --auto");
+    let plan = if smart {
+        Some(mcfx::planning::Plan::compute(&doc, &lib)?)
+    } else {
+        None
+    };
+    let mut mix = Mix::new(&doc, &lib, distance)?;
+    let before = mix.summary();
+    if auto {
+        mix.stagger(&doc);
+        for (clip, s) in doc.clips.iter_mut().zip(&mix.starts) {
+            clip.start = *s;
+        }
+    }
+    let report = if let Some(plan) = plan {
+        let r = plan.report(&doc, &lib)?;
+        doc = plan.result;
+        mix = Mix::new(&doc, &lib, distance)?;
+        Some(r)
+    } else {
+        None
+    };
+    match (ns, out) {
+        (Some(ns), Some(out)) => {
+            doc.compile(&lib, ns)?.write(Path::new(out), check)?;
+        }
+        (None, None) if !check => {}
+        _ => bail!("scene export requires --namespace NAME --out DIR"),
+    }
+    let mut output = json!({"id":doc.id,"before":before,"after":mix.summary(),"distance":distance,"starts":mix.starts,"dependencies":doc.dependencies(&lib)});
+    if let Some(r) = report {
+        output["plan"] = r;
+    }
+    println!("{output}");
+    Ok(())
+}
+fn main() -> Result<()> {
+    let args: Vec<_> = env::args().skip(1).collect();
+    let args: Vec<_> = args.iter().map(String::as_str).collect();
+    let usage = "mcfx mcp --project DIR [--write]\nmcfx scene INPUT [--library DIR] [--auto|--smart] [--distance N|none] [--namespace NAME --out DIR [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    match &args[..] {
+        [] | ["--help"] | ["-h"] => println!("{usage}"),
+        ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
+            mcp::run(Path::new(dir), !opts.is_empty())?
+        }
+        ["scene", file, opts @ ..] => scene_command(file, opts)?,
+        ["project", "--project", dir, opts @ ..]
+            if opts.is_empty() || opts == ["--check"] || opts == ["--list"] =>
+        {
+            let p = mcfx::project::Project::open(Path::new(dir))?;
+            if opts == ["--list"] {
+                println!(
+                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?}",
+                    p.label, p.namespace, p.effects, p.items, p.poses, p.legacy, p.scenes
+                );
+            } else {
+                let stats = p.build(!opts.is_empty())?;
+                println!("{}: {stats}", p.label);
+            }
+        }
+        ["analyze", file, opts @ ..] => {
+            let opts = options(opts, "analyze")?;
+            let p = policy(file, &opts)?;
+            let band = p.band(opts.distance);
+            let mut e = Effect::parse(&fs::read(file)?)?;
+            let n = opts.instances.unwrap_or(1);
+            e.set_output(&p, band)?;
+            let spacing = if opts.auto {
+                e.recommend_spacing(n)?
+            } else {
+                opts.spacing
+            };
+            let before = totals(&e.predict_source(n, spacing)?);
+            let after = totals(&e.predict(n, spacing)?);
+            println!(
+                "{}",
+                json!({"policy":p,"instances":n,"spacing":spacing,"distance":opts.distance,"band":band,
+                "before":before,"after":after,"single":totals(&e.predict(1,0)?)})
+            );
+        }
+        ["frame", file, tick, opts @ ..] => {
+            let opts = options(opts, "frame")?;
+            let p = policy(file, &opts)?;
+            let doc = fs::read(file).with_context(|| file.to_string())?;
+            let mut effect = Effect::parse(&doc)?;
+            effect.set_output(&p, p.band(opts.distance))?;
+            let sites = effect.frame(tick.parse()?)?;
+            println!("{}", serde_json::to_string_pretty(&sites)?);
+        }
+        ["build", file, opts @ ..] => {
+            let opts = options(opts, "build")?;
+            let ns = opts.namespace.context("missing --namespace")?;
+            let out = opts.output.context("missing --out")?;
+            let p = policy(file, &opts)?;
+            let doc = fs::read(file).with_context(|| file.to_string())?;
+            let artifact = pack::compile_with(&doc, ns, &p)?;
+            artifact.write(Path::new(out), opts.check)?;
+            println!(
+                "{} {}  {}",
+                if opts.check { "Checked" } else { "Built" },
+                out,
+                artifact.stats
+            );
+        }
+        _ => bail!("{usage}"),
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn budget_build_flags_can_appear_in_any_order() {
+        for args in [
+            [
+                "--budget",
+                "q.json",
+                "--namespace",
+                "fx",
+                "--out",
+                "pack",
+                "--check",
+            ],
+            [
+                "--namespace",
+                "fx",
+                "--out",
+                "pack",
+                "--budget",
+                "q.json",
+                "--check",
+            ],
+            [
+                "--check",
+                "--out",
+                "pack",
+                "--budget",
+                "q.json",
+                "--namespace",
+                "fx",
+            ],
+        ] {
+            let o = options(&args, "build").unwrap();
+            assert_eq!(o.config, Some("q.json"));
+            assert_eq!(o.namespace, Some("fx"));
+            assert_eq!(o.output, Some("pack"));
+            assert!(o.check);
+        }
+    }
+
+    #[test]
+    fn invalid_build_flags_cannot_change_the_output_path_or_swallow_check() {
+        for args in [
+            &["--namespace", "fx"][..],
+            &["--out", "pack"],
+            &["--namespace", "fx", "--out", "--check"],
+            &["--namespace", "fx", "--out", "pack", "--out", "other"],
+            &["--namespace", "fx", "--out", "pack", "--budget", "--check"],
+        ] {
+            assert!(options(args, "build").is_err());
+        }
+        assert!(options(&["--out", "pack"], "analyze").is_err());
+    }
+}

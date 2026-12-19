@@ -1,0 +1,305 @@
+{
+  "format": "mc-particle-scene",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "twins",
+  "label": "双星陨",
+  "duration_ticks": 220,
+  "loop": false,
+  "clips": [
+    {
+      "effect": "bloom",
+      "label": "霜 · 地阵",
+      "start": 0,
+      "length": 100,
+      "scale": 1.038,
+      "quality": "balanced",
+      "priority": "normal",
+      "offset": [
+        -2.42,
+        0,
+        0
+      ],
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ]
+    },
+    {
+      "effect": "bloom",
+      "label": "曜 · 地阵",
+      "start": 0,
+      "length": 100,
+      "scale": 1.038,
+      "quality": "balanced",
+      "priority": "normal",
+      "offset": [
+        2.42,
+        0,
+        0
+      ],
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ]
+    },
+    {
+      "effect": "glyph",
+      "label": "霜 · 星翼",
+      "start": 12,
+      "length": 100,
+      "window": [
+        8,
+        18
+      ],
+      "offset": [
+        -2.42,
+        2.8,
+        -0.6
+      ],
+      "rotation_deg": [
+        90,
+        14,
+        0
+      ],
+      "scale": 0.91,
+      "quality": "balanced",
+      "priority": "decorative",
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ]
+    },
+    {
+      "effect": "glyph",
+      "label": "曜 · 星翼",
+      "start": 12,
+      "length": 100,
+      "window": [
+        8,
+        18
+      ],
+      "offset": [
+        2.42,
+        2.8,
+        -0.6
+      ],
+      "rotation_deg": [
+        90,
+        -14,
+        0
+      ],
+      "scale": 0.91,
+      "quality": "balanced",
+      "priority": "decorative",
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ]
+    },
+    {
+      "effect": "rise",
+      "label": "霜 · 光柱",
+      "start": 26,
+      "length": 140,
+      "window": [
+        20,
+        34
+      ],
+      "scale": 0.81,
+      "quality": "economy",
+      "priority": "normal",
+      "offset": [
+        -2.42,
+        0,
+        0
+      ],
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ]
+    },
+    {
+      "effect": "rise",
+      "label": "曜 · 光柱",
+      "start": 26,
+      "length": 140,
+      "window": [
+        20,
+        34
+      ],
+      "scale": 0.81,
+      "quality": "economy",
+      "priority": "normal",
+      "offset": [
+        2.42,
+        0,
+        0
+      ],
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ]
+    },
+    {
+      "effect": "abyss",
+      "label": "霜 · 星门",
+      "start": 42,
+      "length": 151,
+      "offset": [
+        -2.42,
+        4.32,
+        0
+      ],
+      "scale": 0.704,
+      "quality": "balanced",
+      "priority": "important",
+      "rotation_deg": [
+        180,
+        0,
+        0
+      ],
+      "swap_rb": true,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ]
+    },
+    {
+      "effect": "abyss",
+      "label": "曜 · 星门",
+      "start": 42,
+      "length": 151,
+      "offset": [
+        2.42,
+        4.32,
+        0
+      ],
+      "scale": 0.704,
+      "quality": "balanced",
+      "priority": "important",
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ]
+    },
+    {
+      "effect": "fall",
+      "label": "霜 · 星核",
+      "start": 147,
+      "length": 24,
+      "priority": "core",
+      "offset": [
+        -2.42,
+        0,
+        0
+      ],
+      "swap_rb": true,
+      "tint": [
+        0.65,
+        0.95,
+        1
+      ]
+    },
+    {
+      "effect": "fall",
+      "label": "曜 · 星核",
+      "start": 147,
+      "length": 24,
+      "priority": "core",
+      "offset": [
+        2.42,
+        0,
+        0
+      ],
+      "tint": [
+        1,
+        0.93,
+        0.58
+      ]
+    },
+    {
+      "effect": "burst",
+      "label": "霜 · 冲击波",
+      "start": 170,
+      "length": 25,
+      "offset": [
+        -2.42,
+        0.35,
+        0
+      ],
+      "scale": 1.28,
+      "tint": [
+        0.27,
+        0.85,
+        1
+      ],
+      "priority": "core",
+      "swap_rb": true
+    },
+    {
+      "effect": "burst",
+      "label": "曜 · 冲击波",
+      "start": 170,
+      "length": 25,
+      "offset": [
+        2.42,
+        0.35,
+        0
+      ],
+      "scale": 1.28,
+      "tint": [
+        1,
+        0.68,
+        0.23
+      ],
+      "priority": "core"
+    }
+  ],
+  "budget": {
+    "commands": 2400,
+    "requested": 2600,
+    "queue": 16384,
+    "instances": 1,
+    "reserve": 5,
+    "distance_lod": true,
+    "observers": [
+      [
+        0,
+        1.6,
+        8
+      ],
+      [
+        -14,
+        1.6,
+        0
+      ],
+      [
+        0,
+        1.6,
+        24
+      ],
+      [
+        0,
+        1.6,
+        32
+      ]
+    ]
+  }
+}

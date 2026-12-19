@@ -1,0 +1,379 @@
+use super::{
+    Camera, DIM, MINT, Studio, accent,
+    material::{self, Atlas},
+    particles::Simulation,
+};
+use anyhow::Result;
+use eframe::egui::{self, Align, Color32, Frame, Layout, RichText};
+use std::{
+    sync::mpsc,
+    time::{Duration, Instant},
+};
+
+pub(super) struct Render {
+    edit_tick: u32,
+    edit_elapsed: u64,
+    edit_camera: Camera,
+    span: u32,
+    millis: u64,
+    simulation: Simulation,
+    original: Option<(mcfx::effect::Effect, Simulation)>,
+    atlas: Atlas,
+    pending: Option<mpsc::Receiver<Result<material::Source>>>,
+    error: String,
+}
+impl Render {
+    fn material(&mut self, ctx: &egui::Context) {
+        if let Some(tx) = &self.pending {
+            match tx.try_recv() {
+                Ok(Ok(data)) => {
+                    self.atlas = Atlas::upload(ctx, Some(data));
+                    self.error.clear();
+                }
+                Ok(Err(e)) => self.error = format!("材质未切换   {e:#}"),
+                Err(mpsc::TryRecvError::Empty) => {
+                    ctx.request_repaint_after(Duration::from_millis(25));
+                    return;
+                }
+                Err(_) => self.error = "读取材质时线程中断".into(),
+            }
+            self.pending = None;
+        }
+        if let Some(path) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
+        {
+            let (tx, rx) = mpsc::channel();
+            self.pending = Some(rx);
+            std::thread::spawn(move || {
+                let _ = tx.send(material::load(&path));
+            });
+            ctx.request_repaint();
+        }
+    }
+}
+impl Studio {
+    pub(super) fn can_render(&self) -> bool {
+        self.pending.is_none()
+            && self.anim.drag.is_none()
+            && self.arrange.slide.is_none()
+            && self.sketch.is_none()
+            && !self.editing()
+            && !self.tools.navigating()
+            && self.anim.preset.is_none()
+            && self.anim.timing.is_none()
+            && self.arrange.clips.is_none()
+            && self.arrange.grouping.is_none()
+            && !self.import.active()
+    }
+    pub(super) fn start_render(&mut self, ctx: &egui::Context) {
+        if !self.can_render() {
+            return;
+        }
+        self.render = Some(Render {
+            edit_tick: self.tick,
+            edit_elapsed: self.elapsed,
+            edit_camera: self.camera,
+            simulation: Simulation::default(),
+            original: None,
+            span: self.effect.preview_duration(),
+            millis: 50,
+            atlas: Atlas::upload(ctx, None),
+            pending: None,
+            error: String::new(),
+        });
+        self.running = true;
+        self.time = Instant::now();
+        ctx.request_repaint();
+    }
+    pub(super) fn start_comparison(&mut self, ctx: &egui::Context) {
+        if !self.can_render() || !self.perf.policy.active() || self.perf.error.is_some() {
+            return;
+        }
+        if self.effect.counts.peak > 16384 {
+            self.message = "原始画面超过单帧 16384 点，按 F6 可单独查看优化结果".into();
+            return;
+        }
+        let Ok(original) = mcfx::effect::Effect::parse(&self.snapshot) else {
+            return;
+        };
+        self.start_render(ctx);
+        if let Some(r) = &mut self.render {
+            r.original = Some((original, Simulation::default()));
+        }
+        self.running = false;
+    }
+    pub(super) fn show_render(&mut self, ctx: &egui::Context, duration: u32, looping: bool) {
+        let mut render = self.render.take().unwrap();
+        let mut exit = false;
+        let span = render.span;
+        if self.pending.is_none() {
+            render.material(ctx);
+            if !ctx.wants_keyboard_input() {
+                exit =
+                    ctx.input(|i| i.key_pressed(egui::Key::Escape) || i.key_pressed(egui::Key::F6));
+                if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
+                    self.toggle(span, looping);
+                }
+                if ctx.input(|i| i.key_pressed(egui::Key::ArrowLeft)) {
+                    self.jump(self.tick.saturating_sub(1));
+                }
+                if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
+                    self.jump((self.tick + 1).min(span - 1));
+                }
+            }
+            if self.running {
+                let elapsed = self.time.elapsed().as_millis() as u64 / render.millis;
+                if elapsed > 0 {
+                    self.time += Duration::from_millis(elapsed * render.millis);
+                    self.advance(elapsed as u32, span, looping);
+                }
+                ctx.request_repaint_after(Duration::from_millis(16));
+            }
+        }
+        let edge = Frame::NONE
+            .fill(Color32::from_rgb(14, 23, 35))
+            .inner_margin(egui::Margin::symmetric(18, 6));
+        egui::TopBottomPanel::top("render_header")
+            .frame(edge)
+            .exact_height(52.)
+            .show(ctx, |ui| {
+                ui.horizontal_centered(|ui| {
+                    ui.label(RichText::new("MCFX").size(20.).strong().color(MINT));
+                    ui.label(
+                        RichText::new(if render.original.is_some() {
+                            "同帧对照"
+                        } else {
+                            "渲染预览"
+                        })
+                        .color(DIM),
+                    );
+                    ui.separator();
+                    let title = self.doc["label"]
+                        .as_str()
+                        .unwrap_or(self.doc["id"].as_str().unwrap());
+                    ui.add_sized(
+                        [165., 24.],
+                        egui::Label::new(RichText::new(title).strong()).truncate(),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        exit |= accent(ui, "返回编辑   Esc");
+                        if ui.button("复位视角").clicked() {
+                            self.reset_camera();
+                        }
+                        if ui.button("俯视").clicked() {
+                            self.camera.pitch = std::f32::consts::FRAC_PI_2;
+                            self.camera.yaw = 0.;
+                        }
+                        ui.separator();
+                        ui.menu_button("材质", |ui| {
+                            ui.label("把 PNG、资源包 ZIP 或本地客户端 JAR 拖入视口。");
+                            ui.label("仅在本次预览读取，不写入工程和数据包。");
+                            if ui.button("恢复程序材质").clicked() {
+                                render.atlas = Atlas::upload(ctx, None);
+                                render.error.clear();
+                                render.pending = None;
+                                ui.close();
+                            }
+                        });
+                        if render.pending.is_some() {
+                            ui.spinner();
+                        }
+                        ui.add(
+                            egui::Label::new(RichText::new(&render.atlas.name).color(MINT))
+                                .truncate(),
+                        );
+                    });
+                });
+            });
+        egui::TopBottomPanel::bottom("render_controls")
+            .frame(edge)
+            .exact_height(64.)
+            .show(ctx, |ui| {
+                ui.horizontal_centered(|ui| {
+                    if accent(ui, if self.running { "暂停" } else { "播放" }) {
+                        self.toggle(span, looping);
+                    }
+                    if ui.button("重播").clicked() {
+                        self.seek(0);
+                        self.running = true;
+                    }
+                    for (name, speed) in [("¼×", 200), ("½×", 100), ("1×", 50)] {
+                        if ui
+                            .selectable_value(&mut render.millis, speed, name)
+                            .clicked()
+                        {
+                            self.time = Instant::now();
+                        }
+                    }
+                    ui.separator();
+                    let mut t = self.tick;
+                    ui.spacing_mut().slider_width = (ui.available_width() - 204.).max(100.);
+                    if ui
+                        .add(egui::Slider::new(&mut t, 0..=span - 1).show_value(false))
+                        .changed()
+                    {
+                        self.jump(t);
+                    }
+                    ui.monospace(format!("{:>4} / {} t", self.tick, span - 1));
+                    ui.colored_label(
+                        DIM,
+                        if looping {
+                            "循环"
+                        } else if self.tick >= duration {
+                            "消散"
+                        } else {
+                            "单次"
+                        },
+                    );
+                });
+            });
+        egui::CentralPanel::default()
+            .frame(Frame::NONE.fill(Color32::from_rgb(5, 10, 20)))
+            .show(ctx, |ui| {
+                let (rect, response) =
+                    ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
+                self.camera.navigate(&response, self.invert_x);
+                let painter = ui.painter_at(rect);
+                if let Some((raw, sim)) = &mut render.original {
+                    let mut left = rect;
+                    left.max.x = rect.center().x;
+                    let mut right = rect;
+                    right.min.x = rect.center().x;
+                    painter.vline(
+                        rect.center().x,
+                        rect.y_range(),
+                        (1., Color32::from_rgb(40, 59, 76)),
+                    );
+                    let caption = if self.perf.policy.distance_enabled() {
+                        format!("{} · {} 格", self.perf.band().name(), self.perf.distance)
+                    } else {
+                        "固定质量".to_owned()
+                    };
+                    for (area, e, s, title, tint) in [
+                        (
+                            left,
+                            &*raw,
+                            sim,
+                            "原始".to_owned(),
+                            Color32::from_rgb(251, 193, 105),
+                        ),
+                        (
+                            right,
+                            &self.effect,
+                            &mut render.simulation,
+                            format!("优化 · {caption}"),
+                            MINT,
+                        ),
+                    ] {
+                        let pos = area.min + egui::vec2(23., 21.);
+                        let text = if let Err(err) = s.seek(e, self.tick, duration, looping) {
+                            self.running = false;
+                            err.to_string()
+                        } else {
+                            let mut camera = self.camera;
+                            camera.zoom *= 0.88;
+                            s.paint(ui, area, camera, &render.atlas);
+                            format!(
+                                "{title}   ·   {} 颗{}",
+                                s.count(),
+                                if s.limited {
+                                    " (达到预览上限)"
+                                } else {
+                                    ""
+                                }
+                            )
+                        };
+                        painter.text(
+                            pos,
+                            egui::Align2::LEFT_TOP,
+                            text,
+                            egui::FontId::proportional(17.),
+                            tint,
+                        );
+                        if let Some(profile) = e.load_profile() {
+                            let total: u64 = profile.iter().map(|t| t.commands).sum();
+                            let peak = profile.iter().map(|t| t.commands).max().unwrap();
+                            let current = profile.get(self.tick as usize).map_or(0, |t| t.commands);
+                            let base = area.left_bottom() + egui::vec2(23., -22.);
+                            painter.text(
+                                base,
+                                egui::Align2::LEFT_BOTTOM,
+                                format!(
+                                    "当前 {current} 条   /   峰值 {peak}   /   周期 {total} 条"
+                                ),
+                                egui::FontId::proportional(15.),
+                                DIM,
+                            );
+                        }
+                    }
+                    if !render.error.is_empty() {
+                        painter.text(
+                            rect.center_top(),
+                            egui::Align2::CENTER_TOP,
+                            &render.error,
+                            egui::FontId::proportional(14.),
+                            Color32::GOLD,
+                        );
+                    }
+                    return;
+                }
+                let result = render
+                    .simulation
+                    .seek(&self.effect, self.tick, duration, looping);
+                let (msg, color) = if let Err(e) = result {
+                    self.running = false;
+                    (e.to_string(), Color32::GOLD)
+                } else {
+                    render
+                        .simulation
+                        .paint(ui, rect, self.camera, &render.atlas);
+                    if !render.error.is_empty() {
+                        (render.error.clone(), Color32::GOLD)
+                    } else if render.simulation.limited {
+                        (
+                            format!(
+                                "显示 {} 颗   ·   预览达到采样上限",
+                                render.simulation.count()
+                            ),
+                            Color32::GOLD,
+                        )
+                    } else {
+                        (
+                            format!(
+                                "{} 颗   ·   运动估算{}",
+                                render.simulation.count(),
+                                if self.perf.policy.active() {
+                                    format!("   /   {}", self.preview_caption())
+                                } else {
+                                    String::new()
+                                }
+                            ),
+                            DIM,
+                        )
+                    }
+                };
+                painter.text(
+                    rect.min + egui::vec2(20., 16.),
+                    egui::Align2::LEFT_TOP,
+                    msg,
+                    egui::FontId::proportional(14.),
+                    color,
+                );
+                painter.text(
+                    rect.right_bottom() - egui::vec2(18., 14.),
+                    egui::Align2::RIGHT_BOTTOM,
+                    "拖入 PNG / ZIP / JAR 预览本地材质",
+                    egui::FontId::proportional(13.),
+                    DIM,
+                );
+            });
+        if exit {
+            self.seek(render.edit_tick);
+            self.elapsed = render.edit_elapsed;
+            self.camera = render.edit_camera;
+            self.running = false;
+            ctx.request_repaint();
+        } else {
+            self.render = Some(render);
+        }
+    }
+}

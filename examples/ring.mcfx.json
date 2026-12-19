@@ -1,0 +1,52 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "example_ring",
+  "label": "Schema 示例环",
+  "seed": 7,
+  "timeline": {"duration_ticks": 40, "loop": true},
+  "emitters": [
+    {
+      "id": "ring",
+      "enabled": true,
+      "source": {
+        "type": "generator",
+        "kind": "ring",
+        "settings": {
+          "count": {"const": 64},
+          "radius": {
+            "keyframes": [
+              {"tick": 0, "value": 1.5, "easing": "linear"},
+              {"tick": 20, "value": 2.5, "easing": "step"}
+            ]
+          }
+        }
+      },
+      "schedule": {
+        "type": "repeating",
+        "start_tick": 0,
+        "end_tick": 40,
+        "interval_ticks": 2
+      },
+      "transform": {
+        "translation": {"const": [0.0, 0.0, 0.0]},
+        "rotation_deg": {"const": [0.0, 0.0, 0.0]},
+        "scale": {"const": [1.0, 1.0, 1.0]}
+      },
+      "modifiers": [],
+      "output": {
+        "particle": "minecraft:dust",
+        "config": {
+          "color": {"const": [1.0, 0.55, 0.15]},
+          "scale": {"const": 1.2}
+        },
+        "count": {"const": 1},
+        "delta": {"const": [0.02, 0.02, 0.02]},
+        "speed": {"const": 0.0},
+        "visibility": "normal",
+        "point_color": "ignore"
+      }
+    }
+  ]
+}

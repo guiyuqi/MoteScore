@@ -1,0 +1,320 @@
+//! Project-scoped editor tools over MCP stdio. No shell, port, arbitrary paths
+//! or GUI automation. Requests operate on the same sources and compiler as Studio.
+use anyhow::{Context, Result, bail, ensure};
+use mcfx::{
+    planning::{Plan, View},
+    project::Project,
+    quality::Policy,
+    scene::Scene,
+};
+use serde_json::{Value as V, json};
+use sha2::{Digest, Sha256};
+use std::{
+    io::{BufRead, Read, Write},
+    path::Path,
+};
+
+const REV: &str = "2025-11-25";
+const MAX: u64 = 8 * 1024 * 1024;
+fn revision(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+fn definition(name: &str, description: &str, props: V, required: &[&str], write: bool) -> V {
+    json!({"name":name,"description":description,
+        "inputSchema":{"type":"object","properties":props,"required":required,"additionalProperties":false},
+        "annotations":{"readOnlyHint":!write,"destructiveHint":write,"openWorldHint":false}})
+}
+fn tools(write: bool) -> Vec<V> {
+    let id = json!({"type":"string","pattern":"^[a-z0-9_]{1,48}$"});
+    let read = json!({"id":id});
+    let mut defs = vec![
+        definition(
+            "project_list",
+            "List available pattern IDs, scene IDs, version and edit permission.",
+            json!({}),
+            &[],
+            false,
+        ),
+        definition(
+            "schema_get",
+            "Get JSON Schema before creating a document.",
+            json!({"kind":{"type":"string","enum":["pattern","scene","budget"]}}),
+            &["kind"],
+            false,
+        ),
+        definition(
+            "pattern_get",
+            "Read a saved particle pattern, its policy and revision.",
+            read.clone(),
+            &["id"],
+            false,
+        ),
+        definition(
+            "scene_get",
+            "Read a saved master timeline, including its budget and revision.",
+            read,
+            &["id"],
+            false,
+        ),
+        definition(
+            "scene_plan",
+            "Validate and allocate a draft scene or saved id. Pass exactly one. Returns original, staggered and optimized metrics, suggested timelines and observer forecasts. No writes.",
+            json!({"id":id,"document":{"type":"object"}}),
+            &[],
+            false,
+        ),
+        definition(
+            "scene_frame",
+            "Inspect a draft or saved scene at a tick. One of document/id. Optional zero-based observer, otherwise near. Returns counts and up to 256 sample sites.",
+            json!({"id":id,"document":{"type":"object"},"tick":{"type":"integer","minimum":0},"observer":{"type":"integer","minimum":0}}),
+            &["tick"],
+            false,
+        ),
+        definition(
+            "project_check",
+            "Check generated files, dependencies and load/tick hooks without writing.",
+            json!({}),
+            &[],
+            false,
+        ),
+    ];
+    if write {
+        let props = json!({"document":{"type":"object"},"revision":{"type":"string","description":"Use new to create, or supply the exact previous revision to replace."}});
+        defs.push(definition(
+            "pattern_put",
+            "Save an effect pattern under document.id. Keeps any existing policy.",
+            props.clone(),
+            &["document", "revision"],
+            true,
+        ));
+        defs.push(definition("scene_put","Save a complete validated master timeline under document.id. Use a fresh id to preserve alternatives.",props,&["document","revision"],true));
+        defs.push(definition("project_build","Regenerate managed project functions and hook tags, then check them. Does not install or run a server.",json!({}),&[],true));
+    }
+    defs
+}
+fn input_scene(p: &Project, args: &V) -> Result<Scene> {
+    ensure!(
+        args.get("id").is_some() ^ args.get("document").is_some(),
+        "provide exactly one of id or document"
+    );
+    if let Some(doc) = args.get("document") {
+        Scene::parse(&serde_json::to_vec(doc)?)
+    } else {
+        Scene::parse(&p.read_scene(args["id"].as_str().context("missing id")?)?)
+    }
+}
+fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
+    let name = tool["name"].as_str().unwrap();
+    let schema = &tool["inputSchema"];
+    for key in schema["required"].as_array().unwrap() {
+        ensure!(
+            args.get(key.as_str().unwrap()).is_some(),
+            "required argument {key}"
+        );
+    }
+    for (k, v) in args.as_object().context("object expected")? {
+        match schema["properties"][k]["type"].as_str() {
+            Some("object") if v.is_object() => (),
+            Some("string") if v.is_string() => (),
+            Some("integer") if v.is_u64() => (),
+            _ => bail!("unexpected argument or type: {k}"),
+        }
+    }
+    let mut p = Project::open(&project.root)?;
+    ensure!(
+        p.namespace == project.namespace,
+        "project changed, restart MCP"
+    );
+    let id = || args["id"].as_str().context("id must be a string");
+    Ok(match name {
+        "project_list" => {
+            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"writable":write})
+        }
+        "schema_get" => {
+            let s = match args["kind"].as_str() {
+                Some("scene") => include_str!("../schema/scene-v1.schema.json"),
+                Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
+                Some("budget") => include_str!("../schema/budget-v1.schema.json"),
+                _ => bail!("unknown kind"),
+            };
+            serde_json::from_str(s)?
+        }
+        "pattern_get" => {
+            let bytes = p.read(id()?)?;
+            let policy = p
+                .read_policy(id()?)?
+                .as_deref()
+                .map(Policy::parse)
+                .transpose()?;
+            json!({"document":serde_json::from_slice::<V>(&bytes)?,"revision":revision(&bytes),"policy":policy})
+        }
+        "scene_get" => {
+            let bytes = p.read_scene(id()?)?;
+            json!({"document":serde_json::from_slice::<V>(&bytes)?,"revision":revision(&bytes)})
+        }
+        "scene_plan" | "scene_frame" => {
+            let doc = input_scene(&p, args)?;
+            let lib = p.scene_library(&doc)?;
+            if name == "scene_plan" {
+                let mut report = Plan::compute(&doc, &lib)?.report(&doc, &lib)?;
+                report["dependencies"] = doc.dependencies(&lib);
+                report
+            } else {
+                let t = u32::try_from(args["tick"].as_u64().context("invalid tick")?)?;
+                let view = if let Some(a) = args.get("observer") {
+                    View::Observer(
+                        *doc.budget
+                            .observers
+                            .get(usize::try_from(a.as_u64().context("invalid observer")?)?)
+                            .context("observer out of range")?,
+                    )
+                } else {
+                    View::Uniform(Some(0.))
+                };
+                let frame = doc.frame_at(&lib, t, view)?;
+                let requested = frame
+                    .iter()
+                    .map(|s| u64::from(s.dust.count.max(1)))
+                    .sum::<u64>();
+                json!({"tick":t,"commands":frame.len(),"requested":requested,"sites":&frame[..frame.len().min(256)],"truncated":frame.len()>256})
+            }
+        }
+        "scene_put" | "pattern_put" if write => {
+            let data = &args["document"];
+            let key = data["id"].as_str().context("document.id required")?;
+            let rev = args["revision"].as_str().context("revision required")?;
+            let old = if rev == "new" {
+                None
+            } else {
+                let bytes = if name == "pattern_put" {
+                    p.read(key)?
+                } else {
+                    p.read_scene(key)?
+                };
+                ensure!(
+                    revision(&bytes) == rev,
+                    "revision conflict, reload the saved document"
+                );
+                Some(bytes)
+            };
+            let bytes = if name == "pattern_put" {
+                let bytes = serde_json::to_vec(data)?;
+                p.save(key, &bytes, old.as_deref())?;
+                bytes
+            } else {
+                let scene = Scene::parse(&serde_json::to_vec(data)?)?;
+                p.save_scene(&scene, old.as_deref())?
+            };
+            json!({"id":key,"revision":revision(&bytes),"built":false})
+        }
+        "project_build" | "project_check" => {
+            if name == "project_build" {
+                ensure!(write, "read only");
+                p.build(false)?;
+            }
+            p.build(true)?;
+            json!({"checked":true,"patterns":p.effects.len(),"scenes":p.scenes.len(),"namespace":p.namespace})
+        }
+        _ => bail!("unknown tool"),
+    })
+}
+
+struct Session {
+    project: Project,
+    write: bool,
+    initialized: bool,
+    ready: bool,
+}
+fn error(id: &V, code: i32, msg: &str) -> V {
+    json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":msg}})
+}
+impl Session {
+    fn dispatch(&mut self, req: V) -> Option<V> {
+        let id = &req["id"];
+        if req["jsonrpc"] != "2.0"
+            || !req["method"].is_string()
+            || req.get("id").is_some() && !(id.is_string() || id.is_i64() || id.is_u64())
+        {
+            return Some(error(&V::Null, -32600, "Invalid request"));
+        }
+        let method = req["method"].as_str()?;
+        let params = &req["params"];
+        if req.get("id").is_none() {
+            if self.initialized && method == "notifications/initialized" {
+                self.ready = true;
+            }
+            return None;
+        }
+        let out = match method {
+            "ping" => json!({}),
+            "initialize" if !self.initialized => {
+                let Some(v) = params["protocolVersion"].as_str() else {
+                    return Some(error(id, -32602, "Missing protocol version"));
+                };
+                self.initialized = true;
+                let protocol = match v {
+                    "2024-11-05" | "2025-03-26" | "2025-06-18" => v,
+                    _ => REV,
+                };
+                json!({"protocolVersion":protocol,"capabilities":{"tools":{"listChanged":false}},
+                       "serverInfo":{"name":"mcfx-studio","version":env!("CARGO_PKG_VERSION")},
+                       "instructions":"Operate on saved documents in this project. Read project_list first. Use scene_plan on a draft before saving. Each clip references a pattern ID. Reopen the scene in Studio after changes."})
+            }
+            _ if !self.ready => return Some(error(id, -32002, "Initialize the session first")),
+            "tools/list" => json!({"tools":tools(self.write)}),
+            "tools/call" => {
+                let Some(t) = tools(self.write)
+                    .into_iter()
+                    .find(|t| t["name"] == params["name"])
+                else {
+                    return Some(error(id, -32602, "Unknown tool or write disabled"));
+                };
+                let args = params.get("arguments").cloned().unwrap_or(json!({}));
+                match call(&self.project, self.write, &t, &args) {
+                    Ok(value) => {
+                        json!({"isError":false,"content":[{"type":"text","text":value.to_string()}],"structuredContent":value})
+                    }
+                    Err(e) => {
+                        json!({"isError":true,"content":[{"type":"text","text":format!("{e:#}")}]})
+                    }
+                }
+            }
+            _ => return Some(error(id, -32601, "Method not found")),
+        };
+        Some(json!({"jsonrpc":"2.0","id":id,"result":out}))
+    }
+}
+pub fn run(path: &Path, write: bool) -> Result<()> {
+    let mut session = Session {
+        project: Project::open(path)?,
+        write,
+        initialized: false,
+        ready: false,
+    };
+    let mut input = std::io::stdin().lock();
+    let mut output = std::io::stdout().lock();
+    let mut buf = vec![];
+    loop {
+        buf.clear();
+        if input.by_ref().take(MAX + 1).read_until(b'\n', &mut buf)? == 0 {
+            break;
+        }
+        let msg = if buf.len() as u64 > MAX {
+            if !buf.ends_with(b"\n") {
+                input.skip_until(b'\n')?;
+            }
+            Some(error(&V::Null, -32600, "Request exceeds 8 MiB"))
+        } else {
+            match serde_json::from_slice::<V>(&buf) {
+                Ok(req) => session.dispatch(req),
+                Err(_) => Some(error(&V::Null, -32700, "Parse error")),
+            }
+        };
+        if let Some(msg) = msg {
+            serde_json::to_writer(&mut output, &msg)?;
+            output.write_all(b"\n")?;
+            output.flush()?;
+        }
+    }
+    Ok(())
+}

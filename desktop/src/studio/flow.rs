@@ -1,0 +1,1176 @@
+//! Guided start and non-destructive composition. The single-effect editor keeps
+//! its own document, camera and history while this workspace is open.
+use super::{material::Atlas, particles::Simulation, *};
+use egui::{Align2, FontId, Pos2, Rect, Sense, pos2, vec2};
+use mcfx::{
+    project::Project,
+    quality::Quality,
+    scene::{Clip, Library, MAX_CLIPS, MAX_TIME, Mix, Scene, Source},
+};
+use std::sync::Arc;
+
+mod lab;
+mod panels;
+mod patterns;
+use lab::Lab;
+use mcfx::planning::{Plan, Priority, View};
+const TWINS: [&[u8]; 3] = [
+    include_bytes!("../../../examples/twins.scene.json"),
+    include_bytes!("../../../examples/twins_shift.scene.json"),
+    include_bytes!("../../../examples/twins_smart.scene.json"),
+];
+type Analysis = mpsc::Receiver<Result<(Mix, Option<Mix>)>>;
+mod timeline;
+mod viewport;
+
+const SKY: &[u8] = include_bytes!("../../../examples/skyfall.scene.json");
+pub(super) const FALL: &[u8] = include_bytes!("../../../examples/fall.mcfx.json");
+const BUILTINS: [(&str, &[u8]); 14] = [
+    ("bloom", BLOOM),
+    ("glyph", GLYPH),
+    ("rise", RISE),
+    ("abyss", ABYSS),
+    ("fall", FALL),
+    ("burst", BURST),
+    ("orrery", ORRERY),
+    ("wisp", WISP),
+    ("crystal", CRYSTAL),
+    ("sigil", SIGIL),
+    ("arc", ARC),
+    ("orbit", ORBIT),
+    ("nova", NOVA),
+    ("example_ring", RING),
+];
+const AMBER: Color32 = Color32::from_rgb(255, 193, 109);
+const PAPER: Color32 = Color32::from_rgb(225, 235, 247);
+const DEEP: Color32 = Color32::from_rgb(9, 15, 25);
+const PALETTE: [Color32; 6] = [
+    MINT,
+    Color32::from_rgb(144, 171, 253),
+    AMBER,
+    Color32::from_rgb(196, 150, 255),
+    Color32::from_rgb(255, 136, 103),
+    Color32::from_rgb(123, 203, 253),
+];
+fn hue(i: usize) -> Color32 {
+    PALETTE[i % 6]
+}
+fn builtin(id: &str) -> Result<Source> {
+    let s = BUILTINS
+        .iter()
+        .find(|v| v.0 == id)
+        .context("内置效果不存在")?;
+    Source::new(id, s.1.to_vec(), Policy::default())
+}
+fn camera() -> Camera {
+    Camera {
+        yaw: 0.26,
+        pitch: 0.33,
+        zoom: 0.9,
+        target: [0., 2.7, 0.],
+    }
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Step {
+    Welcome,
+    Pick,
+    Time,
+    Place,
+    Review,
+    Publish,
+}
+const STEPS: [(Step, &str, &str); 5] = [
+    (
+        Step::Pick,
+        "选效果",
+        "点选效果，或拖到时间轴上的指定时刻。每次添加一条新轨道。",
+    ),
+    (
+        Step::Time,
+        "排时间",
+        "拖动色条安排出场。拖动两端裁剪，点击标尺定位。",
+    ),
+    (
+        Step::Place,
+        "摆位置",
+        "拖动中心或彩色轴移动效果。空白处转动镜头，右键平移。",
+    ),
+    (
+        Step::Review,
+        "看负载",
+        "设定片段优先级，预览错峰或智能分配。应用后仍可撤销。",
+    ),
+    (
+        Step::Publish,
+        "导出",
+        "保存可编辑的场景，再构建游戏使用的数据包。",
+    ),
+];
+enum Action {
+    Home,
+    Editor,
+    Exit,
+    Open(PathBuf),
+}
+pub(super) struct Flow {
+    pub(super) doc: Scene,
+    lib: Library,
+    saved: Scene,
+    original: Option<(String, Vec<u8>)>,
+    project: Option<Project>,
+    root: PathBuf,
+    location: String,
+    namespace: String,
+    filter: String,
+    step: Step,
+    selected: usize,
+    pub(super) tick: u32,
+    running: bool,
+    clock: Instant,
+    camera: Camera,
+    render: bool,
+    render_start: u32,
+    simulation: Simulation,
+    atlas: Option<Atlas>,
+    distance: u32,
+    mix: Option<Mix>,
+    suggestion: Option<Mix>,
+    analysis: Option<Analysis>,
+    lab: Lab,
+    metric: usize,
+    undo: Vec<Scene>,
+    redo: Vec<Scene>,
+    gesture: Option<Scene>,
+    drag: Option<viewport::Drag>,
+    timeline_drag: Option<timeline::Drag>,
+    zoom: f32,
+    pan: f32,
+    note: String,
+    error: Option<String>,
+    job: Option<mpsc::Receiver<Result<String>>>,
+    pending: Option<Action>,
+    back: bool,
+    lesson: bool,
+    direct_file: Option<PathBuf>,
+    recent: Vec<PathBuf>,
+}
+impl Flow {
+    pub(super) fn start(root: PathBuf, project: Option<Project>) -> Result<Self> {
+        let doc = Scene::parse(TWINS[2])?;
+        let lib = doc.load(builtin)?;
+        let location = project
+            .as_ref()
+            .map(|p| p.root.display().to_string())
+            .unwrap_or_default();
+        let mut app = Self {
+            doc: doc.clone(),
+            lib,
+            saved: doc,
+            original: None,
+            project,
+            root,
+            location,
+            namespace: "fxsky".into(),
+            filter: String::new(),
+            step: Step::Welcome,
+            selected: 0,
+            tick: 85,
+            running: false,
+            clock: Instant::now(),
+            camera: lab::twin_camera(),
+            render: false,
+            render_start: 0,
+            simulation: Default::default(),
+            atlas: None,
+            distance: 8,
+            mix: None,
+            suggestion: None,
+            analysis: None,
+            lab: Lab::default(),
+            metric: 0,
+            undo: vec![],
+            redo: vec![],
+            gesture: None,
+            drag: None,
+            timeline_drag: None,
+            zoom: 1.,
+            pan: 0.,
+            note: String::new(),
+            error: None,
+            job: None,
+            pending: None,
+            back: false,
+            lesson: false,
+            direct_file: None,
+            recent: vec![],
+        };
+        app.recents();
+        Ok(app)
+    }
+    fn recents(&mut self) {
+        let mut paths = vec![];
+        if let Ok(dirs) = fs::read_dir(self.root.join("scenes")) {
+            for d in dirs.flatten() {
+                let path = d.path();
+                if path.is_symlink() || !path.is_dir() {
+                    continue;
+                }
+                if let Ok(files) = fs::read_dir(path) {
+                    for file in files
+                        .flatten()
+                        .filter(|f| f.file_name().to_string_lossy().ends_with(".scene.json"))
+                    {
+                        paths.push((file.metadata().and_then(|m| m.modified()).ok(), file.path()));
+                    }
+                }
+            }
+        }
+        paths.sort_by(|a, b| b.cmp(a));
+        self.recent = paths.into_iter().take(8).map(|v| v.1).collect();
+    }
+    fn reset(&mut self, doc: Scene, lib: Library, step: Step) {
+        self.lab = Lab::default();
+        self.saved = doc.clone();
+        self.doc = doc;
+        self.lib = lib;
+        self.step = step;
+        self.tick = if self.doc.id == "skyfall" {
+            85.min(self.doc.duration_ticks - 1)
+        } else {
+            0
+        };
+        self.selected = 0;
+        self.running = false;
+        self.render = false;
+        self.camera = camera();
+        if self.doc.id != "skyfall" {
+            self.camera.target = [0., 1., 0.];
+        }
+        self.namespace = if self.doc.id == "skyfall" {
+            "fxsky".into()
+        } else {
+            "fxscene".into()
+        };
+        self.distance = 8;
+        if self.doc.id.starts_with("twins") {
+            self.camera = lab::twin_camera();
+            self.tick = 85.min(self.doc.duration_ticks - 1);
+            self.namespace = match self.doc.id.as_str() {
+                "twins" => "fxtwins",
+                "twins_shift" => "fxshift",
+                _ => "fxsmart",
+            }
+            .into();
+            self.lab.tab = 1;
+        }
+        self.filter.clear();
+        self.error = None;
+        self.note.clear();
+        self.gesture = None;
+        self.drag = None;
+        self.timeline_drag = None;
+        self.zoom = 1.;
+        self.pan = 0.;
+        self.undo.clear();
+        self.redo.clear();
+        self.original = None;
+        self.invalidate();
+    }
+    fn invalidate(&mut self) {
+        self.lab.plan = None;
+        self.lab.job = None;
+        self.lab.selected_view = self
+            .lab
+            .selected_view
+            .min(self.doc.budget.observers.len() + 1);
+        self.reset_view();
+    }
+    fn reset_view(&mut self) {
+        self.lab.other = Simulation::default();
+        self.mix = None;
+        self.suggestion = None;
+        self.analysis = None;
+        self.simulation = Default::default();
+        self.selected = self.selected.min(self.doc.clips.len().saturating_sub(1));
+        self.tick = self.tick.min(self.doc.duration_ticks - 1);
+    }
+    fn dirty(&self) -> bool {
+        self.step != Step::Welcome && self.doc != self.saved
+    }
+    fn message<T>(&mut self, result: Result<T>) -> Option<T> {
+        match result {
+            Ok(value) => {
+                self.error = None;
+                Some(value)
+            }
+            Err(e) => {
+                self.error = Some(format!("{e:#}"));
+                None
+            }
+        }
+    }
+    fn move_to(&mut self, to: Step) {
+        self.step = to;
+        self.running = false;
+        if let Some((_, _, hint)) = STEPS.iter().find(|v| v.0 == to) {
+            self.note=if self.doc.id=="skyfall" && self.doc.clips.iter().map(|c| (c.effect.as_str(),c.start)).eq([("bloom",0),("glyph",12),("rise",26),("abyss",42),("fall",147),("burst",170)]) && self.doc.clips[4..].iter().all(|c| c.window.is_none()) {
+                match to{
+                    Step::Time=>"练习    ·    选中「羽书」拖动色条。按 Ctrl+Z 恢复原排期与错峰范围。",
+                    Step::Place=>"练习    ·    选择「羽书」，拖动 Y 轴顶端，观察符文与地阵的高度关系。",
+                    Step::Review=>"练习    ·    预览自动错峰。金线为当前排期，绿线为建议。147 t 和 170 t 已锁定。",
+                    Step::Publish=>"先保存，再点导出。把生成的目录放入测试世界的 datapacks。",
+                    _=>*hint
+                }
+            }else{*hint}.into();
+        }
+    }
+    fn analyze(&mut self, ctx: &egui::Context) {
+        if !matches!(self.step, Step::Review | Step::Publish) || self.mix.is_some() {
+            return;
+        }
+        if let Some(rx) = &self.analysis {
+            match rx.try_recv() {
+                Ok(result) => {
+                    self.analysis = None;
+                    if let Some((mix, alt)) = self.message(result) {
+                        self.mix = Some(mix);
+                        self.suggestion = alt;
+                    }
+                }
+                Err(mpsc::TryRecvError::Empty) => {
+                    ctx.request_repaint_after(Duration::from_millis(40))
+                }
+                Err(_) => {
+                    self.analysis = None;
+                    self.error = Some("分析线程中断".into());
+                }
+            }
+        } else if self.error.is_none() && !ctx.input(|i| i.pointer.primary_down()) {
+            let (tx, rx) = mpsc::channel();
+            self.analysis = Some(rx);
+            let doc = self.doc.clone();
+            let lib = self.lib.clone();
+            let view = self.viewer();
+            let alt = self.lab.plan.as_ref().map(|r| r.candidate.clone());
+            std::thread::spawn(move || {
+                let result = (|| {
+                    Ok((
+                        Mix::at(&doc, &lib, view)?,
+                        alt.as_ref().map(|d| Mix::at(d, &lib, view)).transpose()?,
+                    ))
+                })();
+                let _ = tx.send(result);
+            });
+            ctx.request_repaint();
+        }
+    }
+    fn action(&mut self, action: Action) {
+        if self.job.is_some() {
+            self.error = Some("写入完成后可以切换或退出".into());
+            return;
+        }
+        if self.dirty() {
+            self.running = false;
+            self.pending = Some(action);
+        } else {
+            self.do_action(action);
+        }
+    }
+    fn do_action(&mut self, act: Action) {
+        match act {
+            Action::Home => {
+                let start = Self::start(self.root.clone(), self.project.clone());
+                if let Some(app) = self.message(start) {
+                    *self = app;
+                }
+            }
+            Action::Editor => self.back = true,
+            Action::Exit => self.pending = Some(Action::Exit),
+            Action::Open(path) => {
+                let result = self.open(&path);
+                self.message(result);
+            }
+        }
+    }
+    pub(super) fn open(&mut self, path: &Path) -> Result<()> {
+        if path.is_dir() || path.file_name().is_some_and(|v| v == "project.json") {
+            let project = Project::open(path)?;
+            *self = Self::start(self.root.clone(), Some(project))?;
+            self.note = "已连接工程。可打开已有场景或从项目素材开始。".into();
+            return Ok(());
+        }
+        let filename = path.file_name().context("无效文件名")?.to_string_lossy();
+        if !filename.ends_with(".scene.json") {
+            ensure!(
+                filename.ends_with(".mcfx.json")
+                    || filename.ends_with(".svg")
+                    || filename.ends_with(".json"),
+                "请拖入场景、效果文件或 project.json"
+            );
+            ensure!(
+                fs::metadata(path)?.len() <= MAX_DOCUMENT as u64,
+                "文件超过 4 MB"
+            );
+            self.direct_file = Some(path.to_owned());
+            self.back = true;
+            return Ok(());
+        }
+        ensure!(fs::metadata(path)?.len() <= 262144, "场景文件过大");
+        let data = fs::read(path)?;
+        let doc = Scene::parse(&data)?;
+        let dir = path.parent().context("场景路径无效")?;
+        let root = dir.parent().and_then(Path::parent);
+        let p = if dir.ends_with("content/mcfx-scenes")
+            && root.is_some_and(|r| r.join("project.json").is_file())
+        {
+            Some(Project::open(root.unwrap())?)
+        } else {
+            None
+        };
+        let lib = if let Some(p) = &p {
+            ensure!(
+                filename == format!("{}.scene.json", doc.id),
+                "文件名和场景 ID 不一致"
+            );
+            p.scene_library(&doc)?
+        } else {
+            doc.load(|id| Source::read(dir, id))?
+        };
+        self.reset(doc, lib, Step::Time);
+        self.project = p;
+        if self.project.is_some() {
+            self.original = Some((self.doc.id.clone(), data));
+        }
+        self.note = "已加载场景和引用。空格播放，F6 进入渲染。".into();
+        Ok(())
+    }
+    fn add(&mut self, id: &str) -> Result<()> {
+        ensure!(self.doc.clips.len() < MAX_CLIPS, "最多 64 轨");
+        if !self.lib.contains_key(id) {
+            let source = if let Some(p) = &self.project {
+                p.scene_source(id)?
+            } else {
+                builtin(id)?
+            };
+            self.lib.insert(id.into(), Arc::new(source));
+        }
+        let src = &self.lib[id];
+        let mut c = Clip::new(id, src.duration());
+        c.label = src.label.clone();
+        c.start = self.tick.min(MAX_TIME - c.length);
+        self.doc.duration_ticks = self.doc.duration_ticks.max(c.end());
+        self.selected = self.doc.clips.len();
+        self.doc.clips.push(c);
+        self.note = format!("已添加 {}。继续添加，或进入「排时间」。", src.label);
+        Ok(())
+    }
+    fn save(&mut self) -> Result<()> {
+        ensure!(self.job.is_none(), "正在写入，请稍候");
+        self.doc.validate(&self.lib)?;
+        if let Some(p) = &mut self.project {
+            let current = p.scene_library(&self.doc)?;
+            ensure!(
+                self.doc.dependencies(&self.lib) == self.doc.dependencies(&current),
+                "引用的效果已被修改。先点击「刷新引用」检查变化。"
+            );
+            let bytes = p.save_scene(
+                &self.doc,
+                self.original
+                    .as_ref()
+                    .filter(|(id, _)| *id == self.doc.id)
+                    .map(|v| v.1.as_slice()),
+            )?;
+            self.original = Some((self.doc.id.clone(), bytes));
+            self.note = format!(
+                "已保存到 {} / content/mcfx-scenes/{}.scene.json",
+                p.label, self.doc.id
+            );
+        } else {
+            let parent = self.root.join("scenes");
+            fs::create_dir_all(&parent)?;
+            let mut n = 1;
+            let dir = loop {
+                let dir = parent.join(format!("{}-{n:03}", self.doc.id));
+                match fs::create_dir(&dir) {
+                    Ok(()) => break dir,
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && n < 9999 => n += 1,
+                    Err(e) => return Err(e.into()),
+                }
+            };
+            let mut ids = std::collections::BTreeSet::new();
+            for c in &self.doc.clips {
+                if !ids.insert(&c.effect) {
+                    continue;
+                }
+                let src = &self.lib[&c.effect];
+                fs::write(dir.join(format!("{}.mcfx.json", c.effect)), &src.bytes)?;
+                if src.policy != Policy::default() {
+                    fs::write(
+                        dir.join(format!("{}.budget.json", c.effect)),
+                        serde_json::to_vec_pretty(&src.policy)?,
+                    )?;
+                }
+            }
+            fs::write(
+                dir.join(format!("{}.scene.json", self.doc.id)),
+                serde_json::to_vec_pretty(&self.doc)?,
+            )?;
+            self.note = format!("已保存场景和引用副本   {}", dir.display());
+        }
+        self.saved = self.doc.clone();
+        Ok(())
+    }
+    fn export(&mut self, project: bool) -> Result<()> {
+        ensure!(!self.doc.clips.is_empty(), "请先添加效果");
+        self.save()?;
+        let scene = self.doc.clone();
+        let lib = self.lib.clone();
+        let ns = self.namespace.clone();
+        let root = self.root.clone();
+        let p = if project { self.project.clone() } else { None };
+        let (tx, rx) = mpsc::channel();
+        self.job = Some(rx);
+        self.note = "正在构建并逐文件核对…".into();
+        std::thread::spawn(move || {
+            let run = || -> Result<String> {
+                if let Some(p) = p {
+                    p.build(false)?;
+                    p.build(true)?;
+                    Ok(format!(
+                        "工程已构建   /function {}:mcfx/scenes/{}/spawn",
+                        p.namespace, scene.id
+                    ))
+                } else {
+                    let out = root.join("packs").join(&ns);
+                    let a = scene.compile(&lib, &ns)?;
+                    a.write(&out, false)?;
+                    a.write(&out, true)?;
+                    Ok(format!(
+                        "导出完成  {}  ·  /function {ns}:spawn",
+                        out.display()
+                    ))
+                }
+            };
+            let _ = tx.send(run());
+        });
+        Ok(())
+    }
+    fn history(&mut self, back: bool) {
+        let (from, to) = if back {
+            (&mut self.undo, &mut self.redo)
+        } else {
+            (&mut self.redo, &mut self.undo)
+        };
+        if let Some(old) = from.pop() {
+            to.push(std::mem::replace(&mut self.doc, old));
+            self.invalidate();
+            self.running = false;
+            self.error = None;
+            self.note = if back { "已撤销" } else { "已重做" }.into();
+        }
+    }
+    fn record(&mut self, before: Scene, dragging: bool) {
+        if self.doc != before {
+            if let Err(e) = self.doc.validate(&self.lib) {
+                self.doc = before;
+                self.error = Some(e.to_string());
+            } else {
+                self.gesture.get_or_insert(before);
+                self.invalidate();
+                self.error = None;
+                self.running = false;
+            }
+        }
+        if !dragging
+            && let Some(old) = self.gesture.take()
+            && old != self.doc
+        {
+            if self.undo.len() >= 60 {
+                self.undo.remove(0);
+            }
+            self.undo.push(old);
+            self.redo.clear();
+        }
+    }
+}
+impl Flow {
+    fn stop(&mut self, t: u32) {
+        self.running = false;
+        self.tick = t.min(self.doc.duration_ticks - 1);
+    }
+    fn play(&mut self) {
+        if !self.running && self.tick + 1 >= self.doc.duration_ticks {
+            self.tick = 0;
+        }
+        self.running = !self.running;
+        self.clock = Instant::now();
+    }
+    fn toggle_render(&mut self) {
+        if self.render {
+            self.stop(self.render_start);
+            self.lab.compare = false;
+            self.lab.solo = None;
+            self.lab.stress = false;
+            self.simulation = Simulation::default();
+            self.lab.other = Simulation::default();
+        } else {
+            self.render_start = self.tick;
+            self.running = false;
+        }
+        self.render = !self.render;
+    }
+    fn guard(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.viewport().close_requested())
+            && (self.dirty() || self.job.is_some() || self.pending.is_some())
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.action(Action::Exit);
+        }
+        if self.pending.is_none() {
+            return;
+        }
+        let mut resolve = None;
+        let response = egui::Modal::new("scene-save".into()).show(ctx, |ui| {
+            ui.set_width(396.);
+            ui.heading("保存场景修改？");
+            ui.label(format!("「{}」的轨道或编排有改动。", self.doc.label));
+            if let Some(e) = &self.error {
+                ui.colored_label(Color32::LIGHT_RED, e);
+            }
+            ui.horizontal(|ui| {
+                if accent(ui, "保存并继续") {
+                    resolve = Some(true);
+                }
+                if ui.button("放弃修改").clicked() {
+                    resolve = Some(false);
+                }
+                if ui.button("取消").clicked() {
+                    self.pending = None;
+                }
+            });
+        });
+        if response.should_close() {
+            self.pending = None;
+            return;
+        }
+        if let Some(save) = resolve {
+            if save && let Err(e) = self.save() {
+                self.error = Some(format!("{e:#}"));
+                return;
+            }
+            if let Some(a) = self.pending.take() {
+                if matches!(a, Action::Exit) {
+                    self.saved = self.doc.clone();
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                } else {
+                    self.do_action(a);
+                }
+            }
+        }
+    }
+    fn dropped(&mut self, path: PathBuf) -> Result<()> {
+        if self.step != Step::Welcome
+            && path
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy().ends_with(".mcfx.json"))
+        {
+            ensure!(
+                fs::metadata(&path)?.len() <= MAX_DOCUMENT as u64,
+                "文件过大"
+            );
+            let bytes = fs::read(&path)?;
+            let doc: Value = serde_json::from_slice(&bytes)?;
+            let id = doc["id"].as_str().context("缺少效果 ID")?;
+            let s = Source::new(id, bytes, Policy::beside(&path)?)?;
+            if let Some(p) = &self.project {
+                ensure!(
+                    p.scene_source(id)?.digest == s.digest,
+                    "工程场景请引用同一工程中保存的效果"
+                );
+            } else {
+                if let Some(old) = self.lib.get(id) {
+                    ensure!(
+                        old.digest == s.digest && old.policy == s.policy,
+                        "同 ID 已引用另一份效果"
+                    );
+                }
+                self.lib.insert(id.into(), Arc::new(s));
+            }
+            let before = self.doc.clone();
+            self.add(id)?;
+            self.record(before, false);
+        } else {
+            self.action(Action::Open(path));
+        }
+        Ok(())
+    }
+    fn draw(&mut self, ctx: &egui::Context, invert: bool) {
+        if let Some(rx) = &self.job {
+            match rx.try_recv() {
+                Ok(res) => {
+                    self.job = None;
+                    if let Some(s) = self.message(res) {
+                        self.note = s;
+                    }
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    self.job = None;
+                    self.error = Some("导出线程中断".into());
+                }
+                _ => ctx.request_repaint_after(Duration::from_millis(100)),
+            }
+        }
+        self.poll_plan(ctx);
+        if self.pending.is_none() {
+            if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
+            {
+                let r = self.dropped(p);
+                self.message(r);
+            }
+            if self.step != Step::Welcome && !ctx.wants_keyboard_input() {
+                let key = |k| ctx.input(|i| i.key_pressed(k));
+                use egui::Key;
+                if key(Key::F6) || (self.render && key(Key::Escape)) {
+                    self.toggle_render();
+                }
+                if key(Key::Space) {
+                    self.play();
+                }
+                if key(Key::ArrowLeft) {
+                    self.stop(self.tick.saturating_sub(1));
+                }
+                if key(Key::ArrowRight) {
+                    self.stop(self.tick + 1);
+                }
+                if !self.render && ctx.input(|i| i.modifiers.command) {
+                    if key(Key::S) {
+                        let r = self.save();
+                        self.message(r);
+                    }
+                    if key(Key::Z) {
+                        self.history(!ctx.input(|i| i.modifiers.shift));
+                    }
+                    if key(Key::Y) {
+                        self.history(false);
+                    }
+                }
+            }
+        }
+        if self.running {
+            let dt = (self.clock.elapsed().as_millis() / 50) as u32;
+            if dt > 0 {
+                self.clock += Duration::from_millis(dt as u64 * 50);
+                let t = self.tick + dt;
+                if self.doc.looping {
+                    self.tick = t % self.doc.duration_ticks
+                } else if t >= self.doc.duration_ticks {
+                    self.stop(t)
+                } else {
+                    self.tick = t;
+                }
+            }
+            ctx.request_repaint_after(Duration::from_millis(12));
+        }
+        if self.step == Step::Welcome {
+            self.welcome(ctx);
+        } else if self.render {
+            egui::TopBottomPanel::top("screen-header").show(ctx, |ui| {
+                ui.horizontal_centered(|ui| {
+                    ui.colored_label(MINT, "MCFX  /  主轨");
+                    ui.separator();
+                    self.screen_modes(ui);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if accent(ui, "返回编辑  Esc") {
+                            self.toggle_render();
+                        }
+                        if ui.button("复位镜头").clicked() {
+                            self.camera = self.default_camera();
+                        }
+                        ui.colored_label(DIM, "程序材质");
+                    });
+                });
+            });
+            egui::TopBottomPanel::bottom("screen-footer").show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    self.transport(ui);
+                    ui.spacing_mut().slider_width = (ui.available_width() - 24.).max(100.);
+                    if ui
+                        .add(
+                            egui::Slider::new(&mut self.tick, 0..=self.doc.duration_ticks - 1)
+                                .show_value(false),
+                        )
+                        .changed()
+                    {
+                        self.running = false;
+                    }
+                });
+            });
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE.fill(DEEP))
+                .show(ctx, |ui| self.viewport(ui, invert, true));
+        } else {
+            self.navigation(ctx);
+            if self.step != Step::Welcome {
+                self.analyze(ctx);
+                let before = self.doc.clone();
+                egui::TopBottomPanel::bottom("scene-status")
+                    .exact_height(32.)
+                    .show(ctx, |ui| {
+                        ui.horizontal_centered(|ui| {
+                            ui.colored_label(
+                                MINT,
+                                if let Some(p) = &self.project {
+                                    p.label.as_str()
+                                } else {
+                                    "独立场景"
+                                },
+                            );
+                            ui.separator();
+                            if self.job.is_some() {
+                                ui.spinner();
+                            }
+                            let msg = self.error.as_ref().unwrap_or(&self.note);
+                            let color = if self.error.is_some() {
+                                Color32::LIGHT_RED
+                            } else {
+                                DIM
+                            };
+                            ui.add(egui::Label::new(RichText::new(msg).color(color)).truncate())
+                                .on_hover_text(msg);
+                        });
+                    });
+                egui::SidePanel::right("scene-panel")
+                    .exact_width(if ctx.content_rect().width() < 1050. {
+                        286.
+                    } else {
+                        324.
+                    })
+                    .resizable(false)
+                    .frame(egui::Frame::NONE.fill(BG).inner_margin(14.))
+                    .show(ctx, |ui| {
+                        egui::ScrollArea::vertical()
+                            .id_salt(self.step as u8)
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| {
+                                ui.set_min_width(ui.available_width().max(20.));
+                                self.inspector(ui);
+                                ui.add_space(20.);
+                            });
+                    });
+                self.timeline(ctx);
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE.fill(DEEP))
+                    .show(ctx, |ui| self.viewport(ui, invert, false));
+                self.record(before, ctx.input(|i| i.pointer.primary_down()));
+            }
+        }
+        self.guard(ctx);
+    }
+}
+impl Studio {
+    pub(super) fn workflow(&mut self, path: Option<PathBuf>) -> Result<()> {
+        let mut flow = Flow::start(self.root.clone(), self.workspace.project.clone())?;
+        if let Some(p) = path {
+            flow.open(&p)?;
+        }
+        self.running = false;
+        self.workflow = Some(flow);
+        Ok(())
+    }
+    pub(super) fn draw_flow(&mut self, ctx: &egui::Context) {
+        let mut flow = self.workflow.take().unwrap();
+        flow.draw(ctx, self.invert_x);
+        if !flow.back {
+            self.workflow = Some(flow);
+            return;
+        }
+        if let Some(p) = flow.project {
+            if let Err(e) = self.connect(&p.root) {
+                flow.project = Some(p);
+                flow.error = Some(format!("无法连接工程  {e:#}"));
+                flow.back = false;
+                flow.lesson = false;
+                flow.direct_file = None;
+                self.workflow = Some(flow);
+                return;
+            }
+        } else if self.workspace.project.is_some() {
+            self.workspace = project_ui::Workspace {
+                id: self.doc["id"].as_str().unwrap_or_default().into(),
+                ..Default::default()
+            };
+            self.message = "当前效果已切换至独立编辑".into();
+        }
+        if flow.lesson {
+            self.workspace.visible = false;
+            self.request(Pending::Lesson);
+        }
+        if let Some(p) = flow.direct_file {
+            let read = || -> Result<Vec<u8>> { Ok(fs::read(&p)?) };
+            match read() {
+                Ok(data) if p.extension().is_some_and(|v| v == "svg") => {
+                    self.start_svg(data, p.display().to_string())
+                }
+                Ok(data) if p.to_string_lossy().ends_with(".mcfx.json") => match Policy::beside(&p)
+                {
+                    Ok(policy) => self.request(Pending::Configured(data, policy)),
+                    Err(e) => self.message = e.to_string(),
+                },
+                Ok(data) => self.request(Pending::Document(data)),
+                Err(e) => self.message = e.to_string(),
+            }
+        }
+        ctx.request_repaint();
+    }
+    #[cfg(test)]
+    pub(super) fn demo_frame(&mut self, tab: &str, t: u32) -> Result<()> {
+        if tab == "lesson" {
+            return self.begin_lesson();
+        }
+        self.workflow(None)?;
+        let flow = self.workflow.as_mut().unwrap();
+        if tab == "patterns" {
+            let mut d = Scene::empty("mix");
+            d.label = "主轨练习".into();
+            flow.reset(d, Library::new(), Step::Time);
+            for (start, ids) in [
+                (0, ["bloom", "glyph"]),
+                (10, ["rise", "fall"]),
+                (74, ["fall", "burst"]),
+            ] {
+                flow.stop(start);
+                flow.add(ids[0])?;
+                flow.splice(Some(ids[1]), false)?;
+            }
+            flow.selected = 0;
+            flow.lab.next = "glyph".into();
+            flow.lab.snap = 5;
+            flow.camera.target[1] = 2.0;
+            flow.camera.zoom *= 0.9;
+            flow.stop(t);
+            flow.note = "从下拉框选择 Pattern，点「接到末尾」。不同主轨同时播放。".into();
+            return Ok(());
+        }
+        if tab.starts_with("twin") {
+            let idx = match tab {
+                "twinshift" => 1,
+                "twinsmart" => 2,
+                _ => 0,
+            };
+            flow.twins(idx)?;
+            flow.stop(t);
+            if matches!(tab, "twincompare" | "twinreview" | "twinviews") {
+                flow.move_to(Step::Review);
+                flow.set_plan(lab::Proposal::new(&flow.doc, &flow.lib)?);
+                flow.mix = Some(Mix::at(&flow.doc, &flow.lib, flow.viewer())?);
+                flow.suggestion = Some(Mix::at(
+                    &flow.lab.plan.as_ref().unwrap().candidate,
+                    &flow.lib,
+                    flow.viewer(),
+                )?);
+                if tab == "twincompare" {
+                    flow.begin_compare();
+                }
+                if tab == "twinviews" {
+                    flow.lab.tab = 2;
+                }
+            } else if tab == "twintime" {
+                flow.move_to(Step::Time);
+            } else {
+                flow.toggle_render();
+            }
+            return Ok(());
+        }
+        if tab != "welcome" {
+            let doc = Scene::parse(SKY)?;
+            let lib = doc.load(builtin)?;
+            flow.reset(doc, lib, Step::Pick);
+            let step = match tab {
+                "place" => Step::Place,
+                "library" => Step::Pick,
+                "review" => Step::Review,
+                "publish" => Step::Publish,
+                _ => Step::Time,
+            };
+            flow.move_to(step);
+            if matches!(step, Step::Review | Step::Publish) {
+                flow.mix = Some(Mix::new(&flow.doc, &flow.lib, Some(8.))?);
+            }
+            flow.stop(t);
+            flow.selected = 1;
+            if tab == "movie" {
+                flow.toggle_render();
+            }
+            if tab == "review" {
+                flow.recommend()?;
+            }
+        }
+        Ok(())
+    }
+}
+impl Studio {
+    pub(super) fn begin_lesson(&mut self) -> Result<()> {
+        let mut d: Value = serde_json::from_slice(&new_project())?;
+        d["id"] = json!("halo");
+        d["label"] = json!("光环");
+        if let Some(p) = &self.workspace.project
+            && p.effects.iter().any(|id| id == "halo")
+            && let Some(n) = (2..10000).find(|n| !p.effects.contains(&format!("halo_{n}")))
+        {
+            d["id"] = json!(format!("halo_{n}"));
+        }
+        self.load(&serde_json::to_vec(&d)?)?;
+        self.lesson = Some(0);
+        self.workspace.visible = false;
+        self.running = false;
+        self.seek(18);
+        self.motion_tab = false;
+        self.editor.observe = true;
+        self.camera.pitch = 1.03;
+        self.message = "在右侧调节半径和颜色。遇到不熟悉的参数，可以保留默认值。".into();
+        Ok(())
+    }
+    fn carry_to_scene(&mut self) -> Result<()> {
+        ensure!(self.can_render(), "请先结束当前编辑操作");
+        self.save_current(false)?;
+        let id = self.doc["id"].as_str().context("缺少效果 ID")?;
+        let source = Source::new(id, source_bytes(&self.doc)?, self.perf.policy.clone())?;
+        let mut scene = Scene::empty(&format!("{}_scene", &id[..id.len().min(42)]));
+        scene.duration_ticks = source.duration();
+        scene.label = format!(
+            "{} · 组合",
+            source.label.chars().take(42).collect::<String>()
+        );
+        let mut flow = Flow::start(self.root.clone(), self.workspace.project.clone())?;
+        flow.reset(
+            scene,
+            Library::from([(id.to_string(), Arc::new(source))]),
+            Step::Pick,
+        );
+        flow.add(id)?;
+        flow.stop(self.tick);
+        flow.camera = self.camera;
+        flow.note = "原效果已保存。继续添加其他效果，或从「排时间」开始。".into();
+        self.running = false;
+        self.lesson = None;
+        self.workflow = Some(flow);
+        Ok(())
+    }
+    pub(super) fn start_composition(&mut self) {
+        if let Err(e) = self.carry_to_scene() {
+            self.message = format!("加入场景失败  {e:#}");
+        }
+    }
+    pub(super) fn lesson_bar(&mut self, ctx: &egui::Context, history: &mut Option<bool>) {
+        use super::animation::Preset;
+        let pages = [
+            (
+                "画光环",
+                "从一个圆环开始。调整半径和颜色，再叠加内侧星形。",
+                Tab::Draw,
+            ),
+            (
+                "做动画",
+                "点「法阵展开」预览参数，应用后按空格播放。",
+                Tab::Animate,
+            ),
+            (
+                "看效果",
+                "按 F6 观察运动，Esc 返回。右侧显示单实例命令预算。",
+                Tab::Budget,
+            ),
+            (
+                "用到场景",
+                "保存你的光环，自动把它作为第一条轨道加入新场景。",
+                Tab::Home,
+            ),
+        ];
+        let mut page = self.lesson.unwrap_or(0);
+        let mut full = false;
+        let mut compose = false;
+        egui::TopBottomPanel::top("lesson")
+            .exact_height(108.)
+            .frame(
+                egui::Frame::NONE
+                    .fill(BG)
+                    .inner_margin(egui::Margin::symmetric(16, 14)),
+            )
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    if ui.button("开始").clicked() {
+                        self.request(Pending::Flow(None));
+                    }
+                    ui.colored_label(MINT, "光环入门");
+                    for (i, (title, _, _)) in pages.iter().enumerate() {
+                        ui.selectable_value(&mut page, i, format!("{}  {title}", i + 1));
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        full = ui.button("全部工具").clicked();
+                        if ui
+                            .add_enabled(!self.undo.is_empty(), Button::new("撤销"))
+                            .clicked()
+                        {
+                            *history = Some(true);
+                        }
+                        if self.dirty() {
+                            ui.colored_label(AMBER, "未保存");
+                        }
+                    });
+                });
+                ui.add_space(5.);
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.label(pages[page].1);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if page == 3 {
+                            compose = accent(ui, "保存并放入场景");
+                        } else if accent(ui, "下一步") {
+                            page += 1;
+                        }
+                        match page {
+                            0 => {
+                                if ui.button("叠加星形").clicked() {
+                                    let mut star = layers::layer("polygon", 60);
+                                    star["source"]["settings"]["radius"]["const"] = json!(1.62);
+                                    star["output"]["config"]["color"]["const"] =
+                                        json!([1., 0.66, 0.17]);
+                                    self.add_art(star);
+                                }
+                            }
+                            1 => {
+                                if ui.button("法阵展开").clicked() {
+                                    self.prepare_preset(Preset::Bloom);
+                                }
+                            }
+                            2 => {
+                                if ui.button("渲染   F6").clicked() {
+                                    self.start_render(ctx);
+                                }
+                            }
+                            _ => {
+                                if ui.button("只保存效果").clicked() {
+                                    self.save_button(false);
+                                }
+                            }
+                        }
+                    });
+                });
+            });
+        if self.lesson != Some(page) {
+            self.choose_tab(pages[page].2);
+            self.tools.load = page == 2;
+            self.motion_tab = false;
+            self.lesson = Some(page);
+            self.message = pages[page].1.into();
+        }
+        if full {
+            self.lesson = None;
+        }
+        if compose {
+            self.start_composition();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,78 @@
+# 星尘谱 · MoteScore
+
+用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
+
+**0.13.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+
+![双星陨在同一时刻的原稿与智能预算版](docs/images/twins-comparison.png)
+
+*「双星陨」的同步对照。两边使用同一镜头和时钟，左侧为原稿，右侧为智能分配后的版本。画面来自编辑器的程序材质预览。*
+
+## 第一次使用
+
+在 MoteScore 中，一个单效果就是一个可复用的 **Pattern**。你可以先做一个圆环、一道符文或一颗坠星，再在场景主轨上安排出场时间、位置和重叠方式。导出后，一个 `spawn` 入口即可播放整段场景。
+
+- **画第一个图案**。在首页选「从零跟做 · 光环」，按提示画出图案，再点「保存并放入场景」。
+- **编排一场演出**。选「跟做示例 · 天陨」，在「排时间」拖动片段、切分或接续其他 Pattern。按 F6 查看叠加效果，Esc 返回编辑。
+- **比较优化前后**。选「双星陨 · 从原稿开始」，点「预览智能分配」和「画面对照」。切换观察位置，检查密集处、尾迹与落地时刻，再决定是否应用。
+
+[编辑器手册](docs/START-HERE.md) · [天陨编排练习](examples/SCENES.md) · [双星陨制作步骤与实测](examples/TWINS.md) · [单效果样例](examples/SHOWCASE.md)
+
+## 从源码运行
+
+使用支持 Rust 2024 edition 的稳定工具链。仓库保留 0.13 的程序名 `mcfx-studio` 和 `mcfx`，与已有工程和脚本兼容。以下命令在仓库根目录执行。
+
+```sh
+cargo build --locked --release
+cargo build --locked --release --manifest-path desktop/Cargo.toml --target-dir target
+```
+
+在 Windows 上打开 `target/release/mcfx-studio.exe`。同目录的 `mcfx.exe` 用于命令行和 MCP。编辑器需要图形驱动，命令行构建数据包无需图形环境、Minecraft 安装或 Python。
+
+## 从命令行试做「双星陨」
+
+```sh
+# 先看原稿、错峰和智能方案的预测，不写入场景
+cargo run --locked --release -- scene examples/twins.scene.json --smart
+
+# 将已保存的智能版导出到专用目录，再核对生成物
+cargo run --locked --release -- scene examples/twins_smart.scene.json --namespace fxsmart --out out/fxsmart
+cargo run --locked --release -- scene examples/twins_smart.scene.json --namespace fxsmart --out out/fxsmart --check
+```
+
+把生成的 `out/fxsmart` 目录放入测试世界的 `datapacks`，执行 `/reload`，在空旷处执行 `/function fxsmart:spawn`。向后退约 8 格看全貌。游戏使用原版命令，数据包格式为 81。
+
+| 版本 | 粒子命令峰值 / tick | 近景单人全程收包 | 预计单类存活峰值 |
+|---|---:|---:|---:|
+| [原稿](examples/twins.scene.json) | 5,184 | 227,764 | 25,471 |
+| [仅错峰](examples/twins_shift.scene.json) | 3,096 | 227,764 | 24,597 |
+| [智能分配](examples/twins_smart.scene.json) | 2,000 | 149,056 | 15,274 |
+
+收包数来自隔离的 1.21.8 服务端测试。存活量来自引擎预测。智能版仍可能发生粒子挤出，实际画面和 FPS 需要在游戏客户端确认。
+
+## 用 Agent 编辑工程
+
+```sh
+cargo run --locked --release -- mcp --project /path/to/project
+```
+
+MCP 服务经本地标准输入输出工作。默认只读，追加 `--write` 才会提供保存和构建工具。Agent 与 Studio 共用已保存的工程文件。详见 [MCP 接入与权限](docs/MCP.md)。
+
+## 开发和测试
+
+```sh
+cargo test --locked
+cargo test --locked --manifest-path desktop/Cargo.toml
+```
+
+| 目录 | 内容 |
+|---|---|
+| [src](src) | 粒子求值、动画、场景预算、数据包编译、CLI 和 MCP |
+| [desktop](desktop) | 桌面编辑器、三维视口、主轨和粒子预览 |
+| [examples](examples) | 可编辑的效果、场景、预算配置与制作手册 |
+| [schema](schema) · [data](data) | 文档格式和构建所需的版本、粒子信息 |
+| [tests](tests) | 引擎、场景、工程和 MCP 回归测试 |
+
+`workspace.py` 和 `tests/receiver.py` 用于开发工作区的跨工具集成与真服测试，依赖外部的 `mc-tools` 工具链和测试环境。源码仓库包含独立构建所需的示例和数据。手册中提到的 Windows 发行包、录屏、预编译数据包和完整示例工程属于发布产物。
+
+[领域词汇](CONTEXT.md) · [架构](docs/ARCHITECTURE.md) · [效果与场景格式](docs/EFFECT-SCHEMA.md) · [游戏内运行时](docs/GAME-RUNTIME.md)

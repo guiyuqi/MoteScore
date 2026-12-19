@@ -1,0 +1,1582 @@
+mod animation;
+mod clips;
+mod dynamics;
+mod emission_ui;
+mod flow;
+mod groups;
+mod guard;
+mod key_selection;
+mod load_chart;
+mod performance;
+use mcfx::quality::{Policy, sidecar};
+mod sheet;
+use groups::{Arrangement, Node};
+#[cfg(test)]
+mod interactions;
+mod ribbon;
+mod timeline;
+use animation::{Animation, Track};
+use guard::Pending;
+use ribbon::Tab;
+mod import;
+mod layers;
+mod material;
+mod motion_ui;
+mod particles;
+mod project_ui;
+mod render;
+mod sketch;
+mod svg;
+mod viewport;
+use crate::view::{Camera, Pipeline};
+use anyhow::{Context, Result, ensure};
+use eframe::egui::{self, Button, Color32, RichText, Stroke, Ui, Vec2};
+use mcfx::{effect::Effect, pack};
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+    sync::mpsc,
+    time::{Duration, Instant},
+};
+
+const ABYSS: &[u8] = include_bytes!("../../examples/abyss.mcfx.json");
+const RISE: &[u8] = include_bytes!("../../examples/rise.mcfx.json");
+const BURST: &[u8] = include_bytes!("../../examples/burst.mcfx.json");
+const ORRERY: &[u8] = include_bytes!("../../examples/orrery.mcfx.json");
+const BLOOM: &[u8] = include_bytes!("../../examples/bloom.mcfx.json");
+const GLYPH: &[u8] = include_bytes!("../../examples/glyph.mcfx.json");
+const SIGIL: &[u8] = include_bytes!("../../examples/sigil.mcfx.json");
+const CRYSTAL: &[u8] = include_bytes!("../../examples/crystal.mcfx.json");
+const ARC: &[u8] = include_bytes!("../../examples/arc.mcfx.json");
+const WISP: &[u8] = include_bytes!("../../examples/wisp.mcfx.json");
+const NOVA: &[u8] = include_bytes!("../../examples/nova.mcfx.json");
+fn new_project() -> Vec<u8> {
+    serde_json::to_vec(&json!({
+        "format":"mc-particle-effect","schema_version":1,"minecraft_version":"1.21.8",
+        "id":"custom","label":"新建工程","timeline":{"duration_ticks":60,"loop":true},
+        "emitters":[layers::layer("ring",60)]
+    }))
+    .unwrap()
+}
+const ORBIT: &[u8] = include_bytes!("../../examples/orbit.mcfx.json");
+const RING: &[u8] = include_bytes!("../../examples/ring.mcfx.json");
+const MAX_DOCUMENT: usize = 4_000_000;
+const MINT: Color32 = Color32::from_rgb(93, 226, 202);
+const DIM: Color32 = Color32::from_rgb(154, 174, 195);
+const BG: Color32 = Color32::from_rgb(21, 28, 39);
+const EDGE: Color32 = Color32::from_rgb(45, 57, 72);
+const INK: Color32 = Color32::from_rgb(12, 23, 30);
+
+fn setup(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    for file in [
+        "C:/Windows/Fonts/msyh.ttc",
+        "C:/Windows/Fonts/simhei.ttf",
+        "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+    ] {
+        if let Ok(data) = fs::read(file) {
+            fonts
+                .font_data
+                .insert("cjk".into(), egui::FontData::from_owned(data).into());
+            for family in fonts.families.values_mut() {
+                family.push("cjk".into());
+            }
+            break;
+        }
+    }
+    ctx.set_fonts(fonts);
+    ctx.style_mut(|style| {
+        let mut v = egui::Visuals::dark();
+        v.panel_fill = BG;
+        v.window_fill = BG;
+        v.extreme_bg_color = INK;
+        v.selection.bg_fill = Color32::from_rgb(37, 79, 88);
+        v.selection.stroke = Stroke::new(1.5_f32, MINT);
+        v.widgets.noninteractive.bg_stroke = Stroke::new(1_f32, EDGE);
+        v.widgets.inactive.bg_fill = EDGE;
+        v.widgets.inactive.weak_bg_fill = Color32::from_rgb(46, 60, 79);
+        v.widgets.hovered.weak_bg_fill = Color32::from_rgb(47, 85, 103);
+        v.widgets.active.weak_bg_fill = Color32::from_rgb(37, 102, 100);
+        v.widgets.hovered.bg_fill = Color32::from_rgb(50, 75, 90);
+        v.widgets.active.bg_fill = Color32::from_rgb(37, 102, 100);
+        v.override_text_color = Some(Color32::from_rgb(222, 232, 244));
+        style.visuals = v;
+        style.spacing.item_spacing = Vec2::new(9., 9.);
+        style.spacing.button_padding = Vec2::new(11., 6.);
+        style.spacing.interact_size.y = 25.;
+        style
+            .text_styles
+            .insert(egui::TextStyle::Body, egui::FontId::proportional(15.));
+        style
+            .text_styles
+            .insert(egui::TextStyle::Button, egui::FontId::proportional(14.));
+    });
+}
+fn accent(ui: &mut Ui, text: &str) -> bool {
+    ui.add(Button::new(RichText::new(text).color(INK).strong()).fill(MINT))
+        .clicked()
+}
+fn section(ui: &mut Ui, text: &str) {
+    ui.add_space(6.);
+    ui.label(RichText::new(text).size(13.).color(DIM));
+}
+fn number(ui: &mut Ui, key: &str, v: &mut Value, range: std::ops::RangeInclusive<f64>, speed: f64) {
+    if let Some(mut n) = v.as_f64() {
+        ui.horizontal(|ui| {
+            ui.add_sized([98., 24.], egui::Label::new(key));
+            if ui
+                .add_sized(
+                    [100., 24.],
+                    egui::DragValue::new(&mut n)
+                        .speed(speed)
+                        .range(range)
+                        .max_decimals(3),
+                )
+                .changed()
+            {
+                *v = json!(n);
+            }
+        });
+    }
+}
+fn integer(ui: &mut Ui, key: &str, v: &mut Value, max: u32) {
+    if let Some(n) = v.as_u64() {
+        let mut val = n as u32;
+        ui.horizontal(|ui| {
+            ui.add_sized([98., 24.], egui::Label::new(key));
+            if ui
+                .add_sized([100., 24.], egui::DragValue::new(&mut val).range(1..=max))
+                .changed()
+            {
+                *v = json!(val);
+            }
+        });
+    }
+}
+fn source_bytes(doc: &Value) -> Result<Vec<u8>> {
+    let mut bytes = serde_json::to_vec_pretty(doc)?;
+    if bytes.len() > MAX_DOCUMENT {
+        bytes = serde_json::to_vec(doc)?;
+    }
+    ensure!(
+        bytes.len() <= MAX_DOCUMENT,
+        "工程超过 4 MB，请减少点数或图层"
+    );
+    Ok(bytes)
+}
+fn save_copy(dir: &Path, doc: &Value, policy: &Policy) -> Result<PathBuf> {
+    fs::create_dir_all(dir)?;
+    let id = doc["id"].as_str().unwrap();
+    let bytes = source_bytes(doc)?;
+    Effect::parse(&bytes)?;
+    for n in 1..=9999 {
+        let path = dir.join(format!("{id}-{n:03}.mcfx.json"));
+        let config = sidecar(&path);
+        if config.try_exists()? {
+            continue;
+        }
+        match fs::File::create_new(&path) {
+            Ok(mut file) => {
+                let result = (|| -> Result<()> {
+                    file.write_all(&bytes)?;
+                    if policy != &Policy::default() {
+                        let mut settings = fs::File::create_new(&config)?;
+                        if let Err(e) = settings.write_all(&serde_json::to_vec_pretty(policy)?) {
+                            drop(settings);
+                            let _ = fs::remove_file(config);
+                            return Err(e.into());
+                        }
+                    }
+                    Ok(())
+                })();
+                if let Err(err) = result {
+                    drop(file);
+                    let _ = fs::remove_file(path);
+                    return Err(err);
+                }
+                return Ok(path);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.into()),
+        }
+    }
+    anyhow::bail!("目录中的副本过多")
+}
+
+pub struct Studio {
+    workflow: Option<flow::Flow>,
+    lesson: Option<usize>,
+    doc: Value,
+    effect: Effect,
+    selected: usize,
+    point: usize,
+    camera: Camera,
+    editor: viewport::Editor,
+    sketch: Option<sketch::Sketch>,
+    import: import::Import,
+    elapsed: u64,
+    tick: u32,
+    running: bool,
+    time: Instant,
+    ghost: bool,
+    workspace: project_ui::Workspace,
+    motion_tab: bool,
+    invert_x: bool,
+    guide: bool,
+    perf: performance::Controls,
+    export_policy: Policy,
+    undo: Vec<(Vec<u8>, String, Policy)>,
+    redo: Vec<(Vec<u8>, String, Policy)>,
+    drag_start: Option<Vec<u8>>,
+    snapshot: Vec<u8>,
+    saved: Vec<u8>,
+    exported: Option<Vec<u8>>,
+    pending: Option<Pending>,
+    save_error: Option<String>,
+    allow_close: bool,
+    tab: Tab,
+    dynamics: dynamics::Controls,
+    anim: Animation,
+    arrange: Arrangement,
+    tools: key_selection::Tools,
+    render: Option<render::Render>,
+    transfer: Option<Value>,
+    root: PathBuf,
+    namespace: String,
+    message: String,
+    exporting: Option<mpsc::Receiver<Result<String>>>,
+}
+impl Studio {
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Result<Self> {
+        let render = cc.wgpu_render_state.as_ref().context("wgpu unavailable")?;
+        render
+            .renderer
+            .write()
+            .callback_resources
+            .insert(Pipeline::new(&render.device, render.target_format));
+        let mut studio = Self::start(&cc.egui_ctx)?;
+        let mut args = std::env::args_os().skip(1);
+        if let Some(first) = args.next() {
+            let arg = if first == "--project" {
+                args.next()
+            } else {
+                Some(first)
+            };
+            if let Err(e) = studio.workflow(arg.map(PathBuf::from)) {
+                studio.message = format!("无法打开  {e:#}");
+            }
+        } else {
+            studio.workflow(None)?;
+        }
+        Ok(studio)
+    }
+    pub fn start(ctx: &egui::Context) -> Result<Self> {
+        setup(ctx);
+        let root = std::env::current_exe()?.parent().unwrap().join("MCFX");
+        let doc = serde_json::from_slice(WISP)?;
+        Ok(Self {
+            workflow: None,
+            lesson: None,
+            snapshot: serde_json::to_vec(&doc)?,
+            saved: serde_json::to_vec(&doc)?,
+            pending: None,
+            exported: None,
+            save_error: None,
+            allow_close: false,
+            tab: Tab::Home,
+            perf: Default::default(),
+            export_policy: Policy::default(),
+            dynamics: Default::default(),
+            anim: Default::default(),
+            arrange: Default::default(),
+            tools: Default::default(),
+            render: None,
+            transfer: None,
+            doc,
+            effect: Effect::parse(WISP)?,
+            selected: 0,
+            point: 0,
+            camera: Camera::default(),
+            editor: Default::default(),
+            sketch: None,
+            import: Default::default(),
+            elapsed: 0,
+            tick: 0,
+            running: true,
+            time: Instant::now(),
+            ghost: true,
+            workspace: Default::default(),
+            motion_tab: true,
+            guide: true,
+            invert_x: fs::read_to_string(root.join("invert-x.txt"))
+                .map_or(true, |s| s.trim() != "0"),
+            undo: vec![],
+            redo: vec![],
+            drag_start: None,
+            root,
+            namespace: "fxwisp".into(),
+            message: "拖入 project.json、粒子效果、SVG 轮廓或旧版 dust 矩阵".into(),
+            exporting: None,
+        })
+    }
+    fn load(&mut self, bytes: &[u8]) -> Result<()> {
+        let effect = Effect::parse(bytes)?;
+        let doc: Value = serde_json::from_slice(bytes)?;
+        let snapshot = serde_json::to_vec(&doc)?;
+        ensure!(snapshot.len() <= MAX_DOCUMENT, "工程超过 4 MB");
+        let prev = std::mem::replace(&mut self.snapshot, snapshot);
+        self.remember(prev);
+        self.saved.clone_from(&self.snapshot);
+        self.drag_start = None;
+        self.perf = Default::default();
+        self.dynamics = Default::default();
+        self.anim = Default::default();
+        self.arrange = Default::default();
+        self.tools = Default::default();
+        self.tab = Tab::Home;
+        self.lesson = None;
+        self.namespace = if doc["id"] == "abyss_lod" {
+            "fxabyssq"
+        } else if doc["id"] == "abyss" {
+            "fxabyss"
+        } else if doc["id"] == "rise" {
+            "fxrise"
+        } else if doc["id"] == "burst" {
+            "fxburst"
+        } else if doc["id"] == "orrery" {
+            "fxorrery"
+        } else if doc["id"] == "bloom" {
+            "fxbloom"
+        } else if doc["id"] == "glyph" {
+            "fxglyph"
+        } else if doc["id"] == "example_ring" {
+            "fxring"
+        } else if doc["id"] == "wisp" {
+            "fxwisp"
+        } else if doc["id"] == "arc" {
+            "fxarc"
+        } else if doc["id"] == "sigil" {
+            "fxsigil"
+        } else if doc["id"] == "crystal" {
+            "fxcrystal"
+        } else if doc["id"] == "nova" {
+            "fxnova"
+        } else if doc["id"] == "orbit" {
+            "fxorbit"
+        } else {
+            "myfx"
+        }
+        .into();
+        self.workspace.id = doc["id"].as_str().unwrap().to_string();
+        self.workspace.opened = None;
+        self.motion_tab = doc.get("motion").is_some();
+        self.doc = doc;
+        self.point = 0;
+        self.editor = Default::default();
+        self.sketch = None;
+        self.elapsed = 0;
+        self.effect = effect;
+        self.tick = 0;
+        self.time = Instant::now();
+        self.selected = 0;
+        self.reset_camera();
+        self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
+        if !groups::groups(&self.doc).is_empty()
+            || self.doc.get("transform").is_some()
+            || self.doc.get("clips").is_some()
+        {
+            self.arrange.sheet = true;
+            if !groups::groups(&self.doc).is_empty() {
+                self.focus_node(Node::Group(0));
+            }
+            self.show_animation(Track::Rotation);
+            self.running = true;
+        } else if self.doc["id"] == "bloom" || self.doc["id"] == "glyph" {
+            self.show_animation(Track::Reveal);
+            self.running = true;
+        } else if self.doc["emitters"][0]
+            .pointer("/source/settings/radius")
+            .is_some()
+        {
+            self.anim.track = Track::Radius;
+        }
+        self.message = if (self.doc["id"] == "abyss" || self.doc["id"] == "abyss_lod")
+            && self.emitter_active()
+        {
+            self.tab = Tab::Field;
+            self.running = false;
+            self.anim.track = Track::LaunchSpeed;
+            self.seek(62.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
+            self.editor.observe = false;
+            "归墟 · 星海坍缩   /   F6 重播查看完整效果，选择「力场」编辑引力与涡旋"
+        } else if self.doc["id"] == "rise" && self.emitter_active() {
+            self.tab = Tab::Emit;
+            self.running = false;
+            self.anim.track = Track::LaunchSpeed;
+            self.seek(66.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
+            self.editor.observe = false;
+            "升华 · 天穹之印   /   拖动手柄编辑喷射，按 F6 后点「重播」查看完整展开"
+        } else if self.doc["id"] == "burst" {
+            self.running = false;
+            self.editor.observe = true;
+            "白昼 · 星爆   /   选择「渲染」播放完整效果，几何预览只显示发射位置和方向"
+        } else if self.arrange.sheet {
+            "Ctrl 点行名多选   ·   拖菱形调帧，拖横条平移动画   ·   双击行名查看曲线"
+        } else if self.tab == Tab::Animate {
+            "拖动金色菱形调整时刻   ·   双击时间轴添加关键帧   ·   左右键逐 tick 预览"
+        } else {
+            "工程已打开"
+        }
+        .into();
+        Ok(())
+    }
+    fn reset_camera(&mut self) {
+        self.camera = if self.doc["id"] == "abyss" || self.doc["id"] == "abyss_lod" {
+            Camera {
+                yaw: 0.25,
+                pitch: 0.69,
+                zoom: 1.,
+                target: [0., 1.6, 0.],
+            }
+        } else if self.doc["id"] == "rise" {
+            Camera {
+                yaw: 0.24,
+                pitch: 0.51,
+                zoom: 1.025,
+                target: [0., 1.52, 0.],
+            }
+        } else if self.doc["id"] == "burst" {
+            Camera {
+                yaw: 0.32,
+                pitch: 0.26,
+                zoom: 0.96,
+                target: [0.; 3],
+            }
+        } else if self.doc["id"] == "orrery" {
+            Camera {
+                yaw: 0.35,
+                pitch: 0.34,
+                zoom: 1.24,
+                target: [0., -0.18, 0.],
+            }
+        } else if matches!(self.doc["id"].as_str(), Some("sigil" | "bloom" | "glyph")) {
+            Camera {
+                yaw: 0.,
+                pitch: 1.36,
+                zoom: 1.035,
+                target: [0.; 3],
+            }
+        } else if self.doc["id"] == "crystal" {
+            Camera {
+                yaw: 0.6,
+                pitch: 0.37,
+                zoom: 1.31,
+                target: [0., -0.22, 0.],
+            }
+        } else if self.doc["id"] == "nova" {
+            Camera::nova()
+        } else if self.doc["id"] == "arc" {
+            Camera {
+                yaw: 0.42,
+                pitch: 0.32,
+                zoom: 1.43,
+                target: [0., 1.55, 0.],
+            }
+        } else {
+            Camera::default()
+        };
+    }
+    fn remember(&mut self, prev: Vec<u8>) {
+        while !self.undo.is_empty()
+            && (self.undo.len() >= 64
+                || self.undo.iter().map(|(doc, ..)| doc.len()).sum::<usize>() + prev.len()
+                    > 32_000_000)
+        {
+            self.undo.remove(0);
+        }
+        self.undo
+            .push((prev, self.namespace.clone(), self.perf.policy.clone()));
+        self.redo.clear();
+    }
+    fn history(&mut self, back: bool) {
+        let (src, dst) = if back {
+            (&mut self.undo, &mut self.redo)
+        } else {
+            (&mut self.redo, &mut self.undo)
+        };
+        if let Some((doc, namespace, policy)) = src.pop() {
+            self.sketch = None;
+            self.arrange.multi.clear();
+            self.tools.clear();
+            self.effect = Effect::parse(&doc).unwrap();
+            let restored: Value = serde_json::from_slice(&doc).unwrap();
+            let changed = restored["id"] != self.doc["id"];
+            let retimed =
+                restored["timeline"]["duration_ticks"] != self.doc["timeline"]["duration_ticks"];
+            if changed || restored["groups"] != self.doc["groups"] {
+                self.arrange.folded.clear();
+                if changed
+                    || self
+                        .arrange
+                        .parent
+                        .is_some_and(|n| n.get(&restored)["id"] != n.get(&self.doc)["id"])
+                {
+                    self.arrange.parent = None;
+                }
+            }
+            self.doc = restored;
+            if changed {
+                self.workspace.id = self.doc["id"].as_str().unwrap().to_owned();
+                self.workspace.opened = None;
+            }
+            dst.push((
+                std::mem::replace(&mut self.snapshot, doc),
+                std::mem::replace(&mut self.namespace, namespace),
+                std::mem::replace(&mut self.perf.policy, policy),
+            ));
+            self.refresh_output();
+            self.selected = self
+                .selected
+                .min(self.doc["emitters"].as_array().unwrap().len() - 1);
+            if changed {
+                self.selected = 0;
+                self.tick = 0;
+                self.elapsed = 0;
+                self.editor = Default::default();
+                self.motion_tab = self.doc.get("motion").is_some();
+                self.reset_camera();
+            } else {
+                self.tick = self
+                    .tick
+                    .min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1);
+            }
+            if retimed {
+                self.elapsed = u64::from(self.tick);
+            }
+            self.time = Instant::now();
+            self.message = if back { "已撤销" } else { "已重做" }.into();
+        }
+    }
+    fn export(&mut self) {
+        let (tx, rx) = mpsc::channel();
+        self.exporting = Some(rx);
+        self.exported = (self.workspace.project.is_none()).then(|| self.snapshot.clone());
+        let policy = self.perf.policy.clone();
+        self.export_policy = policy.clone();
+        let ns = self.namespace.clone();
+        let root = self.root.clone();
+        let doc = self.doc.clone();
+        std::thread::spawn(move || {
+            let result = (|| -> Result<String> {
+                let bytes = source_bytes(&doc)?;
+                let pack = pack::compile_with(&bytes, &ns, &policy)?;
+                let dir = root.join("packs").join(&ns);
+                let source = save_copy(&root.join("projects"), &doc, &policy)?;
+                pack.write(&dir, false)?;
+                pack.write(&dir, true)?;
+                Ok(format!(
+                    "已导出 {}    ·    真源 {}    ·    /function {ns}:spawn",
+                    dir.display(),
+                    source.file_name().unwrap().to_string_lossy()
+                ))
+            })();
+            let _ = tx.send(result);
+        });
+    }
+    fn inspect(&mut self, ui: &mut Ui) {
+        let duration = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
+        let old_selection = self.selected;
+        if self.tab != Tab::Animate || !self.arrange.sheet {
+            self.arrange.multi.clear();
+        }
+        if self.tools.load && self.tools.layers {
+            self.layer_inspector(ui);
+        } else if self.tab == Tab::Budget {
+            self.budget_inspector(ui);
+        } else if self.tab == Tab::Life {
+            self.life_inspector(ui);
+        } else if self.tab == Tab::Field {
+            self.field_inspector(ui);
+        } else if self.tab == Tab::Emit {
+            self.emission_inspector(ui);
+        } else if self.motion_tab {
+            motion_ui::edit(ui, &mut self.doc, &mut self.editor.point);
+        } else {
+            if self.tab == Tab::Animate
+                || !groups::groups(&self.doc).is_empty()
+                || !self.node().is_layer()
+                || self.doc.get("transform").is_some()
+                || self.doc.get("pivot").is_some()
+            {
+                self.scope_picker(ui);
+            }
+            let layer = self.node().is_layer();
+            let layers = self.doc["emitters"].as_array_mut().unwrap();
+            if layer && !(self.tab == Tab::Animate && self.arrange.sheet) {
+                layers::list(ui, layers, &mut self.selected, duration, self.tick);
+            }
+            if old_selection != self.selected {
+                self.point = 0;
+            }
+            if self.tab == Tab::Animate {
+                self.animation_inspector(ui);
+            } else if !layer {
+                self.parent_inspector(ui);
+            } else {
+                let r = &mut layers[self.selected];
+                layers::shape(ui, r, &mut self.point, self.tick);
+                if Track::Radius.edit(ui, r, self.tick) {
+                    self.running = false;
+                }
+                if matches!(r["source"]["kind"].as_str(), Some("random_cloud" | "burst")) {
+                    let mut seed = self.doc["seed"].as_u64().unwrap_or(0) as u32;
+                    if ui
+                        .add(
+                            egui::DragValue::new(&mut seed)
+                                .range(0..=i32::MAX as u32)
+                                .prefix("全局种子 "),
+                        )
+                        .changed()
+                    {
+                        self.doc["seed"] = json!(seed);
+                    }
+                }
+                let r = &mut self.doc["emitters"][self.selected];
+                if ui.button("编辑动画轨道").clicked() {
+                    self.anim.track = if Track::Radius.supports(r) {
+                        Track::Radius
+                    } else {
+                        Track::Reveal
+                    };
+                    self.tab = Tab::Animate;
+                    self.editor.observe = true;
+                }
+                ui.separator();
+                layers::array(ui, r, self.effect.layer_count(r["id"].as_str().unwrap()));
+                if let Some(v) = r.pointer_mut("/schedule/interval_ticks") {
+                    integer(ui, "间隔  /  tick", v, 72000);
+                }
+                ui.separator();
+                for tr in [
+                    Track::Translation,
+                    Track::Rotation,
+                    Track::Scale,
+                    Track::Color,
+                    Track::Size,
+                ] {
+                    if tr == Track::Color {
+                        ui.separator();
+                        section(
+                            ui,
+                            &format!("粒子  /  {}", r["output"]["particle"].as_str().unwrap()),
+                        );
+                    }
+                    if tr.edit(ui, r, self.tick) {
+                        self.running = false;
+                    }
+                }
+            }
+        }
+        match self.validate_edit() {
+            Ok(Some(before)) => {
+                if ui.input(|i| i.pointer.any_down()) || self.drag_start.is_some() {
+                    self.drag_start.get_or_insert(before);
+                } else {
+                    self.remember(before);
+                }
+                self.message = "已修改   ·   Ctrl+S 保存".into();
+            }
+            Err(()) => self.selected = old_selection,
+            Ok(None) => {}
+        }
+        if !ui.input(|i| i.pointer.any_down())
+            && let Some(prev) = self.drag_start.take()
+            && prev != self.snapshot
+        {
+            self.remember(prev);
+        }
+    }
+
+    fn validate_edit(&mut self) -> Result<Option<Vec<u8>>, ()> {
+        let bytes = serde_json::to_vec(&self.doc).unwrap();
+        if bytes == self.snapshot {
+            return Ok(None);
+        }
+        let parsed = if bytes.len() > MAX_DOCUMENT {
+            Err(anyhow::anyhow!("工程超过 4 MB"))
+        } else {
+            Effect::parse(&bytes)
+        };
+        match parsed {
+            Ok(next) => {
+                self.tools.clear();
+                self.effect = next;
+                self.refresh_output();
+                Ok(Some(std::mem::replace(&mut self.snapshot, bytes)))
+            }
+            Err(e) => {
+                self.doc = serde_json::from_slice(&self.snapshot).unwrap();
+                self.message = format!("无法修改  {e:#}");
+                Err(())
+            }
+        }
+    }
+    fn density(&mut self, finer: bool) {
+        layers::density(&mut self.doc, finer);
+        if let Ok(diff) = self.validate_edit() {
+            if let Some(before) = diff {
+                self.remember(before);
+                self.message = format!(
+                    "已重采样生成器   ·   每 tick 峰值 {} 个发射点   ·   Ctrl+Z 可恢复",
+                    self.effect.counts.peak
+                );
+            } else {
+                self.message = "没有可调整的生成器，点集保持原样".into();
+            }
+        }
+    }
+    fn sampling_menu(&mut self, ui: &mut Ui) {
+        let c = self.effect.counts;
+        let color = if c.within_limits() {
+            MINT
+        } else {
+            Color32::GOLD
+        };
+        ui.menu_button(
+            RichText::new(format!("原始峰值 {}", c.peak)).color(color),
+            |ui| {
+                ui.label(format!("每 tick 峰值   {} / 16384 个发射点", c.peak));
+                ui.label(format!("每周期   {} 点   ·   {} 次发射", c.total, c.events));
+                let rate =
+                    c.total as f64 * 20. / self.doc["timeline"]["duration_ticks"].as_f64().unwrap();
+                ui.label(format!("20 TPS 时单实例平均 {rate:.0} 条粒子命令 / 秒"));
+                if !c.within_limits() {
+                    ui.colored_label(color, "已超限。每周期最多 100 万点、4096 个发射时刻。");
+                }
+                ui.separator();
+                ui.label("调整已启用的生成器，保留顶点和独立点集。");
+                ui.horizontal(|ui| {
+                    if ui.button("点数减半").clicked() {
+                        self.density(false);
+                        ui.close();
+                    }
+                    if ui.button("点数加倍").clicked() {
+                        self.density(true);
+                        ui.close();
+                    }
+                });
+            },
+        );
+    }
+    fn seek(&mut self, tick: u32) {
+        self.tick = tick;
+        self.elapsed = u64::from(tick);
+        self.time = Instant::now();
+    }
+    fn advance(&mut self, ticks: u32, duration: u32, looping: bool) {
+        let step = if looping {
+            ticks
+        } else {
+            ticks.min(duration - 1 - self.tick)
+        };
+        self.elapsed += u64::from(step);
+        self.tick = ((u64::from(self.tick) + u64::from(step)) % u64::from(duration)) as u32;
+        if !looping && self.tick == duration - 1 {
+            self.running = false;
+        }
+    }
+    fn toggle(&mut self, duration: u32, looping: bool) {
+        if !self.running && !looping && self.tick == duration - 1 {
+            self.seek(0);
+        }
+        self.running = !self.running;
+        self.time = Instant::now();
+    }
+
+    pub fn draw(&mut self, ctx: &egui::Context) {
+        if self.workflow.is_some() {
+            self.draw_flow(ctx);
+            return;
+        }
+        let duration = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
+        let looping = self.doc["timeline"]["loop"].as_bool().unwrap();
+        if let Some(rx) = &self.exporting {
+            match rx.try_recv() {
+                Ok(res) => {
+                    if let Some(bytes) = self.exported.take()
+                        && res.is_ok()
+                        && bytes == self.snapshot
+                        && self.export_policy == self.perf.policy
+                        && self.workspace.project.is_none()
+                    {
+                        self.saved = bytes;
+                        self.perf.saved = self.perf.policy.clone();
+                    }
+                    self.message = res.unwrap_or_else(|e| format!("导出失败  {e:#}"));
+                    self.exporting = None;
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    self.exported = None;
+                    self.message = "导出线程中断".into();
+                    self.exporting = None;
+                }
+                Err(_) => ctx.request_repaint_after(Duration::from_millis(100)),
+            }
+        }
+        if self.render.is_none()
+            && !ctx.wants_keyboard_input()
+            && ctx.input(|i| i.key_pressed(egui::Key::F6))
+        {
+            self.start_render(ctx);
+        } else if self.render.is_some() {
+            self.show_render(ctx, duration, looping);
+            self.protect(ctx);
+            return;
+        }
+        let modal = self.pending.is_some()
+            || self.anim.preset.is_some()
+            || self.anim.timing.is_some()
+            || self.arrange.clips.is_some()
+            || self.arrange.grouping.is_some();
+        let mut history = None;
+        if !modal
+            && !self.editing()
+            && self.anim.drag.is_none()
+            && self.arrange.slide.is_none()
+            && !self.tools.navigating()
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S))
+        {
+            self.save_button(false);
+        }
+        if !modal
+            && !ctx.wants_keyboard_input()
+            && !self.editing()
+            && self.anim.drag.is_none()
+            && self.arrange.slide.is_none()
+            && !self.tools.navigating()
+            && self.sketch.is_none()
+        {
+            if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
+                self.toggle(duration, looping);
+            }
+            if ctx.input(|i| i.key_pressed(egui::Key::ArrowLeft)) {
+                self.jump(self.tick.saturating_sub(1));
+            }
+            if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
+                self.jump((self.tick + 1).min(duration - 1));
+            }
+            if self.tab == Tab::Animate
+                && ctx.input(|i| i.modifiers.is_none() && i.key_pressed(egui::Key::K))
+            {
+                let tr = self.current_track();
+                let l = self.node().edit(&mut self.doc);
+                if tr.key(l, self.tick).is_err() {
+                    tr.put(l, self.tick, tr.value(l, self.tick), true);
+                    self.running = false;
+                    self.finish_edit();
+                }
+            }
+            history = ctx.input(|i| {
+                if i.modifiers.command && i.key_pressed(egui::Key::Z) {
+                    Some(!i.modifiers.shift)
+                } else if i.modifiers.command && i.key_pressed(egui::Key::Y) {
+                    Some(false)
+                } else {
+                    None
+                }
+            });
+        }
+        if self.running {
+            let elapsed = (self.time.elapsed().as_millis() / 50) as u32;
+            if elapsed > 0 {
+                self.time += Duration::from_millis(u64::from(elapsed) * 50);
+                self.advance(elapsed, duration, looping);
+            }
+            ctx.request_repaint_after(Duration::from_millis(30));
+        }
+        let mut open = None;
+        if !ctx.input(|i| i.pointer.any_down()) {
+            self.perf.dragging = false;
+        }
+        if !modal
+            && let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
+        {
+            if p.to_string_lossy().ends_with(".scene.json") {
+                self.request(Pending::Flow(Some(p)));
+            } else if p.is_dir() || p.file_name().is_some_and(|v| v == "project.json") {
+                if let Err(e) = self.connect(&p) {
+                    self.message = format!("无法打开数据包  {e:#}");
+                }
+            } else {
+                let read = (|| -> Result<Vec<u8>> {
+                    ensure!(
+                        fs::metadata(&p)?.len() <= MAX_DOCUMENT as u64,
+                        "文件大于 4 MB"
+                    );
+                    Ok(fs::read(&p)?)
+                })();
+                match read {
+                    Ok(data)
+                        if p.extension()
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("svg")) =>
+                    {
+                        self.start_svg(data, p.file_name().unwrap().to_string_lossy().into_owned());
+                    }
+                    Ok(data)
+                        if p.file_name()
+                            .is_some_and(|n| n.to_string_lossy().ends_with(".budget.json")) =>
+                    {
+                        match Policy::parse(&data) {
+                            Ok(policy) => {
+                                self.apply_policy(policy, false);
+                                self.choose_tab(Tab::Budget);
+                            }
+                            Err(e) => self.message = format!("无法载入预算  {e:#}"),
+                        }
+                    }
+                    Ok(data)
+                        if p.file_name()
+                            .is_some_and(|n| n.to_string_lossy().ends_with(".mcfx.json")) =>
+                    {
+                        match Policy::beside(&p) {
+                            Ok(policy) => self.request(Pending::Configured(data, policy)),
+                            Err(e) => self.message = format!("配套预算无效  {e:#}"),
+                        }
+                    }
+                    Ok(data) => open = Some(data),
+                    Err(e) => self.message = e.to_string(),
+                }
+            }
+        }
+        if self.lesson.is_some() {
+            self.lesson_bar(ctx, &mut history);
+        } else {
+            self.ribbon(ctx, &mut open, &mut history);
+        }
+        self.project_panel(ctx);
+        self.import_dialog(ctx);
+        egui::TopBottomPanel::bottom("message")
+            .min_height(32.)
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.colored_label(
+                        MINT,
+                        format!("JAVA  {}", self.doc["minecraft_version"].as_str().unwrap()),
+                    );
+                    ui.separator();
+                    ui.add(egui::Label::new(RichText::new(&self.message).color(DIM)).truncate())
+                        .on_hover_text(&self.message);
+                });
+            });
+        egui::SidePanel::right("inspector")
+            .exact_width(310.)
+            .resizable(false)
+            .frame(egui::Frame::side_top_panel(&ctx.style()).inner_margin(16))
+            .show(ctx, |ui| {
+                if self.tab == Tab::Animate {
+                    ui.spacing_mut().item_spacing.y = 5.;
+                }
+                if self.tools.load && self.tools.layers {
+                    ui.horizontal(|ui| {
+                        ui.colored_label(MINT, "逐图层分析");
+                        if ui.small_button("返回属性").clicked() {
+                            self.tools.layers = false;
+                        }
+                    });
+                } else if self.tab == Tab::Budget {
+                    ui.horizontal(|ui| {
+                        ui.colored_label(MINT, "性能预算");
+                        ui.separator();
+                        ui.colored_label(DIM, "每实例 · 每 tick");
+                    });
+                } else if matches!(self.tab, Tab::Emit | Tab::Field | Tab::Life) {
+                    ui.horizontal(|ui| {
+                        let (name, hint) = match self.tab {
+                            Tab::Field => ("场景力场", "中心、范围与受力图层"),
+                            Tab::Life => ("生命周期", "按每颗粒子的年龄求值"),
+                            _ => ("发射源", "选择已有图案或点集"),
+                        };
+                        ui.colored_label(MINT, name);
+                        ui.separator();
+                        ui.colored_label(DIM, hint);
+                    });
+                } else {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 5.;
+                        ui.spacing_mut().button_padding.x = 9.;
+                        if ui
+                            .selectable_label(
+                                !self.motion_tab && self.tab != Tab::Animate,
+                                format!(
+                                    "图层 · {}",
+                                    self.doc["emitters"].as_array().unwrap().len()
+                                ),
+                            )
+                            .clicked()
+                        {
+                            self.motion_tab = false;
+                            self.tab = Tab::Home;
+                            self.arrange.parent = None;
+                            self.editor.observe = false;
+                        }
+                        if ui
+                            .selectable_label(!self.motion_tab && self.tab == Tab::Animate, "动画")
+                            .clicked()
+                        {
+                            self.show_animation(self.current_track());
+                        }
+                        if ui.selectable_label(self.motion_tab, "运动路径").clicked() {
+                            self.motion_tab = true;
+                            self.tab = Tab::Home;
+                            self.editor.observe = false;
+                        }
+                    });
+                }
+                ui.separator();
+                egui::ScrollArea::vertical()
+                    .id_salt((
+                        self.motion_tab,
+                        self.tab,
+                        self.tools.load && self.tools.layers,
+                    ))
+                    .show(ui, |ui| self.inspect(ui));
+            });
+        self.timeline(ctx);
+        egui::CentralPanel::default()
+            .frame(egui::Frame::NONE.fill(BG))
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add_space(10.);
+                    ui.heading(self.doc["label"].as_str().unwrap_or("粒子工程"));
+                    ui.label(RichText::new(self.preview_caption()).size(13.).color(DIM));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.add_space(6.);
+                        if ui.small_button("复位").clicked() {
+                            self.reset_camera();
+                        }
+                        if ui.small_button("俯视").clicked() {
+                            self.camera.pitch = std::f32::consts::FRAC_PI_2;
+                            self.camera.yaw = 0.;
+                        }
+                    });
+                });
+                if let Err(e) = self.viewport(ui) {
+                    self.message = e.to_string();
+                }
+            });
+        if let Some(bytes) = open {
+            self.request(Pending::Document(bytes));
+        }
+        if let Some(back) = history
+            && !self.editing()
+            && self.anim.drag.is_none()
+            && self.arrange.slide.is_none()
+            && !self.tools.navigating()
+        {
+            self.history(back);
+        }
+        if self.pending.is_none() {
+            self.preset_dialog(ctx);
+            self.timing_dialog(ctx);
+            self.group_dialog(ctx);
+            self.clip_dialog(ctx);
+        }
+        self.protect(ctx);
+    }
+}
+impl eframe::App for Studio {
+    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.draw(ctx);
+    }
+}
+
+// Separate test processes can have identical PIDs in different namespaces
+// and share the same temporary directory. Only use a path we created.
+#[cfg(test)]
+fn test_directory(name: &str) -> Result<PathBuf> {
+    let root = std::env::temp_dir();
+    for i in 0..1024 {
+        let path = root.join(format!("mcfx-{name}-{}-{i}", std::process::id()));
+        match fs::create_dir(&path) {
+            Ok(()) => return Ok(path),
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(err) => return Err(err.into()),
+        }
+    }
+    anyhow::bail!("cannot reserve a test directory for {name}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn compact_point_document_reopens() -> Result<()> {
+        let mut doc: Value = serde_json::from_slice(&new_project())?;
+        let points = vec![json!({"position":[1.22,2.44,3.66],"color":[0.12,0.34,0.56,1]}); 16384];
+        doc["emitters"][0]["source"] = json!({"type":"points","points":points});
+        let mut extra = doc["emitters"][0].clone();
+        extra["id"] = json!("extra");
+        extra["enabled"] = json!(false);
+        doc["emitters"].as_array_mut().unwrap().push(extra);
+        assert!(serde_json::to_vec_pretty(&doc)?.len() > MAX_DOCUMENT);
+        let bytes = source_bytes(&doc)?;
+        assert!(bytes.len() <= MAX_DOCUMENT);
+        assert_eq!(Effect::parse(&bytes)?.frame(0)?.len(), 16384);
+        Ok(())
+    }
+
+    #[test]
+    fn edit_reload_and_export_sources() -> Result<()> {
+        let ctx = egui::Context::default();
+        let mut ui = Studio::start(&ctx)?;
+        ui.load(ORBIT)?;
+        assert_eq!(ui.effect.frame(0)?.len(), 258);
+        ui.history(true);
+        ui.load(RING)?;
+        assert_eq!(ui.effect.frame(0)?.len(), 64);
+        ui.history(true);
+        assert_eq!(ui.namespace, "fxwisp");
+        assert_eq!(ui.effect.frame(0)?.len(), 64);
+        ui.history(false);
+        assert!(ui.load(b"{}").is_err());
+        assert_eq!(ui.effect.frame(0)?.len(), 64);
+        let dir = crate::studio::test_directory("studio-test")?;
+        ui.root = dir.clone();
+        ui.export();
+        let msg = ui.exporting.take().unwrap().recv()??;
+        assert!(msg.contains("fxring"));
+        let file = dir.join("projects/example_ring-001.mcfx.json");
+        let bytes = fs::read(file)?;
+        pack::compile(&bytes, "fxring")?.write(&dir.join("packs/fxring"), true)?;
+        fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn density_matches_compile_and_restores_original() -> Result<()> {
+        let mut app = Studio::start(&egui::Context::default())?;
+        app.load(SIGIL)?;
+        let before = app.snapshot.clone();
+        app.density(false);
+        let stats = pack::compile(&app.snapshot, "fxsigil")?.stats;
+        assert!(app.effect.counts.peak < 1300);
+        assert_eq!(stats["peak_sites"], app.effect.counts.peak);
+        assert_eq!(stats["particle_commands"], app.effect.counts.total);
+        assert_eq!(stats["events"], app.effect.counts.events);
+        app.history(true);
+        assert_eq!(app.snapshot, before);
+        Ok(())
+    }
+    #[test]
+    fn reading_every_inspector_does_not_edit_the_document() -> Result<()> {
+        let ctx = egui::Context::default();
+        let mut app = Studio::start(&ctx)?;
+        for kind in [
+            "polygon",
+            "prism",
+            "stroke",
+            "disc",
+            "box",
+            "octahedron",
+            "random_cloud",
+            "burst",
+            "spray",
+            "trails",
+            "wave",
+            "helix",
+            "bezier",
+            "sphere",
+            "points",
+            "line",
+            "ring",
+        ] {
+            let mut doc: Value = serde_json::from_slice(&new_project())?;
+            doc["emitters"][0] = layers::layer(kind, 60);
+            app.load(&serde_json::to_vec(&doc)?)?;
+            let n = app.undo.len();
+            let msg = app.message.clone();
+            let _ = ctx.run(Default::default(), |ctx| app.draw(ctx));
+            assert_eq!(app.doc, doc, "{kind}");
+            assert_eq!(app.message, msg, "{kind}");
+            assert_eq!(app.undo.len(), n);
+        }
+        Ok(())
+    }
+    #[test]
+    fn layer_edit_and_round_trip() -> Result<()> {
+        let ctx = egui::Context::default();
+        let mut app = Studio::start(&ctx)?;
+        app.load(&new_project())?;
+        for k in [
+            "helix", "sphere", "points", "line", "bezier", "ring", "bezier",
+        ] {
+            let mut next = app.doc.clone();
+            let layers = next["emitters"].as_array_mut().unwrap();
+            let i = layers::append(layers, layers::layer(k, 60));
+            app.load(&serde_json::to_vec(&next)?)?;
+            app.selected = i;
+            let _ = ctx.run(Default::default(), |ctx| app.draw(ctx));
+            assert_eq!(app.doc, next);
+        }
+        let bytes = serde_json::to_vec(&app.doc)?;
+        let count = app.effect.frame(0)?.len();
+        assert_eq!(count, 601);
+        assert_eq!(pack::compile(&bytes, "demo")?.stats["peak_sites"], count);
+        app.load(NOVA)?;
+        assert_eq!(app.namespace, "fxnova");
+        app.history(true);
+        assert_eq!(app.effect.frame(0)?.len(), count);
+        app.history(false);
+        assert_eq!(app.effect.frame(0)?.len(), 646);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "needs Vulkan or a software adapter"]
+    fn offscreen() -> Result<()> {
+        use eframe::egui_wgpu::{Renderer, ScreenDescriptor};
+        use wgpu::*;
+        let narrow = std::env::var_os("MCFX_NARROW").is_some();
+        let (width, height) = if narrow { (960, 640) } else { (1280, 800) };
+        let instance = Instance::new(&InstanceDescriptor::default());
+        let adapter =
+            pollster::block_on(instance.request_adapter(&RequestAdapterOptions::default()))?;
+        eprintln!("{:?}", adapter.get_info());
+        let (device, queue) =
+            pollster::block_on(adapter.request_device(&DeviceDescriptor::default()))?;
+        let format = TextureFormat::Rgba8Unorm;
+        let mut renderer = Renderer::new(&device, format, Default::default());
+        renderer
+            .callback_resources
+            .insert(Pipeline::new(&device, format));
+        let ctx = egui::Context::default();
+        let mut app = Studio::start(&ctx)?;
+        let dir = crate::studio::test_directory("preview")?;
+        fs::create_dir_all(dir.join("src/constellation"))?;
+        fs::create_dir_all(dir.join("content/poses"))?;
+        fs::create_dir_all(dir.join("content/mcfx"))?;
+        fs::write(
+            dir.join("project.json"),
+            r#"{"id":"constellation","label":"星图工坊","namespace":"constellation","datapack":"src/constellation","minecraft_version":"1.21.8"}"#,
+        )?;
+        fs::write(
+            dir.join("src/constellation/pack.mcmeta"),
+            r#"{"pack":{"pack_format":81}}"#,
+        )?;
+        fs::write(
+            dir.join("content/poses/watcher.json"),
+            include_bytes!("../../examples/watcher.json"),
+        )?;
+        fs::write(dir.join("content/mcfx/arc.mcfx.json"), ARC)?;
+        app.connect(&dir)?;
+        app.read_effect("arc")?;
+        app.seek(14);
+        app.running = false;
+        assert_eq!(app.workspace.pose.as_ref().unwrap().id, "watcher");
+        fs::remove_dir_all(dir)?;
+        if let Some(project) = std::env::var_os("MCFX_PREVIEW_PROJECT") {
+            app.load(WISP)?;
+            app.connect(Path::new(&project))?;
+            app.workspace.visible = false;
+            app.seek(31);
+            app.camera = Camera {
+                yaw: 0.53,
+                pitch: 0.49,
+                zoom: 1.68,
+                target: [0., 1., 0.],
+            };
+            ensure!(app.workspace.pose.is_some(), "请使用恰好一个姿势的预览工程");
+        } else {
+            let source = match std::env::var("MCFX_EXAMPLE").as_deref() {
+                Ok("arc") => None,
+                Ok("abyss") => Some(ABYSS),
+                Ok("rise") => Some(RISE),
+                Ok("burst") => Some(BURST),
+                Ok("orrery") => Some(ORRERY),
+                Ok("glyph") => Some(GLYPH),
+                Ok("sigil") => Some(SIGIL),
+                Ok("crystal") => Some(CRYSTAL),
+                _ => Some(BLOOM),
+            };
+            if let Some(source) = source {
+                app.workspace = Default::default();
+                app.load(source)?;
+                if app.tab == Tab::Animate {
+                    let tick = std::env::var("MCFX_TICK")
+                        .ok()
+                        .and_then(|v| v.parse::<u32>().ok())
+                        .unwrap_or(60)
+                        .min(99);
+                    app.seek(tick);
+                    if source == ORRERY {
+                        app.anim.track = Track::Rotation;
+                    } else if source == GLYPH {
+                        app.selected = 5;
+                    } else {
+                        app.anim.track = Track::Scale;
+                    }
+                }
+                app.running = false;
+                if source == ABYSS {
+                    app.seek(
+                        std::env::var("MCFX_TICK")
+                            .ok()
+                            .and_then(|s| s.parse::<u32>().ok())
+                            .unwrap_or(62)
+                            .min(159),
+                    );
+                }
+                if source == RISE {
+                    app.seek(
+                        std::env::var("MCFX_TICK")
+                            .ok()
+                            .and_then(|s| s.parse::<u32>().ok())
+                            .unwrap_or(66)
+                            .min(139),
+                    );
+                }
+                if source == BURST {
+                    app.seek(
+                        std::env::var("MCFX_TICK")
+                            .ok()
+                            .and_then(|s| s.parse::<u32>().ok())
+                            .unwrap_or(0)
+                            .min(99),
+                    );
+                }
+            }
+        }
+        if let Ok(tab) = std::env::var("MCFX_TAB") {
+            match tab.as_str() {
+                "groups" => app.open_groups(),
+                "clips" => app.open_clips(),
+                "sheet" => app.arrange.sheet = true,
+                "render" => {
+                    app.start_render(&ctx);
+                    app.running = false;
+                }
+                "load" => {
+                    app.tools.load = true;
+                    app.tools.metric = 2;
+                }
+                "select" => {
+                    app.tools.boxing = true;
+                    app.tools.view.reset(99);
+                    app.tools.view.zoom(30, 2.);
+                    for n in [Node::Group(0), Node::Group(1)] {
+                        for k in Track::Rotation.keys(n.get(&app.doc)) {
+                            let t = k["tick"].as_u64().unwrap() as u32;
+                            if (20..=55).contains(&t) {
+                                app.tools.selected.insert((n, Track::Rotation, t));
+                            }
+                        }
+                    }
+                }
+                "budget" | "compare" | "optimized" => {
+                    app.choose_tab(Tab::Budget);
+                    app.preset_abyss();
+                    app.perf.distance = std::env::var("MCFX_DISTANCE")
+                        .ok()
+                        .and_then(|x| x.parse().ok())
+                        .unwrap_or(8);
+                    app.perf.instances = std::env::var("MCFX_INSTANCES")
+                        .ok()
+                        .and_then(|x| x.parse().ok())
+                        .unwrap_or(1);
+                    app.perf.spacing = std::env::var("MCFX_SPACING")
+                        .ok()
+                        .and_then(|x| x.parse().ok())
+                        .unwrap_or(0);
+                    app.refresh_output();
+                    if tab == "compare" {
+                        app.start_comparison(&ctx);
+                    }
+                    if tab == "optimized" {
+                        app.start_render(&ctx);
+                        app.running = false;
+                    }
+                }
+                "life" => app.choose_tab(Tab::Life),
+                "field" => app.choose_tab(Tab::Field),
+                "layers" => {
+                    app.tools.load = true;
+                    app.tools.layers = true;
+                    app.tools.metric = 0;
+                    app.editor.observe = true;
+                }
+                "emit" => app.choose_tab(Tab::Emit),
+                "zone" => {
+                    app.choose_tab(Tab::Emit);
+                    app.editor.area = true;
+                }
+                "draw" => app.choose_tab(Tab::Draw),
+                "home" => app.choose_tab(Tab::Home),
+                "view" => app.choose_tab(Tab::View),
+                "project" => app.choose_tab(Tab::Project),
+                "exit" => {
+                    app.density(false);
+                    app.request(Pending::Exit);
+                }
+                _ => {}
+            }
+        }
+        if std::env::var("MCFX_SCENE").as_deref() == Ok("lesson") {
+            app.begin_lesson()?;
+        } else if let Ok(tab) = std::env::var("MCFX_SCENE") {
+            let tick = std::env::var("MCFX_TICK")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(85);
+            app.demo_frame(&tab, tick)?;
+        }
+        let before = app.snapshot.clone();
+        let screen = ScreenDescriptor {
+            size_in_pixels: [width, height],
+            pixels_per_point: 1.,
+        };
+        let extent = Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        };
+        let texture = device.create_texture(&TextureDescriptor {
+            label: None,
+            size: extent,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format,
+            usage: TextureUsages::COPY_SRC | TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&Default::default());
+        let buffer = device.create_buffer(&BufferDescriptor {
+            label: None,
+            size: (width * height * 4) as u64,
+            usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let movie = std::env::var_os("MCFX_RGBA")
+            .map(fs::File::create)
+            .transpose()?;
+        let mut movie = movie.map(std::io::BufWriter::new);
+        let frames = if movie.is_some() {
+            app.workflow
+                .as_ref()
+                .map(|f| f.doc.duration_ticks)
+                .unwrap_or_else(|| app.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32)
+        } else {
+            1
+        };
+        let warmup = if matches!(std::env::var("MCFX_TAB").as_deref(), Ok("clips" | "groups")) {
+            9
+        } else {
+            2
+        };
+        for i in 0..frames + warmup {
+            if movie.is_some() {
+                if let Some(flow) = &mut app.workflow {
+                    flow.tick = i.saturating_sub(warmup);
+                } else {
+                    app.seek(i.saturating_sub(warmup));
+                }
+            }
+            let output = ctx.run(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        Vec2::new(width as f32, height as f32),
+                    )),
+                    ..Default::default()
+                },
+                |ctx| app.draw(ctx),
+            );
+            assert!(app.snapshot == before, "Rendering modified the source");
+            assert!(!app.message.contains("无法修改"), "{}", app.message);
+            let jobs = ctx.tessellate(output.shapes, 1.);
+            for (id, data) in &output.textures_delta.set {
+                renderer.update_texture(&device, &queue, *id, data);
+            }
+            let mut encoder = device.create_command_encoder(&Default::default());
+            let other = renderer.update_buffers(&device, &queue, &mut encoder, &jobs, &screen);
+            {
+                let mut pass = encoder
+                    .begin_render_pass(&RenderPassDescriptor {
+                        color_attachments: &[Some(RenderPassColorAttachment {
+                            view: &view,
+                            resolve_target: None,
+                            depth_slice: None,
+                            ops: Operations {
+                                load: LoadOp::Clear(Color::BLACK),
+                                store: StoreOp::Store,
+                            },
+                        })],
+                        ..Default::default()
+                    })
+                    .forget_lifetime();
+                renderer.render(&mut pass, &jobs, &screen);
+            }
+            encoder.copy_texture_to_buffer(
+                texture.as_image_copy(),
+                TexelCopyBufferInfo {
+                    buffer: &buffer,
+                    layout: TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(width * 4),
+                        rows_per_image: None,
+                    },
+                },
+                extent,
+            );
+            queue.submit(other.into_iter().chain([encoder.finish()]));
+            if let Some(out) = &mut movie
+                && i >= warmup
+            {
+                buffer.slice(..).map_async(MapMode::Read, |r| r.unwrap());
+                device.poll(PollType::wait_indefinitely())?;
+                out.write_all(&buffer.slice(..).get_mapped_range())?;
+                buffer.unmap();
+            }
+            for id in &output.textures_delta.free {
+                renderer.free_texture(id);
+            }
+        }
+        if let Some(mut out) = movie {
+            out.flush()?;
+            return Ok(());
+        }
+        buffer.slice(..).map_async(MapMode::Read, |r| r.unwrap());
+        device.poll(PollType::wait_indefinitely())?;
+        let pixels = buffer.slice(..).get_mapped_range();
+        let cyan = pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .enumerate()
+            .filter(|(i, c)| {
+                let (x, y) = (i % width as usize, i / width as usize);
+                (110..830).contains(&x)
+                    && (220..590).contains(&y)
+                    && c[1] > 232
+                    && c[2] > 192
+                    && c[0] < 78
+            })
+            .count();
+        assert!(
+            std::env::var_os("MCFX_TAB").is_some()
+                || std::env::var_os("MCFX_TICK").is_some()
+                || std::env::var_os("MCFX_SCENE").is_some()
+                || cyan > 55,
+            "particle pass missing: {cyan} cyan pixels"
+        );
+        if let Ok(path) = std::env::var("MCFX_SCREENSHOT") {
+            let mut png = png::Encoder::new(fs::File::create(path)?, width, height);
+            png.set_color(png::ColorType::Rgba);
+            png.set_depth(png::BitDepth::Eight);
+            png.write_header()?.write_image_data(&pixels)?;
+        }
+        Ok(())
+    }
+}

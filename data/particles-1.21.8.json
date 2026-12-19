@@ -1,0 +1,1205 @@
+{
+  "version": "1.21.8",
+  "source": "1.21.8 client.jar assets/minecraft/particles/*.json + Paper 1.21.8 org.bukkit.Particle 枚举（补无纹理粒子）；ambient_entity_effect 是客户端内部粒子，/particle 不可用，已剔除",
+  "configs": {
+    "dust": {
+      "color": [
+        1.0,
+        0.6,
+        0.2
+      ],
+      "scale": 1.0
+    },
+    "dust_color_transition": {
+      "from_color": [
+        1.0,
+        0.3,
+        0.1
+      ],
+      "to_color": [
+        0.2,
+        0.4,
+        1.0
+      ],
+      "scale": 1.0
+    },
+    "item": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "block_state": {
+      "block_state": "minecraft:stone"
+    },
+    "entity_effect": {
+      "color": [
+        1.0,
+        0.5,
+        0.2,
+        1.0
+      ]
+    },
+    "flash": {
+      "color": [
+        1.0,
+        0.9,
+        0.6,
+        1.0
+      ]
+    },
+    "sculk_charge": {
+      "roll": 0.0
+    },
+    "shriek": {
+      "delay": 0
+    },
+    "trail": {
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "color": 16755200,
+      "duration": 20
+    },
+    "vibration": {
+      "destination": {
+        "type": "block",
+        "pos": [
+          0,
+          0,
+          0
+        ]
+      },
+      "arrival_in_ticks": 20
+    },
+    "tinted_leaves": {
+      "color": [
+        1.0,
+        0.6,
+        0.2
+      ]
+    }
+  },
+  "particles": [
+    {
+      "id": "minecraft:angry_villager",
+      "config": "none",
+      "textures": [
+        "minecraft:angry"
+      ]
+    },
+    {
+      "id": "minecraft:ash",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:block",
+      "config": "block_state",
+      "textures": []
+    },
+    {
+      "id": "minecraft:block_crumble",
+      "config": "block_state",
+      "textures": []
+    },
+    {
+      "id": "minecraft:block_marker",
+      "config": "block_state",
+      "textures": []
+    },
+    {
+      "id": "minecraft:bubble",
+      "config": "none",
+      "textures": [
+        "minecraft:bubble"
+      ]
+    },
+    {
+      "id": "minecraft:bubble_column_up",
+      "config": "none",
+      "textures": [
+        "minecraft:bubble"
+      ]
+    },
+    {
+      "id": "minecraft:bubble_pop",
+      "config": "none",
+      "textures": [
+        "minecraft:bubble_pop_0",
+        "minecraft:bubble_pop_1",
+        "minecraft:bubble_pop_2",
+        "minecraft:bubble_pop_3",
+        "minecraft:bubble_pop_4"
+      ]
+    },
+    {
+      "id": "minecraft:campfire_cosy_smoke",
+      "config": "none",
+      "textures": [
+        "minecraft:big_smoke_0",
+        "minecraft:big_smoke_1",
+        "minecraft:big_smoke_2",
+        "minecraft:big_smoke_3",
+        "minecraft:big_smoke_4",
+        "minecraft:big_smoke_5",
+        "minecraft:big_smoke_6",
+        "minecraft:big_smoke_7",
+        "minecraft:big_smoke_8",
+        "minecraft:big_smoke_9",
+        "minecraft:big_smoke_10",
+        "minecraft:big_smoke_11"
+      ]
+    },
+    {
+      "id": "minecraft:campfire_signal_smoke",
+      "config": "none",
+      "textures": [
+        "minecraft:big_smoke_0",
+        "minecraft:big_smoke_1",
+        "minecraft:big_smoke_2",
+        "minecraft:big_smoke_3",
+        "minecraft:big_smoke_4",
+        "minecraft:big_smoke_5",
+        "minecraft:big_smoke_6",
+        "minecraft:big_smoke_7",
+        "minecraft:big_smoke_8",
+        "minecraft:big_smoke_9",
+        "minecraft:big_smoke_10",
+        "minecraft:big_smoke_11"
+      ]
+    },
+    {
+      "id": "minecraft:cherry_leaves",
+      "config": "none",
+      "textures": [
+        "minecraft:cherry_0",
+        "minecraft:cherry_1",
+        "minecraft:cherry_2",
+        "minecraft:cherry_3",
+        "minecraft:cherry_4",
+        "minecraft:cherry_5",
+        "minecraft:cherry_6",
+        "minecraft:cherry_7",
+        "minecraft:cherry_8",
+        "minecraft:cherry_9",
+        "minecraft:cherry_10",
+        "minecraft:cherry_11"
+      ]
+    },
+    {
+      "id": "minecraft:cloud",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:composter",
+      "config": "none",
+      "textures": [
+        "minecraft:glint"
+      ]
+    },
+    {
+      "id": "minecraft:crimson_spore",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:crit",
+      "config": "none",
+      "textures": [
+        "minecraft:critical_hit"
+      ]
+    },
+    {
+      "id": "minecraft:current_down",
+      "config": "none",
+      "textures": [
+        "minecraft:bubble"
+      ]
+    },
+    {
+      "id": "minecraft:damage_indicator",
+      "config": "none",
+      "textures": [
+        "minecraft:damage"
+      ]
+    },
+    {
+      "id": "minecraft:dolphin",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:dragon_breath",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_5",
+        "minecraft:generic_6",
+        "minecraft:generic_7"
+      ]
+    },
+    {
+      "id": "minecraft:dripping_dripstone_lava",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_hang"
+      ]
+    },
+    {
+      "id": "minecraft:dripping_dripstone_water",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_hang"
+      ]
+    },
+    {
+      "id": "minecraft:dripping_honey",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_hang"
+      ]
+    },
+    {
+      "id": "minecraft:dripping_lava",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_hang"
+      ]
+    },
+    {
+      "id": "minecraft:dripping_obsidian_tear",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_hang"
+      ]
+    },
+    {
+      "id": "minecraft:dripping_water",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_hang"
+      ]
+    },
+    {
+      "id": "minecraft:dust",
+      "config": "dust",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:dust_color_transition",
+      "config": "dust_color_transition",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:dust_pillar",
+      "config": "block_state",
+      "textures": []
+    },
+    {
+      "id": "minecraft:dust_plume",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:effect",
+      "config": "none",
+      "textures": [
+        "minecraft:effect_7",
+        "minecraft:effect_6",
+        "minecraft:effect_5",
+        "minecraft:effect_4",
+        "minecraft:effect_3",
+        "minecraft:effect_2",
+        "minecraft:effect_1",
+        "minecraft:effect_0"
+      ]
+    },
+    {
+      "id": "minecraft:egg_crack",
+      "config": "none",
+      "textures": [
+        "minecraft:glint"
+      ]
+    },
+    {
+      "id": "minecraft:elder_guardian",
+      "config": "none",
+      "textures": []
+    },
+    {
+      "id": "minecraft:electric_spark",
+      "config": "none",
+      "textures": [
+        "minecraft:glow"
+      ]
+    },
+    {
+      "id": "minecraft:enchant",
+      "config": "none",
+      "textures": [
+        "minecraft:sga_a",
+        "minecraft:sga_b",
+        "minecraft:sga_c",
+        "minecraft:sga_d",
+        "minecraft:sga_e",
+        "minecraft:sga_f",
+        "minecraft:sga_g",
+        "minecraft:sga_h",
+        "minecraft:sga_i",
+        "minecraft:sga_j",
+        "minecraft:sga_k",
+        "minecraft:sga_l",
+        "minecraft:sga_m",
+        "minecraft:sga_n",
+        "minecraft:sga_o",
+        "minecraft:sga_p",
+        "minecraft:sga_q",
+        "minecraft:sga_r",
+        "minecraft:sga_s",
+        "minecraft:sga_t",
+        "minecraft:sga_u",
+        "minecraft:sga_v",
+        "minecraft:sga_w",
+        "minecraft:sga_x",
+        "minecraft:sga_y",
+        "minecraft:sga_z"
+      ]
+    },
+    {
+      "id": "minecraft:enchanted_hit",
+      "config": "none",
+      "textures": [
+        "minecraft:enchanted_hit"
+      ]
+    },
+    {
+      "id": "minecraft:end_rod",
+      "config": "none",
+      "textures": [
+        "minecraft:glitter_7",
+        "minecraft:glitter_6",
+        "minecraft:glitter_5",
+        "minecraft:glitter_4",
+        "minecraft:glitter_3",
+        "minecraft:glitter_2",
+        "minecraft:glitter_1",
+        "minecraft:glitter_0"
+      ]
+    },
+    {
+      "id": "minecraft:entity_effect",
+      "config": "entity_effect",
+      "textures": [
+        "minecraft:effect_7",
+        "minecraft:effect_6",
+        "minecraft:effect_5",
+        "minecraft:effect_4",
+        "minecraft:effect_3",
+        "minecraft:effect_2",
+        "minecraft:effect_1",
+        "minecraft:effect_0"
+      ]
+    },
+    {
+      "id": "minecraft:explosion",
+      "config": "none",
+      "textures": [
+        "minecraft:explosion_0",
+        "minecraft:explosion_1",
+        "minecraft:explosion_2",
+        "minecraft:explosion_3",
+        "minecraft:explosion_4",
+        "minecraft:explosion_5",
+        "minecraft:explosion_6",
+        "minecraft:explosion_7",
+        "minecraft:explosion_8",
+        "minecraft:explosion_9",
+        "minecraft:explosion_10",
+        "minecraft:explosion_11",
+        "minecraft:explosion_12",
+        "minecraft:explosion_13",
+        "minecraft:explosion_14",
+        "minecraft:explosion_15"
+      ]
+    },
+    {
+      "id": "minecraft:explosion_emitter",
+      "config": "none",
+      "textures": []
+    },
+    {
+      "id": "minecraft:falling_dripstone_lava",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_fall"
+      ]
+    },
+    {
+      "id": "minecraft:falling_dripstone_water",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_fall"
+      ]
+    },
+    {
+      "id": "minecraft:falling_dust",
+      "config": "block_state",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:falling_honey",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_fall"
+      ]
+    },
+    {
+      "id": "minecraft:falling_lava",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_fall"
+      ]
+    },
+    {
+      "id": "minecraft:falling_nectar",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_fall"
+      ]
+    },
+    {
+      "id": "minecraft:falling_obsidian_tear",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_fall"
+      ]
+    },
+    {
+      "id": "minecraft:falling_spore_blossom",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_fall"
+      ]
+    },
+    {
+      "id": "minecraft:falling_water",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_fall"
+      ]
+    },
+    {
+      "id": "minecraft:firefly",
+      "config": "none",
+      "textures": [
+        "minecraft:firefly"
+      ]
+    },
+    {
+      "id": "minecraft:firework",
+      "config": "none",
+      "textures": [
+        "minecraft:spark_7",
+        "minecraft:spark_6",
+        "minecraft:spark_5",
+        "minecraft:spark_4",
+        "minecraft:spark_3",
+        "minecraft:spark_2",
+        "minecraft:spark_1",
+        "minecraft:spark_0"
+      ]
+    },
+    {
+      "id": "minecraft:fishing",
+      "config": "none",
+      "textures": [
+        "minecraft:splash_0",
+        "minecraft:splash_1",
+        "minecraft:splash_2",
+        "minecraft:splash_3"
+      ]
+    },
+    {
+      "id": "minecraft:flame",
+      "config": "none",
+      "textures": [
+        "minecraft:flame"
+      ]
+    },
+    {
+      "id": "minecraft:flash",
+      "config": "flash",
+      "textures": [
+        "minecraft:flash"
+      ]
+    },
+    {
+      "id": "minecraft:glow",
+      "config": "none",
+      "textures": [
+        "minecraft:glow"
+      ]
+    },
+    {
+      "id": "minecraft:glow_squid_ink",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:gust",
+      "config": "none",
+      "textures": [
+        "minecraft:gust_0",
+        "minecraft:gust_1",
+        "minecraft:gust_2",
+        "minecraft:gust_3",
+        "minecraft:gust_4",
+        "minecraft:gust_5",
+        "minecraft:gust_6",
+        "minecraft:gust_7",
+        "minecraft:gust_8",
+        "minecraft:gust_9",
+        "minecraft:gust_10",
+        "minecraft:gust_11"
+      ]
+    },
+    {
+      "id": "minecraft:gust_emitter_large",
+      "config": "none",
+      "textures": []
+    },
+    {
+      "id": "minecraft:gust_emitter_small",
+      "config": "none",
+      "textures": []
+    },
+    {
+      "id": "minecraft:happy_villager",
+      "config": "none",
+      "textures": [
+        "minecraft:glint"
+      ]
+    },
+    {
+      "id": "minecraft:heart",
+      "config": "none",
+      "textures": [
+        "minecraft:heart"
+      ]
+    },
+    {
+      "id": "minecraft:infested",
+      "config": "none",
+      "textures": [
+        "minecraft:infested"
+      ]
+    },
+    {
+      "id": "minecraft:instant_effect",
+      "config": "none",
+      "textures": [
+        "minecraft:spell_7",
+        "minecraft:spell_6",
+        "minecraft:spell_5",
+        "minecraft:spell_4",
+        "minecraft:spell_3",
+        "minecraft:spell_2",
+        "minecraft:spell_1",
+        "minecraft:spell_0"
+      ]
+    },
+    {
+      "id": "minecraft:item",
+      "config": "item",
+      "textures": []
+    },
+    {
+      "id": "minecraft:item_cobweb",
+      "config": "none",
+      "textures": []
+    },
+    {
+      "id": "minecraft:item_slime",
+      "config": "none",
+      "textures": []
+    },
+    {
+      "id": "minecraft:item_snowball",
+      "config": "none",
+      "textures": []
+    },
+    {
+      "id": "minecraft:landing_honey",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_land"
+      ]
+    },
+    {
+      "id": "minecraft:landing_lava",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_land"
+      ]
+    },
+    {
+      "id": "minecraft:landing_obsidian_tear",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_land"
+      ]
+    },
+    {
+      "id": "minecraft:large_smoke",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:lava",
+      "config": "none",
+      "textures": [
+        "minecraft:lava"
+      ]
+    },
+    {
+      "id": "minecraft:mycelium",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:nautilus",
+      "config": "none",
+      "textures": [
+        "minecraft:nautilus"
+      ]
+    },
+    {
+      "id": "minecraft:note",
+      "config": "none",
+      "textures": [
+        "minecraft:note"
+      ]
+    },
+    {
+      "id": "minecraft:ominous_spawning",
+      "config": "none",
+      "textures": [
+        "minecraft:ominous_spawning"
+      ]
+    },
+    {
+      "id": "minecraft:pale_oak_leaves",
+      "config": "none",
+      "textures": [
+        "minecraft:pale_oak_0",
+        "minecraft:pale_oak_1",
+        "minecraft:pale_oak_2",
+        "minecraft:pale_oak_3",
+        "minecraft:pale_oak_4",
+        "minecraft:pale_oak_5",
+        "minecraft:pale_oak_6",
+        "minecraft:pale_oak_7",
+        "minecraft:pale_oak_8",
+        "minecraft:pale_oak_9",
+        "minecraft:pale_oak_10",
+        "minecraft:pale_oak_11"
+      ]
+    },
+    {
+      "id": "minecraft:poof",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:portal",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_0",
+        "minecraft:generic_1",
+        "minecraft:generic_2",
+        "minecraft:generic_3",
+        "minecraft:generic_4",
+        "minecraft:generic_5",
+        "minecraft:generic_6",
+        "minecraft:generic_7"
+      ]
+    },
+    {
+      "id": "minecraft:raid_omen",
+      "config": "none",
+      "textures": [
+        "minecraft:raid_omen"
+      ]
+    },
+    {
+      "id": "minecraft:rain",
+      "config": "none",
+      "textures": [
+        "minecraft:splash_0",
+        "minecraft:splash_1",
+        "minecraft:splash_2",
+        "minecraft:splash_3"
+      ]
+    },
+    {
+      "id": "minecraft:reverse_portal",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_0",
+        "minecraft:generic_1",
+        "minecraft:generic_2",
+        "minecraft:generic_3",
+        "minecraft:generic_4",
+        "minecraft:generic_5",
+        "minecraft:generic_6",
+        "minecraft:generic_7"
+      ]
+    },
+    {
+      "id": "minecraft:scrape",
+      "config": "none",
+      "textures": [
+        "minecraft:glow"
+      ]
+    },
+    {
+      "id": "minecraft:sculk_charge",
+      "config": "sculk_charge",
+      "textures": [
+        "minecraft:sculk_charge_0",
+        "minecraft:sculk_charge_1",
+        "minecraft:sculk_charge_2",
+        "minecraft:sculk_charge_3",
+        "minecraft:sculk_charge_4",
+        "minecraft:sculk_charge_5",
+        "minecraft:sculk_charge_6"
+      ]
+    },
+    {
+      "id": "minecraft:sculk_charge_pop",
+      "config": "none",
+      "textures": [
+        "minecraft:sculk_charge_pop_0",
+        "minecraft:sculk_charge_pop_1",
+        "minecraft:sculk_charge_pop_2",
+        "minecraft:sculk_charge_pop_3"
+      ]
+    },
+    {
+      "id": "minecraft:sculk_soul",
+      "config": "none",
+      "textures": [
+        "minecraft:sculk_soul_0",
+        "minecraft:sculk_soul_1",
+        "minecraft:sculk_soul_2",
+        "minecraft:sculk_soul_3",
+        "minecraft:sculk_soul_4",
+        "minecraft:sculk_soul_5",
+        "minecraft:sculk_soul_6",
+        "minecraft:sculk_soul_7",
+        "minecraft:sculk_soul_8",
+        "minecraft:sculk_soul_9",
+        "minecraft:sculk_soul_10"
+      ]
+    },
+    {
+      "id": "minecraft:shriek",
+      "config": "shriek",
+      "textures": [
+        "minecraft:shriek"
+      ]
+    },
+    {
+      "id": "minecraft:small_flame",
+      "config": "none",
+      "textures": [
+        "minecraft:flame"
+      ]
+    },
+    {
+      "id": "minecraft:small_gust",
+      "config": "none",
+      "textures": [
+        "minecraft:small_gust_0",
+        "minecraft:small_gust_1",
+        "minecraft:small_gust_2",
+        "minecraft:small_gust_3",
+        "minecraft:small_gust_4",
+        "minecraft:small_gust_5",
+        "minecraft:small_gust_6"
+      ]
+    },
+    {
+      "id": "minecraft:smoke",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:sneeze",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:snowflake",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:sonic_boom",
+      "config": "none",
+      "textures": [
+        "minecraft:sonic_boom_0",
+        "minecraft:sonic_boom_1",
+        "minecraft:sonic_boom_2",
+        "minecraft:sonic_boom_3",
+        "minecraft:sonic_boom_4",
+        "minecraft:sonic_boom_5",
+        "minecraft:sonic_boom_6",
+        "minecraft:sonic_boom_7",
+        "minecraft:sonic_boom_8",
+        "minecraft:sonic_boom_9",
+        "minecraft:sonic_boom_10",
+        "minecraft:sonic_boom_11",
+        "minecraft:sonic_boom_12",
+        "minecraft:sonic_boom_13",
+        "minecraft:sonic_boom_14",
+        "minecraft:sonic_boom_15"
+      ]
+    },
+    {
+      "id": "minecraft:soul",
+      "config": "none",
+      "textures": [
+        "minecraft:soul_0",
+        "minecraft:soul_1",
+        "minecraft:soul_2",
+        "minecraft:soul_3",
+        "minecraft:soul_4",
+        "minecraft:soul_5",
+        "minecraft:soul_6",
+        "minecraft:soul_7",
+        "minecraft:soul_8",
+        "minecraft:soul_9",
+        "minecraft:soul_10"
+      ]
+    },
+    {
+      "id": "minecraft:soul_fire_flame",
+      "config": "none",
+      "textures": [
+        "minecraft:soul_fire_flame"
+      ]
+    },
+    {
+      "id": "minecraft:spit",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:splash",
+      "config": "none",
+      "textures": [
+        "minecraft:splash_0",
+        "minecraft:splash_1",
+        "minecraft:splash_2",
+        "minecraft:splash_3"
+      ]
+    },
+    {
+      "id": "minecraft:spore_blossom_air",
+      "config": "none",
+      "textures": [
+        "minecraft:drip_fall"
+      ]
+    },
+    {
+      "id": "minecraft:squid_ink",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:sweep_attack",
+      "config": "none",
+      "textures": [
+        "minecraft:sweep_0",
+        "minecraft:sweep_1",
+        "minecraft:sweep_2",
+        "minecraft:sweep_3",
+        "minecraft:sweep_4",
+        "minecraft:sweep_5",
+        "minecraft:sweep_6",
+        "minecraft:sweep_7"
+      ]
+    },
+    {
+      "id": "minecraft:tinted_leaves",
+      "config": "tinted_leaves",
+      "textures": [
+        "minecraft:leaf_0",
+        "minecraft:leaf_1",
+        "minecraft:leaf_2",
+        "minecraft:leaf_3",
+        "minecraft:leaf_4",
+        "minecraft:leaf_5",
+        "minecraft:leaf_6",
+        "minecraft:leaf_7",
+        "minecraft:leaf_8",
+        "minecraft:leaf_9",
+        "minecraft:leaf_10",
+        "minecraft:leaf_11"
+      ]
+    },
+    {
+      "id": "minecraft:totem_of_undying",
+      "config": "none",
+      "textures": [
+        "minecraft:glitter_7",
+        "minecraft:glitter_6",
+        "minecraft:glitter_5",
+        "minecraft:glitter_4",
+        "minecraft:glitter_3",
+        "minecraft:glitter_2",
+        "minecraft:glitter_1",
+        "minecraft:glitter_0"
+      ]
+    },
+    {
+      "id": "minecraft:trail",
+      "config": "trail",
+      "textures": [
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:trial_omen",
+      "config": "none",
+      "textures": [
+        "minecraft:trial_omen"
+      ]
+    },
+    {
+      "id": "minecraft:trial_spawner_detection",
+      "config": "none",
+      "textures": [
+        "minecraft:trial_spawner_detection_0",
+        "minecraft:trial_spawner_detection_1",
+        "minecraft:trial_spawner_detection_2",
+        "minecraft:trial_spawner_detection_3",
+        "minecraft:trial_spawner_detection_4"
+      ]
+    },
+    {
+      "id": "minecraft:trial_spawner_detection_ominous",
+      "config": "none",
+      "textures": [
+        "minecraft:trial_spawner_detection_ominous_0",
+        "minecraft:trial_spawner_detection_ominous_1",
+        "minecraft:trial_spawner_detection_ominous_2",
+        "minecraft:trial_spawner_detection_ominous_3",
+        "minecraft:trial_spawner_detection_ominous_4"
+      ]
+    },
+    {
+      "id": "minecraft:underwater",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:vault_connection",
+      "config": "none",
+      "textures": [
+        "minecraft:vault_connection"
+      ]
+    },
+    {
+      "id": "minecraft:vibration",
+      "config": "vibration",
+      "textures": [
+        "minecraft:vibration"
+      ]
+    },
+    {
+      "id": "minecraft:warped_spore",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:wax_off",
+      "config": "none",
+      "textures": [
+        "minecraft:glow"
+      ]
+    },
+    {
+      "id": "minecraft:wax_on",
+      "config": "none",
+      "textures": [
+        "minecraft:glow"
+      ]
+    },
+    {
+      "id": "minecraft:white_ash",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:white_smoke",
+      "config": "none",
+      "textures": [
+        "minecraft:generic_7",
+        "minecraft:generic_6",
+        "minecraft:generic_5",
+        "minecraft:generic_4",
+        "minecraft:generic_3",
+        "minecraft:generic_2",
+        "minecraft:generic_1",
+        "minecraft:generic_0"
+      ]
+    },
+    {
+      "id": "minecraft:witch",
+      "config": "none",
+      "textures": [
+        "minecraft:spell_7",
+        "minecraft:spell_6",
+        "minecraft:spell_5",
+        "minecraft:spell_4",
+        "minecraft:spell_3",
+        "minecraft:spell_2",
+        "minecraft:spell_1",
+        "minecraft:spell_0"
+      ]
+    }
+  ]
+}

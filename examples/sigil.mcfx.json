@@ -1,0 +1,112 @@
+{
+  "format": "mc-particle-effect",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "sigil",
+  "label": "星晷 · 六芒法阵",
+  "timeline": {
+    "duration_ticks": 80,
+    "loop": true
+  },
+  "emitters": [
+    {
+      "id": "star",
+      "label": "六芒星",
+      "source": {"type": "generator", "kind": "polygon", "settings": {"count": {"const": 336}, "sides": {"const": 6}, "step": {"const": 2}, "radius": {"const": 2.45}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.065, 1, 0.84]}, "scale": {"const": 0.67}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 1}, "distance": {"const": 0}, "phase_deg": {"const": -90}, "turns": {"const": 0.16666666666666666}}}]
+    },
+    {
+      "id": "rim",
+      "label": "外环",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 252}, "radius": {"const": 3.15}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.64, 0.14]}, "scale": {"const": 0.67}}}
+    },
+    {
+      "id": "inset",
+      "label": "内环",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 220}, "radius": {"const": 2.72}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.64, 0.14]}, "scale": {"const": 0.58}}}
+    },
+    {
+      "id": "orbit",
+      "label": "星轨",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 180}, "radius": {"const": 2.46}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.18, 0.55, 1]}, "scale": {"const": 0.62}}}
+    },
+    {
+      "id": "ticks",
+      "label": "周天刻度",
+      "source": {"type": "generator", "kind": "line", "settings": {"count": {"const": 3}, "start": {"const": [-0.052, 0, 0]}, "end": {"const": [0.054, 0, 0]}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.89, 0.47]}, "scale": {"const": 0.46}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 72}, "distance": {"const": 3.01}, "phase_deg": {"const": 0}, "turns": {"const": -0.08333333333333333}}}]
+    },
+    {
+      "id": "runes",
+      "label": "折线符文",
+      "source": {"type": "generator", "kind": "stroke", "settings": {"count": {"const": 16}, "vertices": {"const": [[-0.13, 0, -0.105], [0.04, 0, -0.105], [0.14, 0, 0], [0.04, 0, 0.105], [-0.13, 0, 0.105], [0, 0, 0], [0.14, 0, 0]]}, "closed": {"const": false}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.065, 1, 0.84]}, "scale": {"const": 0.45}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 24}, "distance": {"const": 2.88}, "phase_deg": {"const": 7.5}, "turns": {"const": -0.041666666666666664}}}]
+    },
+    {
+      "id": "compass",
+      "label": "六方指针",
+      "source": {"type": "generator", "kind": "stroke", "settings": {"count": {"const": 38}, "vertices": {"const": [[-0.34, 0, 0], [0, 0, -0.17], [0.34, 0, 0], [0, 0, 0.17]]}, "closed": {"const": true}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.89, 0.47]}, "scale": {"const": 0.67}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 6}, "distance": {"const": 3.13}, "phase_deg": {"const": -90}, "turns": {"const": 0.16666666666666666}}}]
+    },
+    {
+      "id": "node",
+      "label": "星位",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 19}, "radius": {"const": 0.16}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.89, 0.47]}, "scale": {"const": 0.67}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 6}, "distance": {"const": 2.45}, "phase_deg": {"const": -90}, "turns": {"const": 0.16666666666666666}}}]
+    },
+    {
+      "id": "wheel",
+      "label": "内星环",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 112}, "radius": {"const": 1.12}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.89, 0.47]}, "scale": {"const": 0.67}}}
+    },
+    {
+      "id": "inner",
+      "label": "内六边形",
+      "source": {"type": "generator", "kind": "polygon", "settings": {"count": {"const": 78}, "sides": {"const": 6}, "step": {"const": 1}, "radius": {"const": 0.99}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.64, 0.14]}, "scale": {"const": 0.64}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 1}, "distance": {"const": 0}, "phase_deg": {"const": 0}, "turns": {"const": -0.16666666666666666}}}]
+    },
+    {
+      "id": "petals",
+      "label": "中心花瓣",
+      "source": {"type": "generator", "kind": "stroke", "settings": {"count": {"const": 34}, "vertices": {"const": [[-0.35, 0, 0], [-0.04, 0, -0.18], [0.36, 0, 0], [-0.04, 0, 0.18]]}, "closed": {"const": true}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.065, 1, 0.84]}, "scale": {"const": 0.67}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 6}, "distance": {"const": 0.49}, "phase_deg": {"const": 0}, "turns": {"const": -0.16666666666666666}}}]
+    },
+    {
+      "id": "sun",
+      "label": "星核",
+      "source": {"type": "generator", "kind": "ring", "settings": {"count": {"const": 25}, "radius": {"keyframes": [{"tick": 0, "value": 0.205}, {"tick": 40, "value": 0.29}, {"tick": 79, "value": 0.205}]}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [1, 0.89, 0.47]}, "scale": {"const": 0.67}}}
+    },
+    {
+      "id": "satellite",
+      "label": "轮辐",
+      "source": {"type": "generator", "kind": "line", "settings": {"count": {"const": 9}, "start": {"const": [-0.25, 0, 0]}, "end": {"const": [0.25, 0, 0]}}},
+      "schedule": {"type": "repeating", "start_tick": 0, "end_tick": 80, "interval_ticks": 4},
+      "output": {"particle": "minecraft:dust", "config": {"color": {"const": [0.18, 0.55, 1]}, "scale": {"const": 0.63}}},
+      "modifiers": [{"type": "radial", "settings": {"copies": {"const": 6}, "distance": {"const": 1.625}, "phase_deg": {"const": 0}, "turns": {"const": 0.16666666666666666}}}]
+    }
+  ]
+}

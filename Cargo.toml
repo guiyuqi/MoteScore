@@ -1,0 +1,16 @@
+[package]
+name = "mcfx"
+version = "0.13.0"
+edition = "2024"
+default-run = "mcfx"
+
+[dependencies]
+anyhow = "1"
+# Keep baked coordinates independent of the host OS math library.
+libm = "0.2.16"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+
+[profile.release]
+strip = true

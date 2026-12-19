@@ -1,0 +1,11 @@
+{
+  "id": "watcher",
+  "label": "观星者",
+  "stand": { "show_arms": true, "no_gravity": true },
+  "frames": [
+    { "ticks": 16, "pose": { "Head": [-28, 40, 0], "LeftArm": [-35, -20, -48], "RightArm": [-115, 65, 15], "LeftLeg": [-8, 0, -9], "RightLeg": [6, 0, 7] } },
+    { "ticks": 12, "pose": { "Head": [-40, 0, 0], "LeftArm": [-120, -60, -25], "RightArm": [-125, 60, 25], "LeftLeg": [-8, 0, -9], "RightLeg": [6, 0, 7] } },
+    { "ticks": 20, "pose": { "Head": [-25, -40, 0], "LeftArm": [-115, -65, -15], "RightArm": [-35, 20, 48], "LeftLeg": [-8, 0, -9], "RightLeg": [6, 0, 7] } },
+    { "ticks": 12, "pose": { "Head": [-40, 0, 0], "LeftArm": [-125, -55, -25], "RightArm": [-120, 55, 25], "LeftLeg": [-8, 0, -9], "RightLeg": [6, 0, 7] } }
+  ]
+}
