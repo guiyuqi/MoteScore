@@ -649,3 +649,159 @@ impl SkillAudit {
         )
     }
 }
+
+impl Profile {
+    pub fn compare_accord(&mut self, plan: &crate::accord::Plan) -> Result<SkillAudit> {
+        #[derive(Deserialize)]
+        struct Member {
+            id: String,
+            ticks: Vec<u32>,
+            decisions: Vec<u32>,
+            #[serde(flatten)]
+            fields: BTreeMap<String, serde_json::Value>,
+        }
+        #[derive(Deserialize)]
+        struct Battle {
+            members: Vec<Member>,
+        }
+        #[derive(Deserialize)]
+        struct Capture {
+            fences: Vec<Fence>,
+            battle: Battle,
+        }
+        let p = &self.report.plan;
+        let (index, pack) = p
+            .packs
+            .iter()
+            .enumerate()
+            .find(|(_, k)| k.id == plan.doc.id)
+            .context("没有当前联合工程的记录")?;
+        ensure!(
+            pack.duration == plan.duration as usize
+                && pack.sha256 == plan.compile(&pack.score)?.zip_sha256()?,
+            "联合包与预演不一致，请重新采集"
+        );
+        let sim = plan.simulate();
+        let mut audit = SkillAudit::default();
+        for row in self
+            .report
+            .rows
+            .iter()
+            .filter(|r| r.id == pack.id && r.key == ["A", "B"][index])
+        {
+            for n in 0..=p.runs {
+                let phase = if n == 0 {
+                    "exact".into()
+                } else {
+                    format!("live-{n}")
+                };
+                let mode = format!("{} · {phase}", row.view);
+                let path = format!("{}/{}/{phase}/raw.json", row.key, row.view);
+                let record: Capture =
+                    serde_json::from_slice(&read(&mut self.archive, &path, 8 << 20)?)?;
+                ensure!(
+                    record.fences.len() == p.length
+                        && record.battle.members.len() == plan.lanes.len(),
+                    "联合采集不完整"
+                );
+                audit.runs += 1;
+                for (t, f) in record.fences.iter().enumerate() {
+                    audit.ticks += 1;
+                    let pair = sim
+                        .playback
+                        .rows
+                        .get(t)
+                        .map_or((0, 0), |r| (r.commands, r.requested));
+                    if f.tick != t || (f.packets, f.requested) != pair {
+                        audit.diff(
+                            Some(t as u32),
+                            format!(
+                                "{mode} · {t} t 发包/请求应为 {}/{}，实测 {}/{}",
+                                pair.0, pair.1, f.packets, f.requested
+                            ),
+                        );
+                    }
+                }
+                for (i, (r, l)) in record
+                    .battle
+                    .members
+                    .into_iter()
+                    .zip(&plan.lanes)
+                    .enumerate()
+                {
+                    ensure!(
+                        r.id == l.cue.id && r.ticks.len() == pack.duration,
+                        "片段身份或逐刻明细不符"
+                    );
+                    let name = format!("{mode} · {}", r.id);
+                    let field = |k: &str| r.fields.get(k).and_then(|v| v.as_u64());
+                    if field("begin") != Some(l.start as u64) {
+                        audit.diff(Some(l.start), format!("{name} · 起始刻不符"));
+                    }
+                    for (key, local) in [
+                        ("starts", "casts"),
+                        ("done", "casts"),
+                        ("hits", "hits"),
+                        ("shots", "shots"),
+                        ("walls", "walls"),
+                        ("lost", "lost"),
+                        ("cut", "cut"),
+                        ("zones", "zones"),
+                        ("hooks", "hooks"),
+                        ("dropped", "dropped_sites"),
+                    ] {
+                        if field(key) != l.run.playback.stats[local].as_u64() {
+                            audit.diff(None, format!("{name} · {key} 计数不符"));
+                        }
+                    }
+                    for (t, value) in r.ticks.into_iter().enumerate() {
+                        let c = &sim.ticks[t].lanes[i];
+                        if (c.commands, c.requests) != (value / 262145, value % 262145) {
+                            audit.diff(
+                                Some(t as u32),
+                                format!(
+                                    "{name} · {t} t 分配应为 {}/{}，实测 {}/{}",
+                                    c.commands,
+                                    c.requests,
+                                    value / 262145,
+                                    value % 262145
+                                ),
+                            );
+                        }
+                    }
+                    ensure!(
+                        field("short") == Some(0)
+                            && field("ztrim") == Some(0)
+                            && field("zcall") == Some(0)
+                            && r.decisions.len() <= 4096
+                            && field("ztests") == Some(r.decisions.len() as u64)
+                            && r.decisions.iter().all(|&v| v / 49152 < l.end - l.start),
+                        "判定明细异常或发生保底丢失"
+                    );
+                    for (v, k) in ["zout", "zheight", "zrepeat", "zhit"].iter().enumerate() {
+                        ensure!(
+                            field(k)
+                                == Some(r.decisions.iter().filter(|c| **c % 4 == v as u32).count()
+                                    as u64),
+                            "判定计数不符"
+                        );
+                    }
+                    audit.decisions += r.decisions.len();
+                    let global = |codes: Vec<u32>| {
+                        codes
+                            .into_iter()
+                            .map(|c| c + l.start * 49152)
+                            .collect::<Vec<_>>()
+                    };
+                    audit.compare_codes(
+                        &name,
+                        &global(l.run.codes(l.plan.doc.training.rounds)),
+                        &global(r.decisions),
+                    );
+                }
+            }
+        }
+        ensure!(audit.runs > 0, "没有匹配的联合记录");
+        Ok(audit)
+    }
+}

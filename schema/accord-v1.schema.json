@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MoteScore Accord 1.21.8",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "mc-particle-accord"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "minecraft_version": {
+      "const": "1.21.8"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "policy": {
+      "enum": [
+        "independent",
+        "ordered",
+        "fair"
+      ]
+    },
+    "commands": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    },
+    "requests": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2097152
+    },
+    "hold": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "auto": {
+      "type": "boolean"
+    },
+    "skills": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,48}$"
+      },
+      "minProperties": 1,
+      "maxProperties": 32,
+      "additionalProperties": {
+        "$ref": "skill-v1.schema.json"
+      }
+    },
+    "cues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
+          },
+          "skill": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2199
+          },
+          "offset": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -64,
+              "maximum": 64
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "yaw": {
+            "type": "integer",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "boost": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 479
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "cue": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,48}$"
+                  },
+                  "track": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,48}$"
+                  },
+                  "signal": {
+                    "enum": [
+                      "hit",
+                      "block",
+                      "end",
+                      "lost"
+                    ]
+                  }
+                },
+                "required": [
+                  "cue",
+                  "track",
+                  "signal"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "skill",
+          "start",
+          "offset",
+          "yaw",
+          "priority",
+          "enabled",
+          "locked"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 16
+    }
+  },
+  "required": [
+    "format",
+    "schema_version",
+    "minecraft_version",
+    "id",
+    "label",
+    "policy",
+    "commands",
+    "requests",
+    "hold",
+    "auto",
+    "skills",
+    "cues"
+  ],
+  "additionalProperties": false
+}

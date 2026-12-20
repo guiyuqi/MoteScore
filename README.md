@@ -2,11 +2,21 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.27.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.28.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和编译器已更新到 0.27.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和编译器已更新到 0.28.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+
+## 实战基础特效合集Ⅹ · 合击
+
+打开「合击 · 联合编排」，试试「围攻」智能调度。点负载图第 16 刻，切换独立原始、顺序共享、智能调度三版，比较四路技能如何分配同一份预算。可把技能拖到时间轴，双击进入源技能编辑，再返回联合排练。
+
+![围攻联合时间轴](docs/images/accord.png)
+
+在 1.21.8 实测里，两路同款曲刃六轮的命令数差距由 306 条减至 6 条。破军同时运行八路攻击与首领预警，智能版相对独立版将命令峰值从 286 条降至 154 条，三版每遍均为 72 次区域检查、66 次命中。完整测量条件见[合击制作与复测](examples/ACCORD.md)。
+
+[破军源文件](examples/accord/astormf.accord.json) · [运行时边界](docs/GAME-RUNTIME.md) · [MCP 联合预算](docs/MCP.md)
 
 ## 实战基础特效合集Ⅸ · 藏锋
 

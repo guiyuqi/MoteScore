@@ -1,6 +1,10 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.27.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.28.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 检查联合编排
+
+`schema_get` 支持 `accord`，其中的 `skills` 按同目录 `skill-v1.schema.json` 解析。只读工具 `accord_plan` 接收完整 `document` 对象和可选的绝对 `tick`、`stagger`（0–64 刻）。例如以 `examples/accord/araidf.accord.json` 内容为 `document`，请求第 16 刻。`summary` 包含峰值和首次保底不足刻，`cues` 给出调整后的时间。`allocation.lanes` 与 `summary.members` 同序，`order` 给出当刻调度顺序。联合预演只读取所连工程中的引用，不会写回文件。
 
 ## 读取轨迹和样式
 
@@ -111,6 +115,7 @@ MCFX 0.27.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 | `schema_get` | `kind` 取 `pattern`、`scene`、`battle`、`flight`、`skill`、`style` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
 | `pattern_get` | `id`。返回 `document`、`revision` 和独立预算 `policy` |
 | `style_get` | 输入 `id`，返回共享样式文档与文件摘要 |
+| `accord_plan` | `document`，可选 `tick`、`stagger`。返回联合预算、片段时刻和分路占用 |
 | `skill_plan` | `id`，可选 `tick`。返回技能、解析版本、依赖、单刻事件上下文、区域判定和强度跳过记录 |
 | `flight_plan` | `id`，可选 `tick`。返回飞行文档、全程成本和单刻事件、候选与分段计数 |
 | `battle_plan` | `id`，可选 `mode`（`full`、`static`、`dynamic`）和 `tick`。返回近景并发试算与回调统计 |

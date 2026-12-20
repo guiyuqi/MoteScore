@@ -43,6 +43,13 @@ fn tools(write: bool) -> Vec<V> {
             false,
         ),
         definition(
+            "accord_plan",
+            "Simulate a multi-skill score. Pass an accord document, optional tick and stagger window. Returns cue starts, budget, deficits and per-lane allocation.",
+            json!({"document":{"type":"object"},"tick":{"type":"integer","minimum":0},"stagger":{"type":"integer","minimum":0,"maximum":64}}),
+            &["document"],
+            false,
+        ),
+        definition(
             "skill_plan",
             "Resolve project skill assets and report deterministic rehearsal times and contact context. A tick includes events, area_decisions by caster and target, power_skips, costs and optional per-tier quality counts.",
             json!({"id":id,"tick":{"type":"integer","minimum":0}}),
@@ -66,7 +73,7 @@ fn tools(write: bool) -> Vec<V> {
         definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style","accord"]}}),
             &["kind"],
             false,
         ),
@@ -214,6 +221,7 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
                 Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
                 Some("style") => include_str!("../schema/style-v1.schema.json"),
+                Some("accord") => include_str!("../schema/accord-v1.schema.json"),
                 Some("skill") => include_str!("../schema/skill-v1.schema.json"),
                 Some("flight") => include_str!("../schema/flight-v1.schema.json"),
                 Some("battle") => include_str!("../schema/battle-v1.schema.json"),
@@ -230,6 +238,31 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 .map(Policy::parse)
                 .transpose()?;
             json!({"document":serde_json::from_slice::<V>(&bytes)?,"revision":revision(&bytes),"policy":policy})
+        }
+        "accord_plan" => {
+            let mut d = mcfx::accord::Accord::parse(&serde_json::to_vec(&args["document"])?)?;
+            if let Some(v) = args.get("stagger") {
+                d.stagger(
+                    u32::try_from(v.as_u64().context("invalid stagger")?)?,
+                    Some(&p),
+                )?;
+            }
+            let plan = d.resolve(Some(&p))?;
+            let run = plan.simulate();
+            let mut out = json!({"summary":run.playback.stats,"cues":d.cues});
+            if let Some(t) = args.get("tick") {
+                let t = u32::try_from(t.as_u64().context("invalid tick")?)?;
+                ensure!(t < plan.duration, "accord tick out of range");
+                out["tick"] = json!(run.playback.rows[t as usize]);
+                out["allocation"] = json!(run.ticks[t as usize]);
+                out["order"] = json!(
+                    plan.order(t)
+                        .iter()
+                        .map(|&i| &plan.lanes[i].cue.id)
+                        .collect::<Vec<_>>()
+                );
+            }
+            out
         }
         "skill_plan" => {
             let doc = mcfx::skill::Skill::parse(&p.read_skill(id()?)?)?;

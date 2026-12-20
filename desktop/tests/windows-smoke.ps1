@@ -147,6 +147,14 @@ try {
         if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Veil references differ: $name" }
     }
     Write-Output 'Verified all 16 Veil packs and their project references'
+    foreach ($name in 'astormf','astormr','astormo','araidr','araido','araidf','acombof','acombor','acomboo','aduelr','aduelo','aduelf','ahuntf','ahuntr','ahunto') {
+        $path = Join-Path $root "examples\accord\$name.accord.json"
+        $zip = Join-Path $root "samples\accord\$name-1.21.8.zip"
+        $p = & $cli accord $path --namespace "g$name" --out $zip --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or !$p.battle.accord -or $p.dropped_sites) { throw "Accord mismatch: $name" }
+        if ($name -eq 'astormf' -and ($p.area_tests -ne 72 -or $p.area_hits -ne 66 -or $p.peak_sites -ne 154)) { throw 'Accord accounting mismatch' }
+    }
+    Write-Output 'Verified 15 Accord packs'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }

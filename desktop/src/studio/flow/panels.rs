@@ -25,6 +25,7 @@ impl Flow {
         let mut training = false;
         let mut pursuit = None;
         let mut volley = None;
+        let mut joint = None;
         let mut skill_doc = None;
         let mut pattern = None;
         egui::TopBottomPanel::top("home-banner")
@@ -94,12 +95,12 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            if ui.link("合击 · 联合编排").clicked(){self.shelf_tab=14;}
+                            ui.separator();
                             if ui.link("藏锋 · 画质优化").clicked(){self.shelf_tab=13;}
                             ui.separator();
-                            if ui.link("掠影 · 轨迹造型").clicked(){self.shelf_tab=12;}
-                            ui.separator();
                             ui.menu_button("往期示例", |ui| {
-                                for (i,n) in ["追猎","流矢","连锁","霜印","破阵","淬锋"].iter().enumerate(){
+                                for (i,n) in ["追猎","流矢","连锁","霜印","破阵","淬锋","掠影"].iter().enumerate(){
                                     if ui.button(*n).clicked(){ self.shelf_tab=6+i; ui.close(); }
                                 }
                             });
@@ -115,7 +116,7 @@ impl Flow {
                             ui.add_space(12.);ui.colored_label(DIM,"最近保存");
                             for file in &self.recent{
                                 let dir=file.parent().unwrap().file_name().unwrap_or_default().to_string_lossy();
-                                let kind=if file.to_string_lossy().ends_with(".skill.json"){"技能"}else if file.to_string_lossy().ends_with(".flight.json"){"飞行物"}else if file.to_string_lossy().ends_with(".practice.json"){"作品"}else if file.to_string_lossy().ends_with(".battle.json"){"战斗"}else{"场景"};
+                                let kind=if file.to_string_lossy().ends_with(".accord.json"){"联合"}else if file.to_string_lossy().ends_with(".skill.json"){"技能"}else if file.to_string_lossy().ends_with(".flight.json"){"飞行物"}else if file.to_string_lossy().ends_with(".practice.json"){"作品"}else if file.to_string_lossy().ends_with(".battle.json"){"战斗"}else{"场景"};
                                 if ui.link(format!("{kind}   ·   {dir}")).on_hover_text(file.display().to_string()).clicked(){path=Some(file.clone());}
                             }
                         }
@@ -224,11 +225,26 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋","合击"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            14=>{
+                                use mcfx::accord::{Accord,Policy,demo::NAMES};
+                                ui.strong("实战基础特效合集 Ⅹ   ·   合击");
+                                ui.colored_label(DIM,"推荐先看围攻。拖动技能片段，观察每一刻的分配。");
+                                egui::Grid::new("accord").striped(true).spacing(vec2(10.,8.)).show(ui,|ui|{
+                                    for (i,name) in NAMES.iter().enumerate(){
+                                        ui.strong(*name);
+                                        for mode in Policy::ALL{
+                                            if ui.button(mode.title()).clicked(){joint=Some(Accord::demo(i,mode));}
+                                        }
+                                        ui.end_row();
+                                    }
+                                });
+                                if ui.link("从单个技能开始编排").clicked(){let mut d=Accord::demo(0,Policy::Fair);d.id="joint".into();d.label="我的联合排练".into();d.cues.truncate(1);d.cues[0].locked=false; joint=Some(d);}
+                            }
                             13=>{
                                 ui.strong("实战基础特效合集 Ⅸ   ·   藏锋");
                                 ui.colored_label(DIM,"选一版，进「画质优化」拖动曲线，对照同一刻的原图。");
@@ -363,6 +379,9 @@ impl Flow {
         if let Some((kind, guide)) = starter {
             let result = self.starter(mcfx::practice::Recipe::preset(kind), guide);
             self.message(result);
+        }
+        if let Some(doc) = joint {
+            self.joint = self.message(accord::Editor::new(doc, self.project.clone(), &self.root));
         }
         if let Some(doc) = skill_doc {
             self.skill = self.message(skill::StudioSkill::new(

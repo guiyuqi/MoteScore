@@ -1,4 +1,5 @@
 //! One standalone, namespace-isolated datapack per build.
+mod accord;
 mod anchor;
 mod battle;
 mod ensemble;

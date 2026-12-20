@@ -74,6 +74,9 @@ fn length(v: V) -> f64 {
 }
 impl Plan {
     pub fn simulate(&self) -> Result<Run> {
+        self.rehearse(None)
+    }
+    pub(crate) fn rehearse(&self, mut frames: Option<&mut Vec<Vec<fidelity::Job>>>) -> Result<Run> {
         let tr = &self.doc.training;
         let rounds = tr.rounds;
         let until = tr.interrupt.unwrap_or(self.period);
@@ -327,6 +330,9 @@ impl Plan {
                 let mut load = fidelity::schedule(self, q, row, &jobs);
                 load.min_requests += unserved;
                 quality.push(load);
+                if let Some(ref mut out) = frames {
+                    out.push(jobs);
+                }
             }
         }
         let total = |f: fn(&Frame) -> u32| rows.iter().map(f).sum::<u32>() * rounds;

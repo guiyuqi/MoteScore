@@ -396,10 +396,68 @@ fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
     println!("{}", plan.report);
     Ok(())
 }
+fn accord_command(file: &str, mut args: &[&str]) -> Result<()> {
+    use mcfx::accord::Accord;
+    let mut d = Accord::parse(&fs::read(file)?)?;
+    let (mut timeline, mut check, mut stagger) = (false, false, None);
+    let (mut project, mut ns, mut out, mut profile) = (None, None, None, None);
+    while !args.is_empty() {
+        match args {
+            ["--project", v, rest @ ..] => {
+                project = Some(mcfx::project::Project::open(Path::new(v))?);
+                args = rest;
+            }
+            ["--namespace", v, rest @ ..] => {
+                ns = Some(*v);
+                args = rest;
+            }
+            ["--out", v, rest @ ..] => {
+                out = Some(Path::new(v));
+                args = rest;
+            }
+            ["--profile", v, rest @ ..] => {
+                profile = Some(Path::new(v));
+                args = rest;
+            }
+            ["--stagger", v, rest @ ..] => {
+                stagger = Some(v.parse::<u32>()?);
+                args = rest;
+            }
+            ["--timeline", rest @ ..] => {
+                timeline = true;
+                args = rest;
+            }
+            ["--check", rest @ ..] => {
+                check = true;
+                args = rest;
+            }
+            _ => bail!("未知联合编排参数 {}", args[0]),
+        }
+    }
+    if let Some(n) = stagger {
+        d.stagger(n, project.as_ref())?;
+    }
+    let plan = d.resolve(project.as_ref())?;
+    let run = plan.simulate();
+    let mut stats = match (ns, out) {
+        (Some(n), Some(path)) => write_artifact(plan.compile(n)?, path, check)?,
+        (None, None) if !check => run.playback.stats.clone(),
+        _ => bail!("导出需要 --namespace NAME --out FILE.zip|DIR"),
+    };
+    if timeline {
+        stats["ticks"] = json!(run.playback.rows);
+        stats["allocation"] = json!(run.ticks);
+    }
+    if let Some(path) = profile {
+        stats["audit"] = json!(mcfx::observer::Profile::open(path)?.compare_accord(&plan)?);
+    }
+    println!("{stats}");
+    Ok(())
+}
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx accord INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
@@ -431,6 +489,7 @@ fn main() -> Result<()> {
                 json!({"profile":out,"peaks":report.report.rows.iter().map(|r|r.exact.peak).collect::<Vec<_>>()})
             );
         }
+        ["accord", file, opts @ ..] => accord_command(file, opts)?,
         ["ensemble", ns, cap, req, out, inputs @ ..] => {
             let (project, inputs) = match inputs {
                 ["--project", dir, rest @ ..] => {

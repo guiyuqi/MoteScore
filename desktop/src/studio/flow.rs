@@ -9,6 +9,7 @@ use mcfx::{
 };
 use std::sync::Arc;
 
+mod accord;
 mod arena;
 mod batch;
 mod desk;
@@ -158,6 +159,7 @@ enum Action {
 pub(super) struct Flow {
     desk: Option<desk::Desk>,
     flight: Option<flight::StudioFlight>,
+    joint: Option<accord::Editor>,
     skill: Option<skill::StudioSkill>,
     shelf_tab: usize,
     arena: Option<arena::Arena>,
@@ -220,6 +222,7 @@ impl Flow {
         let mut app = Self {
             desk: None,
             flight: None,
+            joint: None,
             skill: None,
             shelf_tab: 0,
             arena: None,
@@ -304,7 +307,8 @@ impl Flow {
                             let f = x.file_name();
                             let n = f.to_string_lossy();
                             x.file_type().is_ok_and(|f| f.is_file())
-                                && (n.ends_with(".skill.json")
+                                && (n.ends_with(".accord.json")
+                                    || n.ends_with(".skill.json")
                                     || n.ends_with(".flight.json")
                                     || n.ends_with(".practice.json")
                                     || n.ends_with(".battle.json"))
@@ -552,6 +556,16 @@ impl Flow {
             return Ok(());
         }
         let filename = path.file_name().context("无效文件名")?.to_string_lossy();
+        if filename.ends_with(".accord.json") {
+            ensure!(fs::metadata(path)?.len() <= 16 << 20, "联合工程超过 16 MiB");
+            self.joint = Some(accord::Editor::new(
+                mcfx::accord::Accord::parse(&fs::read(path)?)?,
+                self.project.clone(),
+                &self.root,
+            )?);
+            self.running = false;
+            return Ok(());
+        }
         if filename.ends_with(".skill.json") {
             self.skill = Some(skill::StudioSkill::open(path, &self.root)?);
             self.running = false;
@@ -935,6 +949,18 @@ impl Flow {
         }
         self.poll_plan(ctx);
         self.poll_observer(ctx);
+        if let Some(mut editor) = self.joint.take() {
+            match editor.draw(ctx, &self.root, invert) {
+                None => self.joint = Some(editor),
+                Some(true) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+                Some(false) => {
+                    self.do_action(Action::Home);
+                    self.recents();
+                    ctx.request_repaint();
+                }
+            }
+            return;
+        }
         if let Some(mut editor) = self.skill.take() {
             match editor.draw(ctx, &self.root, invert) {
                 None => self.skill = Some(editor),
@@ -1231,6 +1257,19 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if tab.starts_with("accord") {
+            let mut e = accord::Editor::new(
+                mcfx::accord::Accord::demo(
+                    if tab == "accord" { 3 } else { 4 },
+                    mcfx::accord::Policy::Fair,
+                ),
+                None,
+                &flow.root,
+            )?;
+            e.t = t;
+            flow.joint = Some(e);
+            return Ok(());
+        }
         if tab.starts_with("skill") {
             let mut editor = skill::StudioSkill::new(
                 if matches!(tab, "skillveil" | "skillbench") {

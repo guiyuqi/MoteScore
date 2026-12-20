@@ -21,6 +21,8 @@ use mcfx::{
 type Job = mpsc::Receiver<Result<(PathBuf, String, Option<SkillAudit>)>>;
 
 pub(super) struct StudioSkill {
+    pub(super) embedded: bool,
+    pub(super) apply: bool,
     doc: Skill,
     saved: Skill,
     original: Option<Vec<u8>>,
@@ -133,6 +135,8 @@ impl StudioSkill {
             .position(|k| !k.looks.is_empty())
             .unwrap_or(slot);
         let mut s = Self {
+            embedded: false,
+            apply: false,
             project_id: doc.id.clone(),
             tab: usize::from(doc.tracks.is_empty()),
             saved: doc.clone(),
@@ -196,6 +200,12 @@ impl StudioSkill {
             s.original = Some(bytes);
         }
         Ok(s)
+    }
+    pub(super) fn source_error(&mut self, msg: String) {
+        self.error = Some(msg);
+    }
+    pub(super) fn source(&self) -> Skill {
+        self.plan.doc.clone()
     }
     fn select(&mut self, i: usize) {
         self.debug.event = None;
@@ -448,7 +458,14 @@ impl StudioSkill {
             .show(ctx, |ui| {
                 ui.add_enabled_ui(enabled, |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        home = desk::brand(ui);
+                        if self.embedded {
+                            if ui.button("应用并返回合击").clicked() {
+                                self.apply = true;
+                            }
+                            home = ui.button("放弃并返回").clicked();
+                        } else {
+                            home = desk::brand(ui);
+                        }
                         for (j, label) in [
                             (0, "轨道"),
                             (1, "素材"),
@@ -592,6 +609,9 @@ impl StudioSkill {
                 .show(ctx, |ui| {
                     ui.add_enabled_ui(enabled, |ui| self.viewport(ui, invert));
                 });
+        }
+        if self.embedded && enabled && (self.apply || home) {
+            return Some(false);
         }
         if enabled && (home || closing) {
             self.playing = false;

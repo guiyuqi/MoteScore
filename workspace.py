@@ -101,7 +101,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.27.json"
+    files["publication/report.json"] = dist / "publication-0.28.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -122,7 +122,12 @@ def windows_bundle(args):
         filename = f"{name}-1.21.8.zip"
         files[f"samples/volley/{filename}"] = dist / "volley" / filename
     files["examples/VEIL.md"] = EXAMPLE.with_name("VEIL.md")
-    for name in ("qualitybench", "veil"):
+    files["examples/ACCORD.md"] = EXAMPLE.with_name("ACCORD.md")
+    files["samples/accord/estimates.json"] = dist / "accord/estimates.json"
+    for name in ACCORD:
+        files[f"examples/accord/{name}.accord.json"] = EXAMPLE.parent / f"accord/{name}.accord.json"
+        files[f"samples/accord/{name}-1.21.8.zip"] = dist / f"accord/{name}-1.21.8.zip"
+    for name in ("qualitybench", "veil", "accord"):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
     for path in sorted((EXAMPLE.parent / "veil").glob("*.json")):
         files[f"examples/veil/{path.name}"] = path
@@ -192,7 +197,7 @@ def windows_bundle(args):
     for panel in ("practice", "practice-check", "practice-guard", "practice-home"):
         files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/eclipse-comparison.json"] = dist / "eclipse-comparison.json"
-    for schema in ("effect", "scene", "budget", "battle", "flight", "skill", "style"):
+    for schema in ("effect", "scene", "budget", "battle", "flight", "skill", "style", "accord"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
@@ -363,7 +368,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.27.json", report)
+        write(dist / "publication-0.28.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -621,6 +626,25 @@ SHADE = ("shcut","shrise","shspin","shcross","shfour")
 TEMPER = ("txsteel","txember","txfrost","txstorm","txfour")
 BREACH = ("brfront","brexit","bredge","brmulti","brcross")
 SEAL = ("icecast", "icemove", "icewall", "icecut", "ice12")
+
+
+ACCORD = tuple(stem+v for stem in ("acombo","aduel","ahunt","araid","astorm") for v in "rof")
+
+
+def accord_packs(exe, dest):
+    dest.mkdir(exist_ok=True)
+    summary = {}
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for name in ACCORD:
+            pack = Path(tmp) / f"{name}-1.21.8.zip"
+            cmd = [exe, "accord", EXAMPLE.parent / "accord" / f"{name}.accord.json",
+                   "--namespace", "g"+name, "--out", pack]
+            report = json.loads(subprocess.check_output(cmd))
+            assert report["battle"]["accord"] and report["dropped_sites"] == 0
+            subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+            pack.replace(dest / pack.name)
+            summary[name] = report
+    (dest / "estimates.json").write_text(json.dumps(summary, ensure_ascii=False,indent=2)+"\n")
 
 
 def flight_packs(exe, dest, collection="volley"):
@@ -1448,6 +1472,7 @@ def run():
         flight_packs(exe, ROOT / "dist/temper", "temper")
         flight_packs(exe, ROOT / "dist/shade", "shade")
         flight_packs(exe, ROOT / "dist/veil", "veil")
+        accord_packs(exe, ROOT / "dist/accord")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:

@@ -1,4 +1,5 @@
 //! Shared, deterministic particle evaluation and standalone datapack generation.
+pub mod accord;
 pub mod anchor;
 pub mod automation;
 pub mod battle;

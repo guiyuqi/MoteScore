@@ -170,6 +170,8 @@ pub struct Training {
     pub targets: Vec<crate::flight::Target>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub fan: i32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub heading: i32,
 }
 fn is_zero(x: &i32) -> bool {
     *x == 0
@@ -177,9 +179,10 @@ fn is_zero(x: &i32) -> bool {
 impl Training {
     pub fn yaw(&self, slot: usize) -> f64 {
         if self.instances < 2 {
-            return 0.;
+            return self.heading as f64;
         }
-        self.fan as f64 * (2. * slot as f64 / (self.instances - 1) as f64 - 1.)
+        self.heading as f64
+            + self.fan as f64 * (2. * slot as f64 / (self.instances - 1) as f64 - 1.)
     }
     pub fn feet(&self, j: usize, t: u32) -> V {
         let mut p = self.targets[j].at(t);
@@ -197,6 +200,7 @@ impl Default for Training {
             interrupt: None,
             targets: vec![],
             fan: 0,
+            heading: 0,
         }
     }
 }
@@ -284,6 +288,7 @@ impl Skill {
         ensure!(
             t.targets.len() <= 12
                 && (-90..=90).contains(&t.fan)
+                && (-180..=180).contains(&t.heading)
                 && t.targets.iter().all(|x| (1..=480).contains(&x.travel)
                     && x.from.into_iter().chain(x.to).all(|n| n.abs() <= 64.)),
             "排练最多 12 个目标，坐标 ±64 格，移动 1–480 刻，夹角 ±90°"

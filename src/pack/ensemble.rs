@@ -8,7 +8,13 @@ use crate::skill::{
 
 /// Lend the lesser of the member's remaining allowance and the common
 /// balance. Return unspent credit immediately, for both currencies.
-fn phase(files: &mut Files, hub: &str, sub: &str, name: &str, root: &mut String) -> Result<()> {
+pub(super) fn phase(
+    files: &mut Files,
+    hub: &str,
+    sub: &str,
+    name: &str,
+    root: &mut String,
+) -> Result<()> {
     let b = format!("{sub}.b");
     let mut before = String::new();
     let mut after = String::new();

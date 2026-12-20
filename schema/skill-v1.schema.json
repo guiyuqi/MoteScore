@@ -43,6 +43,7 @@
           "minimum": 1,
           "maximum": 16
         },
+        "heading": { "type": "integer", "minimum": -180, "maximum": 180 },
         "rounds": {
           "type": "integer",
           "minimum": 1,

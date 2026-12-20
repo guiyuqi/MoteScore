@@ -78,7 +78,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 17 } else { 13 }
+            if write { 18 } else { 14 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -94,6 +94,14 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             result(call("style_get", json!({"id":"ivory"}))?)["document"]["label"],
             "月白"
         );
+        assert_eq!(
+            result(call("schema_get", json!({"kind":"accord"}))?)["type"],
+            "object"
+        );
+        let doc = mcfx::accord::Accord::demo(1, mcfx::accord::Policy::Fair);
+        let joint = result(call("accord_plan", json!({"document":doc,"tick":16}))?);
+        assert_eq!(joint["allocation"]["lanes"].as_array().unwrap().len(), 2);
+        assert_eq!(joint["summary"]["peak_sites"], 34);
         assert_eq!(
             result(call("schema_get", json!({"kind":"style"}))?)["type"],
             "object"

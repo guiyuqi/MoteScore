@@ -203,7 +203,7 @@ pub struct Load {
     pub reduced: u32,
     pub levels: [u32; 5],
 }
-pub(super) struct Job {
+pub(crate) struct Job {
     pub track: usize,
     pub age: usize,
     pub slot: usize,
