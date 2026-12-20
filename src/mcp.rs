@@ -43,6 +43,13 @@ fn tools(write: bool) -> Vec<V> {
             false,
         ),
         definition(
+            "melee_plan",
+            "Verify and simulate a free battle or replay. Returns a digest and optionally the actors, marks, casts, allocation and events at a tick.",
+            json!({"document":{"type":"object"},"tick":{"type":"integer","minimum":0}}),
+            &["document"],
+            false,
+        ),
+        definition(
             "accord_plan",
             "Simulate a multi-skill score. Pass an accord document, optional tick and stagger window. Returns cue starts, budget, deficits and per-lane allocation.",
             json!({"document":{"type":"object"},"tick":{"type":"integer","minimum":0},"stagger":{"type":"integer","minimum":0,"maximum":64}}),
@@ -73,7 +80,7 @@ fn tools(write: bool) -> Vec<V> {
         definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style","accord"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style","accord","melee"]}}),
             &["kind"],
             false,
         ),
@@ -221,6 +228,7 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
                 Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
                 Some("style") => include_str!("../schema/style-v1.schema.json"),
+                Some("melee") => include_str!("../schema/melee-v1.schema.json"),
                 Some("accord") => include_str!("../schema/accord-v1.schema.json"),
                 Some("skill") => include_str!("../schema/skill-v1.schema.json"),
                 Some("flight") => include_str!("../schema/flight-v1.schema.json"),
@@ -238,6 +246,17 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 .map(Policy::parse)
                 .transpose()?;
             json!({"document":serde_json::from_slice::<V>(&bytes)?,"revision":revision(&bytes),"policy":policy})
+        }
+        "melee_plan" => {
+            let d = mcfx::melee::Melee::read(&serde_json::to_vec(&args["document"])?)?;
+            let r = d.resolve()?.simulate()?;
+            let mut out =
+                json!({"summary":r.playback.stats,"digest":r.digest,"events":mcfx::melee::EVENTS});
+            if let Some(t) = args.get("tick") {
+                let i = usize::try_from(t.as_u64().context("invalid tick")?)?;
+                out["tick"] = json!(r.ticks.get(i).context("melee tick out of range")?);
+            }
+            out
         }
         "accord_plan" => {
             let mut d = mcfx::accord::Accord::parse(&serde_json::to_vec(&args["document"])?)?;

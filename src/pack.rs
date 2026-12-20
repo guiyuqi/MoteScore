@@ -6,6 +6,7 @@ mod ensemble;
 pub use ensemble::ensemble;
 mod flight;
 mod interactive;
+mod melee;
 mod optimized;
 mod sequence;
 mod skill;

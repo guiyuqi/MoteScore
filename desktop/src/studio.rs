@@ -975,6 +975,8 @@ impl Studio {
         {
             if p.to_string_lossy().ends_with(".scene.json")
                 || p.to_string_lossy().ends_with(".flight.json")
+                || p.to_string_lossy().ends_with(".melee.json")
+                || p.to_string_lossy().ends_with(".replay.json")
                 || p.to_string_lossy().ends_with(".accord.json")
                 || p.to_string_lossy().ends_with(".skill.json")
                 || p.to_string_lossy().ends_with(".battle.json")

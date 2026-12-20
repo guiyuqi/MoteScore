@@ -113,6 +113,8 @@ pub struct BattleStats {
     pub shown: Option<u32>,
     pub miss: Option<u32>,
     pub culled: Option<u32>,
+    pub contacts: Option<u32>,
+    pub combos: Option<u32>,
     pub locked: Option<u32>,
     pub hits: Option<u32>,
     pub checks: Option<u32>,
@@ -219,7 +221,17 @@ impl Profile {
                 );
                 for b in row.battle.iter().chain(&row.battle_live) {
                     ensure!(
-                        if b.flight {
+                        if let Some(hits) = b.contacts {
+                            !b.flight
+                                && b.starts == Some(b.done)
+                                && b.max <= 12
+                                && b.combos.is_some_and(|n| n <= hits)
+                                && b.lost.is_some()
+                                && b.hits.is_none()
+                                && b.checks.is_none()
+                                && b.walls.is_some()
+                                && b.peakops.is_some()
+                        } else if b.flight {
                             (!b.skill
                                 || ([
                                     b.shots, b.arrived, b.canceled, b.zones, b.hooks, b.cut,
@@ -273,7 +285,7 @@ impl Profile {
                                 _ => false,
                             }
                         },
-                        "Observer 飞行或锚定计数缺失或不一致"
+                        "Observer 战斗、飞行或锚定计数缺失或不一致"
                     );
                     let counts = (b.need, b.shown, b.miss, b.culled);
                     ensure!(
@@ -802,6 +814,141 @@ impl Profile {
             }
         }
         ensure!(audit.runs > 0, "没有匹配的联合记录");
+        Ok(audit)
+    }
+}
+
+impl Profile {
+    pub fn compare_melee(&mut self, p: &crate::melee::Plan) -> Result<SkillAudit> {
+        #[derive(Deserialize)]
+        struct Capture {
+            fences: Vec<Fence>,
+            battle: serde_json::Value,
+        }
+        let spec = &self.report.plan;
+        let (idx, pack) = spec
+            .packs
+            .iter()
+            .enumerate()
+            .find(|(_, m)| m.id == p.doc.id)
+            .context("当前录像未在此报告采集")?;
+        let r = p.simulate()?;
+        ensure!(
+            pack.duration == r.ticks.len()
+                && pack.sha256 == p.compile(&pack.score)?.zip_sha256()?,
+            "战斗包与当前录制、编译器不一致"
+        );
+        let (events, costs) = r.codes();
+        let mut audit = SkillAudit::default();
+        for row in self
+            .report
+            .rows
+            .iter()
+            .filter(|v| v.key == ["A", "B"][idx] && v.id == p.doc.id)
+        {
+            for n in 0..=spec.runs {
+                let phase = if n == 0 {
+                    "exact".to_owned()
+                } else {
+                    format!("live-{n}")
+                };
+                let name = format!("{} {phase}", row.view);
+                let path = format!("{}/{}/{phase}/raw.json", row.key, row.view);
+                let rec: Capture =
+                    serde_json::from_slice(&read(&mut self.archive, &path, 8 << 20)?)?;
+                ensure!(rec.fences.len() == spec.length, "逐刻实测记录不完整");
+                audit.runs += 1;
+                for (t, f) in rec.fences.iter().enumerate() {
+                    let pair = r
+                        .playback
+                        .rows
+                        .get(t)
+                        .map_or((0, 0), |v| (v.commands, v.requested));
+                    audit.ticks += 1;
+                    if f.tick != t || (f.packets, f.requested) != pair {
+                        audit.diff(
+                            Some(t as u32),
+                            format!(
+                                "{name} · {t} t 客户端应收 {}/{}，实收 {}/{}",
+                                pair.0, pair.1, f.packets, f.requested
+                            ),
+                        );
+                    }
+                }
+                let b = rec.battle;
+                for (what, key, expected) in [
+                    ("事件", "eventTrace", &events),
+                    ("实例分配", "slotTrace", &costs),
+                ] {
+                    let data: Vec<u32> = serde_json::from_value(b[key].clone())?;
+                    ensure!(
+                        data.len() <= 20000
+                            && data.iter().all(|v| (*v / 1_000_000) < pack.duration as u32),
+                        "战斗记录越界"
+                    );
+                    if key == "eventTrace" {
+                        audit.decisions += data.len();
+                    }
+                    let mut delta = BTreeMap::<u32, i32>::new();
+                    for v in expected {
+                        *delta.entry(*v).or_default() += 1;
+                    }
+                    for v in data {
+                        *delta.entry(v).or_default() -= 1;
+                    }
+                    for (v, count) in delta {
+                        if count != 0 {
+                            let t = v / 1_000_000;
+                            let code = v % 1_000_000;
+                            let info = if key == "eventTrace" {
+                                format!(
+                                    "施法 #{} 目标 {} {}",
+                                    code / 2048,
+                                    code % 2048 / 32,
+                                    crate::melee::EVENTS
+                                        .get((code % 32) as usize)
+                                        .unwrap_or(&"未知")
+                                )
+                            } else {
+                                format!(
+                                    "槽 {} 命令 {} 请求 {}",
+                                    code / 65536,
+                                    code % 65536 / 256,
+                                    code % 256
+                                )
+                            };
+                            audit.diff(
+                                Some(t),
+                                format!(
+                                    "{name} · {t} t {what} {info} {} {} 项",
+                                    if count > 0 { "缺少" } else { "多出" },
+                                    count.unsigned_abs()
+                                ),
+                            );
+                        }
+                    }
+                }
+                for (key, metric) in [
+                    ("starts", "casts"),
+                    ("done", "done"),
+                    ("events", "events"),
+                    ("total", "particle_commands"),
+                    ("max", "instances"),
+                    ("missing", "missing"),
+                    ("peak", "peak_sites"),
+                    ("maxreq", "peak_requested"),
+                    ("combos", "combos"),
+                    ("contacts", "hits"),
+                    ("walls", "walls"),
+                    ("rejected", "rejected"),
+                ] {
+                    if b[key] != r.playback.stats[metric] {
+                        audit.diff(None, format!("{name} · {metric} 计数不符"));
+                    }
+                }
+            }
+        }
+        ensure!(audit.runs > 0, "没有匹配的采集轮次");
         Ok(audit)
     }
 }

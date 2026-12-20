@@ -1,6 +1,12 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.28.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.29.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 预演多人自由施法
+
+使用 `schema_get` 查询 `melee`。只读工具 `melee_plan` 接收完整战斗工程或录像对象 `document` 和可选的绝对 `tick`，返回 `digest`、`summary`、事件名称表 `events`。指定刻数后还会返回 `tick.actors`、`marks`、`casts`、`order` 和 `events`，可按施法编号定位当刻分配或碎印。传入录像时会重新模拟，拒绝与输入不一致的逐刻结果。
+
+把 `examples/melee/micef.melee.json` 的对象作为 `document`，传入 `"tick":13`，应看到针对角色 3 的命中和碎印。输入中的施法者、目标和技能数组下标从 0 开始，事件的 `target` 从 1 开始，0 表示无具体目标。`marks` 为到期刻，到期当刻即失效。此工具只做预演，不向服务器提交命令。
 
 ## 检查联合编排
 

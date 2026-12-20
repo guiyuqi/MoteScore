@@ -6,6 +6,7 @@ pub mod battle;
 mod budget;
 pub mod effect;
 pub mod flight;
+pub mod melee;
 pub mod observer;
 pub mod pack;
 pub mod particle;

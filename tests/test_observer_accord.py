@@ -58,3 +58,39 @@ class AccordTelemetry(unittest.TestCase):
             info = dict(score="g"+name, duration=data["duration_ticks"])
             adapter.configure(info, data["battle"]["accord"])
             self.assertEqual(sum(m["casts"] for m in info["accord"]), data["casts"])
+
+
+class MeleeTelemetry(unittest.TestCase):
+    def read(self, *, last="[1000000]", **kwargs):
+        info = dict(score="jtest", duration=2)
+        counts = dict(starts=1, done=1, max=1, events=2, records=97, hits=0, lost=1)
+        counts.update(kwargs)
+
+        def command(line):
+            if line.endswith("pages.s0"):
+                return json.dumps([0] * 96)
+            if line.endswith("pages.s1"):
+                return last
+            if line.endswith("pages.e0"):
+                return "[1002053, 2080]"
+            return f"#score has {counts.get(line.split()[3][1:], 0)} points"
+
+        return adapter.measure_melee(info, {}, command)
+
+    def test_preserves_paused_records_and_lost_targets(self):
+        result = self.read()
+        self.assertEqual(result["slotTrace"], [0] * 96 + [1000000])
+        self.assertEqual(result["eventTrace"], [2080, 1002053])
+        self.assertEqual((result["lost"], result["contacts"]), (1, 0))
+        self.assertNotIn("hits", result)
+
+    def test_incomplete_or_impossible_records(self):
+        for kwargs in (dict(done=0), dict(max=13), dict(events=20000),
+                       dict(last="[]"), dict(last="[2000000]"), dict(last="[0, 0]")):
+            with self.subTest(kwargs=kwargs), self.assertRaises(RuntimeError):
+                self.read(**kwargs)
+
+    def test_checks_name_and_clock_before_commands(self):
+        for info in (dict(score="x y", duration=1), dict(score="a", duration=1086)):
+            with self.subTest(info=info), self.assertRaises(ValueError):
+                adapter.measure_melee(info, {}, self.fail)

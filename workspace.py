@@ -101,7 +101,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.28.json"
+    files["publication/report.json"] = dist / "publication-0.29.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -127,7 +127,13 @@ def windows_bundle(args):
     for name in ACCORD:
         files[f"examples/accord/{name}.accord.json"] = EXAMPLE.parent / f"accord/{name}.accord.json"
         files[f"samples/accord/{name}-1.21.8.zip"] = dist / f"accord/{name}-1.21.8.zip"
-    for name in ("qualitybench", "veil", "accord"):
+    files["examples/MELEE.md"] = EXAMPLE.with_name("MELEE.md")
+    files["samples/melee/estimates.json"] = dist / "melee/estimates.json"
+    for name in MELEE:
+        files[f"examples/melee/{name}.melee.json"] = EXAMPLE.parent / f"melee/{name}.melee.json"
+        for suffix in ("-1.21.8.zip", ".replay.json"):
+            files[f"samples/melee/{name}{suffix}"] = dist / f"melee/{name}{suffix}"
+    for name in ("qualitybench", "veil", "accord", "melee"):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
     for path in sorted((EXAMPLE.parent / "veil").glob("*.json")):
         files[f"examples/veil/{path.name}"] = path
@@ -197,7 +203,7 @@ def windows_bundle(args):
     for panel in ("practice", "practice-check", "practice-guard", "practice-home"):
         files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/eclipse-comparison.json"] = dist / "eclipse-comparison.json"
-    for schema in ("effect", "scene", "budget", "battle", "flight", "skill", "style", "accord"):
+    for schema in ("effect", "scene", "budget", "battle", "flight", "skill", "style", "accord", "melee"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
@@ -368,7 +374,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.28.json", report)
+        write(dist / "publication-0.29.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -631,6 +637,27 @@ SEAL = ("icecast", "icemove", "icewall", "icecut", "ice12")
 ACCORD = tuple(stem+v for stem in ("acombo","aduel","ahunt","araid","astorm") for v in "rof")
 
 
+MELEE = tuple(stem+v for stem in ("mchain","mchase","mice","mclash","mhunt") for v in "rof")
+
+
+def melee_packs(exe, dest):
+    dest.mkdir(exist_ok=True)
+    summary = {}
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for name in MELEE:
+            pack = Path(tmp) / f"{name}-1.21.8.zip"
+            tape = Path(tmp) / f"{name}.replay.json"
+            cmd = [exe, "melee", EXAMPLE.parent / "melee" / f"{name}.melee.json",
+                   "--namespace", "j"+name, "--out", pack, "--record", tape]
+            report = json.loads(subprocess.check_output(cmd))
+            assert report["battle"]["melee"] and not report["missing"] and report["casts"]==report["done"]
+            subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
+            pack.replace(dest / pack.name)
+            tape.replace(dest / tape.name)
+            summary[name] = report
+    (dest / "estimates.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2)+"\n")
+
+
 def accord_packs(exe, dest):
     dest.mkdir(exist_ok=True)
     summary = {}
@@ -700,6 +727,85 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def melee_smoke(exe, folder):
+    """Real cast entry points, no replay controller, one shared target."""
+    pack = folder / "melee_live"
+    subprocess.run([exe,"melee",EXAMPLE.parent/"melee/micef.melee.json","--namespace","jm","--out",pack],
+                   check=True, stdout=subprocess.DEVNULL)
+    hooks = pack / "data/check/function"
+    hooks.mkdir(parents=True)
+    (pack/"data/jm/tags/function/on_hits.json").write_text('{"values":["check:hit"]}')
+    (hooks/"hit.mcfunction").write_text("execute if score @s jm.bind = #who jm.b run scoreboard players add #callback jm.b 1\n")
+    cmd = ["tick freeze","forceload add -32 -32 32 32","function jm:reset",
+           'summon minecraft:armor_stand 0 91 0 {Tags:["a"],NoGravity:1b}',
+           'summon minecraft:armor_stand 2 91 5 {Tags:["b"],NoGravity:1b}',
+           'summon minecraft:armor_stand 0 91 5 {Tags:["v","jm.target"],NoGravity:1b}']
+    checks = []
+
+    def expect(expr):
+        checks.append(f"MCFX_OK_melee_{len(checks)}")
+        cmd.append(f"execute {expr} run say {checks[-1]}.")
+
+    def score(name,n):
+        cmd.append(f"scoreboard players get #{name} jm.b")
+        expect(f"if score #{name} jm.b matches {n}")
+
+    def step(n):
+        while n:
+            block = min(4,n)
+            (hooks/f"step{block}.mcfunction").write_text("function jm:dispatch\n"*block)
+            cmd.append(f"function check:step{block}")
+            n -= block
+
+    def cast(who,skill):
+        cmd.append(f"execute as @e[tag={who},limit=1] at @s store result storage check:id n.id int 1 run function jm:cast/{skill}")
+
+    cast("a","ice")
+    cast("a","ice")
+    cmd.append("function jm:pause with storage check:id n")
+    step(3)
+    expect("if entity @e[tag=jm.cast,scores={jm.pause=1,jm.age=0}]")
+    expect("if entity @e[tag=jm.cast,scores={jm.pause=0,jm.age=3}]")
+    cmd.append("function jm:resume with storage check:id n")
+    step(1)
+    cmd.append("function jm:cancel with storage check:id n")
+    step(8)
+    score("cut",1)
+    score("marks",1)
+    cast("b","curve")
+    cast("b","curve")
+    step(16)
+    score("combos",1)
+    score("hits",3)
+    score("callback",3)
+    score("done",4)
+    cmd.append("setblock 0 92 2 minecraft:stone")
+    cast("a","ice")
+    step(10)
+    score("walls",1)
+    cmd.append("setblock 0 92 2 minecraft:air")
+    cast("a","ice")
+    step(2)
+    cmd.append("kill @e[tag=v]")
+    step(2)
+    score("lost",1)
+    cmd.append('summon minecraft:armor_stand 0 91 5 {Tags:["v","jm.target"],NoGravity:1b}')
+    for _ in range(13):
+        cast("b","curve")
+    step(16)
+    score("rejected",1)
+    score("max",12)
+    score("starts",18)
+    score("done",18)
+    score("hits",15)
+    score("peak","1..40")
+    score("maxreq","1..48")
+    score("missing","1..")
+    expect("unless entity @e[tag=jm.cast]")
+    expect("unless entity @e[tag=jm.instance]")
+    run_assertions(pack,cmd,checks,"1.21.8")
 
 
 def ensemble_smoke(exe, folder):
@@ -1473,6 +1579,7 @@ def run():
         flight_packs(exe, ROOT / "dist/shade", "shade")
         flight_packs(exe, ROOT / "dist/veil", "veil")
         accord_packs(exe, ROOT / "dist/accord")
+        melee_packs(exe, ROOT / "dist/melee")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -1491,6 +1598,7 @@ def run():
         skill_smoke(exe, Path(tmp))
         breach_smoke(exe, Path(tmp))
         ensemble_smoke(exe, Path(tmp))
+        melee_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

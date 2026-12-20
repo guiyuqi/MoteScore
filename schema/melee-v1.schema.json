@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MoteScore Melee 1.21.8",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "mc-particle-melee"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "minecraft_version": {
+      "const": "1.21.8"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "length": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 960
+    },
+    "policy": {
+      "enum": [
+        "independent",
+        "ordered",
+        "fair"
+      ]
+    },
+    "commands": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "requests": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    },
+    "hold": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "actors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "pos": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -28,
+              "maximum": 28
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "pos"
+        ]
+      },
+      "minItems": 2,
+      "maxItems": 16
+    },
+    "obstacles": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": -28,
+          "maximum": 28
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 0,
+      "maxItems": 24
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "kind": {
+            "enum": [
+              "blade",
+              "bolt",
+              "dash",
+              "nova"
+            ]
+          },
+          "windup": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60
+          },
+          "life": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 16
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1.5
+          },
+          "urgent": {
+            "type": "boolean"
+          },
+          "give": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "consume": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "ttl": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "pattern": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "windup",
+          "life",
+          "radius",
+          "speed",
+          "urgent",
+          "give",
+          "consume",
+          "ttl"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 959
+          },
+          "input": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "cast"
+                  },
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 384
+                  },
+                  "skill": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 7
+                  },
+                  "to": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "from": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "op",
+                  "id",
+                  "skill",
+                  "to",
+                  "from"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "move"
+                  },
+                  "who": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "pos": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -28,
+                      "maximum": 28
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "op",
+                  "who",
+                  "pos"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "leave"
+                  },
+                  "who": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "op",
+                  "who"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "mark"
+                  },
+                  "who": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "channel": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4
+                  },
+                  "ttl": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 600
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "op",
+                  "who",
+                  "channel",
+                  "ttl"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "enum": [
+                      "pause",
+                      "resume",
+                      "cancel"
+                    ]
+                  },
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 384
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "op",
+                  "id"
+                ]
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "tick",
+          "input"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 2048
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schema_version",
+    "minecraft_version",
+    "id",
+    "label",
+    "seed",
+    "length",
+    "policy",
+    "commands",
+    "requests",
+    "hold",
+    "actors",
+    "obstacles",
+    "skills",
+    "actions"
+  ]
+}

@@ -64,3 +64,35 @@ def measure(info, result, command, area_trace):
     result.update(members=rows, consistent=all(r["consistent"] for r in rows),
                   events=0, q0=0, q1=0, q2=0, q3=0, q4=0)
     return result
+
+
+def measure_melee(info, result, command):
+    """Get server decisions, including zero-spend active slots, in full."""
+    ns = info["score"]
+    if not re.fullmatch(r"[a-z0-9_]{1,9}", ns) or not 1 <= info["duration"] <= 1085:
+        raise ValueError("战斗包的命名空间或时长无效")
+    for key in ("starts done events rejected hits combos marks walls lost cut max peak maxreq "
+                "total work peakops missing records").split():
+        reply = command(f"scoreboard players get #{key} {ns}.b")
+        m = re.search(r" has ([0-9]+) ", reply)
+        if not m:
+            raise RuntimeError(f"读取战斗计数 {key} 失败 {reply}")
+        result["contacts" if key == "hits" else key] = int(m[1])
+    if result["starts"] != result["done"] or result["max"] > 12:
+        raise RuntimeError(f"战斗实例未完成或越界 {result}")
+    if result["records"] + result["events"] > 20000:
+        raise RuntimeError("战斗明细溢出")
+    for key, page, count in (("slotTrace","s",result["records"]),("eventTrace","e",result["events"])):
+        values = []
+        for start in range(0, count, 96):
+            reply = command(f"data get storage {ns}:trace pages.{page}{start//96}")
+            m = re.search(r"\[([0-9, ]+)\]\s*$", reply)
+            if not m:
+                raise RuntimeError(f"缺少战斗明细 {key} {start} {reply[:95]}")
+            chunk = [int(n) for n in m[1].split(",")]
+            if len(chunk) != min(96,count-start) or any(v//1000000 >= info["duration"] for v in chunk):
+                raise RuntimeError("战斗明细被截断或时刻越界")
+            values.extend(chunk)
+        result[key] = sorted(values)
+    result.update(q0=0,q1=0,q2=0,q3=0,q4=0)
+    return result

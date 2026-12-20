@@ -155,6 +155,17 @@ try {
         if ($name -eq 'astormf' -and ($p.area_tests -ne 72 -or $p.area_hits -ne 66 -or $p.peak_sites -ne 154)) { throw 'Accord accounting mismatch' }
     }
     Write-Output 'Verified 15 Accord packs'
+    foreach ($name in 'mhuntf','mhuntr','mhunto','mclashr','mclasho','mclashf','mchainf','mchainr','mchaino','mchaser','mchaseo','mchasef','micef','micer','miceo') {
+        $path = Join-Path $root "examples\melee\$name.melee.json"
+        $zip = Join-Path $root "samples\melee\$name-1.21.8.zip"
+        $tape = Join-Path $root "samples\melee\$name.replay.json"
+        $p = & $cli melee $path --namespace "j$name" --out $zip --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or !$p.battle.melee -or $p.missing -or $p.done -ne $p.casts) { throw "Melee mismatch: $name" }
+        $replay = & $cli melee $tape | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or !$replay.digest -or $replay.digest -ne $p.digest) {throw "Replay mismatch: $name"}
+        if ($name -eq 'mhuntf' -and ($p.instances -ne 10 -or $p.hits -ne 96 -or $p.peak_sites -ne 108)) {throw 'Budget mismatch'}
+    }
+    Write-Output 'Verified 15 Melee packs and deterministic replays'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }
