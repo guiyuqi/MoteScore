@@ -80,6 +80,12 @@ pub(super) fn inspector(
             ui.selectable_value(view, i as u8, *title);
         }
     });
+    ui.checkbox(&mut s.adaptive, "自适应曲率采样")
+        .on_hover_text("直段少放点，保留折弯、两侧边缘和颜色变化。点距决定源点密度。");
+    if s.adaptive {
+        value(ui, "误差 / 格", &mut s.tolerance, 0.0001, 0.5, 0.001);
+        value(ui, "点距倍数", &mut s.gap_factor, 1., 4., 0.1);
+    }
     if s.form != before.form {
         *point = 0;
     }

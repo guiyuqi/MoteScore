@@ -33,12 +33,16 @@ pub struct Run {
     pub occurrences: Vec<Occurrence>,
     pub events: Vec<ContextFrame>,
     pub decisions: Vec<Decision>,
+    pub quality: Vec<fidelity::Load>,
     pub gated: Vec<Stop>,
 }
 impl Run {
     pub fn timeline(self, stats: Option<Value>) -> Value {
         let mut result = stats.unwrap_or(self.playback.stats);
         result["ticks"] = json!(self.playback.rows);
+        if !self.quality.is_empty() {
+            result["quality_ticks"] = json!(self.quality);
+        }
         result["occurrences"] = json!(self.occurrences);
         result["area_decisions"] = json!(self.decisions);
         result["power_skips"] = json!(self.gated);
@@ -46,9 +50,15 @@ impl Run {
         result
     }
 }
-fn paint(frame: &mut Frame, points: &[Site<'static>], origin: V, budget: u32) {
-    if frame.commands + points.len() as u32 > budget {
+fn paint(frame: &mut Frame, points: &[Site<'static>], origin: V, doc: &Skill, unserved: &mut u32) {
+    let ask = points.iter().map(|p| p.dust.count.max(1)).sum::<u32>();
+    if frame.commands + points.len() as u32 > doc.budget
+        || doc
+            .quality
+            .is_some_and(|q| frame.requested + ask > q.requests)
+    {
         frame.dropped += points.len() as u32;
+        *unserved += ask;
         return;
     }
     for site in points {
@@ -114,11 +124,14 @@ impl Plan {
         let mut active = vec![Vec::<usize>::new(); self.order.len()];
         let (mut launches, mut zones, mut hooks, mut hits, mut walls, mut lost) =
             (0, 0, 0, 0, 0, 0);
+        let mut quality = Vec::new();
         for t in 0..until {
+            let mut jobs = vec![];
+            let mut unserved = 0;
             let row = &mut rows[t as usize];
             if t.is_multiple_of(4) {
                 for j in 0..tr.targets.len() {
-                    paint(row, &zone::dummy(), tr.feet(j, t), self.doc.budget);
+                    paint(row, &zone::dummy(), tr.feet(j, t), &self.doc, &mut unserved);
                 }
             }
             for &i in &self.order {
@@ -201,7 +214,7 @@ impl Plan {
                             .sites
                             .chunk_by(|a, b| a.emitter == b.emitter && a.index < b.index)
                         {
-                            paint(row, points, origin, self.doc.budget);
+                            paint(row, points, origin, &self.doc, &mut unserved);
                         }
                         for contact in &source.contacts {
                             ctx.signal = match contact.event {
@@ -252,7 +265,7 @@ impl Plan {
                             for p in &mut sweep {
                                 p.position = pivot.world(p.position);
                             }
-                            paint(row, &sweep, [0.; 3], self.doc.budget);
+                            paint(row, &sweep, [0.; 3], &self.doc, &mut unserved);
                             for target in 0..tr.targets.len() {
                                 let feet = tr.feet(target, t);
                                 let verdict = z.test(
@@ -263,7 +276,7 @@ impl Plan {
                                 );
                                 if verdict == Verdict::Hit {
                                     last_hits.insert((index, target), t);
-                                    paint(row, &z.flash(), feet, self.doc.budget);
+                                    paint(row, &z.flash(), feet, &self.doc, &mut unserved);
                                 }
                                 decisions.push(Decision {
                                     tick: t,
@@ -280,12 +293,22 @@ impl Plan {
                         if let Some(frames) = self.visuals.get(&i)
                             && k.paint_slot.is_none_or(|s| s as usize == ctx.slot + 1)
                         {
-                            paint(
-                                row,
-                                &k.styled(ctx.slot, &frames[age]),
-                                ctx.pos,
-                                self.doc.budget,
-                            );
+                            if self.doc.quality.is_some() {
+                                jobs.push(fidelity::Job {
+                                    track: i,
+                                    slot: ctx.slot,
+                                    age,
+                                    pos: ctx.pos,
+                                });
+                            } else {
+                                paint(
+                                    row,
+                                    &k.styled(ctx.slot, &frames[age]),
+                                    ctx.pos,
+                                    &self.doc,
+                                    &mut unserved,
+                                );
+                            }
                         }
                         if age + 1 == self.duration[i] as usize {
                             ctx.signal = Signal::End;
@@ -300,6 +323,11 @@ impl Plan {
                     events.push(e);
                 }
             }
+            if let Some(q) = self.doc.quality {
+                let mut load = fidelity::schedule(self, q, row, &jobs);
+                load.min_requests += unserved;
+                quality.push(load);
+            }
         }
         let total = |f: fn(&Frame) -> u32| rows.iter().map(f).sum::<u32>() * rounds;
         let peak = |f: fn(&Frame) -> u32| rows.iter().map(f).max().unwrap_or(0);
@@ -310,7 +338,7 @@ impl Plan {
                 demand.observe(n * self.period + t as u32, &frame.sites);
             }
         }
-        let stats = json!({"id":self.doc.id,"label":self.doc.label,"revision":self.revision,"dependencies":self.dependencies,
+        let mut stats = json!({"id":self.doc.id,"label":self.doc.label,"revision":self.revision,"dependencies":self.dependencies,
         "instances":tr.instances,"rounds":rounds,"period":self.period,"duration_ticks":self.period*rounds,"budget":self.doc.budget,
         "particles":demand.breakdown(),"area_tests":decisions.len() as u32*rounds,"area_hits":count(Verdict::Hit),"area_outside":count(Verdict::Outside),
         "area_height":count(Verdict::Height),"area_repeat":count(Verdict::Repeat),"power_skips":gated.len() as u32*rounds,
@@ -318,7 +346,19 @@ impl Plan {
         "cut":if tr.interrupt.is_some(){tr.instances*rounds}else{0},"particle_commands":total(|r|r.commands),
         "requested_particles":total(|r|r.requested),"peak_sites":peak(|r|r.commands),"peak_requested":peak(|r|r.requested),
         "probes":total(|r|r.probes),"peak_probes":peak(|r|r.probes),"dropped_sites":total(|r|r.dropped)});
+        if let Some(q) = self.doc.quality {
+            quality.resize_with(self.period as usize, Default::default);
+            let sum = |f: fn(&fidelity::Load) -> u32| {
+                quality.iter().map(|l| u64::from(f(l))).sum::<u64>() * u64::from(rounds)
+            };
+            stats["quality"] = json!({"policy":q,"source_sites":sum(|l|l.source),"reduced_sites":sum(|l|l.reduced),
+              "protected":sum(|l|l.protected),"missing":sum(|l|l.missing),
+              "first_missing":quality.iter().position(|l|l.missing>0),
+              "minimum_commands":quality.iter().map(|l|l.minimum).max().unwrap_or(0),
+              "minimum_requests":quality.iter().map(|l|l.min_requests).max().unwrap_or(0)});
+        }
         Ok(Run {
+            quality,
             playback: Playback { rows, stats, paths },
             occurrences,
             events,

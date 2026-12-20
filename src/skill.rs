@@ -18,9 +18,11 @@ use std::collections::{BTreeMap, BTreeSet};
 mod assets;
 pub mod breach;
 pub mod demo;
+pub mod fidelity;
 mod playback;
 pub mod shade;
 pub mod temper;
+pub mod veil;
 pub(crate) mod zone;
 pub use assets::{Binding, Kind, Mode, Payload};
 pub use playback::{ContextFrame, Occurrence, Run};
@@ -128,6 +130,8 @@ pub struct Track {
     pub looks: Vec<crate::style::Look>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paint_slot: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contour: Option<fidelity::Contour>,
     pub action: Action,
 }
 impl Track {
@@ -143,6 +147,7 @@ impl Track {
             styles: vec![],
             looks: vec![],
             paint_slot: None,
+            contour: None,
             action,
         }
     }
@@ -206,6 +211,8 @@ pub struct Skill {
     pub power: u32,
     pub seed: u32,
     pub budget: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<fidelity::Quality>,
     pub training: Training,
     pub assets: BTreeMap<String, Binding>,
     pub tracks: Vec<Track>,
@@ -219,6 +226,7 @@ pub struct Plan {
     pub revision: String,
     pub flight: Flight,
     pub lanes: BTreeMap<usize, usize>,
+    pub(crate) grades: BTreeMap<usize, Vec<fidelity::Ranks>>,
     pub(crate) visuals: BTreeMap<usize, Vec<Vec<Site<'static>>>>,
 }
 impl Skill {
@@ -232,6 +240,7 @@ impl Skill {
             power: 100,
             seed: 17,
             budget: 960,
+            quality: None,
             training: Training::default(),
             assets: BTreeMap::new(),
             tracks: vec![],
@@ -245,6 +254,7 @@ impl Skill {
     }
     fn order(&self) -> Result<Vec<usize>> {
         let t = &self.training;
+        fidelity::validate(self)?;
         ensure!(
             self.format == "mc-particle-skill"
                 && self.schema_version == 1
@@ -451,7 +461,11 @@ impl Skill {
                     offset,
                 } => {
                     let a = &doc.assets[asset];
-                    let mut frames = a.data()?.visual(a.kind)?.sample()?;
+                    let mut visual = a.data()?.visual(a.kind)?;
+                    if doc.quality.is_some_and(|q| q.adaptive) {
+                        fidelity::adapt(&mut visual.source);
+                    }
+                    let mut frames = visual.sample()?;
                     duration[i] = frames.len() as u32;
                     for p in frames.iter_mut().flatten() {
                         p.position = std::array::from_fn(|j| offset[j] + p.position[j] * scale);
@@ -513,7 +527,18 @@ impl Skill {
         if !style_deps.is_empty() {
             dependencies["styles"] = json!(style_deps);
         }
+        let mut grades = BTreeMap::new();
+        if doc.quality.is_some() {
+            for (&i, frames) in &visuals {
+                let contour = doc.tracks[i].contour.unwrap_or_default();
+                grades.insert(
+                    i,
+                    frames.iter().map(|p| fidelity::ranks(p, contour)).collect(),
+                );
+            }
+        }
         Ok(Plan {
+            grades,
             doc,
             order,
             duration,

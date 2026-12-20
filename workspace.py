@@ -101,7 +101,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.26.json"
+    files["publication/report.json"] = dist / "publication-0.27.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -121,6 +121,16 @@ def windows_bundle(args):
         files[f"examples/volley/{src}"] = EXAMPLE.parent / "volley" / src
         filename = f"{name}-1.21.8.zip"
         files[f"samples/volley/{filename}"] = dist / "volley" / filename
+    files["examples/VEIL.md"] = EXAMPLE.with_name("VEIL.md")
+    for name in ("qualitybench", "veil"):
+        files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
+    for path in sorted((EXAMPLE.parent / "veil").glob("*.json")):
+        files[f"examples/veil/{path.name}"] = path
+    files["samples/veil/fxteam-1.21.8.zip"] = dist / "veil/fxteam-1.21.8.zip"
+    files["samples/veil/estimates.json"] = dist / "veil/estimates.json"
+    for name in VEIL:
+        filename = f"{name}-1.21.8.zip"
+        files[f"samples/veil/{filename}"] = dist / "veil" / filename
     files["examples/SHADE.md"] = EXAMPLE.with_name("SHADE.md")
     for name in ("trajectory", "shade", "shadetrack"):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
@@ -305,8 +315,8 @@ def demo_project(exe):
         for name in ("seeker", "volley", "range16"):
             shutil.copy2(EXAMPLE.parent / "volley" / f"{name}.flight.json", flights)
         shutil.copy2(EXAMPLE.parent / "chain/chain.flight.json", flights)
-        for name in SEAL + BREACH + TEMPER + SHADE:
-            folder_name = "seal" if name in SEAL else "breach" if name in BREACH else "temper" if name in TEMPER else "shade"
+        for name in SEAL + BREACH + TEMPER + SHADE + VEIL:
+            folder_name = "seal" if name in SEAL else "breach" if name in BREACH else "temper" if name in TEMPER else "shade" if name in SHADE else "veil"
             doc = json.loads((EXAMPLE.parent / f"{folder_name}/{name}.skill.json").read_text(encoding="utf-8"))
             for item in doc["assets"].values():
                 data = item.pop("snapshot")
@@ -316,7 +326,7 @@ def demo_project(exe):
                 for key, pattern in data.get("patterns", {}).items():
                     write(sources / f"{key}.mcfx.json", pattern)
                 item["mode"] = "reference"
-            if name in SHADE:
+            if name in SHADE + VEIL:
                 styles = root / "content/mcfx-styles"
                 styles.mkdir(exist_ok=True)
                 for track in doc["tracks"]:
@@ -353,7 +363,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.26.json", report)
+        write(dist / "publication-0.27.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -606,6 +616,7 @@ VOLLEY = ("arrow","seeker","ember","pierce","recall","ray","volley","range1","ra
 CHAIN = ("frost","split","jump","blade","seed","ripple","chain","link8","link16")
 
 
+VEIL = tuple(f"{stem}{v}" for stem in ("vlight","vcurve","vbreak","vrain","veight") for v in "rsd") + ("vproof",)
 SHADE = ("shcut","shrise","shspin","shcross","shfour")
 TEMPER = ("txsteel","txember","txfrost","txstorm","txfour")
 BREACH = ("brfront","brexit","bredge","brmulti","brcross")
@@ -616,8 +627,8 @@ def flight_packs(exe, dest, collection="volley"):
     dest.mkdir(exist_ok=True)
     summary = {}
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
-        kind = "skill" if collection in ("seal", "breach","temper","shade") else "flight"
-        for name in {"chain": CHAIN, "volley": VOLLEY, "seal": SEAL, "breach": BREACH,"temper": TEMPER, "shade": SHADE}[collection]:
+        kind = "skill" if collection in ("seal", "breach","temper","shade","veil") else "flight"
+        for name in {"chain": CHAIN, "volley": VOLLEY, "seal": SEAL, "breach": BREACH,"temper": TEMPER, "shade": SHADE, "veil": VEIL}[collection]:
             pack = Path(tmp) / f"{name}-1.21.8.zip"
             cmd = [exe, kind, EXAMPLE.parent / collection / f"{name}.{kind}.json",
                    "--namespace", "fx"+name, "--out", pack]
@@ -626,6 +637,13 @@ def flight_packs(exe, dest, collection="volley"):
             subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
             pack.replace(dest / pack.name)
             summary[name] = report
+        if collection == "veil":
+            shared = Path(tmp) / "fxteam-1.21.8.zip"
+            src = EXAMPLE.parent / collection
+            subprocess.run([exe, "ensemble", "fxteam", "23", "30", shared,
+                            src / "vcurved.skill.json", src / "vbreakd.skill.json"],
+                           check=True, stdout=subprocess.DEVNULL)
+            shared.replace(dest / shared.name)
     (dest/"estimates.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
 
@@ -658,6 +676,32 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def ensemble_smoke(exe, folder):
+    pack = folder / "shared"
+    source = EXAMPLE.parent / "veil"
+    subprocess.run([exe, "ensemble", "vs", "23", "30", pack,
+                    source / "vcurved.skill.json", source / "vbreakd.skill.json"],
+                   check=True, stdout=subprocess.DEVNULL)
+    hooks = pack / "data/check/function"
+    hooks.mkdir(parents=True)
+    (hooks / "step.mcfunction").write_text("function vs:dispatch\n" * 4, encoding="utf-8")
+    cmd = ["tick freeze", "forceload add -32 -32 32 32",
+           "execute positioned 0 70 0 run function vs:spawn"] + ["function check:step"] * 11
+    checks = []
+    def expect(expr, key):
+        checks.append("MCFX_OK_shared_" + key)
+        cmd.append(f"execute {expr} run say {checks[-1]}.")
+    for ns in ("vs1", "vs2"):
+        expect(f"unless entity @e[tag={ns}.actor]", ns + "done")
+        for k, value in dict(zhit=1, ztests=1, short=0, dropped=0, protected="1..").items():
+            expect(f"if score #{k} {ns}.b matches {value}", ns + k)
+    for k, value in dict(peak="17..23", maxreq="19..30", lock=0).items():
+        cmd.append(f"scoreboard players get #{k} vs.b")
+        expect(f"if score #{k} vs.b matches {value}", k)
+    expect("if score #trim vs1.b matches 1..", "reduced")
+    run_assertions(pack, cmd, checks, "1.21.8")
 
 
 def breach_smoke(exe, folder):
@@ -1403,6 +1447,7 @@ def run():
         flight_packs(exe, ROOT / "dist/breach", "breach")
         flight_packs(exe, ROOT / "dist/temper", "temper")
         flight_packs(exe, ROOT / "dist/shade", "shade")
+        flight_packs(exe, ROOT / "dist/veil", "veil")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -1420,6 +1465,7 @@ def run():
         chain_smoke(exe, Path(tmp))
         skill_smoke(exe, Path(tmp))
         breach_smoke(exe, Path(tmp))
+        ensemble_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

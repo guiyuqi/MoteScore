@@ -350,10 +350,7 @@ tag @e[tag={ns}.pin] remove {ns}.pin")?;
         }
         let count = sites.len();
         let ask: u32 = sites.iter().map(|p| p.dust.count.max(1)).sum();
-        let mut lines=format!("execute unless score #free {b} matches {count}.. run return run scoreboard players add #dropped {b} {count}
-scoreboard players remove #free {b} {count}
-scoreboard players add #used {b} {count}
-scoreboard players add #ask {b} {ask}\n");
+        let mut lines = spend(&b, count, ask);
         for site in sites {
             let mut s = site.clone();
             let [x, y, z] = s.position.map(num);

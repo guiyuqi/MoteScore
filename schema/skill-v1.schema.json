@@ -558,6 +558,22 @@
                 }
               ]
             }
+          },
+          "contour": {
+            "type": "object",
+            "properties": {
+              "points": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 32
+              },
+              "priority": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -572,6 +588,31 @@
       },
       "minItems": 0,
       "maxItems": 48
+    },
+    "quality": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "static",
+            "dynamic"
+          ]
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "adaptive": {
+          "type": "boolean"
+        },
+        "requests": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 262144
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [

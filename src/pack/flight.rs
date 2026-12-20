@@ -52,6 +52,7 @@ scoreboard players set #used {b} 0
 scoreboard players set #ask {b} 0
 scoreboard players set #active {b} 0
 scoreboard players set #obj {b} 0
+scoreboard players set #quota {b} 2147483647
 scoreboard players set #free {b} {}
 execute as @e[tag={ns}.instance,tag=!{ns}.pause,scores={{{ns}.wave=0}}] at @s run function {ns}:wave
 execute as @e[tag={ns}.owned] run scoreboard players add #obj {b} 1
@@ -470,10 +471,7 @@ fn feedback(
             writeln!(body, "function {ns}:skill/event/{n}/{id}")?;
         }
         chain::fire(files, ns, s, n, event, tree, &mut body)?;
-        writeln!(body,"execute unless score #free {b} matches {count}.. run return run scoreboard players add #dropped {b} {count}
-scoreboard players remove #free {b} {count}
-scoreboard players add #used {b} {count}
-scoreboard players add #ask {b} {req}")?;
+        body.push_str(&spend(&b, count, req));
         for p in sites {
             body.push_str(&particle(p));
         }
@@ -695,7 +693,14 @@ pub(super) fn meter(files: &mut Files, ns: &str) -> Result<usize> {
         if selectors > 0 {
             writeln!(metering, "scoreboard players add #scans {b} {selectors}")?;
         }
-        let at = if name == "dispatch" {
+        // The quality wrapper returns early on idle ticks, and start resets
+        // #ops. Charge the wrapper only after that reset, before the passes.
+        let at = if name == "dispatch" && body.contains(":quality/start\n") {
+            body.find(&format!("function {ns}:quality/pass/"))
+                .context("missing quality pass")?
+        } else if matches!(name, "dispatch" | "quality/start")
+            && body.contains("scoreboard players set #used")
+        {
             body.find("scoreboard players set #used").unwrap()
         } else {
             body.find('\n').unwrap() + 1
@@ -703,4 +708,13 @@ pub(super) fn meter(files: &mut Files, ns: &str) -> Result<usize> {
         body.insert_str(at, &metering);
     }
     Ok(lines)
+}
+
+pub(super) fn spend(b: &str, count: usize, req: u32) -> String {
+    format!("execute unless score #free {b} matches {count}.. run return run scoreboard players add #dropped {b} {count}
+execute unless score #quota {b} matches {req}.. run return run scoreboard players add #dropped {b} {count}
+scoreboard players remove #free {b} {count}
+scoreboard players remove #quota {b} {req}
+scoreboard players add #used {b} {count}
+scoreboard players add #ask {b} {req}\n")
 }

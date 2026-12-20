@@ -1,6 +1,6 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.26.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.27.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
 
 ## 读取轨迹和样式
 
@@ -13,6 +13,10 @@ MCFX 0.26.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 `particle_catalog` 是只读工具。无参数返回 114 项。`{"name":"particle_catalog","arguments":{"query":"渐变","writable_only":true}}` 可按中文名称、分组或 ID 检索。可输出的 20 种带有可直接使用的 `output`、所属队列和可选资源。`writable=false` 仅可查阅。
 
 调用 `skill_plan` 查询 `txfour` 的第 17 刻，可从 `summary.particles.types` 和 `summary.particles.queues` 读取整场各类型的命令、请求和队列峰值。`summary.area_hits` 统计的是范围命中。
+
+## 检查技能画质
+
+调用 `skill_plan`，参数为 `{"id":"vcurved","tick":16}`。`summary.quality` 给出全程保底批数、首次不足的轮内刻、保底峰值和分级减少的点数。`quality.levels` 依次列出本刻极简到原始的五组新增视觉命令。该例为 `[4,1,5,9,0]`，加上判定与目标等固定开销，本刻共 23 条。`source_sites` 在曲率采样后统计。若要计入采样本身的收益，另读 `vcurver`。旧技能没有 `quality` 字段。
 
 ## 检查技能
 
@@ -74,7 +78,7 @@ MCFX 0.26.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 
 1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
 2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
-3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 28 个 Pattern、15 个场景、三份战斗编排、七份飞行文档和五份技能。用以下任务试用。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 39 个 Pattern、15 个场景、三份战斗编排、七份飞行文档、36 份技能和四份共享样式。用以下任务试用。
 
 > 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
 

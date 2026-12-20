@@ -1,6 +1,7 @@
 //! Compile the same causal order as the editor. Markers own their event
 //! snapshots. Scoreboard scratch registers only live for one synchronous call.
 use super::*;
+mod fidelity;
 mod zone;
 use crate::flight::{Motion, chain::Tree};
 use crate::skill::{Action, Plan, Signal};
@@ -48,11 +49,10 @@ scoreboard players set #ask {b} 0
 scoreboard players set #active {b} 0
 scoreboard players set #inair {b} 0
 scoreboard players set #obj {b} 0
-scoreboard players set #free {b} {}
-execute as @e[tag={ns}.instance,tag=!{ns}.pause,scores={{{ns}.wave=0}}] at @s run function {ns}:wave
+{}execute as @e[tag={ns}.instance,tag=!{ns}.pause,scores={{{ns}.wave=0}}] at @s run function {ns}:wave
 execute as @e[tag={ns}.cast,tag=!{ns}.pause] at @s run function {ns}:skill/clock
 ",
-            self.doc.budget
+            if self.doc.quality.is_some(){String::new()}else{format!("scoreboard players set #free {b} {}\nscoreboard players set #quota {b} 2147483647\n",self.doc.budget)}
         );
         self.casts(&mut files, ns, &init, &reset_if)?;
         controls(&mut files, ns)?;
@@ -99,6 +99,12 @@ execute as @e[tag={ns}.cast,tag=!{ns}.pause] at @s run function {ns}:skill/clock
         if linked {
             chain::compile(&mut files, ns, &self.flight, &tree, &mut dispatch)?;
         }
+        let mut wrapper = None;
+        if let Some(q) = self.doc.quality {
+            wrapper = Some(fidelity::stages(self, &mut files, ns, q, &dispatch)?);
+            dispatch =
+                format!("kill @e[tag={ns}.expire]\ntag @e[tag={ns}.ready] remove {ns}.ready\n");
+        }
         if !tr.targets.is_empty() {
             writeln!(dispatch, "kill @e[type=minecraft:marker,tag={ns}.sample]")?;
         }
@@ -116,7 +122,12 @@ scoreboard players operation #work {b} += #ops {b}
 scoreboard players operation #objects {b} > #obj {b}
 scoreboard players set #lock {b} 0"
         )?;
-        function(&mut files, ns, "dispatch", &dispatch);
+        if let Some(body) = wrapper {
+            function(&mut files, ns, "quality/end", &dispatch);
+            function(&mut files, ns, "dispatch", &body);
+        } else {
+            function(&mut files, ns, "dispatch", &dispatch);
+        }
         function(
             &mut files,
             ns,
@@ -130,6 +141,20 @@ execute if score @s {ns}.t matches {duration}.. run kill @s\n"
         );
         let run = self.simulate()?;
         let mut stats = run.playback.stats.clone();
+        if let Some(t) = run.quality.iter().position(|l| l.missing > 0) {
+            if self
+                .doc
+                .quality
+                .is_some_and(|q| q.mode == crate::skill::fidelity::Mode::Static)
+            {
+                anyhow::bail!("第 {t} 刻静态档位超出预算，请降低档位或使用动态调度");
+            }
+            anyhow::bail!(
+                "第 {t} 刻关键轮廓预算不足，排练最低需 {} 条命令、{} 颗请求，请调整预算或保底",
+                stats["quality"]["minimum_commands"],
+                stats["quality"]["minimum_requests"]
+            );
+        }
         stats["battle"] = json!({"version":1,"mode":"dynamic","flight":true,"skill":true,"rounds":tr.rounds,"commands":self.doc.budget});
         if tracing {
             stats["battle"]["areas"] = json!(true);
@@ -380,6 +405,10 @@ scoreboard players operation #victim {b} = @s {ns}.victim",num(*radius))?;
                     ensure!(!hook.starts_with(&format!("{ns}:")),"回调不能指向技能自身");
                     writeln!(begin,"execute if score #mode {b} matches 1 run function {hook}")?;
                 }
+            }
+            Action::Visual{..} if self.doc.quality.is_some()=>{
+                paint=fidelity::queue(self,ns,i);
+                finish=format!("tag @s add {ns}.expire\n");
             }
             Action::Visual{..}=>{
                 if k.style_count()>1{

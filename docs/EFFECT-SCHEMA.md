@@ -5,6 +5,12 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.27 自适应曲率采样
+
+`source.settings.adaptive` 默认关闭。开启后从已有点列筛选，首尾截面保留，直线段允许相邻截面合并，弯曲、变宽、色变和密度突变处加密。先应用图案内变换，再检验中线与两侧边缘。`tolerance` 是相对源折线的几何容差，0.0001 至 0.5 格，默认 0.02。`gap_factor` 是合并时允许的弧长与 `spacing` 之比，1 至 4，默认 2.2。保留源序号来决定密度随机数。
+
+它只能在既有截面中取舍。源点上限、密度、图案外的技能缩放与后续画质分级仍影响最终间距。需要更平滑的急弯时先降低 `spacing`，检查采样上限，再调误差。技能的 `quality.adaptive` 可为本次排练与导出启用图案和纯视觉子场景中的参数轨迹采样，不写回工程源文件。
+
 ## 0.26 参数轨迹
 
 `source.type=generator`、`kind=trajectory` 的 `settings` 使用普通 JSON 字段，见[横斩](../examples/shade/sharc.mcfx.json)和[飘带](../examples/shade/shlift.mcfx.json)。转换旧作品时保留原有生成器的参数包装。

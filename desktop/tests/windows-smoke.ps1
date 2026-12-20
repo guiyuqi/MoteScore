@@ -137,6 +137,16 @@ try {
         if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Shade references differ: $name" }
     }
     Write-Output 'Verified all 5 Shade packs and their project references'
+    foreach ($name in 'vlightr','vlights','vlightd','vcurver','vcurves','vcurved','vbreakr','vbreaks','vbreakd','vrainr','vrains','vraind','veightr','veights','veightd','vproof') {
+        $path = Join-Path $root "examples\veil\$name.skill.json"
+        $zip = Join-Path $root "samples\veil\$name-1.21.8.zip"
+        $p = & $cli skill $path --namespace "fx$name" --out $zip --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or ($p.PSObject.Properties.Name -contains 'quality' -and $p.quality.missing) -or $p.dropped_sites) { throw "Veil mismatch: $name" }
+        if ($name -eq 'veightd' -and ($p.area_tests -ne 384 -or $p.area_hits -ne 48 -or $p.particle_commands -ne 8238 -or $p.requested_particles -ne 8850)) { throw 'Veil accounting mismatch' }
+        $linked = & $cli skill (Join-Path $dir "content\mcfx-skills\$name.skill.json") --project $dir | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Veil references differ: $name" }
+    }
+    Write-Output 'Verified all 16 Veil packs and their project references'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }

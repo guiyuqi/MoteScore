@@ -94,12 +94,12 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            if ui.link("藏锋 · 画质优化").clicked(){self.shelf_tab=13;}
+                            ui.separator();
                             if ui.link("掠影 · 轨迹造型").clicked(){self.shelf_tab=12;}
                             ui.separator();
-                            if ui.link("淬锋 · 粒子材质").clicked(){self.shelf_tab=11;}
-                            ui.separator();
                             ui.menu_button("往期示例", |ui| {
-                                for (i,n) in ["追猎","流矢","连锁","霜印","破阵"].iter().enumerate(){
+                                for (i,n) in ["追猎","流矢","连锁","霜印","破阵","淬锋"].iter().enumerate(){
                                     if ui.button(*n).clicked(){ self.shelf_tab=6+i; ui.close(); }
                                 }
                             });
@@ -224,11 +224,25 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            13=>{
+                                ui.strong("实战基础特效合集 Ⅸ   ·   藏锋");
+                                ui.colored_label(DIM,"选一版，进「画质优化」拖动曲线，对照同一刻的原图。");
+                                egui::Grid::new("veil").striped(true).spacing(vec2(10.,6.)).show(ui,|ui|{
+                                    for (i,name) in mcfx::skill::veil::NAMES.iter().enumerate(){
+                                        ui.label(*name);
+                                        for (v,label) in mcfx::skill::veil::VERSIONS.iter().enumerate(){
+                                            if ui.button(*label).clicked(){skill_doc=Some(mcfx::skill::Skill::veil(i,v));}
+                                        }
+                                        ui.end_row();
+                                    }
+                                });
+                                if ui.link("与掠影同源对照    /    四人六轮").clicked(){skill_doc=Some(mcfx::skill::veil::proof());}
+                            }
                             12=>{
                                 ui.strong("实战基础特效合集 Ⅷ   ·   掠影");
                                 ui.colored_label(DIM,"先看横斩。拖到第 17 刻，按 F6 看粒子，选视觉轨换整套样式。");

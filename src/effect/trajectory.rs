@@ -71,6 +71,18 @@ pub struct Settings {
     pub tail: u32,
     pub reverse: bool,
     pub follow: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub adaptive: bool,
+    #[serde(skip_serializing_if = "gap_default")]
+    pub gap_factor: f64,
+    #[serde(skip_serializing_if = "error_default")]
+    pub tolerance: f64,
+}
+fn gap_default(n: &f64) -> bool {
+    *n == 2.2
+}
+fn error_default(n: &f64) -> bool {
+    *n == 0.02
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -105,6 +117,9 @@ impl Default for Settings {
             tail: 0,
             reverse: false,
             follow: false,
+            adaptive: false,
+            gap_factor: 2.2,
+            tolerance: 0.02,
         }
     }
 }
@@ -258,6 +273,8 @@ impl Settings {
                 && (1..=1024).contains(&self.cap)
                 && self.sweep <= 4096
                 && self.tail <= 32
+                && (1.0..=4.).contains(&self.gap_factor)
+                && (0.0001..=0.5).contains(&self.tolerance)
                 && (0.01..=8.).contains(&self.spacing),
             "轨迹采样参数越界"
         );
@@ -550,6 +567,48 @@ impl Cursor {
     }
 }
 impl Settings {
+    // Bounds are evaluated in transformed world space. Keep the source ranks of
+    // accepted sections so that edge thinning does not shimmer when switching.
+    fn retain_sections(&self, line: &[Section]) -> Vec<bool> {
+        let mut keep = vec![true; line.len()];
+        if !self.adaptive || line.len() < 3 {
+            return keep;
+        }
+        let mut a = 0;
+        let mut arc = 0.;
+        for i in 1..line.len() - 1 {
+            arc += distance(line[i - 1].center, line[i].center);
+            let next = distance(line[i].center, line[i + 1].center);
+            let span = arc + next;
+            let p = line[a];
+            let q = line[i + 1];
+            if span <= self.spacing * self.gap_factor + 1e-8 && i - a < 16 {
+                let mut along = 0.;
+                let fits = (a + 1..=i).all(|j| {
+                    let k = line[j];
+                    along += distance(line[j - 1].center, k.center);
+                    let f = along / span.max(1e-10);
+                    let pred = p.blend(q, f);
+                    let color = lerp(self.tint(p.u, 0.), self.tint(q.u, 0.), f);
+                    let diff =
+                        |v| (ramp(v, k.u) - ramp(v, p.u) * (1. - f) - ramp(v, q.u) * f).abs();
+                    [-1., 0., 1.]
+                        .iter()
+                        .all(|&v| distance(k.at(v), pred.at(v)) <= self.tolerance)
+                        && distance(color, self.tint(k.u, 0.)) <= 0.055
+                        && diff(self.sizes) <= 0.08
+                        && diff(self.density) <= 0.05
+                });
+                if fits {
+                    keep[i] = false;
+                    continue;
+                }
+            }
+            a = i;
+            arc = 0.;
+        }
+        keep
+    }
     fn brush(&self, base: ParticleIR, c: Section, v: f64) -> Mark {
         let mut dust = base;
         let tint = self.tint(c.u, v);
@@ -630,9 +689,14 @@ impl EmitterIR {
                     base.delta = rotation.point(base.delta);
                 }
                 let mut points = vec![];
-                for c in sections {
+                let mask = s.retain_sections(&sections);
+                for (at, c) in sections.into_iter().enumerate() {
                     let width = distance(c.at(-1.), c.at(1.));
                     let samples = if width < s.spacing * 0.5 { 1 } else { rows };
+                    if !mask[at] {
+                        cursor.serial += samples as u64;
+                        continue;
+                    }
                     for j in 0..samples {
                         let v = if samples == 1 {
                             0.
@@ -717,5 +781,50 @@ impl super::Effect {
                 .as_ref()?
                 .limited,
         )
+    }
+}
+
+#[cfg(test)]
+mod adaptive_tests {
+    use super::*;
+    #[test]
+    fn straight_lines_thin_but_corners_edges_and_tint_transitions_survive() {
+        let mut s = Settings {
+            adaptive: true,
+            spacing: 0.1,
+            gap_factor: 3.,
+            tolerance: 0.015,
+            density: [1.; 3],
+            sizes: [1.; 3],
+            colors: [[0.5; 3]; 3],
+            ..Default::default()
+        };
+        let mut line: Vec<_> = (0..=12)
+            .map(|i| Section {
+                center: [i as f64 * 0.1, 0., 0.],
+                width: 0.1,
+                side: [0., 1., 0.],
+                u: i as f64 / 12.,
+            })
+            .collect();
+        let kept: Vec<_> = s
+            .retain_sections(&line)
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| b.then_some(i))
+            .collect();
+        assert_eq!(kept, [0, 3, 6, 9, 12]);
+        line[4].center[1] = 0.05;
+        assert!(s.retain_sections(&line)[4]);
+        line[4].center[1] = 0.;
+        line[4].width = 0.3;
+        assert!(s.retain_sections(&line)[4]);
+        line[4].width = 0.1;
+        s.gap_factor = 4.;
+        assert!(!s.retain_sections(&line)[6]);
+        s.colors[1] = [1.; 3];
+        assert!(s.retain_sections(&line)[6]);
+        s.adaptive = false;
+        assert!(s.retain_sections(&line).into_iter().all(|v| v));
     }
 }

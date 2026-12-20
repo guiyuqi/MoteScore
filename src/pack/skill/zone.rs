@@ -13,10 +13,7 @@ fn particles(ns: &str, sites: &[Site<'_>], local: bool) -> String {
     }
     let b = format!("{ns}.b");
     let count = sites.len();
-    let mut out=format!("execute unless score #free {b} matches {count}.. run return run scoreboard players add #dropped {b} {count}
-scoreboard players remove #free {b} {count}
-scoreboard players add #used {b} {count}
-scoreboard players add #ask {b} {count}\n");
+    let mut out = flight::spend(&b, count, count as u32);
     for site in sites {
         let line = particle(site);
         if local {

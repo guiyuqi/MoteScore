@@ -3,6 +3,7 @@
 mod debug;
 mod inspector;
 mod styles;
+mod workbench;
 use debug::DebugView;
 mod timeline;
 use super::*;
@@ -57,6 +58,7 @@ pub(super) struct StudioSkill {
     report: String,
     debug: DebugView,
     styles: styles::Editor,
+    bench: workbench::Bench,
 }
 fn lens(run: &Run) -> Camera {
     let mut lo = [-2., 0., -6.];
@@ -168,6 +170,7 @@ impl StudioSkill {
             report: String::new(),
             debug: DebugView::default(),
             styles: Default::default(),
+            bench: Default::default(),
         };
         s.select(slot);
         Ok(s)
@@ -451,6 +454,7 @@ impl StudioSkill {
                             (1, "素材"),
                             (4, "目标"),
                             (2, "调试"),
+                            (5, "画质优化"),
                             (3, "测试发布"),
                         ] {
                             if desk::tab(ui, label, self.tab == j, true) {
@@ -523,65 +527,72 @@ impl StudioSkill {
                 self.error = self.import(&path).err().map(|e| format!("{e:#}"));
             }
         }
-        if keys && key(Key::Delete) {
+        if self.tab != 5 && keys && key(Key::Delete) {
             // The viewport and debugger below index tracks from the last simulation.
             // Refresh before painting if a shortcut removed a track this frame.
             let previous = self.doc.clone();
             self.delete();
             self.update(previous);
         }
-        let max_height = (ctx.content_rect().height() * 0.56).max(170.);
-        let fraction = if self.doc.tracks.len() <= 3 {
-            0.31
+        if self.tab == 5 {
+            if let Some(doc) = before {
+                self.update(doc);
+            }
+            self.quality_ui(ctx, root, invert, enabled);
         } else {
-            0.42
-        };
-        let initial_height = (ctx.content_rect().height() * fraction).clamp(165., 336.);
-        egui::TopBottomPanel::bottom("skill-time")
-            .default_height(initial_height)
-            .height_range(150. ..=max_height)
-            .resizable(true)
-            .frame(
-                Frame::NONE
-                    .fill(BG)
-                    .inner_margin(egui::Margin::symmetric(16, 8)),
-            )
-            .show(ctx, |ui| {
-                if let Some(e) = &self.error {
-                    ui.colored_label(Color32::LIGHT_RED, e);
-                }
-                if let Some(path) = &self.last {
-                    ui.colored_label(MINT, format!("已写入  {}", path.display()));
-                }
-                if self.job.is_some() {
-                    ui.colored_label(AMBER, "正在生成作品或采样。请保持 Observer 可见。");
-                }
-                ui.add_enabled_ui(enabled, |ui| self.timeline(ui));
-            });
-        egui::SidePanel::right("skill-side")
-            .default_width(341.)
-            .width_range(308. ..=452.)
-            .frame(Frame::NONE.fill(BG).inner_margin(16.))
-            .show(ctx, |ui| {
-                ui.add_enabled_ui(enabled, |ui| {
-                    ScrollArea::vertical()
-                        .auto_shrink([false, false])
-                        .id_salt(("skill", self.tab))
-                        .show(ui, |ui| self.inspector(ui, root))
+            let max_height = (ctx.content_rect().height() * 0.56).max(170.);
+            let fraction = if self.doc.tracks.len() <= 3 {
+                0.31
+            } else {
+                0.42
+            };
+            let initial_height = (ctx.content_rect().height() * fraction).clamp(165., 336.);
+            egui::TopBottomPanel::bottom("skill-time")
+                .default_height(initial_height)
+                .height_range(150. ..=max_height)
+                .resizable(true)
+                .frame(
+                    Frame::NONE
+                        .fill(BG)
+                        .inner_margin(egui::Margin::symmetric(16, 8)),
+                )
+                .show(ctx, |ui| {
+                    if let Some(e) = &self.error {
+                        ui.colored_label(Color32::LIGHT_RED, e);
+                    }
+                    if let Some(path) = &self.last {
+                        ui.colored_label(MINT, format!("已写入  {}", path.display()));
+                    }
+                    if self.job.is_some() {
+                        ui.colored_label(AMBER, "正在生成作品或采样。请保持 Observer 可见。");
+                    }
+                    ui.add_enabled_ui(enabled, |ui| self.timeline(ui));
                 });
-            });
-        if let Some(doc) = before {
-            self.update(doc);
+            egui::SidePanel::right("skill-side")
+                .default_width(341.)
+                .width_range(308. ..=452.)
+                .frame(Frame::NONE.fill(BG).inner_margin(16.))
+                .show(ctx, |ui| {
+                    ui.add_enabled_ui(enabled, |ui| {
+                        ScrollArea::vertical()
+                            .auto_shrink([false, false])
+                            .id_salt(("skill", self.tab))
+                            .show(ui, |ui| self.inspector(ui, root))
+                    });
+                });
+            if let Some(doc) = before {
+                self.update(doc);
+            }
+            if !ctx.input(|i| i.pointer.any_down()) {
+                self.commit();
+                self.grab = None;
+            }
+            egui::CentralPanel::default()
+                .frame(Frame::NONE.fill(DEEP))
+                .show(ctx, |ui| {
+                    ui.add_enabled_ui(enabled, |ui| self.viewport(ui, invert));
+                });
         }
-        if !ctx.input(|i| i.pointer.any_down()) {
-            self.commit();
-            self.grab = None;
-        }
-        egui::CentralPanel::default()
-            .frame(Frame::NONE.fill(DEEP))
-            .show(ctx, |ui| {
-                ui.add_enabled_ui(enabled, |ui| self.viewport(ui, invert));
-            });
         if enabled && (home || closing) {
             self.playing = false;
             if self.saved == self.doc {

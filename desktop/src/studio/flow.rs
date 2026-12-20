@@ -1233,7 +1233,9 @@ impl Studio {
         let flow = self.workflow.as_mut().unwrap();
         if tab.starts_with("skill") {
             let mut editor = skill::StudioSkill::new(
-                if tab.starts_with("skillshade") {
+                if matches!(tab, "skillveil" | "skillbench") {
+                    mcfx::skill::Skill::veil(if tab == "skillbench" { 1 } else { 4 }, 2)
+                } else if tab.starts_with("skillshade") {
                     mcfx::skill::Skill::shade(4)
                 } else if tab.starts_with("skilltemper") {
                     mcfx::skill::Skill::temper(4)
@@ -1248,7 +1250,10 @@ impl Studio {
             if tab.starts_with("skillbreach") {
                 editor.demo_debug(tab);
             }
-            editor.watch = matches!(tab, "skilltemper" | "skillshade");
+            editor.watch = matches!(tab, "skilltemper" | "skillshade" | "skillveil");
+            if tab == "skillbench" {
+                editor.demo_bench();
+            }
             editor.t = t;
             flow.skill = Some(editor);
             return Ok(());

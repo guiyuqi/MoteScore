@@ -2,11 +2,21 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.26.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.27.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和编译器已更新到 0.26.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和编译器已更新到 0.27.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+
+## 实战基础特效合集Ⅸ · 藏锋
+
+打开「藏锋 · 画质优化 → 曲刃 → 动态调度」，选「画质优化」，把时间线拖到第 16 刻。左右画面共享镜头，试着调低每刻命令或颗数上限，观察弯折、命中闪光和余辉各保留多少。确认后点「应用到技能」，可一次撤销。
+
+![同一刻的曲刃、两项预算和逐刻曲线](docs/images/qualitybench.png)
+
+五种案例各有原始、静态优化、动态调度三个版本。八方交锋的八人六轮排练里，三版分别发送 14,424、6,780 和 8,238 条粒子命令，均完成 384 次判定、48 次命中。多技能可以合并导出，先为全体分配基本轮廓，再逐档增加细节。
+
+[藏锋制作与对照](examples/VEIL.md) · [八人六轮真源](examples/veil/veightd.skill.json) · [共享预算命令](docs/GAME-RUNTIME.md) · [MCP 检查](docs/MCP.md)
 
 ## 实战基础特效合集Ⅷ · 掠影
 
@@ -22,7 +32,7 @@
 
 ## 实战基础特效合集Ⅶ · 淬锋
 
-首页点「淬锋 · 粒子材质 → 四相交锋」，停在第 17 刻按 F6。四个施法者使用同一条剑弧，分别配上金色火花、火焰、雪花和电光。想换一种搭配，选中「挥剑」轨道即可切换样式。
+首页点「往期示例 → 淬锋 → 四相交锋」，停在第 17 刻按 F6。四个施法者使用同一条剑弧，分别配上金色火花、火焰、雪花和电光。想换一种搭配，选中「挥剑」轨道即可切换样式。
 
 ![四路同刻挥剑，使用程序材质独立渲染](docs/images/temper.png)
 

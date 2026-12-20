@@ -604,6 +604,12 @@ impl StudioSkill {
     }
     fn publish_panel(&mut self, ui: &mut Ui, root: &Path) {
         ui.heading("排练与发布");
+        if ui.button("进入画质优化工作台  ›").clicked() {
+            self.tab = 5;
+        }
+        if let Some(t) = self.run.quality.iter().position(|l| l.missing > 0) {
+            ui.colored_label(Color32::LIGHT_RED, format!("第 {t} 刻超出预算，发布已阻止"));
+        }
         self.audit_panel(ui);
         if self.original.is_none() {
             ui.horizontal(|ui| {

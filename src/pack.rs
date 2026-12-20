@@ -1,6 +1,8 @@
 //! One standalone, namespace-isolated datapack per build.
 mod anchor;
 mod battle;
+mod ensemble;
+pub use ensemble::ensemble;
 mod flight;
 mod interactive;
 mod optimized;

@@ -25,6 +25,10 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         skills.join("brcross.skill.json"),
         include_bytes!("../examples/breach/brcross.skill.json"),
     )?;
+    fs::write(
+        skills.join("vcurved.skill.json"),
+        include_bytes!("../examples/veil/vcurved.skill.json"),
+    )?;
     let flights = dir.join("content/mcfx-flights");
     fs::create_dir_all(&flights)?;
     fs::write(
@@ -105,7 +109,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             "minecraft:dust_color_transition"
         );
         if !write {
-            assert_eq!(project["skills"], json!(["brcross", "icecast"]));
+            assert_eq!(project["skills"], json!(["brcross", "icecast", "vcurved"]));
             let sweep = result(call("skill_plan", json!({"id":"brcross","tick":64}))?);
             assert_eq!(sweep["summary"]["area_tests"], 288);
             let tests = sweep["area_decisions"].as_array().unwrap();
@@ -115,6 +119,10 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
                 && d["tick"] == 20
                 && d["verdict"] == "repeat"));
             assert_eq!(sweep["power_skips"], json!([]));
+            let curved = result(call("skill_plan", json!({"id":"vcurved","tick":16}))?);
+            assert_eq!(curved["summary"]["quality"]["missing"], 0);
+            assert_eq!(curved["quality"]["levels"], json!([4, 1, 5, 9, 0]));
+            assert_eq!(curved["tick"]["commands"], 23);
             let skill = result(call("skill_plan", json!({"id":"icecast","tick":20}))?);
             assert_eq!(skill["summary"]["zones"], 1);
             assert_eq!(skill["events"][0]["signal"], "hit");

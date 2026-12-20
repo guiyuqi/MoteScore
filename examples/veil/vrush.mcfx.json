@@ -1,0 +1,214 @@
+{
+  "emitters": [
+    {
+      "id": "stroke",
+      "label": "圆弧",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.84
+          },
+          "to_color": {
+            "const": [
+              0.62,
+              0.8,
+              1.0
+            ]
+          }
+        },
+        "particle": "minecraft:dust_color_transition"
+      },
+      "role": "main",
+      "schedule": {
+        "end_tick": 3,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "trajectory",
+        "settings": {
+          "angle": 104.0,
+          "bulge": 0.24,
+          "cap": 140,
+          "colors": [
+            [
+              0.32,
+              0.85,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              0.79,
+              0.42
+            ]
+          ],
+          "density": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "edge": [
+            0.56,
+            0.8,
+            1.0
+          ],
+          "edge_density": 0.82,
+          "edge_size": 0.65,
+          "follow": false,
+          "form": "arc",
+          "keys": [],
+          "length": 5.0,
+          "points": [
+            [
+              -2.4,
+              0.0,
+              0.0
+            ],
+            [
+              -0.75,
+              0.8,
+              1.1
+            ],
+            [
+              0.7,
+              -0.35,
+              1.6
+            ],
+            [
+              2.3,
+              0.35,
+              2.0
+            ]
+          ],
+          "radius": 2.55,
+          "reverse": true,
+          "rise": 0.3,
+          "rows": 3,
+          "sizes": [
+            0.65,
+            1.0,
+            0.65
+          ],
+          "spacing": 0.084,
+          "start": -52.0,
+          "sweep": 3,
+          "tail": 5,
+          "tilt": 24.0,
+          "turns": 1.5,
+          "width": [
+            0.05,
+            0.39,
+            0.025
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            1.04,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "fleck0",
+      "label": "触点碎星",
+      "output": {
+        "count": {
+          "const": 14
+        },
+        "delta": {
+          "const": [
+            0.23,
+            0.23,
+            0.23
+          ]
+        },
+        "particle": "minecraft:crit",
+        "speed": {
+          "const": 0.16
+        }
+      },
+      "role": "spark",
+      "schedule": {
+        "at_tick": 3,
+        "type": "once"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.0,
+              1.05,
+              2.8
+            ]
+          }
+        ],
+        "type": "points"
+      }
+    },
+    {
+      "id": "fleck1",
+      "label": "命中余光",
+      "output": {
+        "count": {
+          "const": 3
+        },
+        "delta": {
+          "const": [
+            0.15,
+            0.15,
+            0.15
+          ]
+        },
+        "particle": "minecraft:enchanted_hit",
+        "speed": {
+          "const": 0.02
+        }
+      },
+      "role": "impact",
+      "schedule": {
+        "at_tick": 4,
+        "type": "once"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.0,
+              1.05,
+              2.8
+            ]
+          }
+        ],
+        "type": "points"
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "vrush",
+  "label": "藏锋 · 断空",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "seed": 26,
+  "timeline": {
+    "duration_ticks": 12,
+    "loop": false
+  }
+}
