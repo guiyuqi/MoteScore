@@ -101,7 +101,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.29.json"
+    files["publication/report.json"] = dist / "publication-0.30.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -133,7 +133,13 @@ def windows_bundle(args):
         files[f"examples/melee/{name}.melee.json"] = EXAMPLE.parent / f"melee/{name}.melee.json"
         for suffix in ("-1.21.8.zip", ".replay.json"):
             files[f"samples/melee/{name}{suffix}"] = dist / f"melee/{name}{suffix}"
-    for name in ("qualitybench", "veil", "accord", "melee"):
+    files["examples/TRIAL.md"] = EXAMPLE.with_name("TRIAL.md")
+    files["samples/trial/estimates.json"] = dist / "trial/estimates.json"
+    for name in TRIAL:
+        files[f"examples/trial/{name}.trial.json"] = EXAMPLE.parent / f"trial/{name}.trial.json"
+    for name in (*TRIAL,*TRIAL_PROBES,"tduelf-game"):
+        files[f"samples/trial/{name}-1.21.8.zip"] = dist / f"trial/{name}-1.21.8.zip"
+    for name in ("qualitybench", "veil", "accord", "melee","trial"):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
     for path in sorted((EXAMPLE.parent / "veil").glob("*.json")):
         files[f"examples/veil/{path.name}"] = path
@@ -203,7 +209,7 @@ def windows_bundle(args):
     for panel in ("practice", "practice-check", "practice-guard", "practice-home"):
         files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/eclipse-comparison.json"] = dist / "eclipse-comparison.json"
-    for schema in ("effect", "scene", "budget", "battle", "flight", "skill", "style", "accord", "melee"):
+    for schema in ("effect", "scene", "budget", "battle", "flight", "skill", "style", "accord", "melee", "trial"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
@@ -349,6 +355,20 @@ def demo_project(exe):
             write(path, doc)
             run = json.loads(subprocess.check_output([exe, "skill", path, "--project", root]))
             assert run["hits"] == (96 if name == "ice12" else int(name in ("icecast", "icemove")))
+        # A linked loadout exercises the project browser down to project
+        # styles and patterns. Keep the standalone snapshots independent.
+        trial = json.loads((EXAMPLE.parent/"trial/tduelf.trial.json").read_text())
+        for slot in trial["slots"]:
+            data=slot.pop("snapshot")
+            if slot["id"]=="iceblade":
+                ice=json.loads((root/"content/mcfx-skills/icecast.skill.json").read_text())
+                data["assets"]=ice["assets"]
+                write(root/"content/mcfx-skills/iceblade.skill.json",data)
+            slot["mode"]="reference"
+        linked=root/"content/mcfx-trials/tduelf.trial.json"
+        write(linked,trial)
+        res=json.loads(subprocess.check_output([exe,"trial",linked,"--project",root]))
+        assert res["area_tests"]==16 and res["area_hits"]==12
         lessons = EXAMPLE.parent / "hunt"
         for name in HUNT[:-1]:
             shutil.copy2(lessons / f"{name}.mcfx.json", sources)
@@ -374,7 +394,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.29.json", report)
+        write(dist / "publication-0.30.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -640,6 +660,29 @@ ACCORD = tuple(stem+v for stem in ("acombo","aduel","ahunt","araid","astorm") fo
 MELEE = tuple(stem+v for stem in ("mchain","mchase","mice","mclash","mhunt") for v in "rof")
 
 
+TRIAL = tuple(stem+v for stem in ("tcut","tice","tbreak","tcross","tduel") for v in "rof")
+TRIAL_PROBES = tuple(k+v for k in ("tcutf","ticef","tbreakf") for v in "12")
+
+
+def trial_packs(exe,dest):
+    dest.mkdir(exist_ok=True)
+    summary={}
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for name in (*TRIAL,*TRIAL_PROBES,"tduelf-game"):
+            mode={"1":"solo","2":"score","e":"game"}.get(name[-1],"practice")
+            doc=name.removesuffix("-game").rstrip("12")
+            pack=Path(tmp)/f"{name}-1.21.8.zip"
+            ns="z"+doc if mode!="game" else "sword"
+            cmd=[exe,"trial",EXAMPLE.parent/"trial"/f"{doc}.trial.json","--mode",mode,
+                 "--namespace",ns,"--out",pack]
+            info=json.loads(subprocess.check_output(cmd))
+            assert info["environment"]==mode
+            subprocess.run([*cmd,"--check"],check=True,stdout=subprocess.DEVNULL)
+            pack.replace(dest/pack.name)
+            summary[name]=info
+    (dest/"estimates.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n")
+
+
 def melee_packs(exe, dest):
     dest.mkdir(exist_ok=True)
     summary = {}
@@ -727,6 +770,67 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def trial_smoke(exe, folder):
+    """Exercise the game library independently from the Observer clock."""
+    pack=folder/"trial_live"
+    source=json.loads((EXAMPLE.parent/"trial/tduelf.trial.json").read_text())
+    for tr in source["slots"][1]["snapshot"]["tracks"]:
+        if tr["id"]=="zone":
+            tr["action"]["callback"]="check:hit"
+    doc=folder/"real.trial.json"
+    doc.write_text(json.dumps(source,ensure_ascii=False))
+    result=json.loads(subprocess.check_output([exe,"trial",doc,"--mode","game","--namespace","ts","--out",pack]))
+    assert len(result["entry_points"])==4 and result["dependencies"]["external_functions"]==["check:hit"]
+    hooks=pack/"data/check/function"
+    hooks.mkdir(parents=True)
+    (hooks/"hit.mcfunction").write_text("execute if entity @s[tag=v] run scoreboard players add #called ts.b 1\n")
+    cmd=["tick freeze","forceload add -32 -32 32 32",
+         'summon minecraft:armor_stand 0 91 0 {Tags:["a"],NoGravity:1b}',
+         'summon minecraft:armor_stand 0 91 7 {Tags:["v"],NoGravity:1b}']
+    checks=[]
+    def expect(expr):
+        checks.append(f"MCFX_OK_trial_{len(checks)}")
+        cmd.append(f"execute {expr} run say {checks[-1]}.")
+    def step(n):
+        while n:
+            size=min(n,4)
+            (hooks/f"step{size}.mcfunction").write_text("function ts:dispatch\n"*size)
+            cmd.append(f"function check:step{size}")
+            n-=size
+    def call(name):
+        cmd.append("execute as @e[tag=a,limit=1] at @s run function ts:"+name)
+    call("cast/iceblade")
+    call("use/shcut")
+    expect("unless entity @e[tag=ts.active]")
+    cmd.append("tag @e[tag=v] add ts.target")
+    cmd.append('item replace entity @e[tag=a,limit=1] weapon.mainhand with minecraft:carrot_on_a_stick[minecraft:custom_data={mcfx_spell:"ts.shcut"}]')
+    call("use/shcut")
+    call("use/shcut")
+    expect("if score #accepted ts.b matches 1 if entity @e[tag=ts0.cast]")
+    call("cast/iceblade")
+    call("cast/iceblade")
+    expect("if score #accepted ts.b matches 2 if entity @e[tag=ts1.cast]")
+    step(30)
+    expect("if score #hits ts1.b matches 1 unless score #called ts.b matches 1..")
+    step(1)
+    expect("if score #called ts.b matches 1 if score #zhit ts1.b matches 1")
+    call("start/brfront")
+    cmd.append("scoreboard players set #time2 ts.b 59")
+    step(1)
+    call("stop/brfront")
+    expect("if score #accepted ts.b matches 3 if entity @e[tag=ts2.cast]")
+    step(46)
+    expect("unless entity @e[tag=ts.active] if score #done ts1.b matches 1")
+    for j in range(13):
+        cmd.append(f'summon minecraft:marker {j-6} 91 0 {{Tags:["group"]}}')
+    cmd.append("execute as @e[tag=group] at @s run function ts:cast/shrise")
+    expect("if score #accepted ts.b matches 15")
+    step(45)
+    expect("unless entity @e[tag=ts.active] if score #done ts3.b matches 12")
+    expect("unless entity @e[tag=ts3.owned] unless entity @e[tag=ts1.owned]")
+    run_assertions(pack,cmd,checks,"1.21.8")
 
 
 def melee_smoke(exe, folder):
@@ -1580,6 +1684,7 @@ def run():
         flight_packs(exe, ROOT / "dist/veil", "veil")
         accord_packs(exe, ROOT / "dist/accord")
         melee_packs(exe, ROOT / "dist/melee")
+        trial_packs(exe, ROOT / "dist/trial")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -1599,6 +1704,7 @@ def run():
         breach_smoke(exe, Path(tmp))
         ensemble_smoke(exe, Path(tmp))
         melee_smoke(exe, Path(tmp))
+        trial_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

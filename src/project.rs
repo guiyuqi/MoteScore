@@ -33,6 +33,7 @@ pub struct Project {
     pub battles: Vec<String>,
     pub flights: Vec<String>,
     pub skills: Vec<String>,
+    pub trials: Vec<String>,
     pub styles: Vec<String>,
     pub items: Vec<String>,
     pub poses: Vec<String>,
@@ -142,6 +143,7 @@ impl Project {
             scenes: list(&root, "content/mcfx-scenes", ".scene.json")?,
             battles: list(&root, "content/mcfx-battles", ".battle.json")?,
             flights: list(&root, "content/mcfx-flights", ".flight.json")?,
+            trials: list(&root, "content/mcfx-trials", ".trial.json")?,
             skills: list(&root, "content/mcfx-skills", ".skill.json")?,
             styles: list(&root, "content/mcfx-styles", ".style.json")?,
             label: c.label.unwrap_or(c.id),
@@ -194,7 +196,7 @@ impl Project {
         );
         Ok(fs::read(path)?)
     }
-    pub(crate) fn fresh(&self) -> Result<Self> {
+    pub fn fresh(&self) -> Result<Self> {
         let updated = Self::open(&self.root)?;
         ensure!(
             self.namespace == updated.namespace && self.pack == updated.pack,
@@ -361,6 +363,71 @@ impl Project {
         put(&path, old, &bytes)?;
         *self = self.fresh()?;
         Ok(bytes)
+    }
+    pub fn read_trial(&self, id: &str) -> Result<Vec<u8>> {
+        ensure!(
+            safe_id(id) && self.trials.iter().any(|x| x == id),
+            "技能组 ID 不存在"
+        );
+        let path = inside(
+            &self.root,
+            Path::new(&format!("content/mcfx-trials/{id}.trial.json")),
+        )?;
+        ensure!(fs::metadata(&path)?.len() <= 32 << 20, "技能组文档过大");
+        let bytes = fs::read(path)?;
+        ensure!(
+            crate::trial::Trial::parse(&bytes)?.id == id,
+            "技能组 ID 和文件名不同"
+        );
+        Ok(bytes)
+    }
+    pub fn save_trial(&mut self, doc: &crate::trial::Trial, old: Option<&[u8]>) -> Result<Vec<u8>> {
+        let fresh = self.fresh()?;
+        doc.resolve(Some(&fresh))?;
+        let path = inside(
+            &fresh.root,
+            Path::new(&format!("content/mcfx-trials/{}.trial.json", doc.id)),
+        )?;
+        let bytes = serde_json::to_vec_pretty(doc)?;
+        crate::trial::Trial::parse(&bytes)?;
+        put(&path, old, &bytes)?;
+        *self = self.fresh()?;
+        Ok(bytes)
+    }
+    pub fn trigger_item(&self, id: &str) -> Result<String> {
+        ensure!(
+            safe_id(id) && self.items.iter().any(|k| k == id),
+            "找不到工程物品 {id}"
+        );
+        let path = inside(&self.root, Path::new(&format!("content/items/{id}.json")))?;
+        ensure!(fs::metadata(&path)?.len() <= 1048576, "物品文档过大");
+        let d: Value = serde_json::from_slice(&fs::read(path)?)?;
+        Self::item_predicate(id, &d)
+    }
+    pub(crate) fn item_predicate(id: &str, d: &Value) -> Result<String> {
+        let base = d["base_item"].as_str().unwrap_or_default();
+        ensure!(
+            d["id"] == id
+                && matches!(
+                    base,
+                    "minecraft:carrot_on_a_stick" | "minecraft:warped_fungus_on_a_stick"
+                ),
+            "{id} 需使用萝卜钓竿或诡异菌钓竿"
+        );
+        let cd = d["custom_data"]
+            .as_object()
+            .filter(|m| !m.is_empty())
+            .context("绑定物品需要唯一的 custom_data")?;
+        let tag = serde_json::to_string(cd)?;
+        ensure!(
+            tag.len() <= 1024
+                && !tag.contains(['\\', '\n'])
+                && tag
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "_:.{},-[]\" ".contains(c)),
+            "物品标记需使用简单键值"
+        );
+        Ok(format!("{base}[minecraft:custom_data~{tag}]"))
     }
     pub fn read_battle(&self, id: &str) -> Result<crate::battle::Battle> {
         ensure!(

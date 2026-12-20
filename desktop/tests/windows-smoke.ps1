@@ -166,12 +166,28 @@ try {
         if ($name -eq 'mhuntf' -and ($p.instances -ne 10 -or $p.hits -ne 96 -or $p.peak_sites -ne 108)) {throw 'Budget mismatch'}
     }
     Write-Output 'Verified 15 Melee packs and deterministic replays'
+    foreach ($stem in 'tcut','tice','tbreak','tcross','tduel'){
+        foreach ($policy in 'r','o','f'){
+            $name=$stem+$policy
+            $path=Join-Path $root "examples\trial\$name.trial.json"
+            $zip=Join-Path $root "samples\trial\$name-1.21.8.zip"
+            $p=& $cli trial $path --namespace "z$name" --out $zip --check | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or !$p.battle.trial -or $p.environment -ne 'practice'){throw "Trial mismatch: $name"}
+            if ($name -eq 'tduelf' -and ($p.area_tests -ne 16 -or $p.area_hits -ne 12 -or $p.peak_sites -ne 155)){throw 'Duel mismatch'}
+        }
+    }
+    $p=& $cli trial $path --mode game --namespace sword --out (Join-Path $root 'samples\trial\tduelf-game-1.21.8.zip') --check | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or $p.entry_points.Count -ne 4){throw 'Game library differs'}
+    Write-Output 'Verified 15 Trial packs and live trigger library'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }
 $demo = Join-Path $root 'demo-project'
 if ((& $cli --help | Out-String) -notmatch 'mcfx battle INPUT') {throw 'Missing CLI help'}
 $catalog = & $cli project --project $demo --list | Out-String
+if ($catalog -notmatch 'trials=.*tduelf') {throw 'Missing project loadout'}
+$p=& $cli trial (Join-Path $demo 'content\mcfx-trials\tduelf.trial.json') --project $demo | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $p.area_hits -ne 12){throw 'Invalid project skill links'}
 if ($catalog -notmatch 'styles=.*ivory.*jade.*orchid.*peach') {throw 'Missing project styles'}
 if ($catalog -notmatch 'skills=.*ice12.*icecast.*icecut.*icemove.*icewall') {throw 'Missing project skills'}
 if ($catalog -notmatch 'flights=.*chain.*range16.*seeker.*volley') {throw 'Missing projectile documents'}

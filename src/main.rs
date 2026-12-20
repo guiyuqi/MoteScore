@@ -396,6 +396,60 @@ fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
     println!("{}", plan.report);
     Ok(())
 }
+fn trial_command(file: &str, mut args: &[&str]) -> Result<()> {
+    use mcfx::trial::{Output, Trial};
+    let d = Trial::parse(&fs::read(file)?)?;
+    let (mut timeline, mut check, mut mode) = (false, false, Output::Practice);
+    let (mut project, mut ns, mut out, mut profile) = (None, None, None, None);
+    while !args.is_empty() {
+        match args {
+            ["--project", v, rest @ ..] => {
+                project = Some(mcfx::project::Project::open(Path::new(v))?);
+                args = rest;
+            }
+            ["--namespace", v, rest @ ..] => {
+                ns = Some(*v);
+                args = rest;
+            }
+            ["--out", v, rest @ ..] => {
+                out = Some(Path::new(v));
+                args = rest;
+            }
+            ["--profile", v, rest @ ..] => {
+                profile = Some(Path::new(v));
+                args = rest;
+            }
+            ["--mode", v, rest @ ..] => {
+                mode = Output::parse(v)?;
+                args = rest;
+            }
+            ["--timeline", rest @ ..] => {
+                timeline = true;
+                args = rest;
+            }
+            ["--check", rest @ ..] => {
+                check = true;
+                args = rest;
+            }
+            _ => bail!("未知技能组参数 {}", args[0]),
+        }
+    }
+    let plan = d.resolve(project.as_ref())?;
+
+    let mut stats = match (ns, out) {
+        (Some(n), Some(path)) => write_artifact(plan.compile(n, mode)?, path, check)?,
+        (None, None) if !check => plan.score.simulate().playback.stats,
+        _ => bail!("导出需要 --namespace NAME --out FILE.zip|DIR"),
+    };
+    if timeline {
+        stats["timeline"] = plan.timeline();
+    }
+    if let Some(path) = profile {
+        stats["audit"] = json!(mcfx::observer::Profile::open(path)?.compare_trial(&plan, mode)?);
+    }
+    println!("{stats}");
+    Ok(())
+}
 fn accord_command(file: &str, mut args: &[&str]) -> Result<()> {
     use mcfx::accord::Accord;
     let mut d = Accord::parse(&fs::read(file)?)?;
@@ -518,7 +572,7 @@ fn melee_command(file: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx melee INPUT [--timeline] [--record TAPE.replay.json] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx accord INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx trial INPUT [--project DIR] [--mode game|practice|solo|score] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx melee INPUT [--timeline] [--record TAPE.replay.json] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx accord INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
@@ -550,6 +604,7 @@ fn main() -> Result<()> {
                 json!({"profile":out,"peaks":report.report.rows.iter().map(|r|r.exact.peak).collect::<Vec<_>>()})
             );
         }
+        ["trial", file, opts @ ..] => trial_command(file, opts)?,
         ["melee", file, opts @ ..] => melee_command(file, opts)?,
         ["accord", file, opts @ ..] => accord_command(file, opts)?,
         ["ensemble", ns, cap, req, out, inputs @ ..] => {
@@ -577,7 +632,7 @@ fn main() -> Result<()> {
             let p = mcfx::project::Project::open(Path::new(dir))?;
             if opts == ["--list"] {
                 println!(
-                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?} flights={:?} skills={:?} styles={:?}",
+                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?} flights={:?} skills={:?} trials={:?} styles={:?}",
                     p.label,
                     p.namespace,
                     p.effects,
@@ -588,6 +643,7 @@ fn main() -> Result<()> {
                     p.battles,
                     p.flights,
                     p.skills,
+                    p.trials,
                     p.styles
                 );
             } else {

@@ -356,17 +356,30 @@ impl Profile {
         )
     }
     pub fn compare_skill(&mut self, plan: &crate::skill::Plan) -> Result<SkillAudit> {
+        self.audit_skill(plan, None)
+    }
+    fn audit_skill(
+        &mut self,
+        plan: &crate::skill::Plan,
+        trial: Option<(&crate::trial::Plan, crate::trial::Output)>,
+    ) -> Result<SkillAudit> {
+        let id = trial.map_or_else(|| plan.doc.id.clone(), |(t, m)| t.output_id(m));
         let pack = self
             .report
             .plan
             .packs
             .iter()
-            .find(|p| p.id == plan.doc.id)
+            .find(|p| p.id == id)
             .context("报告中没有当前技能")?;
         let duration = plan.period * plan.doc.training.rounds;
         ensure!(
             pack.duration == duration as usize
-                && pack.sha256 == plan.compile(&pack.score)?.zip_sha256()?,
+                && pack.sha256
+                    == if let Some((trial, mode)) = trial {
+                        trial.compile(&pack.score, mode)?.zip_sha256()?
+                    } else {
+                        plan.compile(&pack.score)?.zip_sha256()?
+                    },
             "实测包与当前技能、素材或编译器不一致，请重新采集"
         );
         let sim = plan.simulate()?;
@@ -378,7 +391,7 @@ impl Profile {
             .any(|k| matches!(k.action, crate::skill::Action::Zone(_)));
         let mut audit = SkillAudit::default();
         for row in self.report.rows.iter().filter(|r| {
-            r.id == plan.doc.id
+            r.id == id
                 && r.key
                     == if self.report.plan.packs[0].sha256 == pack.sha256 {
                         "A"
@@ -609,6 +622,7 @@ pub struct SkillAudit {
     pub runs: usize,
     pub ticks: usize,
     pub decisions: usize,
+    pub notifications: usize,
     pub differences: usize,
     pub first: Option<(Option<u32>, String)>,
 }
@@ -664,6 +678,14 @@ impl SkillAudit {
 
 impl Profile {
     pub fn compare_accord(&mut self, plan: &crate::accord::Plan) -> Result<SkillAudit> {
+        self.audit_accord(plan, None)
+    }
+    fn audit_accord(
+        &mut self,
+        plan: &crate::accord::Plan,
+        trial: Option<(&crate::trial::Plan, crate::trial::Output)>,
+    ) -> Result<SkillAudit> {
+        let id = trial.map_or_else(|| plan.doc.id.clone(), |(t, m)| t.output_id(m));
         #[derive(Deserialize)]
         struct Member {
             id: String,
@@ -686,11 +708,16 @@ impl Profile {
             .packs
             .iter()
             .enumerate()
-            .find(|(_, k)| k.id == plan.doc.id)
+            .find(|(_, k)| k.id == id)
             .context("没有当前联合工程的记录")?;
         ensure!(
             pack.duration == plan.duration as usize
-                && pack.sha256 == plan.compile(&pack.score)?.zip_sha256()?,
+                && pack.sha256
+                    == if let Some((trial, mode)) = trial {
+                        trial.compile(&pack.score, mode)?.zip_sha256()?
+                    } else {
+                        plan.compile(&pack.score)?.zip_sha256()?
+                    },
             "联合包与预演不一致，请重新采集"
         );
         let sim = plan.simulate();
@@ -949,6 +976,92 @@ impl Profile {
             }
         }
         ensure!(audit.runs > 0, "没有匹配的采集轮次");
+        Ok(audit)
+    }
+}
+
+impl Profile {
+    pub fn compare_trial(
+        &mut self,
+        trial: &crate::trial::Plan,
+        mode: crate::trial::Output,
+    ) -> Result<SkillAudit> {
+        use crate::trial::{Output, events};
+        ensure!(
+            mode != Output::Game,
+            "正式技能包无排练时钟，请用实战排练包采集"
+        );
+        let mut audit = if mode == Output::Solo {
+            self.audit_skill(&trial.score.lanes[0].plan, Some((trial, mode)))?
+        } else {
+            self.audit_accord(&trial.score, Some((trial, mode)))?
+        };
+        #[derive(Deserialize)]
+        struct Capture {
+            battle: Log,
+        }
+        #[derive(Deserialize)]
+        struct Log {
+            #[serde(rename = "signalsByLane")]
+            signals: Vec<Vec<u32>>,
+        }
+        let id = trial.output_id(mode);
+        let index = self
+            .report
+            .plan
+            .packs
+            .iter()
+            .position(|v| v.id == id)
+            .unwrap();
+        for row in self
+            .report
+            .rows
+            .iter()
+            .filter(|r| r.id == id && r.key == ["A", "B"][index])
+        {
+            for n in 0..=self.report.plan.runs {
+                let phase = if n == 0 {
+                    "exact".into()
+                } else {
+                    format!("live-{n}")
+                };
+                let path = format!("{}/{}/{phase}/raw.json", row.key, row.view);
+                let rec: Capture =
+                    serde_json::from_slice(&read(&mut self.archive, &path, 8 << 20)?)?;
+                ensure!(
+                    rec.battle.signals.len() == trial.score.lanes.len(),
+                    "施法明细数量不符"
+                );
+                for (l, mut got) in trial.score.lanes.iter().zip(rec.battle.signals) {
+                    ensure!(
+                        got.len() <= 4096 && got.iter().all(|v| v / 512 < l.end - l.start),
+                        "事件明细越界"
+                    );
+                    got.sort_unstable();
+                    let expected = events(l);
+                    audit.notifications += got.len();
+                    let mut counts = BTreeMap::new();
+                    for c in expected {
+                        *counts.entry(c).or_insert(0i32) += 1;
+                    }
+                    for c in got {
+                        *counts.entry(c).or_default() -= 1;
+                    }
+                    for (c, d) in counts.into_iter().filter(|(_, n)| *n != 0) {
+                        audit.diff(
+                            Some(l.start + c / 512),
+                            format!(
+                                "{} {phase} · {} 轨道 {} 事件 {} 次数差 {d}",
+                                row.view,
+                                l.cue.id,
+                                c % 512 / 8,
+                                c % 8
+                            ),
+                        );
+                    }
+                }
+            }
+        }
         Ok(audit)
     }
 }

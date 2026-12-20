@@ -17,6 +17,7 @@ mod flight;
 mod melee;
 mod skill;
 mod stages;
+mod trial;
 const VERDICT: &[u8] = include_bytes!("../../../examples/verdict.scene.json");
 mod cues;
 mod lab;
@@ -160,6 +161,7 @@ enum Action {
 pub(super) struct Flow {
     desk: Option<desk::Desk>,
     flight: Option<flight::StudioFlight>,
+    trial: Option<trial::Editor>,
     fight: Option<melee::Editor>,
     joint: Option<accord::Editor>,
     skill: Option<skill::StudioSkill>,
@@ -224,6 +226,7 @@ impl Flow {
         let mut app = Self {
             desk: None,
             flight: None,
+            trial: None,
             fight: None,
             joint: None,
             skill: None,
@@ -310,7 +313,8 @@ impl Flow {
                             let f = x.file_name();
                             let n = f.to_string_lossy();
                             x.file_type().is_ok_and(|f| f.is_file())
-                                && (n.ends_with(".melee.json")
+                                && (n.ends_with(".trial.json")
+                                    || n.ends_with(".melee.json")
                                     || n.ends_with(".accord.json")
                                     || n.ends_with(".skill.json")
                                     || n.ends_with(".flight.json")
@@ -560,6 +564,11 @@ impl Flow {
             return Ok(());
         }
         let filename = path.file_name().context("无效文件名")?.to_string_lossy();
+        if filename.ends_with(".trial.json") {
+            self.trial = Some(trial::Editor::open(path, self.project.clone(), &self.root)?);
+            self.running = false;
+            return Ok(());
+        }
         if filename.ends_with(".melee.json") || filename.ends_with(".replay.json") {
             ensure!(fs::metadata(path)?.len() <= 32 << 20, "战斗文件超过 32 MiB");
             let source = mcfx::melee::Melee::read(&fs::read(path)?)?;
@@ -960,6 +969,21 @@ impl Flow {
         }
         self.poll_plan(ctx);
         self.poll_observer(ctx);
+        if let Some(mut editor) = self.trial.take() {
+            match editor.draw(ctx, &self.root, invert) {
+                None => self.trial = Some(editor),
+                Some(true) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+                Some(false) => {
+                    if editor.project.is_some() {
+                        self.project = editor.project;
+                    }
+                    self.do_action(Action::Home);
+                    self.recents();
+                    ctx.request_repaint();
+                }
+            }
+            return;
+        }
         if let Some(mut editor) = self.fight.take() {
             match editor.draw(ctx, &self.root, invert) {
                 None => self.fight = Some(editor),
@@ -1280,6 +1304,20 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if tab.starts_with("trial") {
+            let mut e = trial::Editor::new(
+                mcfx::trial::Trial::demo(
+                    if tab == "trial" { 4 } else { 1 },
+                    mcfx::accord::Policy::Fair,
+                ),
+                None,
+                &flow.root,
+            )?;
+            e.t = t;
+            e.page = usize::from(tab != "trial");
+            flow.trial = Some(e);
+            return Ok(());
+        }
         if tab.starts_with("melee") {
             let mut e = melee::Editor::new(
                 mcfx::melee::Melee::demo(

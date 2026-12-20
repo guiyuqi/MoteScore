@@ -4,6 +4,17 @@
 
 选中 `verdict` 即可同时发布「星裁」的三条演示路线和手动入口。例如 `/function constellation:mcfx/scenes/verdict/demo/long`。阶段回调如填写了外部函数 ID，请另外提供相应的数据包或在目标工程中保留该函数。精简包只收集粒子系统的依赖。星裁自带的回调只记录信号。
 
+## 发布完整技能组
+
+打开 `content/mcfx-trials/*.trial.json`，在「验证与发布」检查所有启用的技能及外部回调。正式 ZIP 包含已装备技能的执行程序、入口和命名空间隔离的调度器。浏览器里未装备的技能、取消勾选的槽位与测试专用的函数不会进入包。禁用槽位仍随可编辑工程保存。切换到其他工程前，建议保存副本或导出带快照的发布目录。
+
+```sh
+mcfx trial demo-project/content/mcfx-trials/tduelf.trial.json --project demo-project --mode game --namespace sword --out sword.zip
+mcfx trial demo-project/content/mcfx-trials/tduelf.trial.json --project demo-project --mode game --namespace sword --out sword.zip --check
+```
+
+`solo` 用独立技能核对单次默认位置的释放，`score` 使用联合时间轴，`practice` 从游戏施法入口进行多实例排练。三份测试包都支持 Observer。请分开安装同一命名空间的测试包和正式包。完整操作见 `examples/TRIAL.md`。
+
 ## 实战作品的发布范围
 
 「流矢」通过「发布 → 构建并校验 ZIP」生成独立包。保存文件、实际打包内容和成本摘要在同一个新目录。外部回调函数需要另行提供。详见 `examples/VOLLEY.md`。

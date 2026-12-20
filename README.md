@@ -4,11 +4,23 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.29.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.30.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和编译器已更新到 0.29.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和编译器已更新到 0.30.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+
+## 实战基础特效合集Ⅻ · 试剑
+
+从「试剑 · 技能工作台」打开霜印，双击时间条查看飞行命中后的延迟判定。把完整技能拖入三维视口，可重复施放、设置物品或定时触发器，并导出正式数据包。星图工坊中的 `tduelf` 跟随四份工程技能，支持搜索、查看引用与锁定版本。
+
+日常游玩建议导出单个技能组。星图工坊完整工程保留历代预计算函数，本次用 1500 MiB 的验证服加载时耗尽 Java 堆，临时提高到 3200 MiB 后通过。单独的试剑正式包在原配置下通过。
+
+![试剑技能栏、八路施法点和事件时间轴](docs/images/trial.png)
+
+八人论剑的单刻命令峰值从 204 降至 155。三种预算策略均保留 12 次区域命中。横斩、霜印、破阵分别通过了单技能、联合编排、自由施法的实机判定与事件对照。
+
+[五组教程与实测](examples/TRIAL.md) · [论剑工程](examples/trial/tduelf.trial.json) · [触发器接入](docs/GAME-RUNTIME.md) · [发布](docs/PUBLISH.md)
 
 ## 实战基础特效合集Ⅺ · 乱战
 

@@ -1,0 +1,222 @@
+{
+  "format": "mc-particle-trial",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "tbreakf",
+  "label": "实战基础特效合集Ⅻ · 试剑 / 破阵 · 多目标判定 / 智能调度",
+  "commands": 96,
+  "requests": 96,
+  "hold": 1,
+  "policy": "fair",
+  "slots": [
+    {
+      "id": "brfront",
+      "mode": "copy",
+      "snapshot": {
+        "format": "mc-particle-skill",
+        "schema_version": 1,
+        "minecraft_version": "1.21.8",
+        "id": "brfront",
+        "label": "破阵 · 正面群击",
+        "power": 100,
+        "seed": 17,
+        "budget": 960,
+        "training": {
+          "instances": 1,
+          "rounds": 1,
+          "interval": 44,
+          "spacing": 3.5,
+          "interrupt": null,
+          "targets": [
+            {
+              "from": [
+                -2.0,
+                0.0,
+                3.0
+              ],
+              "to": [
+                -2.0,
+                0.0,
+                3.0
+              ],
+              "travel": 1
+            },
+            {
+              "from": [
+                0.0,
+                0.0,
+                4.0
+              ],
+              "to": [
+                0.0,
+                0.0,
+                4.0
+              ],
+              "travel": 1
+            },
+            {
+              "from": [
+                2.0,
+                0.0,
+                3.0
+              ],
+              "to": [
+                2.0,
+                0.0,
+                3.0
+              ],
+              "travel": 1
+            },
+            {
+              "from": [
+                0.0,
+                0.0,
+                -1.5
+              ],
+              "to": [
+                0.0,
+                0.0,
+                -1.5
+              ],
+              "travel": 1
+            }
+          ]
+        },
+        "assets": {
+          "focus": {
+            "kind": "pattern",
+            "id": "brfocus",
+            "mode": "copy",
+            "snapshot": {
+              "document": {
+                "emitters": [
+                  {
+                    "id": "ice",
+                    "label": "剑势",
+                    "output": {
+                      "config": {
+                        "color": {
+                          "const": [
+                            0.29,
+                            0.76,
+                            0.95
+                          ]
+                        },
+                        "scale": {
+                          "const": 0.78
+                        }
+                      },
+                      "particle": "minecraft:dust"
+                    },
+                    "schedule": {
+                      "end_tick": 15,
+                      "interval_ticks": 2,
+                      "start_tick": 0,
+                      "type": "repeating"
+                    },
+                    "source": {
+                      "kind": "ring",
+                      "settings": {
+                        "count": {
+                          "const": 12
+                        },
+                        "radius": {
+                          "keyframes": [
+                            {
+                              "easing": "linear",
+                              "tick": 0,
+                              "value": 1.5
+                            },
+                            {
+                              "easing": "step",
+                              "tick": 14,
+                              "value": 0.25
+                            }
+                          ]
+                        }
+                      },
+                      "type": "generator"
+                    }
+                  }
+                ],
+                "format": "mc-particle-effect",
+                "id": "brfocus",
+                "label": "剑势",
+                "minecraft_version": "1.21.8",
+                "schema_version": 1,
+                "timeline": {
+                  "duration_ticks": 15,
+                  "loop": false
+                }
+              }
+            }
+          }
+        },
+        "tracks": [
+          {
+            "id": "ready",
+            "label": "收势",
+            "enabled": true,
+            "after": null,
+            "on": "start",
+            "delay": 0,
+            "min_power": 0,
+            "action": {
+              "type": "visual",
+              "asset": "focus",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                0.17,
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "sweep",
+            "label": "剑气横扫",
+            "enabled": true,
+            "after": "ready",
+            "on": "end",
+            "delay": 2,
+            "min_power": 0,
+            "action": {
+              "type": "zone",
+              "region": {
+                "shape": "sector",
+                "radius": 5.0,
+                "angle": 100
+              },
+              "height": 1.5,
+              "offset_y": 0.0,
+              "duration": 1,
+              "interval": 1,
+              "cooldown": 0,
+              "callback": "",
+              "feedback": true
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "trigger": "item",
+      "cooldown": 12,
+      "interval": 60,
+      "range": 32,
+      "require_target": false,
+      "priority": 2
+    }
+  ],
+  "casts": [
+    {
+      "skill": "brfront",
+      "tick": 0,
+      "pos": [
+        0.0,
+        0.0,
+        -6.0
+      ],
+      "yaw": 0
+    }
+  ]
+}

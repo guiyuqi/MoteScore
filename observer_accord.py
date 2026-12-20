@@ -96,3 +96,28 @@ def measure_melee(info, result, command):
         result[key] = sorted(values)
     result.update(q0=0,q1=0,q2=0,q3=0,q4=0)
     return result
+
+
+def measure_trial(info, result, command):
+    """Read each server-side occurrence, preserving repeats on the same tick."""
+    lanes = []
+    for member in info.get("accord", [info]):
+        score = member["score"]
+        if not re.fullmatch("[a-z0-9_]{1,9}", score):
+            raise ValueError("非法事件计分板")
+        m = re.search(r" has (\d+) ", command(f"scoreboard players get #ev {score}.b"))
+        if not m or int(m[1]) > 4096:
+            raise RuntimeError(f"{score} 事件表溢出或缺失")
+        count = int(m[1])
+        events = []
+        for start in range(0, count, 96):
+            reply = command(f"data get storage {score}:trail pages.p{start//96}")
+            m = re.search(r"\[([0-9, ]+)\]\s*$", reply)
+            if not m:
+                raise RuntimeError(f"{score} 事件明细缺失 {reply[:100]}")
+            values = [int(x) for x in m[1].split(",")]
+            if len(values) != min(96, count-start) or any(v//512 >= info["duration"] for v in values):
+                raise RuntimeError("事件明细截断或超时")
+            events.extend(values)
+        lanes.append(sorted(events))
+    result["signalsByLane"] = lanes

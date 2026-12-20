@@ -459,7 +459,7 @@ impl StudioSkill {
                 ui.add_enabled_ui(enabled, |ui| {
                     ui.horizontal_wrapped(|ui| {
                         if self.embedded {
-                            if ui.button("应用并返回合击").clicked() {
+                            if ui.button("应用并返回编排").clicked() {
                                 self.apply = true;
                             }
                             home = ui.button("放弃并返回").clicked();

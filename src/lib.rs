@@ -18,3 +18,4 @@ pub mod quality;
 pub mod scene;
 pub mod skill;
 pub mod style;
+pub mod trial;

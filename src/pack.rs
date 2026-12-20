@@ -10,6 +10,7 @@ mod melee;
 mod optimized;
 mod sequence;
 mod skill;
+mod trial;
 use crate::quality::Policy;
 use crate::{
     budget::Budget,

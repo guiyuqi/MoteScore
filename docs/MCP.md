@@ -1,6 +1,10 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.29.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.30.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 查找技能与预演技能组
+
+`project_list.trials` 列出技能组。`asset_catalog` 返回按类型和标识索引的素材、工程直接引用 `uses`、反向引用 `used_by` 及异常 `problem`。`trial_plan` 接受 `id` 或完整 `document`，返回 `summary`、`revision`、`dependencies` 和逐次施法的 `lanes`。两者都是只读工具。星图工坊可用 `{"id":"tduelf"}` 测试，预期 8 路、16 次区域判定，其中 12 次命中。`schema_get` 支持 `trial`。
 
 ## 预演多人自由施法
 
@@ -88,7 +92,7 @@ MCFX 0.29.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 
 1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
 2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
-3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 39 个 Pattern、15 个场景、三份战斗编排、七份飞行文档、36 份技能和四份共享样式。用以下任务试用。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 39 个 Pattern、15 个场景、三份战斗编排、七份飞行文档、37 份技能、1 份技能组和四份共享样式。用以下任务试用。
 
 > 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
 

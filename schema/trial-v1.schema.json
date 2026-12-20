@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MoteScore Trial 1.21.8",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "mc-particle-trial"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "minecraft_version": {
+      "const": "1.21.8"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "policy": {
+      "enum": [
+        "independent",
+        "ordered",
+        "fair"
+      ]
+    },
+    "commands": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    },
+    "requests": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2097152
+    },
+    "hold": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
+          },
+          "mode": {
+            "enum": [
+              "reference",
+              "copy",
+              "pinned"
+            ]
+          },
+          "trigger": {
+            "enum": [
+              "external",
+              "item",
+              "timer"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "require_target": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "cooldown": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1200
+          },
+          "interval": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1200
+          },
+          "range": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          },
+          "snapshot": {
+            "$ref": "skill-v1.schema.json"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "item": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
+          },
+          "item_snapshot": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "trigger",
+          "enabled",
+          "require_target",
+          "priority",
+          "cooldown",
+          "interval",
+          "range"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 12
+    },
+    "casts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
+          },
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2099
+          },
+          "yaw": {
+            "type": "integer",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "pos": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -48,
+              "maximum": 48
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "skill",
+          "tick",
+          "yaw",
+          "pos"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 16
+    }
+  },
+  "required": [
+    "format",
+    "schema_version",
+    "minecraft_version",
+    "id",
+    "label",
+    "policy",
+    "commands",
+    "requests",
+    "hold",
+    "slots",
+    "casts"
+  ],
+  "additionalProperties": false
+}

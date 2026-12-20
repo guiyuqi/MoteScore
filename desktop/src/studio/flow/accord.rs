@@ -73,7 +73,7 @@ fn save_copy(doc: &Accord, root: &Path) -> Result<PathBuf> {
     fs::write(&path, data)?;
     Ok(path)
 }
-fn fit(run: &Run) -> Camera {
+pub(super) fn fit(run: &Run) -> Camera {
     let mut a = [-1., 0., -4.];
     let mut b = [1., 2., -3.];
     for s in run.playback.rows.iter().flat_map(|f| &f.sites) {

@@ -78,7 +78,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 19 } else { 15 }
+            if write { 21 } else { 17 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -102,6 +102,15 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             result(call("schema_get", json!({"kind":"melee"}))?)["type"],
             "object"
         );
+        assert_eq!(
+            result(call("schema_get", json!({"kind":"trial"}))?)["type"],
+            "object"
+        );
+        assert!(result(call("asset_catalog", json!({}))?)["样式/ivory"].is_object());
+        let doc = mcfx::trial::Trial::demo(1, mcfx::accord::Policy::Fair);
+        let plan = result(call("trial_plan", json!({"document":doc}))?);
+        assert_eq!(plan["lanes"][0]["signals"].as_array().unwrap().len(), 18);
+        assert_eq!(plan["summary"]["area_hits"], 1);
         let fight = mcfx::melee::Melee::demo(2, mcfx::melee::Policy::Fair);
         let run = result(call("melee_plan", json!({"document":fight,"tick":13}))?);
         assert_eq!(run["summary"]["combos"], 2);

@@ -43,6 +43,20 @@ fn tools(write: bool) -> Vec<V> {
             false,
         ),
         definition(
+            "asset_catalog",
+            "Inspect project skills, materials, references and unresolved links.",
+            json!({}),
+            &[],
+            false,
+        ),
+        definition(
+            "trial_plan",
+            "Resolve a loadout against this project and inspect its dependencies, event and verdict timeline.",
+            json!({"document":{"type":"object"},"id":{"type":"string"}}),
+            &[],
+            false,
+        ),
+        definition(
             "melee_plan",
             "Verify and simulate a free battle or replay. Returns a digest and optionally the actors, marks, casts, allocation and events at a tick.",
             json!({"document":{"type":"object"},"tick":{"type":"integer","minimum":0}}),
@@ -80,7 +94,7 @@ fn tools(write: bool) -> Vec<V> {
         definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style","accord","melee"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style","accord","melee","trial"]}}),
             &["kind"],
             false,
         ),
@@ -184,7 +198,7 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
         "project_list" => {
-            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"styles":p.styles,"writable":write})
+            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"writable":write})
         }
         "particle_catalog" => {
             use mcfx::particle::{Kind, QUEUES, catalog};
@@ -228,6 +242,7 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
                 Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
                 Some("style") => include_str!("../schema/style-v1.schema.json"),
+                Some("trial") => include_str!("../schema/trial-v1.schema.json"),
                 Some("melee") => include_str!("../schema/melee-v1.schema.json"),
                 Some("accord") => include_str!("../schema/accord-v1.schema.json"),
                 Some("skill") => include_str!("../schema/skill-v1.schema.json"),
@@ -246,6 +261,17 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 .map(Policy::parse)
                 .transpose()?;
             json!({"document":serde_json::from_slice::<V>(&bytes)?,"revision":revision(&bytes),"policy":policy})
+        }
+        "asset_catalog" => json!(mcfx::trial::catalog::scan(&p)),
+        "trial_plan" => {
+            let bytes = if args["document"].is_object() {
+                serde_json::to_vec(&args["document"])?
+            } else {
+                p.read_trial(id()?)?
+            };
+            mcfx::trial::Trial::parse(&bytes)?
+                .resolve(Some(&p))?
+                .timeline()
         }
         "melee_plan" => {
             let d = mcfx::melee::Melee::read(&serde_json::to_vec(&args["document"])?)?;

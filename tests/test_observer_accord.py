@@ -94,3 +94,21 @@ class MeleeTelemetry(unittest.TestCase):
         for info in (dict(score="x y", duration=1), dict(score="a", duration=1086)):
             with self.subTest(info=info), self.assertRaises(ValueError):
                 adapter.measure_melee(info, {}, self.fail)
+
+
+class TrialTelemetry(unittest.TestCase):
+    def test_signal_pages_keep_simultaneous_notifications(self):
+        replies = iter(["#ev has 97 points", str([16]*96), "[512]", "#ev has 0 points"])
+        record = {}
+        adapter.measure_trial(dict(duration=2, accord=[dict(score="a0"),dict(score="a1")]),
+                              record, lambda line: next(replies))
+        self.assertEqual(record["signalsByLane"], [[16]*96+[512], []])
+
+    def test_bad_score_overflow_truncation_and_late_event(self):
+        with self.assertRaises(ValueError):
+            adapter.measure_trial(dict(score="a b",duration=1),{},self.fail)
+        for raw in [["#ev has 4097 points"],["#ev has 2 points","[1]"],
+                    ["#ev has 1 points","[512]"],["#ev has 1 points","[]"]]:
+            replies=iter(raw)
+            with self.subTest(raw=raw), self.assertRaises(RuntimeError):
+                adapter.measure_trial(dict(score="a",duration=1),{},lambda line: next(replies))

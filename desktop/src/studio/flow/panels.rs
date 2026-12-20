@@ -26,6 +26,7 @@ impl Flow {
         let mut pursuit = None;
         let mut volley = None;
         let mut fight = None;
+        let mut loadout = None;
         let mut joint = None;
         let mut skill_doc = None;
         let mut pattern = None;
@@ -96,6 +97,8 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            if ui.link("试剑 · 技能工作台").clicked(){self.shelf_tab=16;}
+                            ui.separator();
                             if ui.link("乱战 · 自由施法").clicked(){self.shelf_tab=15;}
                             ui.separator();
                             if ui.link("合击 · 联合编排").clicked(){self.shelf_tab=14;}
@@ -117,7 +120,7 @@ impl Flow {
                             ui.add_space(12.);ui.colored_label(DIM,"最近保存");
                             for file in &self.recent{
                                 let dir=file.parent().unwrap().file_name().unwrap_or_default().to_string_lossy();
-                                let kind=if file.to_string_lossy().ends_with(".melee.json"){"实战"}else if file.to_string_lossy().ends_with(".accord.json"){"联合"}else if file.to_string_lossy().ends_with(".skill.json"){"技能"}else if file.to_string_lossy().ends_with(".flight.json"){"飞行物"}else if file.to_string_lossy().ends_with(".practice.json"){"作品"}else if file.to_string_lossy().ends_with(".battle.json"){"战斗"}else{"场景"};
+                                let kind=if file.to_string_lossy().ends_with(".trial.json"){"技能组"}else if file.to_string_lossy().ends_with(".melee.json"){"实战"}else if file.to_string_lossy().ends_with(".accord.json"){"联合"}else if file.to_string_lossy().ends_with(".skill.json"){"技能"}else if file.to_string_lossy().ends_with(".flight.json"){"飞行物"}else if file.to_string_lossy().ends_with(".practice.json"){"作品"}else if file.to_string_lossy().ends_with(".battle.json"){"战斗"}else{"场景"};
                                 if ui.link(format!("{kind}   ·   {dir}")).on_hover_text(file.display().to_string()).clicked(){path=Some(file.clone());}
                             }
                         }
@@ -144,6 +147,10 @@ impl Flow {
                             MINT,
                             format!("{}    {} 个效果", p.label, p.effects.len()),
                         );
+                        if accent(ui,"新建技能组   /   素材浏览器"){loadout=Some(trial::blank(Some(p)));}
+                        for id in &p.trials{
+                            if ui.button(format!("技能工作台   {id}")).clicked(){path=Some(p.root.join(format!("content/mcfx-trials/{id}.trial.json")));}
+                        }
                         if ui.button("新建工程技能").clicked(){skill_doc=Some(mcfx::skill::Skill::empty());}
                         for id in &p.skills{
                             if ui.button(format!("技能时间轴    {id}")).clicked(){path=Some(p.root.join(format!("content/mcfx-skills/{id}.skill.json")));}
@@ -226,11 +233,27 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋","合击","乱战"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋","合击","乱战","试剑"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            16=>{
+                                use mcfx::{trial::{Trial,demo::CASES},accord::Policy};
+                                ui.strong("实战基础特效合集 XII   ·   试剑");
+                                ui.label("选一组示例，拖动施法点，在右侧配置触发器。双击技能可进入时间轴。");
+                                egui::Grid::new("trial-demos").striped(true).spacing(vec2(10.,8.)).show(ui,|ui|{
+                                    for (i,label) in CASES.iter().enumerate(){
+                                        ui.label(*label);
+                                        for (m,title) in Policy::ALL.into_iter().zip(["独立原始","顺序共享","公平调度"]){
+                                            if ui.button(title).clicked(){loadout=Some(Trial::demo(i,m));}
+                                        }
+                                        ui.end_row();
+                                    }
+                                });
+                                if accent(ui,"新建技能组"){loadout=Some(trial::blank(self.project.as_ref()));}
+                                ui.colored_label(DIM,"打开数据包工程后可以直接跟随工程技能，也可以拖入 .skill.json 文件。");
+                            }
                             15=>{
                                 use mcfx::melee::{Melee,Policy,demo::{NAMES,VERSIONS}};
                                 ui.strong("实战基础特效合集 Ⅺ   ·   乱战");
@@ -396,6 +419,9 @@ impl Flow {
         if let Some((kind, guide)) = starter {
             let result = self.starter(mcfx::practice::Recipe::preset(kind), guide);
             self.message(result);
+        }
+        if let Some(doc) = loadout {
+            self.trial = self.message(trial::Editor::new(doc, self.project.clone(), &self.root));
         }
         if let Some(doc) = fight {
             self.fight = self.message(melee::Editor::new(doc, &self.root));
