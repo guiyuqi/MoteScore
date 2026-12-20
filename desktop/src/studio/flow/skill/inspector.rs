@@ -104,7 +104,8 @@ impl StudioSkill {
         match self.tab {
             0 => self.track(ui),
             1 => self.library(ui),
-            2 => self.events(ui),
+            2 => self.debug_panel(ui),
+            4 => self.targets(ui),
             _ => self.publish_panel(ui, root),
         }
     }
@@ -133,7 +134,7 @@ impl StudioSkill {
             .run
             .occurrences
             .iter()
-            .find(|o| o.track == i && o.slot == 0);
+            .find(|o| o.track == i && o.slot == self.debug.lane);
         let k = &mut self.doc.tracks[i];
         ui.horizontal(|ui| {
             ui.checkbox(&mut k.enabled, "启用");
@@ -214,6 +215,10 @@ impl StudioSkill {
                 });
                 ui.colored_label(DIM, "命中、撞墙、到期与丢失将启动对应分支。");
             }
+            Cue::Zone(z) => {
+                debug::zone_editor(ui, z);
+                hook = Some(&mut z.callback);
+            }
             Cue::Area { radius, callback } => {
                 slider(ui, "半径", radius, 0.1, 24., " 格");
                 ui.colored_label(DIM, "每个范围内的受击实体各执行一次，忽略施法者。");
@@ -244,6 +249,22 @@ impl StudioSkill {
                     field.as_str()
                 },
             );
+        }
+        if let Cue::Area { radius, callback } = &k.action
+            && ui
+                .button("改用平面圆形判定…")
+                .on_hover_text(
+                    "改为脚下偏移 −1 格、上下 1.5 格的圆柱区域，保留现有半径与回调。可撤销。",
+                )
+                .clicked()
+        {
+            k.action = Cue::Zone(Zone {
+                region: Region::Circle { radius: *radius },
+                offset_y: -1.,
+                callback: callback.clone(),
+                feedback: false,
+                ..Zone::default()
+            });
         }
         if let Some(asset) = k.action.asset() {
             let b = &self.doc.assets[asset];
@@ -286,8 +307,15 @@ impl StudioSkill {
         ui.heading("添加片段");
         ui.horizontal_wrapped(|ui| {
             if ui.button("＋ 区域").clicked() {
+                self.add_track("判定", Cue::Zone(Zone::default()));
+            }
+            if ui
+                .button("＋ 球形")
+                .on_hover_text("0.23 的球形范围")
+                .clicked()
+            {
                 self.add_track(
-                    "判定",
+                    "球形",
                     Cue::Area {
                         radius: 2.,
                         callback: String::new(),
@@ -434,20 +462,55 @@ impl StudioSkill {
         }
     }
 
-    fn events(&mut self, ui: &mut Ui) {
+    pub(super) fn events(&mut self, ui: &mut Ui) {
         ui.heading("事件上下文");
-        ui.colored_label(DIM, "第一路 · 点击事件定位。编号仅用于本次排练。");
+        ui.colored_label(DIM, "点击轨道事件定位，编号仅用于本次排练。");
         let t = self.t % self.plan.period;
         let mut jump = None;
         let selected = self
-            .run
-            .events
-            .iter()
-            .rfind(|e| {
-                e.slot == 0 && e.tick <= t && !matches!(e.signal, Signal::Start | Signal::End)
+            .debug
+            .event
+            .filter(|&i| {
+                self.run
+                    .events
+                    .get(i)
+                    .is_some_and(|e| e.slot == self.debug.lane && e.tick == t)
             })
-            .or_else(|| self.run.events.iter().rfind(|e| e.slot == 0 && e.tick <= t));
-        if let Some(e) = selected {
+            .or_else(|| {
+                self.run
+                    .events
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, e)| e.slot == self.debug.lane && e.tick <= t)
+                    .max_by_key(|(_, e)| {
+                        (
+                            e.tick,
+                            self.plan.doc.index(&e.track) == self.slot,
+                            !matches!(e.signal, Signal::Start | Signal::End),
+                        )
+                    })
+                    .map(|(j, _)| j)
+            });
+        if let Some(j) = selected {
+            let e = &self.run.events[j];
+            let mut chain = Vec::new();
+            let mut track = Some(self.plan.doc.index(&e.track));
+            while let Some(i) = track {
+                let k = &self.plan.doc.tracks[i];
+                chain.push(format!(
+                    "{} · {} +{} t",
+                    k.label,
+                    if k.after.is_some() {
+                        k.on.title()
+                    } else {
+                        "施法"
+                    },
+                    k.delay
+                ));
+                track = k.after.as_ref().map(|id| self.plan.doc.index(id));
+            }
+            chain.reverse();
+            ui.colored_label(MINT, chain.join("  →  "));
             let fmt = |v: V| format!("{:.2}  {:.2}  {:.2}", v[0], v[1], v[2]);
             pair(
                 ui,
@@ -479,10 +542,16 @@ impl StudioSkill {
             );
         }
         ui.separator();
-        for e in self.run.events.iter().filter(|e| e.slot == 0) {
+        for (j, e) in self
+            .run
+            .events
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.slot == self.debug.lane)
+        {
             if ui
                 .selectable_label(
-                    e.tick == t,
+                    selected == Some(j),
                     format!(
                         "{:03} t    {}    {}",
                         e.tick,
@@ -492,15 +561,18 @@ impl StudioSkill {
                 )
                 .clicked()
             {
-                jump = Some(e.tick);
+                jump = Some((j, e.tick, self.plan.doc.index(&e.track)));
             }
         }
-        if let Some(t) = jump {
-            self.seek(t);
+        if let Some((j, t, i)) = jump {
+            self.seek(self.t - self.t % self.plan.period + t);
+            self.select(i);
+            self.debug.event = Some(j);
         }
     }
     fn publish_panel(&mut self, ui: &mut Ui, root: &Path) {
         ui.heading("排练与发布");
+        self.audit_panel(ui);
         if self.original.is_none() {
             ui.horizontal(|ui| {
                 ui.label("技能 ID");
@@ -549,6 +621,20 @@ impl StudioSkill {
         });
         slider(ui, "每刻预算", &mut self.doc.budget, 1, 2048, " 条");
         let s = &self.run.playback.stats;
+        if s["area_tests"] != 0 {
+            pair(
+                ui,
+                "判定 / 受击 / 重复保护",
+                format!(
+                    "{} / {} / {}",
+                    s["area_tests"], s["area_hits"], s["area_repeat"]
+                ),
+                MINT,
+            );
+            if s["area_tests"].as_u64().is_some_and(|n| n > 4096) {
+                ui.colored_label(AMBER, "超过 4096 条实测记录，请分批排练再核对。");
+            }
+        }
         pair(
             ui,
             "发射 / 命中 / 区域",

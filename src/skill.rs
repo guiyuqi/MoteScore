@@ -16,10 +16,13 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod assets;
+pub mod breach;
 pub mod demo;
 mod playback;
+pub(crate) mod zone;
 pub use assets::{Binding, Kind, Mode, Payload};
 pub use playback::{ContextFrame, Occurrence, Run};
+pub use zone::{Breakpoint, Decision, Stop, StopOn, Verdict, Zone};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -62,6 +65,7 @@ pub enum Action {
         asset: String,
         lane: usize,
     },
+    Zone(Zone),
     Area {
         radius: f64,
         callback: String,
@@ -97,7 +101,8 @@ impl Action {
         match self {
             Self::Visual { .. } => "视觉",
             Self::Projectile { .. } => "飞行",
-            Self::Area { .. } => "区域",
+            Self::Area { .. } => "球形区域",
+            Self::Zone(_) => "区域判定",
             Self::Callback { .. } => "回调",
             Self::Power { .. } => "参数",
         }
@@ -144,6 +149,27 @@ pub struct Training {
     pub interval: u32,
     pub spacing: f64,
     pub interrupt: Option<u32>,
+    /// Shared rehearsal feet, relative to the midpoint of the cast formation.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<crate::flight::Target>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub fan: i32,
+}
+fn is_zero(x: &i32) -> bool {
+    *x == 0
+}
+impl Training {
+    pub fn yaw(&self, slot: usize) -> f64 {
+        if self.instances < 2 {
+            return 0.;
+        }
+        self.fan as f64 * (2. * slot as f64 / (self.instances - 1) as f64 - 1.)
+    }
+    pub fn feet(&self, j: usize, t: u32) -> V {
+        let mut p = self.targets[j].at(t);
+        p[2] -= 6.;
+        p.map(|x| (x * 64.).round() / 64.)
+    }
 }
 impl Default for Training {
     fn default() -> Self {
@@ -153,6 +179,8 @@ impl Default for Training {
             interval: 60,
             spacing: 3.5,
             interrupt: None,
+            targets: vec![],
+            fan: 0,
         }
     }
 }
@@ -232,6 +260,13 @@ impl Skill {
                 && serde_json::to_vec_pretty(self)?.len() <= 4 << 20,
             "最多 48 条轨道、48 个素材，ID 或文档大小越界"
         );
+        ensure!(
+            t.targets.len() <= 12
+                && (-90..=90).contains(&t.fan)
+                && t.targets.iter().all(|x| (1..=480).contains(&x.travel)
+                    && x.from.into_iter().chain(x.to).all(|n| n.abs() <= 64.)),
+            "排练最多 12 个目标，坐标 ±64 格，移动 1–480 刻，夹角 ±90°"
+        );
         let ids: BTreeMap<_, _> = self
             .tracks
             .iter()
@@ -269,6 +304,7 @@ impl Skill {
                     Action::Visual { scale, offset, .. } =>
                         (0.05..=8.).contains(scale) && offset.iter().all(|v| v.abs() <= 64.),
                     Action::Projectile { lane, .. } => (1..=16).contains(lane),
+                    Action::Zone(z) => z.valid(),
                     Action::Area { radius, callback } =>
                         (0.1..=24.).contains(radius) && (callback.is_empty() || valid(callback)),
                     Action::Callback { function } => function.is_empty() || valid(function),
@@ -354,6 +390,7 @@ impl Skill {
             starts[i] = base + k.delay;
             active[i] = enabled;
             match &k.action {
+                Action::Zone(z) => duration[i] = z.duration,
                 Action::Projectile { asset, lane } => {
                     let a = &doc.assets[asset];
                     ensure!(a.kind == Kind::Flight, "请选择飞行物素材");
@@ -400,6 +437,20 @@ impl Skill {
         ensure!(
             cost.iter().fold(0u32, |a, v| a.saturating_add(*v)) <= 128,
             "穿透分支展开超过每次施法 128 个事件片段"
+        );
+        let mut pulses = 0_u32;
+        for &i in &order {
+            if let Action::Zone(z) = &doc.tracks[i].action
+                && active[i]
+            {
+                pulses += cost[i] * z.duration.div_ceil(z.interval);
+            }
+        }
+        let tests =
+            pulses as u64 * self.training.instances as u64 * self.training.targets.len() as u64;
+        ensure!(
+            tests <= 16384,
+            "每轮区域判定超过 16384 次，请增大检测间隔或减少排练目标"
         );
         if !flight.shots.is_empty() {
             let plans = flight.plans()?;

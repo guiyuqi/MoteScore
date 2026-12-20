@@ -37,7 +37,7 @@ fn tools(write: bool) -> Vec<V> {
         ),
         definition(
             "skill_plan",
-            "Resolve project skill assets and report deterministic rehearsal times and contact context. A tick includes events and costs.",
+            "Resolve project skill assets and report deterministic rehearsal times and contact context. A tick includes events, area_decisions by caster and target, power_skips and costs.",
             json!({"id":id,"tick":{"type":"integer","minimum":0}}),
             &["id"],
             false,
@@ -192,6 +192,18 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 );
                 let age = t % plan.period;
                 out["tick"] = json!(run.playback.rows[age as usize]);
+                out["area_decisions"] = json!(
+                    run.decisions
+                        .iter()
+                        .filter(|d| d.tick == age)
+                        .collect::<Vec<_>>()
+                );
+                out["power_skips"] = json!(
+                    run.gated
+                        .iter()
+                        .filter(|s| s.tick == age)
+                        .collect::<Vec<_>>()
+                );
                 out["events"] = json!(
                     run.events
                         .iter()

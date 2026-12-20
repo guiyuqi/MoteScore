@@ -217,7 +217,6 @@ scoreboard players operation #play {b} = @s {ns}.owner
     let height = (i.height * GRID as f64).floor() as i32;
     let mut test =
         format!("scoreboard players add #checks {b} 1\nscoreboard players set #inside {b} 0\n");
-    let mut shape = String::new();
     let mut basis = String::new();
     for (j, k) in ["x", "y", "z"].iter().enumerate() {
         writeln!(
@@ -265,8 +264,20 @@ scoreboard players add #hits {b} 1")?;
         )?;
     }
     function(files, ns, &format!("anchor/{n}/test"), &test);
+    function(
+        files,
+        ns,
+        &format!("anchor/{n}/shape"),
+        &shape(ns, i.region, scale)?,
+    );
+    Ok(())
+}
+
+pub(super) fn shape(ns: &str, region: Region, scale: f64) -> Result<String> {
+    let b = format!("{ns}.b");
+    let mut shape = String::new();
     let size = |r: f64| (r * scale * GRID as f64).floor() as i32;
-    if let Region::Circle { radius } | Region::Sector { radius, .. } = i.region {
+    if let Region::Circle { radius } | Region::Sector { radius, .. } = region {
         writeln!(
             shape,
             "scoreboard players operation #r {b} = #x {b}
@@ -278,7 +289,7 @@ execute if score #r {b} matches {}.. run return 0",
             size(radius).pow(2) + 1
         )?;
     }
-    if !matches!(i.region, Region::Circle { .. }) {
+    if !matches!(region, Region::Circle { .. }) {
         writeln!(
             shape,
             "scoreboard players operation #f {b} = #x {b}
@@ -293,7 +304,7 @@ scoreboard players operation #tmp {b} *= #vx {b}
 scoreboard players operation #side {b} -= #tmp {b}"
         )?;
     }
-    match i.region {
+    match region {
         Region::Lane { length, width } => {
             let w = size(width / 2.) * BASIS;
             writeln!(
@@ -319,8 +330,7 @@ execute if score #f {b} < #side {b} run return 0"
         _ => {}
     }
     writeln!(shape, "scoreboard players set #inside {b} 1")?;
-    function(files, ns, &format!("anchor/{n}/shape"), &shape);
-    Ok(())
+    Ok(shape)
 }
 
 // Interpolate both endpoints in all three dimensions. A short-lived marker

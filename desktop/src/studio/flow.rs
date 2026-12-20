@@ -1196,8 +1196,18 @@ impl Studio {
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
         if tab.starts_with("skill") {
-            let mut editor =
-                skill::StudioSkill::new(mcfx::skill::Skill::frost(0), None, &flow.root)?;
+            let mut editor = skill::StudioSkill::new(
+                if tab.starts_with("skillbreach") {
+                    mcfx::skill::Skill::breach(4)
+                } else {
+                    mcfx::skill::Skill::frost(0)
+                },
+                None,
+                &flow.root,
+            )?;
+            if tab.starts_with("skillbreach") {
+                editor.demo_debug(tab);
+            }
             editor.t = t;
             flow.skill = Some(editor);
             return Ok(());

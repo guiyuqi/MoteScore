@@ -107,6 +107,16 @@ try {
         if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Skill references differ: $name" }
     }
     Write-Output 'Verified all 5 Seal packs and their project references'
+    foreach ($name in 'brfront','brexit','bredge','brmulti','brcross') {
+        $path = Join-Path $root "examples\breach\$name.skill.json"
+        $zip = Join-Path $root "samples\breach\$name-1.21.8.zip"
+        $p = & $cli skill $path --namespace "fx$name" --out $zip --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or !$p.battle.areas -or $p.dropped_sites -or $p.area_tests -ne $p.battle.decisions.Count) { throw "Breach mismatch: $name" }
+        if ($name -eq 'brcross' -and ($p.area_tests -ne 288 -or $p.area_hits -ne 54 -or $p.area_repeat -ne 78)) { throw 'Crossfire accounting mismatch' }
+        $linked = & $cli skill (Join-Path $dir "content\mcfx-skills\$name.skill.json") --project $dir | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Breach references differ: $name" }
+    }
+    Write-Output 'Verified all 5 Breach packs and their project references'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }

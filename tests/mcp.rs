@@ -15,6 +15,10 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         skills.join("icecast.skill.json"),
         include_bytes!("../examples/seal/icecast.skill.json"),
     )?;
+    fs::write(
+        skills.join("brcross.skill.json"),
+        include_bytes!("../examples/breach/brcross.skill.json"),
+    )?;
     let flights = dir.join("content/mcfx-flights");
     fs::create_dir_all(&flights)?;
     fs::write(
@@ -76,7 +80,16 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let project = result(call("project_list", json!({}))?);
         assert_eq!(project["writable"], write);
         if !write {
-            assert_eq!(project["skills"], json!(["icecast"]));
+            assert_eq!(project["skills"], json!(["brcross", "icecast"]));
+            let sweep = result(call("skill_plan", json!({"id":"brcross","tick":64}))?);
+            assert_eq!(sweep["summary"]["area_tests"], 288);
+            let tests = sweep["area_decisions"].as_array().unwrap();
+            assert_eq!(tests.len(), 16);
+            assert!(tests.iter().any(|d| d["slot"] == 1
+                && d["target"] == 0
+                && d["tick"] == 20
+                && d["verdict"] == "repeat"));
+            assert_eq!(sweep["power_skips"], json!([]));
             let skill = result(call("skill_plan", json!({"id":"icecast","tick":20}))?);
             assert_eq!(skill["summary"]["zones"], 1);
             assert_eq!(skill["events"][0]["signal"], "hit");

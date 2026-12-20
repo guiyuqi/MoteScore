@@ -69,6 +69,51 @@
               "type": "null"
             }
           ]
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -64,
+                  "maximum": 64
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "to": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -64,
+                  "maximum": 64
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "travel": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 480
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "travel"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 12
+        },
+        "fan": {
+          "type": "integer",
+          "minimum": -90,
+          "maximum": 90
         }
       },
       "required": [
@@ -355,6 +400,127 @@
                 "required": [
                   "type",
                   "function"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "zone"
+                  },
+                  "region": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "shape": {
+                            "const": "circle"
+                          },
+                          "radius": {
+                            "type": "number",
+                            "minimum": 0.1,
+                            "maximum": 24
+                          }
+                        },
+                        "required": [
+                          "shape",
+                          "radius"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "shape": {
+                            "const": "sector"
+                          },
+                          "radius": {
+                            "type": "number",
+                            "minimum": 0.1,
+                            "maximum": 24
+                          },
+                          "angle": {
+                            "type": "integer",
+                            "minimum": 15,
+                            "maximum": 300
+                          }
+                        },
+                        "required": [
+                          "shape",
+                          "radius",
+                          "angle"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "shape": {
+                            "const": "lane"
+                          },
+                          "length": {
+                            "type": "number",
+                            "minimum": 0.1,
+                            "maximum": 24
+                          },
+                          "width": {
+                            "type": "number",
+                            "minimum": 0.1,
+                            "maximum": 24
+                          }
+                        },
+                        "required": [
+                          "shape",
+                          "length",
+                          "width"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "height": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 8
+                  },
+                  "offset_y": {
+                    "type": "number",
+                    "minimum": -16,
+                    "maximum": 16
+                  },
+                  "duration": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 160
+                  },
+                  "interval": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 160
+                  },
+                  "cooldown": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 160
+                  },
+                  "feedback": {
+                    "type": "boolean"
+                  },
+                  "callback": {
+                    "type": "string",
+                    "pattern": "^(?:[a-z0-9._-]+:[a-z0-9._-]+(?:/[a-z0-9._-]+)*)?$",
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "type",
+                  "region",
+                  "height",
+                  "offset_y",
+                  "duration",
+                  "interval",
+                  "cooldown"
                 ],
                 "additionalProperties": false
               }

@@ -595,7 +595,8 @@ pub(super) fn base(
     }
     if skill {
         for k in [
-            "shots", "arrived", "cut", "zones", "hooks", "signals", "canceled",
+            "shots", "arrived", "cut", "zones", "hooks", "signals", "canceled", "ztests", "zhit",
+            "zout", "zheight", "zrepeat", "zcall", "ztrim",
         ] {
             writeln!(reset, "scoreboard players set #{k} {b} 0")?;
         }

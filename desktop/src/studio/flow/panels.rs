@@ -94,7 +94,9 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            if ui.link("霜印 · 技能时间轴").clicked(){self.shelf_tab=9;}
+                            if ui.link("破阵 · 技能调试").clicked(){self.shelf_tab=10;}
+                            ui.separator();
+                            if ui.link("霜印").clicked(){self.shelf_tab=9;}
                             ui.separator();
                             if ui.link("连锁").clicked(){self.shelf_tab=8;}
                             ui.separator();
@@ -222,11 +224,22 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            10=>{
+                                ui.strong("实战基础特效合集 Ⅵ   ·   破阵");
+                                ui.colored_label(DIM,"从正面群击开始。紫色是训练目标，金色是本次受击。");
+                                ui.columns(2,|col|{
+                                    for (i,name) in mcfx::skill::breach::NAMES.iter().enumerate(){
+                                        if large(&mut col[i%2],name,i==0){skill_doc=Some(mcfx::skill::Skill::breach(i));}
+                                    }
+                                    if large(&mut col[1],"空白技能",false){skill_doc=Some(mcfx::skill::Skill::empty());}
+                                });
+                                ui.colored_label(DIM,"在「目标」拖动路线，进「调试」选一路施法，用断点查看结果。");
+                            }
                             9=>{
                                 ui.strong("实战基础特效合集 V   ·   霜印");
                                 ui.colored_label(DIM,"先看正常命中，再换移动目标。比较预警与破印跟随命中的时间。");

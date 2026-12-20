@@ -32,12 +32,16 @@ pub struct Run {
     pub playback: Playback,
     pub occurrences: Vec<Occurrence>,
     pub events: Vec<ContextFrame>,
+    pub decisions: Vec<Decision>,
+    pub gated: Vec<Stop>,
 }
 impl Run {
     pub fn timeline(self, stats: Option<Value>) -> Value {
         let mut result = stats.unwrap_or(self.playback.stats);
         result["ticks"] = json!(self.playback.rows);
         result["occurrences"] = json!(self.occurrences);
+        result["area_decisions"] = json!(self.decisions);
+        result["power_skips"] = json!(self.gated);
         result["events_detail"] = json!(self.events);
         result
     }
@@ -67,6 +71,9 @@ impl Plan {
         let mut queue = vec![Vec::new(); self.order.len()];
         let mut paths = vec![];
         let mut events = vec![];
+        let mut decisions = vec![];
+        let mut gated = vec![];
+        let mut last_hits = BTreeMap::new();
         let mut occurrences = Vec::<Occurrence>::new();
         let mut power = vec![self.doc.power; tr.instances as usize];
         let mut shots = BTreeMap::new();
@@ -81,6 +88,7 @@ impl Plan {
                 0.,
                 -6.,
             ];
+            let (s, c) = libm::sincos(tr.yaw(slot).to_radians());
             let ctx = ContextFrame {
                 slot,
                 track: String::new(),
@@ -90,7 +98,7 @@ impl Plan {
                 target: 0,
                 victim: 0,
                 pos,
-                direction: [0., 0., 1.],
+                direction: [-s, 0., c],
                 normal: [0.; 3],
                 velocity: [0.; 3],
                 instance_id: slot + 1,
@@ -108,12 +116,23 @@ impl Plan {
             (0, 0, 0, 0, 0, 0);
         for t in 0..until {
             let row = &mut rows[t as usize];
+            if t.is_multiple_of(4) {
+                for j in 0..tr.targets.len() {
+                    paint(row, &zone::dummy(), tr.feet(j, t), self.doc.budget);
+                }
+            }
             for &i in &self.order {
                 let k = &self.doc.tracks[i];
                 let mut fired = Vec::new();
                 for c in queue[i].iter().filter(|c| c.tick + k.delay == t) {
                     let slot = c.slot;
                     if power[slot] < k.min_power {
+                        gated.push(Stop {
+                            tick: t,
+                            slot,
+                            track: Some(i),
+                            target: None,
+                        });
                         continue;
                     }
                     let mut ctx = c.clone();
@@ -127,7 +146,7 @@ impl Plan {
                     }
                     let mut end = (t + self.duration[i] - 1).min(until - 1);
                     match k.action {
-                        Action::Area { .. } => zones += rounds,
+                        Action::Area { .. } | Action::Zone(_) => zones += rounds,
                         Action::Callback { .. } => hooks += rounds,
                         Action::Projectile { .. } => {
                             launches += rounds;
@@ -225,6 +244,39 @@ impl Plan {
                             fired.push(ctx.clone());
                         }
                     } else if t <= occ.end {
+                        if let Action::Zone(z) = &k.action
+                            && z.pulse(age as u32)
+                        {
+                            let pivot = z.pivot(&ctx);
+                            let mut sweep = z.sweep();
+                            for p in &mut sweep {
+                                p.position = pivot.world(p.position);
+                            }
+                            paint(row, &sweep, [0.; 3], self.doc.budget);
+                            for target in 0..tr.targets.len() {
+                                let feet = tr.feet(target, t);
+                                let verdict = z.test(
+                                    pivot,
+                                    feet,
+                                    t,
+                                    last_hits.get(&(index, target)).copied(),
+                                );
+                                if verdict == Verdict::Hit {
+                                    last_hits.insert((index, target), t);
+                                    paint(row, &z.flash(), feet, self.doc.budget);
+                                }
+                                decisions.push(Decision {
+                                    tick: t,
+                                    slot: ctx.slot,
+                                    track: i,
+                                    occurrence: index,
+                                    target,
+                                    feet,
+                                    pivot,
+                                    verdict,
+                                });
+                            }
+                        }
                         if let Some(frames) = self.visuals.get(&i) {
                             paint(row, &frames[age], ctx.pos, self.doc.budget);
                         }
@@ -244,8 +296,11 @@ impl Plan {
         }
         let total = |f: fn(&Frame) -> u32| rows.iter().map(f).sum::<u32>() * rounds;
         let peak = |f: fn(&Frame) -> u32| rows.iter().map(f).max().unwrap_or(0);
+        let count = |v| decisions.iter().filter(|d| d.verdict == v).count() as u32 * rounds;
         let stats = json!({"id":self.doc.id,"label":self.doc.label,"revision":self.revision,"dependencies":self.dependencies,
         "instances":tr.instances,"rounds":rounds,"period":self.period,"duration_ticks":self.period*rounds,"budget":self.doc.budget,
+        "area_tests":decisions.len() as u32*rounds,"area_hits":count(Verdict::Hit),"area_outside":count(Verdict::Outside),
+        "area_height":count(Verdict::Height),"area_repeat":count(Verdict::Repeat),"power_skips":gated.len() as u32*rounds,
         "casts":tr.instances*rounds,"shots":launches,"hits":hits,"walls":walls,"lost":lost,"zones":zones,"hooks":hooks,
         "cut":if tr.interrupt.is_some(){tr.instances*rounds}else{0},"particle_commands":total(|r|r.commands),
         "requested_particles":total(|r|r.requested),"peak_sites":peak(|r|r.commands),"peak_requested":peak(|r|r.requested),
@@ -254,6 +309,8 @@ impl Plan {
             playback: Playback { rows, stats, paths },
             occurrences,
             events,
+            decisions,
+            gated,
         })
     }
 }

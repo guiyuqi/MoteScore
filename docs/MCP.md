@@ -1,10 +1,12 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.23.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.24.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
 
 ## 检查技能
 
-用 `project_list.skills` 发现技能，`schema_get` 的 `kind` 填 `skill`。`skill_plan` 读取磁盘上的素材，解析锁定版本与场景图案，按第一轮的局部时刻返回轨道事件。`summary` 覆盖全部排练轮次，`summary.revision` 标识解析后的版本。仿真中的实体编号只在该次预演内有效。
+用 `project_list.skills` 发现技能，`schema_get` 的 `kind` 填 `skill`。`skill_plan` 读取磁盘上的素材，解析锁定版本与场景图案，接受整段排练的绝对刻号，按轮内时刻返回轨道事件。`summary` 覆盖全部排练轮次，`summary.revision` 标识解析后的版本。仿真中的实体编号只在该次预演内有效。
+
+例如查询 `{"name":"skill_plan","arguments":{"id":"brcross","tick":64}}`，得到第二轮第 20 刻的 16 条 `area_decisions`。`slot`、`track` 和 `target` 从 0 开始，分别指施法者、轨道和目标。`feet` 表示脚下位置，`pivot` 为判定原点和朝向，`verdict` 取 `hit`、`outside`、`height` 或 `repeat`。`power_skips` 给出强度不足而跳过的轨道。
 
 ```json
 {"name":"skill_plan","arguments":{"id":"icemove","tick":24}}
@@ -92,7 +94,7 @@ MCFX 0.23.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 | `project_list` | 空对象。返回工程、命名空间、版本、Pattern、场景、飞行和战斗 ID 列表、写权限 |
 | `schema_get` | `kind` 取 `pattern`、`scene`、`battle`、`flight`、`skill` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
 | `pattern_get` | `id`。返回 `document`、`revision` 和独立预算 `policy` |
-| `skill_plan` | `id`，可选 `tick`。返回技能、解析版本、依赖和单刻事件上下文 |
+| `skill_plan` | `id`，可选 `tick`。返回技能、解析版本、依赖、单刻事件上下文、区域判定和强度跳过记录 |
 | `flight_plan` | `id`，可选 `tick`。返回飞行文档、全程成本和单刻事件、候选与分段计数 |
 | `battle_plan` | `id`，可选 `mode`（`full`、`static`、`dynamic`）和 `tick`。返回近景并发试算与回调统计 |
 | `scene_get` | `id`。返回主轨 `document` 和 `revision` |

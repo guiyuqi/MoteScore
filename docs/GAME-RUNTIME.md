@@ -2,6 +2,14 @@
 
 适用于 Minecraft Java 1.21.8。按版本列出已经实现的功能，文末保留早期设计供参考。
 
+## 0.24 区域判定和实机核对
+
+[破阵的五种演示与复测](../examples/BREACH.md)使用 `zone`，包含圆形、扇形和直线。检测中心继承触发时的事件位置和水平方向，叠加 `offset_y`。在每个检测刻按目标当前脚下位置判断，允许边界相等。冷却按片段实例和受击实体分开。`cooldown = 0` 为本片段内每目标一次。`feedback` 和粒子预算仅影响画面。
+
+`live` 检查区域中心 40 格内带 `<ns>.hurt` 的候选对象，排除施法者及引擎实体。通过后以目标为 `@s` 在区域中心运行 `callback`。`#victim <ns>.b` 为受击者编号。`spawn` 只处理排练目标，`external` 跳过本地判定。可继续使用 0.23 的 `area` 球形轨道。
+
+在 `<ns>.b` 上读取 `#ztests`、`#zhit`、`#zrepeat`、`#zheight`、`#zout`、`#zcall`。`#zones` 表示片段启动数。排练中按刻、轨道、施法者、目标、结果编码，写入 `storage <ns>:debug pages.p0` 至 `p31`，每页 128 条。超出的条数记入 `#ztrim`，无法完整核验时应缩短排练。`mcfx skill FILE --profile PROFILE.zip` 返回 `audit`，包含核验次数、刻数、判定数、差异数和首项差异。报告必须与当前解析出的数据包 SHA-256 相符。
+
 ## 0.23 统一技能编排
 
 [霜印样例与步骤](../examples/SEAL.md) · [技能文档结构](../schema/skill-v1.schema.json)
@@ -16,7 +24,7 @@
 | `fxicecast:live` | 以执行者为施法者，从脚下和当前朝向初始化一次施法，返回实例 ID。飞行物读真实世界与 `fxicecast.hurt`，区域对每个符合条件的实体执行一次函数 |
 | `fxicecast:external` | 由外部技能系统控制飞行和判定。播放前摇，在飞行轨道启动后等待外部信号，不生成本地飞行物，不执行玩法函数 |
 
-三个入口都使用同一套时间轴。`live` 与 `external` 启动时优先读施法者的 `fxicecast.pick` 绑定编号，未设置时选择 64 格内最近的 `fxicecast.target`，排除施法者。`pick` 为 0 时跳过自动选取。可先对目标运行 `function fxicecast:identify` 获取 `fxicecast.bind` 编号。`.hurt` 和 `.target` 分别控制可受击和可锁定，两者可以独立使用。碰撞与区域按实体脚部上移 1 格的点做距离测试。区域执行时重新查询附近实体，已离开的目标仍会保留在原始命中上下文里。
+三个入口都使用同一套时间轴。`live` 与 `external` 启动时优先读施法者的 `fxicecast.pick` 绑定编号，未设置时选择 64 格内最近的 `fxicecast.target`，排除施法者。`pick` 为 0 时跳过自动选取。可先对目标运行 `function fxicecast:identify` 获取 `fxicecast.bind` 编号。`.hurt` 和 `.target` 分别控制可受击和可锁定，两者可以独立使用。旧版飞行碰撞与 `area` 球形区域按实体脚部上移 1 格的点做距离测试。区域执行时重新查询附近实体，已离开的目标仍会保留在原始命中上下文里。
 
 ### 对接其他数据包
 

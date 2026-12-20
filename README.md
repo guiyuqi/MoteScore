@@ -2,11 +2,21 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.23.1 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.24.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 0.23.1 修复了半径滑条和视口标注的小数误差。编译器仍为 0.23.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和编译器已更新到 0.24.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+
+## 实战基础特效合集Ⅵ · 破阵
+
+首页打开「破阵 · 技能调试 → 交叉攻击」。在「调试」里选择第 2 路和「重复保护」，点「下一处断点」。第 20 刻会显示哪些目标刚受过攻击。切换施法者，检查同一目标在另一道剑气下的结果。
+
+![四路攻击共享目标，时间轴逐个显示受击结果](docs/images/debug.png)
+
+- [五种情况、制作步骤和实测记录](examples/BREACH.md) · [区域回调与计分板](docs/GAME-RUNTIME.md) · [区域文档格式](schema/skill-v1.schema.json)
+- 在[「目标」视图](docs/images/targets.png)里拖动起点或终点。圆形、扇形、直线共用高度和冷却规则。关闭粒子反馈仍可检查判定。
+- 把对应的 Observer `profile.zip` 拖进技能窗口，核对包版本、逐刻粒子请求和每个目标的结果。
 
 ## 实战基础特效合集Ⅴ · 霜印
 

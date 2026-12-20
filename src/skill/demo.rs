@@ -8,7 +8,15 @@ fn pattern(id: &str, label: &str, ticks: u32, emitters: Value) -> Value {
 fn output(color: V) -> Value {
     json!({"particle":"minecraft:dust","config":{"color":{"const":color},"scale":{"const":0.78}}})
 }
-fn wave(id: &str, label: &str, kind: &str, n: u32, r: [f64; 2], ticks: u32, color: V) -> Value {
+pub(super) fn wave(
+    id: &str,
+    label: &str,
+    kind: &str,
+    n: u32,
+    r: [f64; 2],
+    ticks: u32,
+    color: V,
+) -> Value {
     pattern(
         id,
         label,

@@ -1,6 +1,7 @@
 //! Compile the same causal order as the editor. Markers own their event
 //! snapshots. Scoreboard scratch registers only live for one synchronous call.
 use super::*;
+mod zone;
 use crate::flight::{Motion, chain::Tree};
 use crate::skill::{Action, Plan, Signal};
 use flight::chain;
@@ -55,6 +56,14 @@ execute as @e[tag={ns}.cast,tag=!{ns}.pause] at @s run function {ns}:skill/clock
         );
         self.casts(&mut files, ns, &init, &reset_if)?;
         controls(&mut files, ns)?;
+        let tracing = self
+            .doc
+            .tracks
+            .iter()
+            .any(|k| matches!(k.action, Action::Zone(_)));
+        if tracing || !tr.targets.is_empty() {
+            zone::shared(self, &mut files, ns, &mut dispatch)?;
+        }
         if linked {
             chain::begin(ns, &mut dispatch)?;
         }
@@ -90,6 +99,9 @@ execute as @e[tag={ns}.cast,tag=!{ns}.pause] at @s run function {ns}:skill/clock
         if linked {
             chain::compile(&mut files, ns, &self.flight, &tree, &mut dispatch)?;
         }
+        if !tr.targets.is_empty() {
+            writeln!(dispatch, "kill @e[type=minecraft:marker,tag={ns}.sample]")?;
+        }
         writeln!(
             dispatch,
             "execute as @e[tag={ns}.owned] run scoreboard players add #obj {b} 1
@@ -116,8 +128,15 @@ execute if score @s {ns}.wave matches {period}.. run scoreboard players set @s {
 execute if score @s {ns}.t matches {duration}.. run kill @s\n"
             ),
         );
-        let mut stats = self.simulate()?.playback.stats;
+        let run = self.simulate()?;
+        let mut stats = run.playback.stats.clone();
         stats["battle"] = json!({"version":1,"mode":"dynamic","flight":true,"skill":true,"rounds":tr.rounds,"commands":self.doc.budget});
+        if tracing {
+            stats["battle"]["areas"] = json!(true);
+            let mut codes = run.codes(tr.rounds);
+            codes.truncate(4096);
+            stats["battle"]["decisions"] = json!(codes);
+        }
         if linked {
             stats["battle"]["chain"] = json!(true);
         }
@@ -137,10 +156,11 @@ scoreboard players set #mode {b} 0
 scoreboard players set #target {b} 0\n"
         );
         for slot in 0..tr.instances {
+            let yaw = num(tr.yaw(slot as usize));
             let x = num((slot as f64 - (tr.instances - 1) as f64 * 0.5) * tr.spacing);
             writeln!(
                 wave,
-                "scoreboard players set #seed {b} {}\nexecute positioned ~{x} ~ ~-6 rotated 0 0 summon minecraft:marker run function {ns}:skill/cast",
+                "scoreboard players set #seed {b} {}\nexecute positioned ~{x} ~ ~-6 rotated {yaw} 0 summon minecraft:marker run function {ns}:skill/cast",
                 self.doc.seed + slot
             )?;
         }
@@ -338,6 +358,12 @@ execute if score @s {ns}.t matches 0 unless score #power {b} matches {}.. run re
         match &k.action{
             Action::Power{value}=>writeln!(begin,"scoreboard players set #power {b} {value}
 execute as @e[tag={ns}.cast] if score @s {ns}.id = #cast {b} run scoreboard players set @s {ns}.power {value}")?,
+            Action::Zone(z)=>{
+                ensure!(!z.callback.starts_with(&format!("{ns}:")),"区域回调不能指向技能自身");
+                writeln!(begin,"execute unless score #mode {b} matches 2 run scoreboard players add #zones {b} 1")?;
+                paint=zone::track(self,files,ns,i,z)?;
+                finish=format!("scoreboard players operation #zone {b} = @s {ns}.id\nexecute as @e[tag={ns}.memory] if score @s {ns}.ref = #zone {b} run kill @s\nkill @s\n");
+            }
             Action::Area{radius,callback}=>{
                 // The zone is an event even when there are no matching targets.
                 writeln!(begin,"execute unless score #mode {b} matches 2 run scoreboard players add #zones {b} 1")?;

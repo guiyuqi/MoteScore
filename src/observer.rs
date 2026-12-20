@@ -21,6 +21,8 @@ pub const VIEWS: [(&str, &str); 7] = [
 ];
 #[derive(Deserialize)]
 pub struct Pack {
+    #[serde(default)]
+    pub score: String,
     pub id: String,
     pub duration: usize,
     pub sha256: String,
@@ -69,6 +71,14 @@ pub struct BattleStats {
     pub arrived: Option<u32>,
     pub canceled: Option<u32>,
     pub zones: Option<u32>,
+    pub ztests: Option<u32>,
+    pub zhit: Option<u32>,
+    pub zout: Option<u32>,
+    pub zheight: Option<u32>,
+    pub zrepeat: Option<u32>,
+    pub ztrim: Option<u32>,
+    pub zcall: Option<u32>,
+    pub decisions: Option<Vec<u32>>,
     pub hooks: Option<u32>,
     pub cut: Option<u32>,
     pub signals: Option<u32>,
@@ -333,6 +343,130 @@ impl Profile {
             16 << 20,
         )
     }
+    pub fn compare_skill(&mut self, plan: &crate::skill::Plan) -> Result<SkillAudit> {
+        let pack = self
+            .report
+            .plan
+            .packs
+            .iter()
+            .find(|p| p.id == plan.doc.id)
+            .context("报告中没有当前技能")?;
+        let duration = plan.period * plan.doc.training.rounds;
+        ensure!(
+            pack.duration == duration as usize
+                && pack.sha256 == plan.compile(&pack.score)?.zip_sha256()?,
+            "实测包与当前技能、素材或编译器不一致，请重新采集"
+        );
+        let sim = plan.simulate()?;
+        let expected = sim.codes(plan.doc.training.rounds);
+        let areas = plan
+            .doc
+            .tracks
+            .iter()
+            .any(|k| matches!(k.action, crate::skill::Action::Zone(_)));
+        let mut audit = SkillAudit::default();
+        for row in self.report.rows.iter().filter(|r| {
+            r.id == plan.doc.id
+                && r.key
+                    == if self.report.plan.packs[0].sha256 == pack.sha256 {
+                        "A"
+                    } else {
+                        "B"
+                    }
+        }) {
+            for n in 0..=self.report.plan.runs {
+                let phase = if n == 0 {
+                    "exact".into()
+                } else {
+                    format!("live-{n}")
+                };
+                let path = format!("{}/{}/{phase}/raw.json", row.key, row.view);
+                // Real-time frame samples can predate fence zero or skip ticks.
+                // Only fences carry server ticks in both capture modes.
+                #[derive(Deserialize)]
+                struct Capture {
+                    battle: Option<BattleStats>,
+                    fences: Vec<Fence>,
+                }
+                let record: Capture =
+                    serde_json::from_slice(&read(&mut self.archive, &path, 8 << 20)?)?;
+                let rec = record.battle.context("缺少技能实测明细")?;
+                ensure!(
+                    rec.skill && record.fences.len() == self.report.plan.length,
+                    "实测记录不完整"
+                );
+                let mode = format!(
+                    "{} · {}",
+                    row.view,
+                    if n == 0 {
+                        "精确".into()
+                    } else {
+                        format!("实时 {n}")
+                    }
+                );
+                audit.runs += 1;
+                for (name, value) in [
+                    ("casts", rec.starts),
+                    ("shots", rec.shots),
+                    ("hits", rec.hits),
+                    ("walls", rec.walls),
+                    ("lost", rec.lost),
+                    ("zones", rec.zones),
+                    ("hooks", rec.hooks),
+                    ("cut", rec.cut),
+                    ("dropped_sites", rec.dropped),
+                ] {
+                    if sim.playback.stats[name].as_u64() != value.map(u64::from) {
+                        audit.diff(None, format!("{mode} · {name} 计数不符"));
+                    }
+                }
+                if areas {
+                    let codes = rec
+                        .decisions
+                        .context("Observer 缺少受击明细，请升级工作区后重新采集")?;
+                    ensure!(
+                        rec.ztrim == Some(0)
+                            && rec.zcall == Some(0)
+                            && codes.len() <= 4096
+                            && rec.ztests == Some(codes.len() as u32),
+                        "实测区域明细截断、回调异常或条数不符"
+                    );
+                    for (v, count) in [rec.zout, rec.zheight, rec.zrepeat, rec.zhit]
+                        .into_iter()
+                        .enumerate()
+                    {
+                        ensure!(
+                            count
+                                == Some(codes.iter().filter(|c| **c % 4 == v as u32).count() as u32),
+                            "区域计分板与逐项记录不符"
+                        );
+                    }
+                    audit.decisions += codes.len();
+                    audit.compare_codes(&mode, &expected, &codes);
+                }
+                for (t, f) in record.fences.iter().enumerate() {
+                    let r = &sim.playback.rows[t % plan.period as usize];
+                    let pair = if t < duration as usize {
+                        (r.commands, r.requested)
+                    } else {
+                        (0, 0)
+                    };
+                    audit.ticks += 1;
+                    if f.tick != t || (f.packets, f.requested) != pair {
+                        audit.diff(
+                            Some(t as u32),
+                            format!(
+                                "{mode} · {t} t 发包/请求量应为 {}/{}，实测 {}/{}",
+                                pair.0, pair.1, f.packets, f.requested
+                            ),
+                        );
+                    }
+                }
+            }
+        }
+        ensure!(audit.runs > 0, "报告缺少匹配的记录");
+        Ok(audit)
+    }
     pub fn matches(&self, hashes: &[String]) -> bool {
         self.report
             .plan
@@ -455,5 +589,63 @@ impl Request {
             "报告与本次采样包、机位或轮次不符"
         );
         Ok(profile)
+    }
+}
+
+#[derive(Default, Debug, serde::Serialize)]
+pub struct SkillAudit {
+    pub runs: usize,
+    pub ticks: usize,
+    pub decisions: usize,
+    pub differences: usize,
+    pub first: Option<(Option<u32>, String)>,
+}
+impl SkillAudit {
+    fn diff(&mut self, t: Option<u32>, message: String) {
+        self.differences += 1;
+        if self
+            .first
+            .as_ref()
+            .is_none_or(|(prior, _)| t.is_some() && (prior.is_none() || t < *prior))
+        {
+            self.first = Some((t, message));
+        }
+    }
+    pub fn compare_codes(&mut self, mode: &str, expected: &[u32], actual: &[u32]) {
+        let mut delta = BTreeMap::new();
+        for &c in expected {
+            *delta.entry(c).or_insert(0i32) += 1;
+        }
+        for &c in actual {
+            *delta.entry(c).or_insert(0i32) -= 1;
+        }
+        for (c, n) in delta {
+            if n != 0 {
+                let what = if n > 0 {
+                    "实测缺少"
+                } else {
+                    "实测多出"
+                };
+                self.diff(
+                    Some(c / 49152),
+                    format!(
+                        "{mode} · {what} {} ×{}",
+                        crate::skill::Decision::describe(c),
+                        n.unsigned_abs()
+                    ),
+                );
+            }
+        }
+    }
+    pub fn summary(&self) -> String {
+        let result = if let Some((_, msg)) = &self.first {
+            format!("{} 处差异 · 首项 {msg}", self.differences)
+        } else {
+            "全部一致".into()
+        };
+        format!(
+            "{} 次回放 · {} 刻 · {} 条判定\n{result}",
+            self.runs, self.ticks, self.decisions
+        )
     }
 }

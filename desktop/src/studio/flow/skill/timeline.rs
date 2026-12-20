@@ -5,7 +5,7 @@ fn color(a: &Cue) -> Color32 {
         Cue::Projectile { .. } => hue(5),
         Cue::Visual { .. } => MINT,
         Cue::Power { .. } => hue(3),
-        Cue::Area { .. } => AMBER,
+        Cue::Area { .. } | Cue::Zone(_) => AMBER,
         Cue::Callback { .. } => hue(4),
     }
 }
@@ -238,7 +238,7 @@ impl StudioSkill {
                         .run
                         .occurrences
                         .iter()
-                        .filter(|o| o.slot == 0 && o.track == i)
+                        .filter(|o| o.slot == self.debug.lane && o.track == i)
                         .enumerate()
                     {
                         fired = true;
@@ -319,10 +319,90 @@ impl StudioSkill {
                         painter.vline(x(t), grid.y_range(), Stroke::new(2_f32, hue(4)));
                     }
                 }
+                if self.tab == 2 && !self.run.decisions.is_empty() {
+                    let font = FontId::proportional(13.);
+                    ui.add_space(6.);
+                    for j in 0..self.doc.training.targets.len() {
+                        let (r, res) =
+                            ui.allocate_exact_size(vec2(ui.available_width(), 22.), Sense::click());
+                        let y = r.center().y;
+                        let p = ui.painter_at(r);
+                        p.rect_filled(
+                            r,
+                            2.,
+                            if j == self.debug.target {
+                                desk::TINT
+                            } else if j % 2 == 0 {
+                                DEEP
+                            } else {
+                                BG
+                            },
+                        );
+                        let results = self
+                            .run
+                            .decisions
+                            .iter()
+                            .filter(|d| d.slot == self.debug.lane && d.target == j);
+                        let current = results.clone().find(|d| d.tick == age);
+                        p.text(
+                            pos2(r.left() + 12., y),
+                            Align2::LEFT_CENTER,
+                            format!("T{}   ·   第 {} 路", j + 1, self.debug.lane + 1),
+                            font.clone(),
+                            PAPER,
+                        );
+                        if let Some(d) = current {
+                            p.text(
+                                pos2(left - 12., y),
+                                Align2::RIGHT_CENTER,
+                                d.verdict.title(),
+                                font.clone(),
+                                debug::color(d.verdict),
+                            );
+                        }
+                        let strip = ui.painter_at(Rect::from_min_max(pos2(left, r.top()), r.max));
+                        let mut closest = None;
+                        let mut distance = 10_f32;
+                        for d in results {
+                            let pt = pos2(x(d.tick) + step.min(10.) * 0.5, y);
+                            let c = debug::color(d.verdict);
+                            strip.circle_filled(pt, 4., c);
+                            if d.verdict != Verdict::Hit {
+                                strip.circle_filled(pt, 2., DEEP);
+                            }
+                            if let Some(mouse) = res.hover_pos().filter(|m| m.x >= left) {
+                                let dx = (pt.x - mouse.x).abs();
+                                if dx < distance {
+                                    distance = dx;
+                                    closest = Some(d);
+                                }
+                            }
+                        }
+                        strip.vline(x(age), r.y_range(), Stroke::new(1.4_f32, Color32::WHITE));
+                        if res.clicked() {
+                            self.debug.target = j;
+                            if let Some(d) = closest {
+                                jump = Some(d.tick);
+                                selected = Some(d.track);
+                            }
+                        }
+                        if let Some(d) = closest {
+                            res.on_hover_text(format!(
+                                "{} t · {} · T{} {}",
+                                d.tick,
+                                self.doc.tracks[d.track].label,
+                                j + 1,
+                                d.verdict.title()
+                            ));
+                        }
+                    }
+                }
             });
         if let Some(i) = selected {
             self.select(i);
-            self.tab = 0;
+            if self.tab != 2 {
+                self.tab = 0;
+            }
         }
         if let Some(t) = jump {
             self.seek(base + t.min(period - 1));

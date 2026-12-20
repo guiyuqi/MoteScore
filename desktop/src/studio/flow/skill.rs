@@ -1,18 +1,22 @@
 //! A single timeline displays both absolute tracks and rehearsed event times.
 //! Moving a relative bar edits its delay, never the observed contact time.
+mod debug;
 mod inspector;
+use debug::DebugView;
 mod timeline;
 use super::*;
 use desk::{choice, pair, slider};
 use egui::{DragValue, Frame, Key, ScrollArea};
 use mcfx::{
+    anchor::Region,
     flight::{V, add},
-    observer::Request,
+    observer::{Profile, Request, SkillAudit},
     skill::{
-        Action as Cue, Binding, Kind, Mode, Payload, Plan as SkillPlan, Run, Signal, Skill, Track,
+        Action as Cue, Binding, Breakpoint, Kind, Mode, Payload, Plan as SkillPlan, Run, Signal,
+        Skill, StopOn, Track, Verdict, Zone,
     },
 };
-type Job = mpsc::Receiver<Result<(PathBuf, String)>>;
+type Job = mpsc::Receiver<Result<(PathBuf, String, Option<SkillAudit>)>>;
 
 pub(super) struct StudioSkill {
     doc: Skill,
@@ -48,6 +52,7 @@ pub(super) struct StudioSkill {
     job: Option<Job>,
     workspace: String,
     report: String,
+    debug: DebugView,
 }
 fn lens(run: &Run) -> Camera {
     let mut lo = [-2., 0., -6.];
@@ -97,7 +102,7 @@ impl StudioSkill {
         let slot = doc
             .tracks
             .iter()
-            .position(|k| matches!(k.action, Cue::Area { .. }))
+            .position(|k| matches!(k.action, Cue::Area { .. } | Cue::Zone(_)))
             .unwrap_or(0);
         let t = run
             .occurrences
@@ -141,6 +146,7 @@ impl StudioSkill {
             job: None,
             workspace: observer::workspace(root),
             report: String::new(),
+            debug: DebugView::default(),
         };
         s.select(slot);
         Ok(s)
@@ -168,8 +174,10 @@ impl StudioSkill {
         Ok(s)
     }
     fn select(&mut self, i: usize) {
+        self.debug.event = None;
         self.slot = i.min(self.doc.tracks.len().saturating_sub(1));
         self.hook = match self.doc.tracks.get(self.slot).map(|k| &k.action) {
+            Some(Cue::Zone(z)) => z.callback.clone(),
             Some(Cue::Area { callback, .. }) => callback.clone(),
             Some(Cue::Callback { function }) => function.clone(),
             _ => String::new(),
@@ -177,6 +185,8 @@ impl StudioSkill {
     }
     fn seek(&mut self, t: u32) {
         self.playing = false;
+        self.debug.stopped = false;
+        self.debug.event = None;
         self.t = t.min(self.plan.period * self.doc.training.rounds - 1);
     }
     fn rebuild(&mut self) -> Result<()> {
@@ -190,6 +200,15 @@ impl StudioSkill {
         }
         self.plan = plan;
         self.run = run;
+        self.debug.lane = self
+            .debug
+            .lane
+            .min(self.doc.training.instances as usize - 1);
+        self.debug.target = self
+            .debug
+            .target
+            .min(self.doc.training.targets.len().saturating_sub(1));
+        self.debug.audit = None;
         self.player = Default::default();
         self.seek(self.t);
         self.error = None;
@@ -309,7 +328,7 @@ impl StudioSkill {
                     serde_json::to_vec_pretty(&artifact.stats)?,
                 )?;
                 if !capture {
-                    return Ok((zip, format!("/function {ns}:spawn")));
+                    return Ok((zip, format!("/function {ns}:spawn"), None));
                 }
                 let end = plan.period * plan.doc.training.rounds;
                 let mut shots = vec![0, end - 1, end + 99];
@@ -324,7 +343,7 @@ impl StudioSkill {
                 shots.sort_unstable();
                 shots.dedup();
                 let out = dir.join("profile.zip");
-                let profile = Request {
+                let mut profile = Request {
                     workspace,
                     views: vec!["top".into()],
                     runs: 1,
@@ -332,7 +351,8 @@ impl StudioSkill {
                     shots,
                 }
                 .capture(&[zip], &out)?;
-                Ok((out, arena::metrics(&profile)))
+                let audit = profile.compare_skill(&plan)?;
+                Ok((out, arena::metrics(&profile), Some(audit)))
             })();
             let _ = tx.send(result);
         });
@@ -340,7 +360,8 @@ impl StudioSkill {
     fn poll(&mut self, ctx: &egui::Context) {
         let Some(job) = &self.job else { return };
         match job.try_recv() {
-            Ok(Ok((path, r))) => {
+            Ok(Ok((path, r, audit))) => {
+                self.debug.audit = audit;
                 self.last = Some(path);
                 self.report = r;
             }
@@ -396,10 +417,18 @@ impl StudioSkill {
                 ui.add_enabled_ui(enabled, |ui| {
                     ui.horizontal_wrapped(|ui| {
                         home = desk::brand(ui);
-                        for (j, label) in ["轨道", "素材", "事件", "测试发布"].iter().enumerate()
-                        {
+                        for (j, label) in [
+                            (0, "轨道"),
+                            (1, "素材"),
+                            (4, "目标"),
+                            (2, "调试"),
+                            (3, "测试发布"),
+                        ] {
                             if desk::tab(ui, label, self.tab == j, true) {
                                 self.tab = j;
+                                if j == 4 {
+                                    self.overlay = true;
+                                }
                             }
                         }
                         ui.separator();
@@ -437,7 +466,7 @@ impl StudioSkill {
         if enabled && self.playing {
             let frames = (self.clock.elapsed().as_millis() / self.speed as u128) as u32;
             if frames > 0 {
-                self.t = (self.t + frames) % (self.plan.period * self.doc.training.rounds);
+                self.advance(frames);
                 self.clock += Duration::from_millis(frames as u64 * self.speed);
             }
             ctx.request_repaint_after(Duration::from_millis(16));
@@ -451,13 +480,34 @@ impl StudioSkill {
             && let Some(path) =
                 ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
         {
-            self.error = self.import(&path).err().map(|e| format!("{e:#}"));
+            if path.extension().is_some_and(|x| x == "zip") {
+                self.debug.audit = None;
+                self.tab = 3;
+                match Profile::open(&path).and_then(|mut p| p.compare_skill(&self.plan)) {
+                    Ok(audit) => {
+                        self.debug.audit = Some(audit);
+                        self.error = None;
+                    }
+                    Err(e) => self.error = Some(format!("{e:#}")),
+                }
+            } else {
+                self.error = self.import(&path).err().map(|e| format!("{e:#}"));
+            }
         }
         if keys && key(Key::Delete) {
+            // The viewport and debugger below index tracks from the last simulation.
+            // Refresh before painting if a shortcut removed a track this frame.
+            let previous = self.doc.clone();
             self.delete();
+            self.update(previous);
         }
         let max_height = (ctx.content_rect().height() * 0.56).max(170.);
-        let initial_height = (ctx.content_rect().height() * 0.42).clamp(165., 336.);
+        let fraction = if self.doc.tracks.len() <= 3 {
+            0.31
+        } else {
+            0.42
+        };
+        let initial_height = (ctx.content_rect().height() * fraction).clamp(165., 336.);
         egui::TopBottomPanel::bottom("skill-time")
             .default_height(initial_height)
             .height_range(150. ..=max_height)
@@ -538,19 +588,22 @@ impl StudioSkill {
             ui.add_space(10.);
             ui.strong(&self.doc.label);
             let tick = self.t % self.plan.period;
-            if let Some(event) = self
-                .run
-                .events
-                .iter()
-                .find(|e| matches!(e.signal, Signal::Hit | Signal::Block | Signal::Lost))
-            {
-                let t = event.tick;
+            if let Some(event) = self.run.events.iter().find(|e| {
+                e.slot == self.debug.lane
+                    && matches!(e.signal, Signal::Hit | Signal::Block | Signal::Lost)
+            }) {
+                let t = event.tick + self.t - tick;
                 if ui
                     .button(RichText::new(format!("{}   {t} t", event.signal.title())).color(AMBER))
                     .clicked()
                 {
                     self.seek(t);
                 }
+            }
+            if self.debug.stopped {
+                ui.colored_label(AMBER, "断点暂停");
+            } else if self.debug.armed && ui.small_button("关闭断点").clicked() {
+                self.debug.armed = false;
             }
             ui.checkbox(&mut self.overlay, "辅助线");
             if ui.button("适应视图").clicked() {
@@ -568,7 +621,9 @@ impl StudioSkill {
             ui.available_size().max(vec2(1., 1.)),
             Sense::click_and_drag(),
         );
-        self.camera.navigate(&res, invert);
+        if !(self.tab == 4 && self.overlay && self.drag_target(ui, &res)) {
+            self.camera.navigate(&res, invert);
+        }
         if res.double_clicked() {
             self.camera = lens(&self.run);
         }
@@ -600,6 +655,7 @@ impl StudioSkill {
                     p.line_segment([proj(w[0]), proj(w[1])], (1.3, hue(5).gamma_multiply(0.56)));
                 }
             }
+            self.draw_zones(&p, r, age);
             for occ in &self.run.occurrences {
                 let origin = occ.context.pos;
                 if let Some(lane) = self.plan.lanes.get(&occ.track) {
@@ -652,7 +708,7 @@ impl StudioSkill {
                 self.run
                     .occurrences
                     .iter()
-                    .filter(|o| o.slot == 0 && o.start <= age && o.end >= age)
+                    .filter(|o| o.slot == self.debug.lane && o.start <= age && o.end >= age)
                     .map(|o| self.doc.tracks[o.track].label.clone())
                     .collect::<Vec<_>>()
                     .join("   /   ")

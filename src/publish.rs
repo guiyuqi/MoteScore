@@ -246,6 +246,21 @@ impl Artifact {
         }
         Ok(())
     }
+    fn zip_to<W: Write + std::io::Seek>(&self, out: W) -> Result<W> {
+        let mut z = zip::ZipWriter::new(out);
+        let options =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        for (path, body) in &self.files {
+            z.start_file(path, options)?;
+            z.write_all(body.as_bytes())?;
+        }
+        Ok(z.finish()?)
+    }
+    pub fn zip_sha256(&self) -> Result<String> {
+        Ok(hash(
+            &self.zip_to(std::io::Cursor::new(Vec::new()))?.into_inner(),
+        ))
+    }
     pub fn write_zip(&self, out: &Path, check: bool) -> Result<()> {
         ensure!(!out.is_symlink(), "不支持链接目标");
         if check || out.try_exists()? {
@@ -267,14 +282,7 @@ impl Artifact {
             .create_new(true)
             .open(&tmp)?;
         let result = (|| -> Result<()> {
-            let mut z = zip::ZipWriter::new(f);
-            let options =
-                SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-            for (path, body) in &self.files {
-                z.start_file(path, options)?;
-                z.write_all(body.as_bytes())?;
-            }
-            z.finish()?.sync_all()?;
+            self.zip_to(f)?.sync_all()?;
             self.verify_zip(&tmp)?;
             // Atomically expose only verified files, never clobber another writer.
             fs::hard_link(&tmp, out).context("无法创建 ZIP，请选择可写的本地目录或新文件名")?;

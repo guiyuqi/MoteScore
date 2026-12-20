@@ -101,7 +101,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.23.json"
+    files["publication/report.json"] = dist / "publication-0.24.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -121,6 +121,15 @@ def windows_bundle(args):
         files[f"examples/volley/{src}"] = EXAMPLE.parent / "volley" / src
         filename = f"{name}-1.21.8.zip"
         files[f"samples/volley/{filename}"] = dist / "volley" / filename
+    files["examples/BREACH.md"] = EXAMPLE.with_name("BREACH.md")
+    files["workflow/debug.png"] = ROOT / "docs/images/debug.png"
+    files["workflow/targets.png"] = ROOT / "docs/images/targets.png"
+    files["samples/breach/estimates.json"] = dist / "breach/estimates.json"
+    for name in BREACH:
+        src = f"{name}.skill.json"
+        files[f"examples/breach/{src}"] = EXAMPLE.parent / "breach" / src
+        filename = f"{name}-1.21.8.zip"
+        files[f"samples/breach/{filename}"] = dist / "breach" / filename
     files["examples/SEAL.md"] = EXAMPLE.with_name("SEAL.md")
     files["workflow/skill.png"] = ROOT / "docs/images/skill.png"
     files["samples/seal/estimates.json"] = dist / "seal/estimates.json"
@@ -277,8 +286,9 @@ def demo_project(exe):
         for name in ("seeker", "volley", "range16"):
             shutil.copy2(EXAMPLE.parent / "volley" / f"{name}.flight.json", flights)
         shutil.copy2(EXAMPLE.parent / "chain/chain.flight.json", flights)
-        for name in SEAL:
-            doc = json.loads((EXAMPLE.parent / f"seal/{name}.skill.json").read_text(encoding="utf-8"))
+        for name in SEAL + BREACH:
+            folder_name = "seal" if name in SEAL else "breach"
+            doc = json.loads((EXAMPLE.parent / f"{folder_name}/{name}.skill.json").read_text(encoding="utf-8"))
             for item in doc["assets"].values():
                 data = item.pop("snapshot")
                 folder, ext = {"pattern": (sources, "mcfx"), "flight": (flights, "flight"),
@@ -316,7 +326,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.23.json", report)
+        write(dist / "publication-0.24.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -569,6 +579,7 @@ VOLLEY = ("arrow","seeker","ember","pierce","recall","ray","volley","range1","ra
 CHAIN = ("frost","split","jump","blade","seed","ripple","chain","link8","link16")
 
 
+BREACH = ("brfront","brexit","bredge","brmulti","brcross")
 SEAL = ("icecast", "icemove", "icewall", "icecut", "ice12")
 
 
@@ -576,8 +587,8 @@ def flight_packs(exe, dest, collection="volley"):
     dest.mkdir(exist_ok=True)
     summary = {}
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
-        kind = "skill" if collection == "seal" else "flight"
-        for name in {"chain": CHAIN, "volley": VOLLEY, "seal": SEAL}[collection]:
+        kind = "skill" if collection in ("seal", "breach") else "flight"
+        for name in {"chain": CHAIN, "volley": VOLLEY, "seal": SEAL, "breach": BREACH}[collection]:
             pack = Path(tmp) / f"{name}-1.21.8.zip"
             cmd = [exe, kind, EXAMPLE.parent / collection / f"{name}.{kind}.json",
                    "--namespace", "fx"+name, "--out", pack]
@@ -618,6 +629,61 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def breach_smoke(exe, folder):
+    # Real tagged entities, two independent live casts and a mock group.
+    doc = json.loads((EXAMPLE.parent/"breach/brmulti.skill.json").read_text(encoding="utf-8"))
+    doc["budget"] = 1
+    doc["tracks"][1]["action"]["callback"] = "check:touch"
+    source = folder / "breach.skill.json"
+    source.write_text(json.dumps(doc), encoding="utf-8")
+    pack = folder / "breach"
+    subprocess.run([exe,"skill",source,"--namespace","br","--out",pack],check=True,stdout=subprocess.DEVNULL)
+    hooks = pack/"data/check/function"
+    hooks.mkdir(parents=True)
+    (hooks/"touch.mcfunction").write_text("execute if score @s br.bind = #victim br.b run scoreboard players add @s test 1\n")
+    cmd = ["tick freeze", "forceload add -32 -32 32 32", "scoreboard objectives add test dummy"]
+    checks = []
+    def step(n):
+        while n:
+            count = min(n,4)
+            (hooks/f"step{count}.mcfunction").write_text("function br:dispatch\n"*count)
+            cmd.append(f"function check:step{count}")
+            n-=count
+    def check(expr, label):
+        checks.append("MCFX_OK_breach_" + label)
+        cmd.append(f"execute {expr} run say {checks[-1]}.")
+    def scores(**fields):
+        for key,value in fields.items():
+            cmd.append(f"scoreboard players get #{key} br.b")
+            check(f"if score #{key} br.b matches {value}", f"{key}{len(checks)}")
+    cmd.append("execute positioned 0.0 70.0 0.0 run function br:spawn")
+    step(17)
+    cmd.append("function br:pause {id:1}")
+    step(4)
+    scores(ztests=2, zhit=1)
+    cmd.append("function br:resume {id:1}")
+    step(27)
+    scores(ztests=8, zhit=4, zrepeat=3, zout=1, zcall=0, dropped="1..")
+    cmd.append("data get storage br:debug pages.p0")
+    check("unless entity @e[tag=br.owned]", "clear")
+    for name,x,y,z in [("caster",0,70,0),("rim",0,70,5),("out",0,70,5.015625),("high",1,71.515625,3),("side",-2,70,3)]:
+        cmd.append(f'summon marker {x:.6f} {y:.6f} {z:.6f} {{Tags:["{name}","br.hurt"]}}')
+    live = "execute as @e[tag=caster,limit=1] at @s run function br:live"
+    cmd.extend([live,live])
+    step(21)
+    scores(zhit=4,zrepeat=4,zheight=4,zout=4,zcall=4)
+    check("if score @e[tag=rim,limit=1] test matches 2 if score @e[tag=side,limit=1] test matches 2 unless score @e[tag=caster,limit=1] test matches 1..","identity")
+    step(23)
+    scores(zhit=8,zrepeat=8,zheight=8,zout=8,zcall=8)
+    check("unless entity @e[tag=br.owned] if score @e[tag=rim,limit=1] test matches 4 unless entity @e[tag=out,scores={test=1..}]", "live")
+    cmd.extend(["scoreboard players set #next br.b 500",live])
+    step(17)
+    check("if entity @e[tag=br.memory]","memory")
+    cmd.append("function br:kill {id:501}")
+    check("unless entity @e[tag=br.owned]","cancel")
+    run_assertions(pack,cmd,checks,"1.21.8")
 
 
 def skill_smoke(exe, folder):
@@ -1305,6 +1371,7 @@ def run():
         flight_packs(exe, ROOT / "dist/volley")
         flight_packs(exe, ROOT / "dist/chain", "chain")
         flight_packs(exe, ROOT / "dist/seal", "seal")
+        flight_packs(exe, ROOT / "dist/breach", "breach")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -1321,6 +1388,7 @@ def run():
         flight_smoke(exe, Path(tmp))
         chain_smoke(exe, Path(tmp))
         skill_smoke(exe, Path(tmp))
+        breach_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

@@ -94,8 +94,13 @@ fn policy(file: &str, o: &Options<'_>) -> Result<Policy> {
 fn track_command(skill: bool, file: &str, mut args: &[&str]) -> Result<()> {
     let mut project = None;
     let (mut ns, mut out, mut check, mut timeline) = (None, None, false, false);
+    let mut profile = None;
     while !args.is_empty() {
         match args {
+            ["--profile", p, rest @ ..] if skill => {
+                profile = Some(Path::new(p));
+                args = rest;
+            }
             ["--project", p, rest @ ..] if skill => {
                 project = Some(mcfx::project::Project::open(Path::new(p))?);
                 args = rest;
@@ -127,17 +132,24 @@ fn track_command(skill: bool, file: &str, mut args: &[&str]) -> Result<()> {
     };
     let result = if skill {
         let plan = mcfx::skill::Skill::parse(&bytes)?.resolve(project.as_ref())?;
+        let audit = profile
+            .map(|p| mcfx::observer::Profile::open(p)?.compare_skill(&plan))
+            .transpose()?;
         let baked = export
             .map(|(ns, path)| write_artifact(plan.compile(ns)?, path, check))
             .transpose()?;
-        if timeline {
+        let mut data = if timeline {
             let run = plan.simulate()?;
             run.timeline(baked)
         } else if let Some(stats) = baked {
             stats
         } else {
             plan.simulate()?.playback.stats
+        };
+        if let Some(audit) = audit {
+            data["audit"] = serde_json::to_value(audit)?;
         }
+        data
     } else {
         let doc = mcfx::flight::Flight::parse(&bytes)?;
         let mut stats = if let Some((ns, path)) = export {
@@ -387,7 +399,7 @@ fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx skill INPUT [--project DIR] [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
