@@ -197,18 +197,30 @@ impl StudioSkill {
             }
         });
         ui.separator();
+        if matches!(k.action, Cue::Visual { .. })
+            && let Err(e) =
+                self.styles
+                    .panel(ui, k, self.plan.doc.tracks.get(i), self.project.as_mut())
+        {
+            self.error = Some(format!("{e:#}"));
+        }
         let mut hook = None;
         match &mut k.action {
             Cue::Visual { scale, offset, .. } => {
                 use mcfx::skill::temper::Style;
-                ui.label("粒子样式");
+                ui.label("淬锋预设");
                 ui.horizontal_wrapped(|ui| {
-                    if ui.selectable_label(k.styles.is_empty(), "原素材").clicked() {
+                    if ui
+                        .selectable_label(k.styles.is_empty() && k.looks.is_empty(), "原素材")
+                        .clicked()
+                    {
                         k.styles.clear();
+                        k.looks.clear();
                     }
                     for st in Style::ALL {
                         if ui.selectable_label(k.styles == [st], st.name()).clicked() {
                             k.styles = vec![st];
+                            k.looks.clear();
                         }
                     }
                     if ui
@@ -216,6 +228,7 @@ impl StudioSkill {
                         .clicked()
                     {
                         k.styles = Style::ALL.to_vec();
+                        k.looks.clear();
                     }
                 });
                 ui.colored_label(DIM, "仅替换粉尘与碎星。四路轮换按施法槽位分配。");

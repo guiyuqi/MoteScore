@@ -1,0 +1,99 @@
+{
+  "format": "mc-particle-style",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "peach",
+  "label": "朱砂",
+  "inks": [
+    {
+      "active": true,
+      "particle": "minecraft:dust_color_transition",
+      "color": [
+        1.0,
+        0.81,
+        0.38
+      ],
+      "end": [
+        1.0,
+        0.18,
+        0.08
+      ],
+      "scale": 1.0,
+      "speed": 1.0,
+      "alpha": 1.0,
+      "resource": ""
+    },
+    {
+      "active": true,
+      "particle": "minecraft:dust",
+      "color": [
+        1.0,
+        0.18,
+        0.08
+      ],
+      "end": [
+        1.0,
+        0.18,
+        0.08
+      ],
+      "scale": 0.87,
+      "speed": 1.0,
+      "alpha": 1.0,
+      "resource": ""
+    },
+    {
+      "active": true,
+      "particle": "minecraft:flame",
+      "color": [
+        1.0,
+        0.81,
+        0.38
+      ],
+      "end": [
+        1.0,
+        0.18,
+        0.08
+      ],
+      "scale": 1.0,
+      "speed": 1.0,
+      "alpha": 1.0,
+      "resource": ""
+    },
+    {
+      "active": true,
+      "particle": "minecraft:dust_color_transition",
+      "color": [
+        1.0,
+        0.81,
+        0.38
+      ],
+      "end": [
+        1.0,
+        0.18,
+        0.08
+      ],
+      "scale": 0.8,
+      "speed": 1.0,
+      "alpha": 1.0,
+      "resource": ""
+    },
+    {
+      "active": true,
+      "particle": "minecraft:smoke",
+      "color": [
+        1.0,
+        0.81,
+        0.38
+      ],
+      "end": [
+        1.0,
+        0.18,
+        0.08
+      ],
+      "scale": 1.0,
+      "speed": 1.0,
+      "alpha": 1.0,
+      "resource": ""
+    }
+  ]
+}

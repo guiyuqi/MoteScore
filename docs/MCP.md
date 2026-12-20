@@ -1,6 +1,12 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.25.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.26.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 读取轨迹和样式
+
+先从 `project_list.styles` 查找共享 ID，使用 `{"name":"style_get","arguments":{"id":"ivory"}}` 读取文档和文件摘要。`schema_get` 支持 `style`。共用样式随技能解析为快照，`skill_plan` 返回的依赖中包含样式版本。
+
+在示例工程读取 `pattern_get` 的 `shlift` 可见 `source.kind = "trajectory"`。轨迹直接填写 `settings` 中的数值、颜色和造型帧。读取 `shfour` 第 17 刻可以核对四路结果。`paint_slot` 从 1 开始，调试输出中的 `slot` 从 0 开始。共享样式在 Studio 内保存，MCP 提供只读查询。
 
 ## 查找可用粒子
 
@@ -98,8 +104,9 @@ MCFX 0.25.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 | 默认工具 | 输入与返回 |
 |---|---|
 | `project_list` | 空对象。返回工程、命名空间、版本、Pattern、场景、飞行和战斗 ID 列表、写权限 |
-| `schema_get` | `kind` 取 `pattern`、`scene`、`battle`、`flight`、`skill` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
+| `schema_get` | `kind` 取 `pattern`、`scene`、`battle`、`flight`、`skill`、`style` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
 | `pattern_get` | `id`。返回 `document`、`revision` 和独立预算 `policy` |
+| `style_get` | 输入 `id`，返回共享样式文档与文件摘要 |
 | `skill_plan` | `id`，可选 `tick`。返回技能、解析版本、依赖、单刻事件上下文、区域判定和强度跳过记录 |
 | `flight_plan` | `id`，可选 `tick`。返回飞行文档、全程成本和单刻事件、候选与分段计数 |
 | `battle_plan` | `id`，可选 `mode`（`full`、`static`、`dynamic`）和 `tick`。返回近景并发试算与回调统计 |

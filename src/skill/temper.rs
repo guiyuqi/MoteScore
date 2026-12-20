@@ -54,11 +54,24 @@ impl Style {
     }
 }
 impl Track {
+    pub(crate) fn style_count(&self) -> usize {
+        self.styles.len().max(self.looks.len())
+    }
     pub(crate) fn styled<'a>(
         &self,
         slot: usize,
         sites: &'a [Site<'static>],
     ) -> std::borrow::Cow<'a, [Site<'static>]> {
+        if !self.looks.is_empty() {
+            let crate::style::Look::Copy(style) = &self.looks[slot % self.looks.len()] else {
+                unreachable!("resolved style")
+            };
+            let mut out = sites.to_vec();
+            for p in &mut out {
+                style.apply(&mut p.dust);
+            }
+            return out.into();
+        }
         if self.styles.is_empty() {
             return sites.into();
         }

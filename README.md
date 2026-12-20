@@ -2,11 +2,23 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.25.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.26.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和编译器已更新到 0.25.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和编译器已更新到 0.26.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+
+## 实战基础特效合集Ⅷ · 掠影
+
+首页点「掠影 · 轨迹造型 → 四式合练」，停在第 17 刻按 F6。横斩、上挑、回旋、交锋共用一套命中规则。要改笔触，回首页点「编辑横斩图案」，拖动端点、弓高、宽度和倾角。要改配色，在技能视觉轨中切换月白、朱砂、青碧、紫电，或关联工程的共享样式。
+
+![轨迹造型与空间渐变](docs/images/trajectory.png)
+
+「形状 → 参数轨迹」提供圆弧、飘带、光束、螺旋带、波形和多段样条。拖尾按实际移动距离补点，造型帧控制曲线弯折。新笔触优先占用单层点数预算。
+
+![四式合练独立渲染](docs/images/shade.png)
+
+[制作步骤与实机对照](examples/SHADE.md) · [四式合练真源](examples/shade/shfour.skill.json) · [工程样式](schema/style-v1.schema.json) · [样式轨道界面](docs/images/shadetrack.png)
 
 ## 实战基础特效合集Ⅶ · 淬锋
 
@@ -20,7 +32,7 @@
 
 ## 实战基础特效合集Ⅵ · 破阵
 
-首页打开「破阵 · 技能调试 → 交叉攻击」。在「调试」里选择第 2 路和「重复保护」，点「下一处断点」。第 20 刻会显示哪些目标刚受过攻击。切换施法者，检查同一目标在另一道剑气下的结果。
+首页打开「往期示例 → 破阵 → 交叉攻击」。在「调试」里选择第 2 路和「重复保护」，点「下一处断点」。第 20 刻会显示哪些目标刚受过攻击。切换施法者，检查同一目标在另一道剑气下的结果。
 
 ![四路攻击共享目标，时间轴逐个显示受击结果](docs/images/debug.png)
 

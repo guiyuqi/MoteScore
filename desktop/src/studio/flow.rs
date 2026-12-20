@@ -41,7 +41,7 @@ mod viewport;
 const SKY: &[u8] = include_bytes!("../../../examples/skyfall.scene.json");
 pub(super) const FALL: &[u8] = include_bytes!("../../../examples/fall.mcfx.json");
 const ASTRAL: &[u8] = include_bytes!("../../../examples/astral.scene.json");
-const BUILTINS: [(&str, &[u8]); 19] = [
+const BUILTINS: [(&str, &[u8]); 23] = [
     ("bloom", BLOOM),
     ("glyph", GLYPH),
     ("rise", RISE),
@@ -66,6 +66,22 @@ const BUILTINS: [(&str, &[u8]); 19] = [
     (
         "warning",
         include_bytes!("../../../examples/warning.mcfx.json"),
+    ),
+    (
+        "sharc",
+        include_bytes!("../../../examples/shade/sharc.mcfx.json"),
+    ),
+    (
+        "shlift",
+        include_bytes!("../../../examples/shade/shlift.mcfx.json"),
+    ),
+    (
+        "shring",
+        include_bytes!("../../../examples/shade/shring.mcfx.json"),
+    ),
+    (
+        "shpair",
+        include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
 ];
 const AMBER: Color32 = Color32::from_rgb(255, 193, 109);
@@ -1217,7 +1233,9 @@ impl Studio {
         let flow = self.workflow.as_mut().unwrap();
         if tab.starts_with("skill") {
             let mut editor = skill::StudioSkill::new(
-                if tab.starts_with("skilltemper") {
+                if tab.starts_with("skillshade") {
+                    mcfx::skill::Skill::shade(4)
+                } else if tab.starts_with("skilltemper") {
                     mcfx::skill::Skill::temper(4)
                 } else if tab.starts_with("skillbreach") {
                     mcfx::skill::Skill::breach(4)
@@ -1230,7 +1248,7 @@ impl Studio {
             if tab.starts_with("skillbreach") {
                 editor.demo_debug(tab);
             }
-            editor.watch = tab == "skilltemper";
+            editor.watch = matches!(tab, "skilltemper" | "skillshade");
             editor.t = t;
             flow.skill = Some(editor);
             return Ok(());

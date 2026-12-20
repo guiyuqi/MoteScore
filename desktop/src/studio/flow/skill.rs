@@ -2,6 +2,7 @@
 //! Moving a relative bar edits its delay, never the observed contact time.
 mod debug;
 mod inspector;
+mod styles;
 use debug::DebugView;
 mod timeline;
 use super::*;
@@ -55,6 +56,7 @@ pub(super) struct StudioSkill {
     workspace: String,
     report: String,
     debug: DebugView,
+    styles: styles::Editor,
 }
 fn lens(run: &Run) -> Camera {
     let mut lo = [-2., 0., -6.];
@@ -123,6 +125,11 @@ impl StudioSkill {
                 || run.occurrences.last().map_or(0, |o| o.start),
                 |o| o.start,
             );
+        let slot = doc
+            .tracks
+            .iter()
+            .position(|k| !k.looks.is_empty())
+            .unwrap_or(slot);
         let mut s = Self {
             project_id: doc.id.clone(),
             tab: usize::from(doc.tracks.is_empty()),
@@ -160,6 +167,7 @@ impl StudioSkill {
             workspace: observer::workspace(root),
             report: String::new(),
             debug: DebugView::default(),
+            styles: Default::default(),
         };
         s.select(slot);
         Ok(s)

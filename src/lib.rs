@@ -15,3 +15,4 @@ pub mod publish;
 pub mod quality;
 pub mod scene;
 pub mod skill;
+pub mod style;

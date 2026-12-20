@@ -94,12 +94,12 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            if ui.link("掠影 · 轨迹造型").clicked(){self.shelf_tab=12;}
+                            ui.separator();
                             if ui.link("淬锋 · 粒子材质").clicked(){self.shelf_tab=11;}
                             ui.separator();
-                            if ui.link("破阵 · 技能调试").clicked(){self.shelf_tab=10;}
-                            ui.separator();
                             ui.menu_button("往期示例", |ui| {
-                                for (i,n) in ["追猎","流矢","连锁","霜印"].iter().enumerate(){
+                                for (i,n) in ["追猎","流矢","连锁","霜印","破阵"].iter().enumerate(){
                                     if ui.button(*n).clicked(){ self.shelf_tab=6+i; ui.close(); }
                                 }
                             });
@@ -224,11 +224,25 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            12=>{
+                                ui.strong("实战基础特效合集 Ⅷ   ·   掠影");
+                                ui.colored_label(DIM,"先看横斩。拖到第 17 刻，按 F6 看粒子，选视觉轨换整套样式。");
+                                ui.columns(2,|col|{
+                                    for (i,name) in mcfx::skill::shade::NAMES.iter().enumerate(){
+                                        if large(&mut col[i%2],name,i==4){skill_doc=Some(mcfx::skill::Skill::shade(i));}
+                                    }
+                                    if large(&mut col[1],"编辑横斩图案",false){pattern=Some("sharc");}
+                                });
+                                ui.colored_label(DIM,"直接造型 · 进入「形状」选轨迹层，拖动视口手柄。上挑的飘带带有控制点动画。");
+                                ui.horizontal_wrapped(|ui|{for (i,key) in mcfx::skill::shade::PATTERNS.iter().enumerate().skip(1){
+                                    if ui.link(format!("编辑{}",mcfx::skill::shade::NAMES[i])).clicked(){pattern=Some(*key);}
+                                }});
+                            }
                             11=>{
                                 ui.strong("实战基础特效合集 Ⅶ   ·   淬锋");
                                 ui.colored_label(DIM,"同一把剑，四种材质。播放到第 17 刻，按 F6 看清碎星与刃光。");

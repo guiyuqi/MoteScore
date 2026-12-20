@@ -77,6 +77,7 @@ impl Track {
             Self::Translation => &l["transform"]["translation"],
             Self::Rotation => &l["transform"]["rotation_deg"],
             Self::Scale => &l["transform"]["scale"],
+            Self::Radius if l["source"]["kind"] == "trajectory" => &Value::Null,
             Self::Radius => &l["source"]["settings"]["radius"],
             Self::Color => &l["output"]["config"]["color"],
             Self::Size => &l["output"]["config"]["scale"],

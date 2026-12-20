@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MoteScore Style 1.21.8",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "mc-particle-style"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "minecraft_version": {
+      "const": "1.21.8"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 48
+    },
+    "inks": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "particle": {
+            "enum": [
+              "minecraft:dust",
+              "minecraft:dust_color_transition",
+              "minecraft:end_rod",
+              "minecraft:flame",
+              "minecraft:soul_fire_flame",
+              "minecraft:small_flame",
+              "minecraft:smoke",
+              "minecraft:large_smoke",
+              "minecraft:white_smoke",
+              "minecraft:crit",
+              "minecraft:enchanted_hit",
+              "minecraft:electric_spark",
+              "minecraft:snowflake",
+              "minecraft:sweep_attack",
+              "minecraft:cloud",
+              "minecraft:poof",
+              "minecraft:entity_effect",
+              "minecraft:flash",
+              "minecraft:block",
+              "minecraft:item"
+            ]
+          },
+          "color": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "end": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "scale": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 4
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "alpha": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "resource": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "particle",
+          "color",
+          "end",
+          "scale",
+          "speed",
+          "alpha",
+          "resource"
+        ]
+      }
+    }
+  },
+  "required": [
+    "format",
+    "schema_version",
+    "minecraft_version",
+    "id",
+    "label",
+    "inks"
+  ]
+}

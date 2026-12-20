@@ -236,7 +236,13 @@ impl EmitterIR {
         self.stream.as_ref().is_none_or(|s| s.settings.draw_source)
     }
     pub(super) fn runs(&self, t: u32, mut f: impl FnMut(usize, ParticleIR)) {
-        if self.show_source() && self.schedule.hits(t) {
+        if let Some(path) = &self.path {
+            if let Some(row) = path.frames.get(&t) {
+                for group in row.chunk_by(|a, b| a.dust.scale == b.dust.scale) {
+                    f(group.len(), group[0].dust);
+                }
+            }
+        } else if self.show_source() && self.schedule.hits(t) {
             f(
                 self.selection(t).total,
                 ParticleIR {
@@ -272,11 +278,16 @@ impl EmitterIR {
         if self.stream.is_some() {
             (0..duration).for_each(f);
         } else {
-            self.schedule.ticks().for_each(&mut f);
+            if let Some(path) = &self.path {
+                path.frames.keys().copied().for_each(f);
+            } else {
+                self.schedule.ticks().for_each(&mut f);
+            }
         }
     }
     fn output_at(&self, t: u32, native: bool) -> ParticleIR {
         ParticleIR {
+            role: self.dust.role,
             kind: if native == self.dust.kind.dust() {
                 if native {
                     crate::particle::Kind::EndRod

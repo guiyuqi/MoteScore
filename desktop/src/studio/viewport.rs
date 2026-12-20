@@ -1,5 +1,6 @@
 mod emitter;
 mod field;
+mod trajectory;
 use super::{DIM, MINT, Node, Studio, Tab, animation::Track};
 use crate::view::{AXES, COLORS, Camera, Scene, V, add, rotate, scale};
 use eframe::egui::{self, Color32, Painter, Pos2, Rect, Vec2};
@@ -41,6 +42,7 @@ impl Editor {
 enum Target {
     Emitter(emitter::Grip),
     Field(field::Grip),
+    Stroke(trajectory::Grip),
     Bezier(usize),
     Polyline(usize),
     Orbit,
@@ -64,6 +66,7 @@ impl Target {
             Self::Orbit => "起始点".into(),
             Self::Emitter(g) => g.label(),
             Self::Field(g) => g.label(),
+            Self::Stroke(g) => g.label(),
             Self::Move(..) => "位置".into(),
             Self::Rotate(..) => "旋转".into(),
         }
@@ -72,6 +75,7 @@ impl Target {
         match self {
             Self::Emitter(g) => g.write(doc, value, tick),
             Self::Field(g) => g.write(doc, value, tick),
+            Self::Stroke(g) => g.write(doc, value, tick),
             Self::Bezier(i) => doc["motion"][KEYS[i]] = json!(value),
             Self::Polyline(i) => doc["motion"]["points"][i] = json!(value),
             Self::Move(n, map) => {
@@ -180,6 +184,9 @@ impl Handle {
                     .is_some_and(|s| s.iter().any(|k| k.as_f64() == Some(0.)))
             {
                 return vec![];
+            }
+            if layer["source"]["kind"] == "trajectory" {
+                return trajectory::handles(app, map);
             }
             let stroke = layer["source"]["kind"] == "stroke";
             let handle = |key, p: &Value| {
@@ -534,7 +541,7 @@ impl Studio {
         self.node().is_layer()
             && matches!(
                 self.doc["emitters"][self.selected]["source"]["kind"].as_str(),
-                Some("line" | "bezier" | "stroke")
+                Some("line" | "bezier" | "stroke" | "trajectory")
             )
     }
     pub(super) fn tools(&mut self, ui: &mut egui::Ui) {
@@ -712,6 +719,11 @@ impl Studio {
             self.camera.navigate(&response, self.invert_x);
         } else {
             self.manipulate(ui, &response);
+            if response.double_clicked()
+                && let Some(p) = response.interact_pointer_pos()
+            {
+                trajectory::insert(self, rect, p);
+            }
         }
         self.camera.show(
             ui,
@@ -751,6 +763,7 @@ impl Studio {
         } else if self.tab == Tab::Life {
             field::guides(self, &painter, rect);
         } else {
+            trajectory::guides(self, &painter, rect);
             handles.paint(&painter, hot);
         }
         let hint = if self.editor.observe {
@@ -839,6 +852,44 @@ mod tests {
             run(ctx, &mut app, vec![]);
         }
         Ok(app)
+    }
+    #[test]
+    fn drag_stroke_and_insert_across_keyframes() -> Result<()> {
+        let ctx = Context::default();
+        let mut app = Studio::start(&ctx)?;
+        app.load(include_bytes!("../../../examples/shade/shlift.mcfx.json"))?;
+        app.seek(3);
+        for _ in 0..3 {
+            run(&ctx, &mut app, vec![]);
+        }
+        let rect = app.editor.rect.unwrap();
+        let handles = Handles::new(&app, rect);
+        let point = handles.screen[1];
+        let before = app.snapshot.clone();
+        start(&ctx, &mut app, point);
+        let end = point + Vec2::new(-24., -15.);
+        run(&ctx, &mut app, vec![Event::PointerMoved(end)]);
+        stop(&ctx, &mut app, end);
+        let moved = Handles::new(&app, rect);
+        assert!(moved.screen[1].distance(end) < 0.01);
+        let key = "/emitters/0/source/settings/keys";
+        assert_eq!(app.doc.pointer(key).unwrap()[0]["tick"], 3);
+        let s: mcfx::effect::trajectory::Settings =
+            serde_json::from_value(app.doc["emitters"][0]["source"]["settings"].clone())?;
+        let map = app.effect.layer_map("stroke", 3).unwrap();
+        let pos = app
+            .camera
+            .project(rect, v(map.point(s.sections(3)[16].center)))
+            .0;
+        trajectory::insert(&mut app, rect, pos);
+        for k in app.doc.pointer(key).unwrap().as_array().unwrap() {
+            assert_eq!(k["points"].as_array().unwrap().len(), 6);
+        }
+        mcfx::pack::compile(&app.snapshot, "test")?;
+        app.history(true);
+        app.history(true);
+        assert_eq!(app.snapshot, before);
+        Ok(())
     }
     #[test]
     fn egui_drag_plane_undo_redo_cancel_and_export() -> Result<()> {

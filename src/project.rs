@@ -33,6 +33,7 @@ pub struct Project {
     pub battles: Vec<String>,
     pub flights: Vec<String>,
     pub skills: Vec<String>,
+    pub styles: Vec<String>,
     pub items: Vec<String>,
     pub poses: Vec<String>,
     pub legacy: Vec<String>,
@@ -142,6 +143,7 @@ impl Project {
             battles: list(&root, "content/mcfx-battles", ".battle.json")?,
             flights: list(&root, "content/mcfx-flights", ".flight.json")?,
             skills: list(&root, "content/mcfx-skills", ".skill.json")?,
+            styles: list(&root, "content/mcfx-styles", ".style.json")?,
             label: c.label.unwrap_or(c.id),
             namespace: c.namespace,
             root,
@@ -301,6 +303,34 @@ impl Project {
         let doc = crate::flight::Flight::parse(&fs::read(path)?)?;
         ensure!(doc.id == id, "飞行作品 ID 与文件名不同");
         Ok(doc)
+    }
+    fn style_path(&self, id: &str) -> Result<PathBuf> {
+        ensure!(safe_id(id), "无效的样式 ID");
+        inside(
+            &self.root,
+            Path::new(&format!("content/mcfx-styles/{id}.style.json")),
+        )
+    }
+    pub fn style_bytes(&self, id: &str) -> Result<Vec<u8>> {
+        let p = self.style_path(id)?;
+        ensure!(fs::metadata(&p)?.len() <= 65536, "样式文件过大");
+        let b = fs::read(p)?;
+        ensure!(
+            crate::style::Style::parse(&b)?.id == id,
+            "样式与文件名不一致"
+        );
+        Ok(b)
+    }
+    pub fn read_style(&self, id: &str) -> Result<crate::style::Style> {
+        crate::style::Style::parse(&self.style_bytes(id)?)
+    }
+    pub fn save_style(&mut self, s: &crate::style::Style, old: Option<&[u8]>) -> Result<Vec<u8>> {
+        s.validate()?;
+        let path = self.fresh()?.style_path(&s.id)?;
+        let bytes = serde_json::to_vec_pretty(s)?;
+        put(&path, old, &bytes)?;
+        *self = self.fresh()?;
+        Ok(bytes)
     }
     pub fn read_skill(&self, id: &str) -> Result<Vec<u8>> {
         ensure!(

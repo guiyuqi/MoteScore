@@ -277,7 +277,9 @@ impl Plan {
                                 });
                             }
                         }
-                        if let Some(frames) = self.visuals.get(&i) {
+                        if let Some(frames) = self.visuals.get(&i)
+                            && k.paint_slot.is_none_or(|s| s as usize == ctx.slot + 1)
+                        {
                             paint(
                                 row,
                                 &k.styled(ctx.slot, &frames[age]),

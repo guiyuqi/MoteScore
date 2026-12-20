@@ -66,8 +66,15 @@ fn tools(write: bool) -> Vec<V> {
         definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style"]}}),
             &["kind"],
+            false,
+        ),
+        definition(
+            "style_get",
+            "Read a shared skill style and its revision.",
+            read.clone(),
+            &["id"],
             false,
         ),
         definition(
@@ -163,7 +170,7 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
         "project_list" => {
-            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"writable":write})
+            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"styles":p.styles,"writable":write})
         }
         "particle_catalog" => {
             use mcfx::particle::{Kind, QUEUES, catalog};
@@ -198,10 +205,15 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 .collect();
             json!({"minecraft_version":"1.21.8","count":items.len(),"particles":items})
         }
+        "style_get" => {
+            let bytes = p.style_bytes(id()?)?;
+            json!({"document":mcfx::style::Style::parse(&bytes)?,"revision":revision(&bytes)})
+        }
         "schema_get" => {
             let s = match args["kind"].as_str() {
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
                 Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
+                Some("style") => include_str!("../schema/style-v1.schema.json"),
                 Some("skill") => include_str!("../schema/skill-v1.schema.json"),
                 Some("flight") => include_str!("../schema/flight-v1.schema.json"),
                 Some("battle") => include_str!("../schema/battle-v1.schema.json"),

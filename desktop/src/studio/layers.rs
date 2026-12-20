@@ -2,7 +2,8 @@ use super::{DIM, animation::Track, number, section};
 use eframe::egui::{self, Button, Color32, RichText, Ui};
 use serde_json::{Value, json};
 
-const KINDS: [(&str, &str); 16] = [
+const KINDS: [(&str, &str); 17] = [
+    ("trajectory", "参数轨迹"),
     ("ring", "圆环"),
     ("polygon", "多边形 / 星形"),
     ("stroke", "绘制折线"),
@@ -28,6 +29,9 @@ fn kind(layer: &Value) -> &str {
     layer["source"]["kind"].as_str().unwrap_or("points")
 }
 pub(super) fn layer(kind: &str, duration: u32) -> Value {
+    if kind == "trajectory" {
+        return super::trajectory::layer(mcfx::effect::trajectory::Form::Arc, duration);
+    }
     if matches!(kind, "burst" | "trails" | "spray") {
         let templates: Value = serde_json::from_slice(super::BURST).unwrap();
         let id = match kind {
@@ -354,6 +358,9 @@ pub(super) fn shape(ui: &mut Ui, layer: &mut Value, active: &mut usize, tick: u3
             layer["label"] = json!(label);
         }
     });
+    if kind(layer) == "trajectory" {
+        return;
+    }
     if kind(layer) == "points" {
         points(ui, layer, active, tick);
         return;
@@ -621,6 +628,14 @@ pub(super) fn density(doc: &mut Value, finer: bool) {
             continue;
         }
         let layer = &mut doc["emitters"][i];
+        if kind(layer) == "trajectory" {
+            let s = &mut layer["source"]["settings"];
+            let old = s["spacing"]
+                .as_f64()
+                .unwrap_or_else(|| mcfx::effect::trajectory::Settings::default().spacing);
+            s["spacing"] = json!((old * if finer { 0.8 } else { 1.25 }).clamp(0.01, 8.));
+            continue;
+        }
         if matches!(kind(layer), "points" | "spray") {
             continue;
         }

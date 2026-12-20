@@ -16,6 +16,7 @@ use array::{Modifier, Placement};
 mod emission;
 mod geometry;
 mod motion;
+pub mod trajectory;
 use geometry::{Geometry, Source};
 
 type Vec3 = [f64; 3];
@@ -66,6 +67,8 @@ struct Emitter {
     #[serde(default = "enabled")]
     enabled: bool,
     group: Option<String>,
+    #[serde(default)]
+    role: crate::style::Role,
     source: Source,
     schedule: Schedule,
     #[serde(default)]
@@ -234,6 +237,7 @@ pub struct Effect {
 struct EmitterIR {
     id: String,
     group: Option<usize>,
+    path: Option<trajectory::Path>,
     geometry: Geometry,
     placement: Placement,
     schedule: Schedule,
@@ -254,6 +258,8 @@ impl EmitterIR {
 }
 #[derive(Clone, Copy, Serialize, Debug, PartialEq)]
 pub struct ParticleIR {
+    #[serde(skip_serializing_if = "crate::style::Role::auto")]
+    pub role: crate::style::Role,
     pub kind: Kind,
     #[serde(skip_serializing_if = "Params::plain")]
     pub params: Params,
@@ -358,6 +364,7 @@ impl Emitter {
                 (0.01..=4.0).contains(&x)
             })?;
         let dust = ParticleIR {
+            role: self.role,
             kind,
             params,
             color: config.color.at(0),
@@ -376,8 +383,12 @@ impl Emitter {
         let stream = self.id.bytes().fold(seed as u64, |h, b| {
             (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
         });
-        let mut geometry = self
-            .source
+        let (source, path) = trajectory::extract(self.source, duration)?;
+        ensure!(
+            path.is_none() || matches!(out.point_color, PointColor::Ignore),
+            "轨迹使用空间渐变"
+        );
+        let mut geometry = source
             .lower(
                 stream,
                 duration,
@@ -411,6 +422,7 @@ impl Emitter {
             "阵列展开后单层不能超过 16384 个发射点"
         );
         let mut ir = EmitterIR {
+            path,
             stream: None,
             profile: Default::default(),
             group,
@@ -466,6 +478,12 @@ impl Effect {
         composition::validate_clips(doc.clips)?;
         let parents = Parents::new(doc.transform, doc.pivot, doc.groups, duration)?;
         emission::validate_fields(&doc.fields, duration)?;
+        let closed_path = matches!(&doc.motion, Some(motion::Motion::Orbit { .. }));
+        let offsets = doc
+            .motion
+            .map(|m| m.offsets(duration))
+            .transpose()?
+            .unwrap_or_default();
         let mut remaining = 1_000_000usize;
         let mut ids = HashSet::new();
         let mut emitters = Vec::new();
@@ -491,6 +509,11 @@ impl Effect {
                 emitter
                     .prepare_dynamics(&doc.fields, duration, &mut remaining)
                     .with_context(|| format!("emitters[{i}]"))?;
+                if emitter.show_source() {
+                    emitter
+                        .trace(&parents, &offsets, duration, &mut remaining)
+                        .with_context(|| format!("emitters[{i}]"))?;
+                }
                 emitters.push(emitter);
             }
         }
@@ -520,12 +543,8 @@ impl Effect {
             seed: doc.seed,
             duration,
             looping: doc.timeline.r#loop,
-            closed_path: matches!(&doc.motion, Some(motion::Motion::Orbit { .. })),
-            offsets: doc
-                .motion
-                .map(|m| m.offsets(duration))
-                .transpose()?
-                .unwrap_or_default(),
+            closed_path,
+            offsets,
             emitters,
         })
     }
@@ -689,7 +708,10 @@ impl Effect {
     }
     pub fn layer_count(&self, id: &str) -> usize {
         self.emitters.iter().find(|e| e.id == id).map_or(0, |e| {
-            e.geometry.samples.len() * e.placement.copies() as usize
+            e.path.as_ref().map_or_else(
+                || e.geometry.samples.len() * e.placement.copies() as usize,
+                |p| p.frames.values().map(Vec::len).max().unwrap_or(0),
+            )
         })
     }
     pub fn frame(&self, tick: u32) -> Result<Vec<Site<'_>>> {
@@ -725,6 +747,18 @@ impl Effect {
         let mut sites = Vec::new();
         for r in &self.emitters {
             self.stream_sites(r, tick, &mut sites, limit)?;
+            if let Some(path) = &r.path {
+                if let Some(frame) = path.frames.get(&tick) {
+                    ensure!(sites.len() + frame.len() <= limit, "本刻总发射点超过上限");
+                    sites.extend(frame.iter().enumerate().map(|(i, p)| Site {
+                        emitter: &r.id,
+                        index: i as u32,
+                        position: p.position,
+                        dust: p.dust,
+                    }));
+                }
+                continue;
+            }
             if !r.show_source() || !r.schedule.hits(tick) {
                 continue;
             }

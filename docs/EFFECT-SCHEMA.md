@@ -1,9 +1,18 @@
 # EffectDocument 与 EffectIR · Schema 草案
 
-> 2026-12-10 的完整模型草案。2026-12-20 已实现 [15 种生成器、独立点集、环形阵列、图案发射器、粒子生命周期、六种空间力场、11 种图层关键帧轨道、图层分组、整体变换、动画片段库与 20 种粒子输出](../README.md)，其他类型仍在规划中。
+> 2026-12-10 的完整模型草案。2026-12-20 已实现 [16 种生成器、独立点集、环形阵列、图案发射器、粒子生命周期、六种空间力场、11 种图层关键帧轨道、图层分组、整体变换、动画片段库与 20 种粒子输出](../README.md)，其他类型仍在规划中。
 > 0.11 的命令上限、质量与距离分档保存在独立的 [预算配置](../schema/budget-v1.schema.json) 中，与效果文件同名，后缀 `.budget.json`。参见[归墟案例](../examples/QUALITY.md)。效果文档的 Schema 1 保持原样。
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
+
+## 0.26 参数轨迹
+
+`source.type=generator`、`kind=trajectory` 的 `settings` 使用普通 JSON 字段，见[横斩](../examples/shade/sharc.mcfx.json)和[飘带](../examples/shade/shlift.mcfx.json)。转换旧作品时保留原有生成器的参数包装。
+
+- `form` 选 `arc / ribbon / beam / helix / wave / spline`。角度用度，长度用格。飘带和样条共用 2 到 32 个控制点、最多 128 个 `{tick,points}` 造型帧，帧之间按时间线性插值，空间使用 Catmull–Rom。`reverse` 切换行进方向。
+- `width / colors / sizes / density` 的三项对应参数 U 在起点、中段和末端的取值，`edge / edge_size / edge_density` 沿 V 向两边过渡。`rows` 为 1 至 9。图层的颜色、大小和密度动画提供随时间的变化。图层 `role` 可指定 `auto/main/edge/spark/after/impact`，参见[技能样式](GAME-RUNTIME.md)。
+- `sweep` 以发射次数计，0 表示反复完整绘制。`follow` 按运动首点的实际距离补点，`tail` 为 0 至 32 刻的衰减重发。`spacing` 是世界距离目标，`cap` 是每层每刻 1 至 1024 个轨迹采样点的上限。阵列共享此上限，余辉在图案末尾裁剪。原生多粒子请求还要计入每点 `count`。
+- 父级、图层、阵列和图案路径先作用到曲线，再按折线弧长采样。余辉保留出生位置。通用发射器取初始中线作为发射源，「保留原图案」控制是否同时绘制轨迹。游戏中锚点后续运动由外层运行时处理。
 
 ## 0.25 粒子类型与配置
 

@@ -101,7 +101,7 @@ def windows_bundle(args):
     files["workflow/arrangement.png"] = ROOT / "docs/images/arrangement.png"
     files["workflow/release.png"] = ROOT / "docs/images/publication.png"
     files["publication/constellation-twins-smart-1.21.8.zip"] = dist / "constellation-twins-smart-1.21.8.zip"
-    files["publication/report.json"] = dist / "publication-0.25.json"
+    files["publication/report.json"] = dist / "publication-0.26.json"
     for name in ("eclipse.battle.json", "landing.battle.json", "sentinel.scene.json", "landing.scene.json",
                  "warning.mcfx.json", "ECLIPSE.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
@@ -121,6 +121,15 @@ def windows_bundle(args):
         files[f"examples/volley/{src}"] = EXAMPLE.parent / "volley" / src
         filename = f"{name}-1.21.8.zip"
         files[f"samples/volley/{filename}"] = dist / "volley" / filename
+    files["examples/SHADE.md"] = EXAMPLE.with_name("SHADE.md")
+    for name in ("trajectory", "shade", "shadetrack"):
+        files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
+    for path in sorted((EXAMPLE.parent / "shade").glob("*.json")):
+        files[f"examples/shade/{path.name}"] = path
+    files["samples/shade/estimates.json"] = dist / "shade/estimates.json"
+    for name in SHADE:
+        filename = f"{name}-1.21.8.zip"
+        files[f"samples/shade/{filename}"] = dist / "shade" / filename
     files["examples/TEMPER.md"] = EXAMPLE.with_name("TEMPER.md")
     for name in ("palette", "temper"):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
@@ -173,7 +182,7 @@ def windows_bundle(args):
     for panel in ("practice", "practice-check", "practice-guard", "practice-home"):
         files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/eclipse-comparison.json"] = dist / "eclipse-comparison.json"
-    for schema in ("effect", "scene", "budget", "battle", "flight", "skill"):
+    for schema in ("effect", "scene", "budget", "battle", "flight", "skill", "style"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
@@ -296,8 +305,8 @@ def demo_project(exe):
         for name in ("seeker", "volley", "range16"):
             shutil.copy2(EXAMPLE.parent / "volley" / f"{name}.flight.json", flights)
         shutil.copy2(EXAMPLE.parent / "chain/chain.flight.json", flights)
-        for name in SEAL + BREACH + TEMPER:
-            folder_name = "seal" if name in SEAL else "breach" if name in BREACH else "temper"
+        for name in SEAL + BREACH + TEMPER + SHADE:
+            folder_name = "seal" if name in SEAL else "breach" if name in BREACH else "temper" if name in TEMPER else "shade"
             doc = json.loads((EXAMPLE.parent / f"{folder_name}/{name}.skill.json").read_text(encoding="utf-8"))
             for item in doc["assets"].values():
                 data = item.pop("snapshot")
@@ -307,6 +316,14 @@ def demo_project(exe):
                 for key, pattern in data.get("patterns", {}).items():
                     write(sources / f"{key}.mcfx.json", pattern)
                 item["mode"] = "reference"
+            if name in SHADE:
+                styles = root / "content/mcfx-styles"
+                styles.mkdir(exist_ok=True)
+                for track in doc["tracks"]:
+                    if track.get("looks"):
+                        for style in track["looks"]:
+                            write(styles / f"{style['id']}.style.json", style)
+                        track["looks"] = [s["id"] for s in track["looks"]]
             path = root / f"content/mcfx-skills/{name}.skill.json"
             write(path, doc)
             run = json.loads(subprocess.check_output([exe, "skill", path, "--project", root]))
@@ -336,7 +353,7 @@ def demo_project(exe):
         assert len(report["patterns"]) == 6 and report["load"]["particle_commands"] == 299168
         assert report["full_load"]["risk"] == "over" and report["load"]["risk"] == "within"
         report["output"] = bundle.name
-        write(dist / "publication-0.25.json", report)
+        write(dist / "publication-0.26.json", report)
         bundle.replace(dist / bundle.name)
         archive_pack(root).replace(dist / "demo-project.zip")
 
@@ -589,6 +606,7 @@ VOLLEY = ("arrow","seeker","ember","pierce","recall","ray","volley","range1","ra
 CHAIN = ("frost","split","jump","blade","seed","ripple","chain","link8","link16")
 
 
+SHADE = ("shcut","shrise","shspin","shcross","shfour")
 TEMPER = ("txsteel","txember","txfrost","txstorm","txfour")
 BREACH = ("brfront","brexit","bredge","brmulti","brcross")
 SEAL = ("icecast", "icemove", "icewall", "icecut", "ice12")
@@ -598,8 +616,8 @@ def flight_packs(exe, dest, collection="volley"):
     dest.mkdir(exist_ok=True)
     summary = {}
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
-        kind = "skill" if collection in ("seal", "breach","temper") else "flight"
-        for name in {"chain": CHAIN, "volley": VOLLEY, "seal": SEAL, "breach": BREACH,"temper": TEMPER}[collection]:
+        kind = "skill" if collection in ("seal", "breach","temper","shade") else "flight"
+        for name in {"chain": CHAIN, "volley": VOLLEY, "seal": SEAL, "breach": BREACH,"temper": TEMPER, "shade": SHADE}[collection]:
             pack = Path(tmp) / f"{name}-1.21.8.zip"
             cmd = [exe, kind, EXAMPLE.parent / collection / f"{name}.{kind}.json",
                    "--namespace", "fx"+name, "--out", pack]
@@ -1384,6 +1402,7 @@ def run():
         flight_packs(exe, ROOT / "dist/seal", "seal")
         flight_packs(exe, ROOT / "dist/breach", "breach")
         flight_packs(exe, ROOT / "dist/temper", "temper")
+        flight_packs(exe, ROOT / "dist/shade", "shade")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:

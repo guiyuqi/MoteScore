@@ -441,7 +441,7 @@ fn main() -> Result<()> {
             let p = mcfx::project::Project::open(Path::new(dir))?;
             if opts == ["--list"] {
                 println!(
-                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?} flights={:?} skills={:?}",
+                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?} flights={:?} skills={:?} styles={:?}",
                     p.label,
                     p.namespace,
                     p.effects,
@@ -451,7 +451,8 @@ fn main() -> Result<()> {
                     p.scenes,
                     p.battles,
                     p.flights,
-                    p.skills
+                    p.skills,
+                    p.styles
                 );
             } else {
                 let stats = p.build(!opts.is_empty())?;

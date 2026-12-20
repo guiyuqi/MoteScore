@@ -242,6 +242,7 @@
         "label": {"type": "string"},
         "group": {"$ref": "#/$defs/id"},
         "enabled": {"type": "boolean", "default": true},
+        "role": {"enum": ["auto", "main", "edge", "spark", "after", "impact"]},
         "density": {"$ref": "#/$defs/value", "default": {"const": 1}},
         "reveal": {"$ref": "#/$defs/value", "default": {"const": 1}},
         "reveal_mode": {"enum": ["together", "sequential"], "default": "together"},
@@ -295,6 +296,36 @@
         "settings": {"type": "object"}
       }
     },
+    "trajectory": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "form": {"enum":["arc","ribbon","beam","helix","wave","spline"]},
+        "radius": {"type":"number","minimum":0.01,"maximum":256},
+        "angle": {"type":"number","minimum":1,"maximum":720},
+        "start": {"type":"number","minimum":-1080,"maximum":1080},
+        "tilt": {"type":"number","minimum":-360,"maximum":360},
+        "rise": {"type":"number","minimum":-512,"maximum":512},
+        "bulge": {"type":"number","minimum":-256,"maximum":256},
+        "length": {"type":"number","minimum":0.01,"maximum":512},
+        "turns": {"type":"number","minimum":0.01,"maximum":16},
+        "points": {"type":"array","minItems":2,"maxItems":32,"items":{"$ref":"#/$defs/vec3"}},
+        "keys": {"type":"array","minItems":0,"maxItems":128,"items":{"type":"object","additionalProperties":false,"properties":{"tick":{"type":"integer","minimum":0,"maximum":71999},"points":{"type":"array","minItems":2,"maxItems":32,"items":{"$ref":"#/$defs/vec3"}}},"required":["tick","points"]}},
+        "width": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0,"maximum":64}},
+        "sizes": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0.01,"maximum":4}},
+        "density": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0,"maximum":1}},
+        "colors": {"type":"array","minItems":3,"maxItems":3,"items":{"$ref":"#/$defs/rgb"}},
+        "edge": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0,"maximum":1}},
+        "edge_size": {"type":"number","minimum":0.01,"maximum":4},
+        "edge_density": {"type":"number","minimum":0,"maximum":1},
+        "rows": {"type":"integer","minimum":1,"maximum":9},
+        "spacing": {"type":"number","minimum":0.01,"maximum":8},
+        "cap": {"type":"integer","minimum":1,"maximum":1024},
+        "sweep": {"type":"integer","minimum":0,"maximum":4096},
+        "tail": {"type":"integer","minimum":0,"maximum":32},
+        "reverse": {"type":"boolean"},
+        "follow": {"type":"boolean"}
+      }
+    },
     "generatorSource": {
       "type": "object",
       "additionalProperties": false,
@@ -302,13 +333,13 @@
       "properties": {
         "type": {"const": "generator"},
         "kind": {
-          "enum": ["ring", "disc", "sphere", "line", "bezier", "box", "helix", "wave", "random_cloud", "burst", "spray", "polygon", "prism", "octahedron", "stroke"]
+          "enum": ["ring", "disc", "sphere", "line", "bezier", "box", "helix", "wave", "random_cloud", "burst", "spray", "polygon", "prism", "octahedron", "stroke", "trajectory"]
         },
-        "settings": {
-          "type": "object",
-          "additionalProperties": {"$ref": "#/$defs/value"}
-        }
-      }
+        "settings": {"type": "object"}
+      },
+      "if": {"properties": {"kind": {"const": "trajectory"}}},
+      "then": {"properties": {"settings": {"$ref": "#/$defs/trajectory"}}},
+      "else": {"properties": {"settings": {"type": "object", "additionalProperties": {"$ref": "#/$defs/value"}}}}
     },
     "schedule": {
       "oneOf": [

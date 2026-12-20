@@ -9,6 +9,12 @@ use std::{
 };
 
 fn exercise(dir: &Path, write: bool) -> Result<()> {
+    let styles = dir.join("content/mcfx-styles");
+    fs::create_dir_all(&styles)?;
+    fs::write(
+        styles.join("ivory.style.json"),
+        include_bytes!("../examples/shade/ivory.style.json"),
+    )?;
     let skills = dir.join("content/mcfx-skills");
     fs::create_dir_all(&skills)?;
     fs::write(
@@ -68,7 +74,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 16 } else { 12 }
+            if write { 17 } else { 13 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -79,6 +85,15 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         };
         let project = result(call("project_list", json!({}))?);
         assert_eq!(project["writable"], write);
+        assert_eq!(project["styles"], json!(["ivory"]));
+        assert_eq!(
+            result(call("style_get", json!({"id":"ivory"}))?)["document"]["label"],
+            "月白"
+        );
+        assert_eq!(
+            result(call("schema_get", json!({"kind":"style"}))?)["type"],
+            "object"
+        );
         assert_eq!(result(call("particle_catalog", json!({}))?)["count"], 114);
         assert_eq!(
             result(call("particle_catalog", json!({"writable_only":true}))?)["count"],

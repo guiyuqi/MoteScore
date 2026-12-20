@@ -127,12 +127,23 @@ try {
         if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Temper references differ: $name" }
     }
     Write-Output 'Verified all 5 Temper packs and their project references'
+    foreach ($name in 'shcut','shrise','shspin','shcross','shfour') {
+        $path = Join-Path $root "examples\shade\$name.skill.json"
+        $zip = Join-Path $root "samples\shade\$name-1.21.8.zip"
+        $p = & $cli skill $path --namespace "fx$name" --out $zip --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $p.particles.queues.Count -ne 3 -or $p.dropped_sites) { throw "Shade mismatch: $name" }
+        if ($name -eq 'shfour' -and ($p.area_tests -ne 96 -or $p.area_hits -ne 24 -or $p.particle_commands -ne 3612 -or $p.requested_particles -ne 3972 -or $p.particles.types.Count -ne 9)) { throw 'Shade accounting mismatch' }
+        $linked = & $cli skill (Join-Path $dir "content\mcfx-skills\$name.skill.json") --project $dir | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Shade references differ: $name" }
+    }
+    Write-Output 'Verified all 5 Shade packs and their project references'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }
 $demo = Join-Path $root 'demo-project'
 if ((& $cli --help | Out-String) -notmatch 'mcfx battle INPUT') {throw 'Missing CLI help'}
 $catalog = & $cli project --project $demo --list | Out-String
+if ($catalog -notmatch 'styles=.*ivory.*jade.*orchid.*peach') {throw 'Missing project styles'}
 if ($catalog -notmatch 'skills=.*ice12.*icecast.*icecut.*icemove.*icewall') {throw 'Missing project skills'}
 if ($catalog -notmatch 'flights=.*chain.*range16.*seeker.*volley') {throw 'Missing projectile documents'}
 if ($catalog -notmatch 'battles=.*eclipse.*hunt.*landing') {throw 'Missing project battles'}

@@ -19,6 +19,7 @@ mod assets;
 pub mod breach;
 pub mod demo;
 mod playback;
+pub mod shade;
 pub mod temper;
 pub(crate) mod zone;
 pub use assets::{Binding, Kind, Mode, Payload};
@@ -123,6 +124,10 @@ pub struct Track {
     pub min_power: u32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub styles: Vec<temper::Style>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub looks: Vec<crate::style::Look>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paint_slot: Option<u32>,
     pub action: Action,
 }
 impl Track {
@@ -136,6 +141,8 @@ impl Track {
             delay,
             min_power: 0,
             styles: vec![],
+            looks: vec![],
+            paint_slot: None,
             action,
         }
     }
@@ -307,6 +314,14 @@ impl Skill {
                     || k.styles.len() <= 4 && matches!(k.action, Action::Visual { .. }),
                 "仅视觉轨道支持 1 到 4 种轮换样式"
             );
+            ensure!(
+                (k.looks.is_empty() && k.paint_slot.is_none())
+                    || (matches!(k.action, Action::Visual { .. })
+                        && k.looks.len() <= 4
+                        && (k.styles.is_empty() || k.looks.is_empty())
+                        && k.paint_slot.is_none_or(|n| (1..=16).contains(&n))),
+                "仅视觉轨道可设置最多四种工程样式和 1–16 路显示筛选"
+            );
             let valid = crate::scene::runtime::valid_function;
             ensure!(
                 match &k.action {
@@ -358,6 +373,22 @@ impl Skill {
                 let deps: Vec<_> = data.patterns.keys().cloned().collect();
                 dependencies.insert(key,json!({"mode":a.mode,"kind":a.kind,"id":a.id,"revision":digest,"patterns":deps}));
                 frozen.insert(key.to_owned(), Binding::copy(a.kind, &a.id, data));
+            }
+        }
+        let mut style_deps = BTreeMap::new();
+        for track in &mut doc.tracks {
+            for (index, look) in track.looks.iter_mut().enumerate() {
+                let style = look
+                    .resolve(project)
+                    .with_context(|| format!("轨道 {} 样式", track.id))?;
+                let blob = serde_json::to_vec(&style)?;
+                bytes += blob.len();
+                ensure!(bytes <= 8 << 20, "解析后的技能依赖超过 8 MiB");
+                style_deps.insert(
+                    format!("{}_{index}", track.id),
+                    json!({"id":style.id,"revision":hash(&blob)}),
+                );
+                *look = crate::style::Look::Copy(Box::new(style));
             }
         }
         doc.assets = frozen;
@@ -478,7 +509,10 @@ impl Skill {
             );
             crate::flight::chain::Tree::build(&flight)?;
         }
-        let dependencies = json!({"assets":dependencies,"unique_sources":unique.len(),"bytes":bytes,"baked_sites":sites,"max_probes":peak_probes*self.training.instances});
+        let mut dependencies = json!({"assets":dependencies,"unique_sources":unique.len(),"bytes":bytes,"baked_sites":sites,"max_probes":peak_probes*self.training.instances});
+        if !style_deps.is_empty() {
+            dependencies["styles"] = json!(style_deps);
+        }
         Ok(Plan {
             doc,
             order,

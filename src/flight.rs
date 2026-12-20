@@ -531,6 +531,7 @@ impl Shot {
                         index: i,
                         position: [k * c, k * s, k * ((i % 3) as f64 - 1.) * 0.6],
                         dust: ParticleIR {
+                            role: Default::default(),
                             kind: crate::particle::Kind::Dust,
                             params: Default::default(),
                             color,

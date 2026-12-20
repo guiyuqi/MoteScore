@@ -60,6 +60,9 @@ impl Studio {
         }
         if tab == Tab::Draw {
             self.motion_tab = false;
+            if self.doc["emitters"][self.selected]["source"]["kind"] == "trajectory" {
+                self.editor.select_shape();
+            }
         }
     }
     pub(super) fn example_menu(ui: &mut Ui, open: &mut Option<Vec<u8>>) {
@@ -367,6 +370,20 @@ impl Studio {
                                 }
                             }
                             Tab::Draw => {
+                                group(ui, "空间造型", |ui| {
+                                    ui.menu_button("参数轨迹",|ui|{
+                                        for f in mcfx::effect::trajectory::Form::ALL {
+                                            if ui.button(f.title()).clicked(){
+                                                let n=self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
+                                                if self.add_art(trajectory::layer(f,n)){
+                                                    self.editor.select_shape();self.point=0;self.path_view=1;self.jump(0);
+                                                    self.message="拖动金色手柄造型   ·   右侧调节渐变与拖尾   ·   F6 渲染".into();
+                                                }
+                                                ui.close();
+                                            }
+                                        }
+                                    });
+                                });
                                 group(ui, "轮廓", |ui| {
                                     if accent(ui, "绘制折线") {
                                         self.start_sketch();

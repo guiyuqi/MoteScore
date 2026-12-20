@@ -447,6 +447,7 @@ impl Tree {
                         emitter: "bolt",
                         position: [0.; 3],
                         dust: ParticleIR {
+                            role: Default::default(),
                             scale: 1.15,
                             count: 1,
                             delta: [0.; 3],

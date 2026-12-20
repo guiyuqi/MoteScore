@@ -28,6 +28,7 @@ mod project_ui;
 mod render;
 mod sketch;
 mod svg;
+mod trajectory;
 mod viewport;
 use crate::view::{Camera, Pipeline};
 use anyhow::{Context, Result, ensure};
@@ -232,6 +233,7 @@ pub struct Studio {
     motion_tab: bool,
     invert_x: bool,
     guide: bool,
+    path_view: u8,
     perf: performance::Controls,
     export_policy: Policy,
     undo: Vec<(Vec<u8>, String, Policy)>,
@@ -326,6 +328,7 @@ impl Studio {
             workspace: Default::default(),
             motion_tab: true,
             guide: true,
+            path_view: 1,
             invert_x: fs::read_to_string(root.join("invert-x.txt"))
                 .map_or(true, |s| s.trim() != "0"),
             undo: vec![],
@@ -422,6 +425,12 @@ impl Studio {
         } else if self.doc["id"] == "bloom" || self.doc["id"] == "glyph" {
             self.show_animation(Track::Reveal);
             self.running = true;
+        } else if self.doc["emitters"][0]["source"]["kind"] == "trajectory" {
+            self.tab = Tab::Draw;
+            self.path_view = 1;
+            self.anim.track = Track::Reveal;
+            self.editor.select_shape();
+            self.running = false;
         } else if self.doc["emitters"][0]
             .pointer("/source/settings/radius")
             .is_some()
@@ -652,14 +661,47 @@ impl Studio {
                 self.parent_inspector(ui);
             } else {
                 let r = &mut layers[self.selected];
-                palette::params(ui, r, &mut self.library.open);
-                for tr in [Track::Color, Track::Size] {
-                    if tr.edit(ui, r, self.tick) {
+                let path = r["source"]["kind"] == "trajectory";
+                let mut appearance = |ui: &mut Ui, r: &mut Value, running: &mut bool| {
+                    trajectory::role(ui, r);
+                    palette::params(ui, r, &mut self.library.open);
+                    for tr in [Track::Color, Track::Size] {
+                        if tr.edit(ui, r, self.tick) {
+                            *running = false;
+                        }
+                    }
+                    ui.separator();
+                };
+                if !path {
+                    appearance(ui, r, &mut self.running);
+                }
+                layers::shape(ui, r, &mut self.point, self.tick);
+                if path {
+                    if self.tab == Tab::Draw && old_selection != self.selected {
+                        self.editor.select_shape();
+                    }
+                    if ui.button("视口造型").clicked() {
+                        self.editor.select_shape();
+                        self.path_view = 1;
+                        self.running = false;
+                    }
+                    let limit = self.effect.path_limits(r["id"].as_str().unwrap());
+                    if trajectory::inspector(
+                        ui,
+                        r,
+                        self.tick,
+                        &mut self.point,
+                        &mut self.path_view,
+                        limit,
+                    ) {
                         self.running = false;
                     }
                 }
-                ui.separator();
-                layers::shape(ui, r, &mut self.point, self.tick);
+                if path {
+                    ui.collapsing("粒子材质与样式槽", |ui| {
+                        appearance(ui, r, &mut self.running)
+                    });
+                }
                 if Track::Radius.edit(ui, r, self.tick) {
                     self.running = false;
                 }
@@ -1473,7 +1515,13 @@ mod tests {
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(85);
-            if tab == "library" {
+            if tab == "trajectory" {
+                app.load(include_bytes!("../../examples/shade/sharc.mcfx.json"))?;
+                app.tab = Tab::Draw;
+                app.selected = 0;
+                app.editor.select_shape();
+                app.jump(tick);
+            } else if tab == "library" {
                 app.library.open = true;
             } else {
                 app.demo_frame(&tab, tick)?;

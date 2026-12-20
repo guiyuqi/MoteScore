@@ -382,11 +382,12 @@ scoreboard players operation #victim {b} = @s {ns}.victim",num(*radius))?;
                 }
             }
             Action::Visual{..}=>{
-                if k.styles.len()>1{
-                    writeln!(paint,"scoreboard players operation #look {b} = #seed {b}\nscoreboard players remove #look {b} {}\nscoreboard players set #cycle {b} {}\nscoreboard players operation #look {b} %= #cycle {b}",self.doc.seed,k.styles.len())?;
+                if k.style_count()>1{
+                    writeln!(paint,"scoreboard players operation #look {b} = #seed {b}\nscoreboard players remove #look {b} {}\nscoreboard players set #cycle {b} {}\nscoreboard players operation #look {b} %= #cycle {b}",self.doc.seed,k.style_count())?;
                 }
-                for slot in 0..k.styles.len().max(1) {
-                let gate=if k.styles.len()>1{format!(" if score #look {b} matches {slot}")}else{String::new()};
+                for slot in 0..k.style_count().max(1) {
+                let mut gate=if k.style_count()>1{format!(" if score #look {b} matches {slot}")}else{String::new()};
+                if let Some(n)=k.paint_slot{write!(gate," if score #seed {b} matches {}",self.doc.seed+n-1)?;}
                 for (t,base) in self.visuals[&i].iter().enumerate(){
                     let styled=k.styled(slot,base);
                     let points=styled.as_ref();

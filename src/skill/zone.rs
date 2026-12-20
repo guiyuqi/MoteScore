@@ -136,6 +136,7 @@ fn dot(position: V, color: V, scale: f64) -> Site<'static> {
         index: 0,
         position,
         dust: ParticleIR {
+            role: Default::default(),
             kind: crate::particle::Kind::Dust,
             params: Default::default(),
             color,
