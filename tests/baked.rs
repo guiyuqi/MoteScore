@@ -933,7 +933,12 @@ fn burst_vectors_are_seeded_and_rotated_independently_of_scale() {
     let f = e.frame(0).unwrap();
     assert_eq!(f, e.frame(0).unwrap());
     assert_eq!(f.len(), 444);
-    assert_eq!(f.iter().filter(|p| p.dust.end_rod).count(), 288);
+    assert_eq!(
+        f.iter()
+            .filter(|p| p.dust.kind == mcfx::particle::Kind::EndRod)
+            .count(),
+        288
+    );
     for p in &f[..288] {
         assert_eq!(p.position, [0.; 3]);
         assert_eq!(p.dust.count, 0);
@@ -1130,7 +1135,12 @@ fn pattern_launch_uses_visible_samples_and_rotates_without_stretching_velocity()
     );
     close(sites[0].position, [0., 2., 0.]);
     for (s, (native, g)) in sites.iter().zip(e.emission_guides("ring", 0)) {
-        assert!(native && s.dust.end_rod && s.dust.count == 0 && s.dust.speed == 1.);
+        assert!(
+            native
+                && s.dust.kind == mcfx::particle::Kind::EndRod
+                && s.dust.count == 0
+                && s.dust.speed == 1.
+        );
         close(s.dust.delta, [-0.25, 0., 0.]);
         close(s.position, g[0]);
     }

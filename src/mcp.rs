@@ -36,6 +36,13 @@ fn tools(write: bool) -> Vec<V> {
             false,
         ),
         definition(
+            "particle_catalog",
+            "List 1.21.8 particle IDs with writable status, editor defaults, queue and allowed resources. Optional query filters ID or Chinese name.",
+            json!({"query":{"type":"string"},"writable_only":{"type":"boolean"}}),
+            &[],
+            false,
+        ),
+        definition(
             "skill_plan",
             "Resolve project skill assets and report deterministic rehearsal times and contact context. A tick includes events, area_decisions by caster and target, power_skips and costs.",
             json!({"id":id,"tick":{"type":"integer","minimum":0}}),
@@ -157,6 +164,39 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
     Ok(match name {
         "project_list" => {
             json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"writable":write})
+        }
+        "particle_catalog" => {
+            use mcfx::particle::{Kind, QUEUES, catalog};
+            let q = args["query"].as_str().unwrap_or("").trim().to_lowercase();
+            let writable = args["writable_only"].as_bool().unwrap_or(false);
+            let items: Vec<_> = catalog()
+                .iter()
+                .filter_map(|e| {
+                    let id = e["id"].as_str()?;
+                    let kind = Kind::find(id);
+                    if (writable && kind.is_none())
+                        || (!id.contains(&q)
+                            && !kind
+                                .is_some_and(|k| k.name().contains(&q) || k.group().contains(&q)))
+                    {
+                        return None;
+                    }
+                    let mut row =
+                        json!({"id":id,"writable":kind.is_some(),"config_type":e["config"]});
+                    if let Some(k) = kind {
+                        let mut out = json!({"particle":id});
+                        if !k.config().is_null() {
+                            out["config"] = k.config();
+                        }
+                        row["name"] = json!(k.name());
+                        row["queue"] = json!(QUEUES[k.queue()]);
+                        row["resources"] = json!(k.resources());
+                        row["output"] = out;
+                    }
+                    Some(row)
+                })
+                .collect();
+            json!({"minecraft_version":"1.21.8","count":items.len(),"particles":items})
         }
         "schema_get" => {
             let s = match args["kind"].as_str() {

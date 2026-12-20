@@ -41,7 +41,7 @@ mod viewport;
 const SKY: &[u8] = include_bytes!("../../../examples/skyfall.scene.json");
 pub(super) const FALL: &[u8] = include_bytes!("../../../examples/fall.mcfx.json");
 const ASTRAL: &[u8] = include_bytes!("../../../examples/astral.scene.json");
-const BUILTINS: [(&str, &[u8]); 18] = [
+const BUILTINS: [(&str, &[u8]); 19] = [
     ("bloom", BLOOM),
     ("glyph", GLYPH),
     ("rise", RISE),
@@ -56,6 +56,10 @@ const BUILTINS: [(&str, &[u8]); 18] = [
     ("orbit", ORBIT),
     ("nova", NOVA),
     ("example_ring", RING),
+    (
+        "txarc",
+        include_bytes!("../../../examples/temper/txarc.mcfx.json"),
+    ),
     ("dial", include_bytes!("../../../examples/dial.mcfx.json")),
     ("plume", include_bytes!("../../../examples/plume.mcfx.json")),
     ("facet", include_bytes!("../../../examples/facet.mcfx.json")),
@@ -163,7 +167,7 @@ pub(super) struct Flow {
     render: bool,
     render_start: u32,
     simulation: Simulation,
-    atlas: Option<Atlas>,
+    textures: Option<render::Materials>,
     distance: u32,
     mix: Option<Mix>,
     suggestion: Option<Mix>,
@@ -226,7 +230,7 @@ impl Flow {
             render: false,
             render_start: 0,
             simulation: Default::default(),
-            atlas: None,
+            textures: None,
             distance: 8,
             mix: None,
             suggestion: None,
@@ -315,6 +319,7 @@ impl Flow {
         self.selected = 0;
         self.running = false;
         self.render = false;
+        self.textures = None;
         self.camera = camera();
         if self.doc.id != "skyfall" {
             self.camera.target = [0., 1., 0.];
@@ -784,6 +789,7 @@ impl Flow {
     fn toggle_render(&mut self) {
         if self.render {
             self.stop(self.render_start);
+            self.textures = None;
             self.lab.compare = false;
             self.lab.solo = None;
             self.lab.stress = false;
@@ -966,7 +972,12 @@ impl Flow {
         }
         let was_rendering = self.render;
         if self.pending.is_none() && self.stage.draft.is_none() {
-            if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
+            if self.render {
+                self.textures
+                    .get_or_insert_with(|| render::Materials::new(ctx))
+                    .material(ctx);
+            } else if let Some(p) =
+                ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
             {
                 let r = self.dropped(p);
                 self.message(r);
@@ -1027,11 +1038,20 @@ impl Flow {
                         if ui.button("复位镜头").clicked() {
                             self.camera = self.default_camera();
                         }
-                        ui.colored_label(DIM, "程序材质");
+                        if self.render {
+                            self.textures
+                                .get_or_insert_with(|| render::Materials::new(ctx))
+                                .menu(ui);
+                        }
                     });
                 });
             });
             egui::TopBottomPanel::bottom("screen-footer").show(ctx, |ui| {
+                if let Some(m) = &self.textures
+                    && !m.error.is_empty()
+                {
+                    ui.colored_label(AMBER, &m.error);
+                }
                 ui.horizontal(|ui| {
                     self.transport(ui);
                     if self.stage_mode() {
@@ -1197,7 +1217,9 @@ impl Studio {
         let flow = self.workflow.as_mut().unwrap();
         if tab.starts_with("skill") {
             let mut editor = skill::StudioSkill::new(
-                if tab.starts_with("skillbreach") {
+                if tab.starts_with("skilltemper") {
+                    mcfx::skill::Skill::temper(4)
+                } else if tab.starts_with("skillbreach") {
                     mcfx::skill::Skill::breach(4)
                 } else {
                     mcfx::skill::Skill::frost(0)
@@ -1208,6 +1230,7 @@ impl Studio {
             if tab.starts_with("skillbreach") {
                 editor.demo_debug(tab);
             }
+            editor.watch = tab == "skilltemper";
             editor.t = t;
             flow.skill = Some(editor);
             return Ok(());

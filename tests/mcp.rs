@@ -68,7 +68,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 15 } else { 11 }
+            if write { 16 } else { 12 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -79,6 +79,16 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         };
         let project = result(call("project_list", json!({}))?);
         assert_eq!(project["writable"], write);
+        assert_eq!(result(call("particle_catalog", json!({}))?)["count"], 114);
+        assert_eq!(
+            result(call("particle_catalog", json!({"writable_only":true}))?)["count"],
+            20
+        );
+        let gradient = result(call("particle_catalog", json!({"query":"渐变"}))?);
+        assert_eq!(
+            gradient["particles"][0]["output"]["particle"],
+            "minecraft:dust_color_transition"
+        );
         if !write {
             assert_eq!(project["skills"], json!(["brcross", "icecast"]));
             let sweep = result(call("skill_plan", json!({"id":"brcross","tick":64}))?);

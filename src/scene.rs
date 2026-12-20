@@ -277,7 +277,15 @@ impl Clip {
             } else {
                 site.dust.delta = shape(site.dust.delta).map(|x| x * self.scale);
             }
-            if !site.dust.end_rod {
+            if site.dust.kind.tint() {
+                if let crate::particle::Params::Transition(ref mut end) = site.dust.params {
+                    if self.swap_rb {
+                        end.swap(0, 2);
+                    }
+                    for ((dst, tint), gain) in end.iter_mut().zip(self.tint).zip(rgb) {
+                        *dst = (*dst * tint * gain).clamp(0., 1.);
+                    }
+                }
                 if self.swap_rb {
                     site.dust.color.swap(0, 2);
                 }

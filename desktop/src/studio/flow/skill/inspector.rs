@@ -200,6 +200,25 @@ impl StudioSkill {
         let mut hook = None;
         match &mut k.action {
             Cue::Visual { scale, offset, .. } => {
+                use mcfx::skill::temper::Style;
+                ui.label("粒子样式");
+                ui.horizontal_wrapped(|ui| {
+                    if ui.selectable_label(k.styles.is_empty(), "原素材").clicked() {
+                        k.styles.clear();
+                    }
+                    for st in Style::ALL {
+                        if ui.selectable_label(k.styles == [st], st.name()).clicked() {
+                            k.styles = vec![st];
+                        }
+                    }
+                    if ui
+                        .selectable_label(k.styles == Style::ALL, "四路轮换")
+                        .clicked()
+                    {
+                        k.styles = Style::ALL.to_vec();
+                    }
+                });
+                ui.colored_label(DIM, "仅替换粉尘与碎星。四路轮换按施法槽位分配。");
                 slider(ui, "比例", scale, 0.05, 8., "×");
                 ui.horizontal(|ui| {
                     for (v, axis) in offset.iter_mut().zip(["X", "Y", "Z"]) {
@@ -621,6 +640,7 @@ impl StudioSkill {
         });
         slider(ui, "每刻预算", &mut self.doc.budget, 1, 2048, " 条");
         let s = &self.run.playback.stats;
+        crate::studio::palette::breakdown(ui, &s["particles"]);
         if s["area_tests"] != 0 {
             pair(
                 ui,

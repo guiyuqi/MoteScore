@@ -446,13 +446,14 @@ impl Tree {
                         index: 0,
                         emitter: "bolt",
                         position: [0.; 3],
-                        dust: DustIR {
+                        dust: ParticleIR {
                             scale: 1.15,
                             count: 1,
                             delta: [0.; 3],
                             speed: 0.,
                             force: false,
-                            end_rod: false,
+                            kind: crate::particle::Kind::Dust,
+                            params: Default::default(),
                             color,
                         },
                     }]);

@@ -18,12 +18,37 @@ pub(super) struct Render {
     millis: u64,
     simulation: Simulation,
     original: Option<(mcfx::effect::Effect, Simulation)>,
-    atlas: Atlas,
-    pending: Option<mpsc::Receiver<Result<material::Source>>>,
-    error: String,
+    textures: Materials,
 }
-impl Render {
-    fn material(&mut self, ctx: &egui::Context) {
+pub(super) struct Materials {
+    pub(super) atlas: Atlas,
+    pending: Option<mpsc::Receiver<Result<material::Source>>>,
+    pub(super) error: String,
+}
+impl Materials {
+    pub(super) fn new(ctx: &egui::Context) -> Self {
+        Self {
+            atlas: Atlas::upload(ctx, None),
+            pending: None,
+            error: String::new(),
+        }
+    }
+    pub(super) fn menu(&mut self, ui: &mut egui::Ui) {
+        ui.menu_button("材质", |ui| {
+            ui.label("拖入 PNG，或同时拖入最多 4 份 JAR / ZIP。后面的包优先。");
+            ui.label("仅在本次预览读取，不写入工程和数据包。");
+            if ui.button("恢复程序材质").clicked() {
+                *self = Self::new(ui.ctx());
+                ui.close();
+            }
+        });
+        if self.pending.is_some() {
+            ui.spinner();
+        }
+        ui.add(egui::Label::new(RichText::new(&self.atlas.name).color(MINT)).truncate());
+    }
+
+    pub(super) fn material(&mut self, ctx: &egui::Context) {
         if let Some(tx) = &self.pending {
             match tx.try_recv() {
                 Ok(Ok(data)) => {
@@ -39,12 +64,18 @@ impl Render {
             }
             self.pending = None;
         }
-        if let Some(path) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
-        {
+        let paths: Vec<_> = ctx.input(|i| {
+            i.raw
+                .dropped_files
+                .iter()
+                .filter_map(|f| f.path.clone())
+                .collect()
+        });
+        if !paths.is_empty() {
             let (tx, rx) = mpsc::channel();
             self.pending = Some(rx);
             std::thread::spawn(move || {
-                let _ = tx.send(material::load(&path));
+                let _ = tx.send(material::load(&paths));
             });
             ctx.request_repaint();
         }
@@ -53,6 +84,7 @@ impl Render {
 impl Studio {
     pub(super) fn can_render(&self) -> bool {
         self.pending.is_none()
+            && !self.library.open
             && self.anim.drag.is_none()
             && self.arrange.slide.is_none()
             && self.sketch.is_none()
@@ -76,9 +108,7 @@ impl Studio {
             original: None,
             span: self.effect.preview_duration(),
             millis: 50,
-            atlas: Atlas::upload(ctx, None),
-            pending: None,
-            error: String::new(),
+            textures: Materials::new(ctx),
         });
         self.running = true;
         self.time = Instant::now();
@@ -106,7 +136,7 @@ impl Studio {
         let mut exit = false;
         let span = render.span;
         if self.pending.is_none() {
-            render.material(ctx);
+            render.textures.material(ctx);
             if !ctx.wants_keyboard_input() {
                 exit =
                     ctx.input(|i| i.key_pressed(egui::Key::Escape) || i.key_pressed(egui::Key::F6));
@@ -164,23 +194,7 @@ impl Studio {
                             self.camera.yaw = 0.;
                         }
                         ui.separator();
-                        ui.menu_button("材质", |ui| {
-                            ui.label("把 PNG、资源包 ZIP 或本地客户端 JAR 拖入视口。");
-                            ui.label("仅在本次预览读取，不写入工程和数据包。");
-                            if ui.button("恢复程序材质").clicked() {
-                                render.atlas = Atlas::upload(ctx, None);
-                                render.error.clear();
-                                render.pending = None;
-                                ui.close();
-                            }
-                        });
-                        if render.pending.is_some() {
-                            ui.spinner();
-                        }
-                        ui.add(
-                            egui::Label::new(RichText::new(&render.atlas.name).color(MINT))
-                                .truncate(),
-                        );
+                        render.textures.menu(ui);
                     });
                 });
             });
@@ -271,7 +285,7 @@ impl Studio {
                         } else {
                             let mut camera = self.camera;
                             camera.zoom *= 0.88;
-                            s.paint(ui, area, camera, &render.atlas);
+                            s.paint(ui, area, camera, &render.textures.atlas);
                             format!(
                                 "{title}   ·   {} 颗{}",
                                 s.count(),
@@ -305,11 +319,11 @@ impl Studio {
                             );
                         }
                     }
-                    if !render.error.is_empty() {
+                    if !render.textures.error.is_empty() {
                         painter.text(
                             rect.center_top(),
                             egui::Align2::CENTER_TOP,
-                            &render.error,
+                            &render.textures.error,
                             egui::FontId::proportional(14.),
                             Color32::GOLD,
                         );
@@ -325,9 +339,9 @@ impl Studio {
                 } else {
                     render
                         .simulation
-                        .paint(ui, rect, self.camera, &render.atlas);
-                    if !render.error.is_empty() {
-                        (render.error.clone(), Color32::GOLD)
+                        .paint(ui, rect, self.camera, &render.textures.atlas);
+                    if !render.textures.error.is_empty() {
+                        (render.textures.error.clone(), Color32::GOLD)
                     } else if render.simulation.limited {
                         (
                             format!(

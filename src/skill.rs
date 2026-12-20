@@ -19,6 +19,7 @@ mod assets;
 pub mod breach;
 pub mod demo;
 mod playback;
+pub mod temper;
 pub(crate) mod zone;
 pub use assets::{Binding, Kind, Mode, Payload};
 pub use playback::{ContextFrame, Occurrence, Run};
@@ -120,6 +121,8 @@ pub struct Track {
     pub delay: u32,
     #[serde(default)]
     pub min_power: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub styles: Vec<temper::Style>,
     pub action: Action,
 }
 impl Track {
@@ -132,6 +135,7 @@ impl Track {
             on: Signal::Start,
             delay,
             min_power: 0,
+            styles: vec![],
             action,
         }
     }
@@ -298,6 +302,11 @@ impl Skill {
             if let Some(asset) = k.action.asset() {
                 ensure!(self.assets.contains_key(asset), "找不到素材 {asset}");
             }
+            ensure!(
+                k.styles.is_empty()
+                    || k.styles.len() <= 4 && matches!(k.action, Action::Visual { .. }),
+                "仅视觉轨道支持 1 到 4 种轮换样式"
+            );
             let valid = crate::scene::runtime::valid_function;
             ensure!(
                 match &k.action {

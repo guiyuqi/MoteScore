@@ -7,6 +7,7 @@ pub mod effect;
 pub mod flight;
 pub mod observer;
 pub mod pack;
+pub mod particle;
 pub mod planning;
 pub mod practice;
 pub mod project;

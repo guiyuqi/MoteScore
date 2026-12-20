@@ -347,7 +347,7 @@ impl Effect {
                         emitter: &e.id,
                         index: shot.index,
                         position: minus(shot.origin, offset),
-                        dust: DustIR {
+                        dust: ParticleIR {
                             delta: shot.velocity,
                             ..rod
                         },
@@ -364,7 +364,7 @@ impl Effect {
                     emitter: &e.id,
                     index: shot.index,
                     position: minus(pos, offset),
-                    dust: DustIR {
+                    dust: ParticleIR {
                         color,
                         scale: *sizes.next().unwrap(),
                         ..dust

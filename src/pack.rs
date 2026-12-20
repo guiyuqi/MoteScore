@@ -44,14 +44,27 @@ fn particle(s: &Site) -> String {
     let scale = num(d.scale);
     let speed = num(d.speed);
     let mode = if d.force { "force" } else { "normal" };
-    if d.end_rod {
-        return format!(
-            "particle minecraft:end_rod ~{x} ~{y} ~{z} {dx} {dy} {dz} {speed} {} {mode}\n",
-            d.count
-        );
-    }
+    use crate::particle::{Kind, Params};
+    let id = d.kind.id();
+    let config = match d.params {
+        Params::Plain if d.kind == Kind::Dust => format!("{{color:[{r},{g},{b}],scale:{scale}}}"),
+        Params::Plain => String::new(),
+        Params::Transition(c) => {
+            let [u, v, w] = c.map(num);
+            format!("{{from_color:[{r},{g},{b}],to_color:[{u},{v},{w}],scale:{scale}}}")
+        }
+        Params::Alpha(a) => format!("{{color:[{r},{g},{b},{}]}}", num(a)),
+        Params::Resource(key) => format!(
+            "{{{}:\"{key}\"}}",
+            if d.kind == Kind::Item {
+                "item"
+            } else {
+                "block_state"
+            }
+        ),
+    };
     format!(
-        "particle minecraft:dust{{color:[{r},{g},{b}],scale:{scale}}} ~{x} ~{y} ~{z} {dx} {dy} {dz} {speed} {} {mode}\n",
+        "particle {id}{config} ~{x} ~{y} ~{z} {dx} {dy} {dz} {speed} {} {mode}\n",
         d.count
     )
 }

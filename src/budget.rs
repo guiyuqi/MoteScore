@@ -1,5 +1,6 @@
 //! Per-viewer demand at 20 TPS before client settings, distance or eviction.
-use crate::effect::{DustIR, Site};
+use crate::effect::{ParticleIR, Site};
+use crate::particle::{Kind, QUEUES};
 use serde_json::{Value, json};
 
 pub const CAPACITY: u64 = 16_384;
@@ -8,10 +9,10 @@ pub const CAPACITY: u64 = 16_384;
 pub struct LoadTick {
     pub commands: u64,
     pub requested: u64,
-    // Opaque dust and translucent end rods have separate queues in 1.21.8.
-    requested_by_type: [u64; 2],
-    expected: [f64; 2],
-    upper: [u64; 2],
+    // Requests from different particle IDs may compete for the same render queue.
+    requested_by_type: [u64; 3],
+    expected: [f64; 3],
+    upper: [u64; 3],
 }
 impl LoadTick {
     pub fn copies(self, n: u32) -> Self {
@@ -27,7 +28,7 @@ impl LoadTick {
     pub(crate) fn add(&mut self, other: Self) {
         self.commands += other.commands;
         self.requested += other.requested;
-        for i in 0..2 {
+        for i in 0..3 {
             self.requested_by_type[i] += other.requested_by_type[i];
             self.expected[i] += other.expected[i];
             self.upper[i] += other.upper[i];
@@ -40,10 +41,10 @@ impl LoadTick {
         self.upper.iter().sum()
     }
     pub fn worst_queue(&self) -> u64 {
-        self.expected[0].max(self.expected[1]).round() as u64
+        self.expected.into_iter().fold(0., f64::max).round() as u64
     }
     pub fn queue_upper(&self) -> u64 {
-        self.upper[0].max(self.upper[1])
+        *self.upper.iter().max().unwrap()
     }
 }
 
@@ -52,7 +53,7 @@ pub(crate) struct Budget {
     pub ticks: Vec<LoadTick>,
     force_sites: u64,
     force_requested: u64,
-    rods: bool,
+    kinds: std::collections::BTreeMap<Kind, (u64, u64)>,
 }
 impl Budget {
     pub fn new(duration: u32, looping: bool) -> Self {
@@ -61,12 +62,12 @@ impl Budget {
             ticks: vec![LoadTick::default(); duration as usize],
             force_sites: 0,
             force_requested: 0,
-            rods: false,
+            kinds: Default::default(),
         }
     }
     pub fn observe(&mut self, tick: u32, sites: &[Site<'_>]) {
         for group in sites.chunk_by(|a, b| {
-            a.dust.end_rod == b.dust.end_rod
+            a.dust.kind == b.dust.kind
                 && a.dust.scale == b.dust.scale
                 && a.dust.count == b.dust.count
                 && a.dust.force == b.dust.force
@@ -74,13 +75,15 @@ impl Budget {
             self.emit(tick, group.len(), group[0].dust);
         }
     }
-    pub fn emit(&mut self, tick: u32, sites: usize, d: DustIR) {
+    pub fn emit(&mut self, tick: u32, sites: usize, d: ParticleIR) {
         if sites == 0 {
             return;
         }
-        self.rods |= d.end_rod;
-        let layer = usize::from(d.end_rod);
+        let layer = d.kind.queue();
         let count = sites as u64 * u64::from(d.count.max(1));
+        let total = self.kinds.entry(d.kind).or_default();
+        total.0 += sites as u64;
+        total.1 += count;
         let tick = tick as usize;
         let t = &mut self.ticks[tick];
         t.commands += sites as u64;
@@ -104,7 +107,14 @@ impl Budget {
             }
             true
         };
-        if d.end_rod {
+        if !d.kind.dust() && d.kind != Kind::EndRod {
+            let life = d.kind.max_age() as usize;
+            for n in 0..=life {
+                if !through(n, d.kind.survival(n)) {
+                    break;
+                }
+            }
+        } else if d.kind == Kind::EndRod {
             for life in 60..=71 {
                 if !through(life, (72 - life) as f64 / 12.) {
                     break;
@@ -121,6 +131,26 @@ impl Budget {
             }
         }
     }
+    pub fn breakdown(&self) -> Value {
+        let types:Vec<_>=self.kinds.iter().map(|(&k,&(commands,requested))|{
+            json!({"id":k.id(),"queue":QUEUES[k.queue()],"commands":commands,"requested":requested})
+        }).collect();
+        let queues: Vec<_> = QUEUES
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let peak = self
+                    .ticks
+                    .iter()
+                    .map(|t| t.expected[i].round() as u64)
+                    .max()
+                    .unwrap_or(0);
+                let upper = self.ticks.iter().map(|t| t.upper[i]).max().unwrap_or(0);
+                json!({"name":name,"expected":peak,"upper":upper,"capacity":CAPACITY})
+            })
+            .collect();
+        json!({"types":types,"queues":queues})
+    }
     pub fn summary(&self, sites: usize) -> Value {
         let peak = self.ticks.iter().map(LoadTick::alive).max().unwrap();
         let upper = self.ticks.iter().map(LoadTick::upper).max().unwrap();
@@ -130,6 +160,7 @@ impl Budget {
             .map(|t| t.expected.iter().sum::<f64>())
             .sum::<f64>()
             / self.ticks.len() as f64;
+        let mixed = self.kinds.keys().any(|&k| k != Kind::Dust);
         let mut stats = json!({
             "requested_particles":self.ticks.iter().map(|t|t.requested).sum::<u64>(),
             "peak_requested":self.ticks.iter().map(|t|t.requested).max().unwrap(),
@@ -137,7 +168,7 @@ impl Budget {
             "force_requested_particles":self.force_requested,
             "budget_mode":"report_only",
             "viewer_estimate":{
-                "model":match (self.rods,self.looping) {
+                "model":match (mixed,self.looping) {
                     (true,true)=>"per_queue_steady_loop",(true,false)=>"per_queue_active_timeline",
                     (false,true)=>"dust_steady_loop",(false,false)=>"dust_active_timeline"
                 },
@@ -152,7 +183,8 @@ impl Budget {
                     else{"none_under_model"}
             }
         });
-        if self.rods {
+        stats["particles"] = self.breakdown();
+        if mixed {
             stats["viewer_estimate"]["peak_per_queue"] =
                 json!(self.ticks.iter().map(LoadTick::worst_queue).max().unwrap());
         }

@@ -197,7 +197,7 @@ pub(super) fn list(
                         "polygon" => "多边形",
                         "prism" => "棱柱",
                         "stroke" => "折线",
-                        "burst" if l["output"]["particle"] == "minecraft:dust" => "彩色尾迹",
+                        "burst" if !l["output"]["config"]["scale"].is_null() => "彩色尾迹",
                         k => name(k),
                     };
                     let title = if copies > 1 {
@@ -238,7 +238,8 @@ pub(super) fn components(ui: &mut Ui, value: &mut Value, speed: f64) {
 }
 fn points(ui: &mut Ui, layer: &mut Value, active: &mut usize, tick: u32) {
     let mut replace = layer["output"]["point_color"] == "replace";
-    if ui.checkbox(&mut replace, "优先使用点颜色").changed() {
+    if Track::Color.supports(layer) && ui.checkbox(&mut replace, "优先使用点颜色").changed()
+    {
         layer["output"]["point_color"] = json!(if replace { "replace" } else { "ignore" });
     }
     let fallback = Track::Color.value(layer, tick);
@@ -358,7 +359,7 @@ pub(super) fn shape(ui: &mut Ui, layer: &mut Value, active: &mut usize, tick: u3
         return;
     }
     let kind = kind(layer).to_owned();
-    let white = layer["output"]["particle"] == "minecraft:end_rod";
+    let white = layer["output"]["config"]["scale"].is_null();
     if kind == "spray" {
         let out = &mut layer["output"];
         let mut count = out["count"].get("const").cloned().unwrap_or(json!(1));

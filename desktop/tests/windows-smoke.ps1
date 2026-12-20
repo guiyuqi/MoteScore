@@ -117,6 +117,16 @@ try {
         if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Breach references differ: $name" }
     }
     Write-Output 'Verified all 5 Breach packs and their project references'
+    foreach ($name in 'txsteel','txember','txfrost','txstorm','txfour') {
+        $path = Join-Path $root "examples\temper\$name.skill.json"
+        $zip = Join-Path $root "samples\temper\$name-1.21.8.zip"
+        $p = & $cli skill $path --namespace "fx$name" --out $zip --check | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $p.particles.queues.Count -ne 3 -or $p.dropped_sites) { throw "Temper mismatch: $name" }
+        if ($name -eq 'txfour' -and ($p.area_tests -ne 96 -or $p.area_hits -ne 24 -or $p.particle_commands -ne 2880 -or $p.requested_particles -ne 3240 -or $p.particles.types.Count -ne 9)) { throw 'Temper accounting mismatch' }
+        $linked = & $cli skill (Join-Path $dir "content\mcfx-skills\$name.skill.json") --project $dir | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $linked.revision -ne $p.revision) { throw "Temper references differ: $name" }
+    }
+    Write-Output 'Verified all 5 Temper packs and their project references'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }

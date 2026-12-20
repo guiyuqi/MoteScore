@@ -360,7 +360,17 @@
       "additionalProperties": false,
       "required": ["particle"],
       "properties": {
-        "particle": {"$ref": "#/$defs/resourceLocation"},
+        "particle": {
+          "enum": [
+            "minecraft:dust", "minecraft:dust_color_transition", "minecraft:end_rod",
+            "minecraft:flame", "minecraft:soul_fire_flame", "minecraft:small_flame",
+            "minecraft:smoke", "minecraft:large_smoke", "minecraft:white_smoke",
+            "minecraft:crit", "minecraft:enchanted_hit", "minecraft:electric_spark",
+            "minecraft:snowflake", "minecraft:sweep_attack", "minecraft:cloud",
+            "minecraft:poof", "minecraft:entity_effect", "minecraft:flash",
+            "minecraft:block", "minecraft:item"
+          ]
+        },
         "config": {
           "type": "object",
           "additionalProperties": {"$ref": "#/$defs/value"},

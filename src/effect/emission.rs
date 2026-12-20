@@ -2,7 +2,7 @@
 //! at launch, so the already emitted trail stays behind when the source moves.
 mod dynamics;
 use super::{
-    Curve, DustIR, Effect, EmitterIR, LayerMap, Schedule, Site, Vec3,
+    Curve, Effect, EmitterIR, LayerMap, ParticleIR, Schedule, Site, Vec3,
     array::{cross, dot},
     pattern,
 };
@@ -235,11 +235,11 @@ impl EmitterIR {
     pub(super) fn show_source(&self) -> bool {
         self.stream.as_ref().is_none_or(|s| s.settings.draw_source)
     }
-    pub(super) fn runs(&self, t: u32, mut f: impl FnMut(usize, DustIR)) {
+    pub(super) fn runs(&self, t: u32, mut f: impl FnMut(usize, ParticleIR)) {
         if self.show_source() && self.schedule.hits(t) {
             f(
                 self.selection(t).total,
-                DustIR {
+                ParticleIR {
                     scale: self.appearance.scale.at(t),
                     ..self.dust
                 },
@@ -256,7 +256,7 @@ impl EmitterIR {
                     for group in cache.scales[t as usize].chunk_by(|a, b| a == b) {
                         f(
                             group.len(),
-                            DustIR {
+                            ParticleIR {
                                 scale: group[0],
                                 ..dust
                             },
@@ -275,10 +275,23 @@ impl EmitterIR {
             self.schedule.ticks().for_each(&mut f);
         }
     }
-    fn output_at(&self, t: u32, native: bool) -> DustIR {
-        DustIR {
-            end_rod: native,
-            color: if native {
+    fn output_at(&self, t: u32, native: bool) -> ParticleIR {
+        ParticleIR {
+            kind: if native == self.dust.kind.dust() {
+                if native {
+                    crate::particle::Kind::EndRod
+                } else {
+                    crate::particle::Kind::Dust
+                }
+            } else {
+                self.dust.kind
+            },
+            params: if native == self.dust.kind.dust() {
+                Default::default()
+            } else {
+                self.dust.params
+            },
+            color: if native && (self.dust.kind.dust() || !self.dust.kind.tint()) {
                 [1.; 3]
             } else {
                 self.appearance.color.at(t)
@@ -299,7 +312,7 @@ impl EmitterIR {
         let mut radius = self.geometry.radius.as_ref().map_or(0., |c| c.at(tick));
         let mut drop = 0.;
         if let Some(g) = self.geometry.gravity
-            && !self.dust.end_rod
+            && self.dust.kind.dust()
             && let Schedule::Repeating { start_tick, .. } = self.schedule
         {
             radius = f64::from(tick.saturating_sub(start_tick));
@@ -467,7 +480,7 @@ impl Effect {
                             emitter: &e.id,
                             index: shot.index,
                             position: minus(shot.origin, offset),
-                            dust: DustIR {
+                            dust: ParticleIR {
                                 delta: shot.velocity,
                                 ..rod
                             },
@@ -478,7 +491,7 @@ impl Effect {
                             emitter: &e.id,
                             index: shot.index,
                             position: minus(shot.trail(&s.settings, t - birth), offset),
-                            dust: DustIR {
+                            dust: ParticleIR {
                                 color: shot.color.unwrap_or(dust.color),
                                 ..dust
                             },

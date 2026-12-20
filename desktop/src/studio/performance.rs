@@ -180,6 +180,9 @@ impl Studio {
     }
     pub(super) fn budget_inspector(&mut self, ui: &mut Ui) {
         let mut p = self.perf.policy.clone();
+        if let Some(data) = self.effect.particles() {
+            super::palette::breakdown(ui, data);
+        }
         let old = (self.perf.instances, self.perf.spacing, self.perf.band());
         ui.spacing_mut().item_spacing.y = 6.;
         ui.horizontal(|ui| {

@@ -1,9 +1,25 @@
 # EffectDocument 与 EffectIR · Schema 草案
 
-> 2026-12-10 的完整模型草案。2026-12-18 已实现 [15 种生成器、独立点集、环形阵列、图案发射器、粒子生命周期、六种空间力场、11 种图层关键帧轨道、图层分组、整体变换、动画片段库与 dust 和 end_rod 子集](../README.md)，其他类型仍在规划中。
+> 2026-12-10 的完整模型草案。2026-12-20 已实现 [15 种生成器、独立点集、环形阵列、图案发射器、粒子生命周期、六种空间力场、11 种图层关键帧轨道、图层分组、整体变换、动画片段库与 20 种粒子输出](../README.md)，其他类型仍在规划中。
 > 0.11 的命令上限、质量与距离分档保存在独立的 [预算配置](../schema/budget-v1.schema.json) 中，与效果文件同名，后缀 `.budget.json`。参见[归墟案例](../examples/QUALITY.md)。效果文档的 Schema 1 保持原样。
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
+
+## 0.25 粒子类型与配置
+
+`output.particle` 使用完整的原版 ID。可输出集合见 [Schema](../schema/effect-v1.schema.json)。目录中其余 ID 仅可查阅。以下配置对应 `output.config`，普通数值和资源使用 `{"const":值}` 包装。
+
+| 类型 | 必填 | 可选 |
+|---|---|---|
+| `dust` | `color` RGB，`scale` 0.01 至 4 | 颜色和大小支持关键帧 |
+| `dust_color_transition` | 同粉尘，另有固定 `to_color` RGB | 起始色也接受 `from_color`，保存时规范为 `color` |
+| `entity_effect`、`flash` | `color` RGB | `alpha` 固定值 0 至 1，默认 1 |
+| `block`、`item` | 分别用 `block_state`、`item` 资源 ID | 仅允许粒子面板或 MCP 列出的各 12 个预设 |
+| 其余 14 种 | 省略 `config` | 可指定数量、速度和偏移 |
+
+`point_color=replace` 只支持可着色输出。普通图层 `count=0` 表示一颗，`delta × speed` 为传入速度。`spray` 使用正数量和非负位置偏差。`burst` 控制初速，非粉尘要求 `count=0` 且不设重力，双色和普通粉尘要求 `count=1`。图案发射器的原生部分采用所选非粉尘粒子，选粉尘时用末地烛。轨迹部分采用所选粉尘，其他类型回落到彩色粉尘。
+
+清单 `stats.particles.types` 按 ID 汇总命令和请求数。`queues` 按不透明、半透明、地形三种实际客户端队列累计各年龄段存活量。`expected` 为期望峰值，`upper` 是寿命上界下的需求峰值，`capacity` 是每个队列的独立容量。按类型统计不可当成独立容量。参考[制作手册与实测](../examples/TEMPER.md)。
 
 ## 0.13 主轨与智能预算
 

@@ -667,9 +667,10 @@ impl Flow {
         } else {
             1
         };
-        let atlas = self
-            .atlas
-            .get_or_insert_with(|| Atlas::upload(ui.ctx(), None));
+        let atlas = &self
+            .textures
+            .get_or_insert_with(|| render::Materials::new(ui.ctx()))
+            .atlas;
         for (i, (doc, sim, name, col)) in [
             (&self.doc, &mut self.simulation, "A    当前", AMBER),
             (&plan.candidate, &mut self.lab.other, "B    智能预算", MINT),

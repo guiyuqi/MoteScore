@@ -36,6 +36,8 @@ pub(super) struct StudioSkill {
     camera: Camera,
     player: Simulation,
     atlas: Option<Atlas>,
+    viewer: Option<Viewer>,
+    pub(super) watch: bool,
     overlay: bool,
     zoom: f32,
     pan: f32,
@@ -72,6 +74,15 @@ fn lens(run: &Run) -> Camera {
         .max(hi[2] - lo[2])
         .max(hi[1] - lo[1])
         .max(5.);
+    if hi[0] - lo[0] > (hi[2] - lo[2]) * 1.5 {
+        // A row of casters is easiest to compare from the front.
+        return Camera {
+            yaw: -0.06,
+            pitch: 0.64,
+            zoom: (12.1 / extent as f32).clamp(0.035, 1.35),
+            target: std::array::from_fn(|j| ((lo[j] + hi[j]) * 0.5) as f32),
+        };
+    }
     Camera {
         yaw: if run.playback.paths.len() > 1 {
             -0.22
@@ -131,6 +142,8 @@ impl StudioSkill {
             clock: Instant::now(),
             player: Default::default(),
             atlas: None,
+            viewer: None,
+            watch: false,
             overlay: true,
             zoom: 1.,
             pan: 0.,
@@ -389,6 +402,14 @@ impl StudioSkill {
         let mut save = false;
         let key = |k| ctx.input(|i| i.key_pressed(k));
         let keys = enabled && !ctx.wants_keyboard_input();
+        if closing {
+            self.watch = false;
+            self.viewer = None;
+        } else if enabled && (self.watch || (keys && key(Key::F6))) {
+            self.watch = false;
+            self.render_view(ctx, invert);
+            return None;
+        }
         if keys {
             if key(Key::Space) {
                 self.playing = !self.playing;
@@ -605,6 +626,9 @@ impl StudioSkill {
             } else if self.debug.armed && ui.small_button("关闭断点").clicked() {
                 self.debug.armed = false;
             }
+            if ui.button("渲染  F6").clicked() {
+                self.watch = true;
+            }
             ui.checkbox(&mut self.overlay, "辅助线");
             if ui.button("适应视图").clicked() {
                 self.camera = lens(&self.run);
@@ -720,6 +744,123 @@ impl StudioSkill {
                 FontId::proportional(16.),
                 MINT,
             );
+        }
+    }
+}
+
+// Keep the editor's playhead, breakpoints, overlays and camera untouched.
+struct Viewer {
+    textures: crate::studio::render::Materials,
+    camera: Camera,
+    player: Simulation,
+    t: u32,
+    clock: Instant,
+    playing: bool,
+}
+impl StudioSkill {
+    fn render_view(&mut self, ctx: &egui::Context, invert: bool) {
+        let first = self.viewer.is_none();
+        let v = self.viewer.get_or_insert_with(|| Viewer {
+            textures: crate::studio::render::Materials::new(ctx),
+            camera: self.camera,
+            player: Simulation::default(),
+            t: self.t,
+            clock: Instant::now(),
+            playing: self.playing,
+        });
+        let key = |k| ctx.input(|i| i.key_pressed(k));
+        let mut exit = key(Key::Escape) || (!first && key(Key::F6));
+        let length = self.plan.period * self.doc.training.rounds;
+        let mut toggle = key(Key::Space);
+        v.textures.material(ctx);
+        if v.playing {
+            let step = (v.clock.elapsed().as_millis() / u128::from(self.speed)) as u32;
+            v.t = (v.t + step) % length;
+            v.clock += Duration::from_millis(self.speed * step as u64);
+            ctx.request_repaint_after(Duration::from_millis(16));
+        }
+        egui::TopBottomPanel::top("watch-top")
+            .frame(Frame::NONE.fill(BG).inner_margin(12.))
+            .show(ctx, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.heading(&self.doc.label);
+                    ui.separator();
+                    ui.label("独立渲染");
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        exit |= accent(ui, "返回编辑   Esc");
+                        if ui.button("复位").clicked() {
+                            v.camera = lens(&self.run);
+                        }
+                        if ui.button("俯视").clicked() {
+                            v.camera.yaw = 0.;
+                            v.camera.pitch = std::f32::consts::FRAC_PI_2;
+                        }
+                        v.textures.menu(ui);
+                    });
+                });
+            });
+        egui::TopBottomPanel::bottom("watch-bottom")
+            .frame(Frame::NONE.fill(BG).inner_margin(12.))
+            .show(ctx, |ui| {
+                if !v.textures.error.is_empty() {
+                    ui.colored_label(AMBER, &v.textures.error);
+                }
+                ui.horizontal_wrapped(|ui| {
+                    toggle |= ui
+                        .button(if v.playing {
+                            "暂停  Space"
+                        } else {
+                            "播放  Space"
+                        })
+                        .clicked();
+                    if ui.small_button("上一刻").clicked() || key(Key::ArrowLeft) {
+                        v.playing = false;
+                        v.t = v.t.saturating_sub(1);
+                    }
+                    if ui.small_button("下一刻").clicked() || key(Key::ArrowRight) {
+                        v.playing = false;
+                        v.t = (v.t + 1) % length;
+                    }
+                    ui.spacing_mut().slider_width = (ui.available_width() - 405.).max(90.);
+                    if ui
+                        .add(egui::Slider::new(&mut v.t, 0..=length - 1).suffix(" t"))
+                        .changed()
+                    {
+                        v.playing = false;
+                    }
+                    ui.colored_label(MINT, format!("{} 粒存活", v.player.count()));
+                    if v.player.limited {
+                        ui.colored_label(AMBER, "预览已抽稀");
+                    }
+                });
+            });
+        if toggle {
+            v.playing = !v.playing;
+            v.clock = Instant::now();
+        }
+        egui::CentralPanel::default()
+            .frame(Frame::NONE.fill(Color32::from_rgb(9, 15, 25)))
+            .show(ctx, |ui| {
+                let (r, res) = ui.allocate_exact_size(
+                    ui.available_size().max(vec2(1., 1.)),
+                    Sense::click_and_drag(),
+                );
+                v.camera.navigate(&res, invert);
+                if res.double_clicked() {
+                    v.camera = lens(&self.run);
+                }
+                match v
+                    .player
+                    .flight(&self.run.playback, v.t, self.doc.training.rounds)
+                {
+                    Ok(()) => v.player.paint(ui, r, v.camera, &v.textures.atlas),
+                    Err(e) => v.textures.error = e.to_string(),
+                }
+            });
+        self.clock = Instant::now();
+        self.watch = !exit;
+        if exit {
+            self.viewer = None;
         }
     }
 }

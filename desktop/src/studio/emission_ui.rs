@@ -124,6 +124,11 @@ impl Studio {
     }
     pub(super) fn emission_inspector(&mut self, ui: &mut Ui) {
         self.emission_picker(ui);
+        super::palette::params(
+            ui,
+            &mut self.doc["emitters"][self.selected],
+            &mut self.library.open,
+        );
         ui.add_space(3.);
         if !self.emitter_active() {
             ui.label("使用此图层的采样点发射粒子。原有形状、动画和分组都能保留。");

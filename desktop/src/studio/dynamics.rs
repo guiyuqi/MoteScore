@@ -317,7 +317,7 @@ fn is_trail(l: &Value) -> bool {
 }
 fn life_defaults(l: &Value, t: u32) -> Value {
     let p = &l["emission"];
-    let (color, size) = if l["output"]["particle"] == "minecraft:end_rod" {
+    let (color, size) = if l["output"]["config"]["scale"].is_null() {
         (json!([1, 1, 1]), json!(1))
     } else {
         (Track::Color.value(l, t), Track::Size.value(l, t))

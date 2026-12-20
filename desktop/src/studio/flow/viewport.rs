@@ -52,9 +52,10 @@ impl Flow {
             },
         ) {
             Ok(()) => {
-                let atlas = self
-                    .atlas
-                    .get_or_insert_with(|| Atlas::upload(ui.ctx(), None));
+                let atlas = &self
+                    .textures
+                    .get_or_insert_with(|| render::Materials::new(ui.ctx()))
+                    .atlas;
                 self.simulation.paint(ui, rect, self.camera, atlas);
                 if self.simulation.limited {
                     ui.painter_at(rect).text(

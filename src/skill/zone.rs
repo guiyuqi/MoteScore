@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     anchor::{GRID, Impact, Pose, Region},
-    effect::DustIR,
+    effect::ParticleIR,
     flight::add,
 };
 
@@ -135,8 +135,9 @@ fn dot(position: V, color: V, scale: f64) -> Site<'static> {
         emitter: "zone",
         index: 0,
         position,
-        dust: DustIR {
-            end_rod: false,
+        dust: ParticleIR {
+            kind: crate::particle::Kind::Dust,
+            params: Default::default(),
             color,
             scale,
             count: 1,

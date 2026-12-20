@@ -278,7 +278,12 @@ impl Plan {
                             }
                         }
                         if let Some(frames) = self.visuals.get(&i) {
-                            paint(row, &frames[age], ctx.pos, self.doc.budget);
+                            paint(
+                                row,
+                                &k.styled(ctx.slot, &frames[age]),
+                                ctx.pos,
+                                self.doc.budget,
+                            );
                         }
                         if age + 1 == self.duration[i] as usize {
                             ctx.signal = Signal::End;
@@ -297,9 +302,15 @@ impl Plan {
         let total = |f: fn(&Frame) -> u32| rows.iter().map(f).sum::<u32>() * rounds;
         let peak = |f: fn(&Frame) -> u32| rows.iter().map(f).max().unwrap_or(0);
         let count = |v| decisions.iter().filter(|d| d.verdict == v).count() as u32 * rounds;
+        let mut demand = crate::budget::Budget::new(self.period * rounds + 160, false);
+        for n in 0..rounds {
+            for (t, frame) in rows.iter().enumerate() {
+                demand.observe(n * self.period + t as u32, &frame.sites);
+            }
+        }
         let stats = json!({"id":self.doc.id,"label":self.doc.label,"revision":self.revision,"dependencies":self.dependencies,
         "instances":tr.instances,"rounds":rounds,"period":self.period,"duration_ticks":self.period*rounds,"budget":self.doc.budget,
-        "area_tests":decisions.len() as u32*rounds,"area_hits":count(Verdict::Hit),"area_outside":count(Verdict::Outside),
+        "particles":demand.breakdown(),"area_tests":decisions.len() as u32*rounds,"area_hits":count(Verdict::Hit),"area_outside":count(Verdict::Outside),
         "area_height":count(Verdict::Height),"area_repeat":count(Verdict::Repeat),"power_skips":gated.len() as u32*rounds,
         "casts":tr.instances*rounds,"shots":launches,"hits":hits,"walls":walls,"lost":lost,"zones":zones,"hooks":hooks,
         "cut":if tr.interrupt.is_some(){tr.instances*rounds}else{0},"particle_commands":total(|r|r.commands),

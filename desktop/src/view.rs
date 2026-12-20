@@ -339,7 +339,7 @@ impl Camera {
             for site in sites {
                 let point = site.position.map(|v| v as f32);
                 let (p, scale) = self.project(rect, point);
-                if age == 0 && site.dust.end_rod && site.dust.count == 0 && site.index < 384 {
+                if age == 0 && !site.dust.kind.dust() && site.dust.count == 0 && site.index < 384 {
                     let q = std::array::from_fn(|i| point[i] + site.dust.delta[i] as f32 * 6.);
                     painter.line_segment(
                         [p, self.project(rect, q).0],

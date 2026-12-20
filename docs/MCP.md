@@ -1,6 +1,12 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.24.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.25.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 查找可用粒子
+
+`particle_catalog` 是只读工具。无参数返回 114 项。`{"name":"particle_catalog","arguments":{"query":"渐变","writable_only":true}}` 可按中文名称、分组或 ID 检索。可输出的 20 种带有可直接使用的 `output`、所属队列和可选资源。`writable=false` 仅可查阅。
+
+调用 `skill_plan` 查询 `txfour` 的第 17 刻，可从 `summary.particles.types` 和 `summary.particles.queues` 读取整场各类型的命令、请求和队列峰值。`summary.area_hits` 统计的是范围命中。
 
 ## 检查技能
 

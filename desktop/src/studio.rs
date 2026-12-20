@@ -22,6 +22,7 @@ mod import;
 mod layers;
 mod material;
 mod motion_ui;
+mod palette;
 mod particles;
 mod project_ui;
 mod render;
@@ -210,6 +211,7 @@ pub struct Studio {
     parent: Option<Box<Studio>>,
     return_choice: Option<bool>,
     confirm_return: bool,
+    library: palette::Library,
     macro_panel: bool,
     macro_control: mcfx::automation::Control,
     lesson: Option<usize>,
@@ -289,6 +291,7 @@ impl Studio {
             parent: None,
             return_choice: None,
             confirm_return: false,
+            library: palette::Library::load(&root),
             macro_panel: false,
             macro_control: mcfx::automation::Control::Radius,
             lesson: None,
@@ -336,7 +339,17 @@ impl Studio {
     }
     fn load(&mut self, bytes: &[u8]) -> Result<()> {
         let effect = Effect::parse(bytes)?;
-        let doc: Value = serde_json::from_slice(bytes)?;
+        let mut doc: Value = serde_json::from_slice(bytes)?;
+        for layer in doc["emitters"].as_array_mut().unwrap() {
+            if let Some(config) = layer
+                .pointer_mut("/output/config")
+                .and_then(Value::as_object_mut)
+                && let Some(value) = config.remove("from_color")
+            {
+                config.insert("color".into(), value);
+            }
+        }
+        self.library.open = false;
         let snapshot = serde_json::to_vec(&doc)?;
         ensure!(snapshot.len() <= MAX_DOCUMENT, "工程超过 4 MB");
         let prev = std::mem::replace(&mut self.snapshot, snapshot);
@@ -639,6 +652,13 @@ impl Studio {
                 self.parent_inspector(ui);
             } else {
                 let r = &mut layers[self.selected];
+                palette::params(ui, r, &mut self.library.open);
+                for tr in [Track::Color, Track::Size] {
+                    if tr.edit(ui, r, self.tick) {
+                        self.running = false;
+                    }
+                }
+                ui.separator();
                 layers::shape(ui, r, &mut self.point, self.tick);
                 if Track::Radius.edit(ui, r, self.tick) {
                     self.running = false;
@@ -672,20 +692,7 @@ impl Studio {
                     integer(ui, "间隔  /  tick", v, 72000);
                 }
                 ui.separator();
-                for tr in [
-                    Track::Translation,
-                    Track::Rotation,
-                    Track::Scale,
-                    Track::Color,
-                    Track::Size,
-                ] {
-                    if tr == Track::Color {
-                        ui.separator();
-                        section(
-                            ui,
-                            &format!("粒子  /  {}", r["output"]["particle"].as_str().unwrap()),
-                        );
-                    }
+                for tr in [Track::Translation, Track::Rotation, Track::Scale] {
                     if tr.edit(ui, r, self.tick) {
                         self.running = false;
                     }
@@ -843,7 +850,8 @@ impl Studio {
                 Err(_) => ctx.request_repaint_after(Duration::from_millis(100)),
             }
         }
-        if self.render.is_none()
+        if !self.library.open
+            && self.render.is_none()
             && !ctx.wants_keyboard_input()
             && ctx.input(|i| i.key_pressed(egui::Key::F6))
         {
@@ -853,7 +861,8 @@ impl Studio {
             self.protect(ctx);
             return;
         }
-        let modal = self.pending.is_some()
+        let modal = self.library.open
+            || self.pending.is_some()
             || self.anim.preset.is_some()
             || self.anim.timing.is_some()
             || self.arrange.clips.is_some()
@@ -1107,6 +1116,7 @@ impl Studio {
             self.history(back);
         }
         if self.pending.is_none() {
+            self.library_dialog(ctx);
             self.preset_dialog(ctx);
             self.timing_dialog(ctx);
             self.group_dialog(ctx);
@@ -1463,7 +1473,11 @@ mod tests {
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(85);
-            app.demo_frame(&tab, tick)?;
+            if tab == "library" {
+                app.library.open = true;
+            } else {
+                app.demo_frame(&tab, tick)?;
+            }
         }
         let before = app.snapshot.clone();
         let screen = ScreenDescriptor {

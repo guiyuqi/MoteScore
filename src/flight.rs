@@ -1,7 +1,7 @@
 //! One marker per moving projectile. Both the preview and the pack consume
 //! the same distance samples; live contact tests use the current game world.
 use crate::{
-    effect::{DustIR, Effect, Site},
+    effect::{Effect, ParticleIR, Site},
     project::safe_id,
 };
 use anyhow::{Context, Result, ensure};
@@ -530,8 +530,9 @@ impl Shot {
                         emitter: event.key(),
                         index: i,
                         position: [k * c, k * s, k * ((i % 3) as f64 - 1.) * 0.6],
-                        dust: DustIR {
-                            end_rod: false,
+                        dust: ParticleIR {
+                            kind: crate::particle::Kind::Dust,
+                            params: Default::default(),
                             color,
                             scale: size,
                             count: 1,

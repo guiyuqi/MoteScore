@@ -5,6 +5,7 @@ use crate::view::{Camera, V};
 use anyhow::Result;
 use eframe::egui::{self, Color32, Mesh, Rect, Vec2};
 use mcfx::effect::{CAPACITY, Effect, Site};
+use mcfx::particle::{Kind, Params};
 use std::collections::VecDeque;
 
 const MAX_BIRTHS: usize = 65_536;
@@ -27,18 +28,21 @@ struct Birth {
     max_age: u8,
     position: V,
     velocity: V,
+    params: Params,
     rgb: V,
     size: f32,
     life: usize,
-    rod: bool,
+    kind: Kind,
 }
 #[derive(PartialEq, Debug)]
 struct Live {
+    params: Params,
     point: V,
-    rod: bool,
+    kind: Kind,
     age: usize,
     life: usize,
     tint: Color32,
+    texture_tint: Color32,
     size: f32,
 }
 struct Random(u64);
@@ -69,7 +73,37 @@ impl Birth {
             }
         }
         let size = 0.1 + 0.1 * rng.next();
-        if d.end_rod {
+        if !d.kind.dust() && d.kind != Kind::EndRod {
+            let u = rng.next();
+            let life = d
+                .kind
+                .profile()
+                .ages
+                .iter()
+                .take_while(|a| a[0] > u)
+                .count()
+                .saturating_sub(1);
+            let noise = match d.kind {
+                Kind::Block | Kind::Item => 0.07,
+                Kind::Snow | Kind::Poof | Kind::Crit | Kind::Enchanted => 0.025,
+                Kind::Sweep | Kind::Flash => 0.,
+                _ => 0.002,
+            };
+            for v in &mut velocity {
+                *v += rng.normal() * noise;
+            }
+            return Self {
+                max_age: d.max_age(),
+                position,
+                velocity,
+                life,
+                kind: d.kind,
+                params: d.params,
+                rgb: d.color.map(|x| x as f32),
+                size: size / 0.15,
+            };
+        }
+        if d.kind == Kind::EndRod {
             return Self {
                 max_age: d.max_age(),
                 position,
@@ -77,7 +111,8 @@ impl Birth {
                 rgb: [1.; 3],
                 size: size * 0.75,
                 life: 60 + ((rng.next() * 12.) as usize).min(11),
-                rod: true,
+                kind: d.kind,
+                params: d.params,
             };
         }
         let v = velocity.map(|c| c + rng.next() * 0.8 - 0.4);
@@ -97,31 +132,83 @@ impl Birth {
                 .map(|c| c as f32 * brightness * (0.86 + rng.next() * 0.14)),
             size: size * 0.75 * scale,
             life: ((lifetime * scale) as usize).max(1),
-            rod: false,
+            kind: d.kind,
+            params: d.params,
         }
     }
     fn sample(&self, age: usize) -> Live {
+        if !self.kind.dust() && self.kind != Kind::EndRod {
+            let [_, dy, travel, base, a, r, g, b] = self.kind.profile().ages[age];
+            let mut point: V =
+                std::array::from_fn(|i| self.position[i] + self.velocity[i] * travel);
+            point[1] += dy;
+            let alpha = if let Params::Alpha(v) = self.params {
+                a * v as f32
+            } else {
+                a
+            };
+            let rgba = |color: V| {
+                let [r, g, b] = color.map(|x| (x * 255.) as u8);
+                Color32::from_rgba_unmultiplied(r, g, b, (alpha * 255.) as u8)
+            };
+            let texture_tint = rgba(if self.kind.tint() {
+                self.rgb
+            } else {
+                [r, g, b]
+            });
+            let tint = match self.kind {
+                Kind::Smoke
+                | Kind::LargeSmoke
+                | Kind::WhiteSmoke
+                | Kind::Cloud
+                | Kind::Crit
+                | Kind::Enchanted
+                | Kind::Poof => texture_tint,
+                _ => rgba(self.rgb),
+            };
+            return Live {
+                params: self.params,
+                point,
+                kind: self.kind,
+                age,
+                life: self.life,
+                tint,
+                texture_tint,
+                size: base * self.size,
+            };
+        }
         // v[n+1] = (v[n] - g) * friction, p[n+1] = p[n] + v[n] - g.
-        let friction: f32 = if self.rod { 0.91 } else { 0.96 };
+        let friction: f32 = if self.kind == Kind::EndRod {
+            0.91
+        } else {
+            0.96
+        };
         let distance = (1. - friction.powi(age as i32)) / (1. - friction);
         let mut point: V = std::array::from_fn(|i| self.position[i] + self.velocity[i] * distance);
         let mut rgb = self.rgb;
         let t = age as f32 / self.life as f32;
         let fade = (2. * t - 1.).max(0.);
-        if self.rod {
+        if self.kind == Kind::EndRod {
             point[1] -= 0.0005 * (age as f32 - distance * friction) / (1. - friction);
             for (c, target) in rgb.iter_mut().zip([0.95, 0.87, 0.79]) {
                 *c += (target - *c) * fade;
             }
         }
+        if let Params::Transition(target) = self.params {
+            for (channel, end) in rgb.iter_mut().zip(target) {
+                *channel += (end as f32 - *channel) * t;
+            }
+        }
         let [r, g, b] = rgb.map(|x| (x * 255.) as u8);
         let tint = Color32::from_rgba_unmultiplied(r, g, b, ((1. - fade) * 255.) as u8);
         Live {
+            params: self.params,
             point,
             age,
-            rod: self.rod,
+            kind: self.kind,
             life: self.life,
             tint,
+            texture_tint: tint,
             size: self.size * (1. - t * 0.46),
         }
     }
@@ -332,7 +419,7 @@ impl Simulation {
         self.limited = false;
         self.visible.clear();
         let mut remaining = MAX_BIRTHS;
-        let mut live = [0; 2];
+        let mut live = [0; 3];
         let back = if looping {
             HISTORY
         } else {
@@ -363,7 +450,7 @@ impl Simulation {
                 if age > b.life {
                     continue;
                 }
-                let n = &mut live[usize::from(b.rod)];
+                let n = &mut live[b.kind.queue()];
                 if *n >= CAPACITY {
                     self.limited = true;
                     continue;
@@ -395,13 +482,14 @@ impl Simulation {
                 continue;
             }
             let (p, k) = camera.project(rect, v.point);
-            let diameter = (k * v.size * if atlas.local { 1.25 } else { 1.82 }).clamp(1., 360.);
+            let (tile, local) = atlas.tile(v.kind, v.params);
+            let diameter = (k * v.size * if local { 1.25 } else { 1.82 }).clamp(1., 360.);
             let dest = Rect::from_center_size(p, Vec2::splat(diameter));
             if !rect.intersects(dest) {
                 continue;
             }
-            let uv = atlas.uv(v.rod, v.age, v.life);
-            mesh.add_rect_with_uv(dest, uv, v.tint);
+            let uv = atlas.uv(tile, v.age, v.life);
+            mesh.add_rect_with_uv(dest, uv, if local { v.texture_tint } else { v.tint });
         }
         ui.painter_at(rect).add(egui::Shape::mesh(mesh));
     }
@@ -430,12 +518,10 @@ mod tests {
         assert_eq!(sim.count(), 444);
         sim.seek(&e, 5, 100, false)?;
         assert!(
-            sim.visible.iter().filter(|p| p.rod).all(|p| p
-                .point
+            sim.visible
                 .iter()
-                .map(|v| v * v)
-                .sum::<f32>()
-                > 0.2)
+                .filter(|p| p.kind == Kind::EndRod)
+                .all(|p| p.point.iter().map(|v| v * v).sum::<f32>() > 0.2)
         );
         sim.seek(&e, 90, 100, false)?;
         assert_eq!(sim.count(), 0);

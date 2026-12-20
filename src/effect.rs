@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 mod animation;
 mod composition;
+use crate::particle::{Kind, Params};
 pub use animation::track_samples;
 use animation::{Curve, RevealMode, Sampling, Selection, full};
 use composition::{Clip, Group, Parents, valid_vec};
@@ -152,7 +153,7 @@ impl Default for Transform {
 #[serde(deny_unknown_fields)]
 struct Output {
     particle: String,
-    config: Option<Dust>,
+    config: Option<OutputConfig>,
     #[serde(default = "one")]
     count: Fixed<u32>,
     #[serde(default = "zero")]
@@ -170,8 +171,17 @@ fn one() -> Fixed<u32> {
 fn still() -> Fixed<f64> {
     Fixed { r#const: 0. }
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
+struct OutputConfig {
+    #[serde(alias = "from_color")]
+    color: Option<Curve<Vec3>>,
+    scale: Option<Curve>,
+    to_color: Option<Fixed<Vec3>>,
+    alpha: Option<Fixed<f64>>,
+    block_state: Option<Fixed<String>>,
+    item: Option<Fixed<String>>,
+}
 struct Dust {
     color: Curve<Vec3>,
     scale: Curve,
@@ -205,6 +215,7 @@ impl SiteCounts {
 pub struct Effect {
     pub parameters: crate::automation::Definitions,
     pub(crate) output: Option<crate::quality::Output>,
+    types: std::sync::OnceLock<serde_json::Value>,
     profile: std::sync::OnceLock<Vec<LoadTick>>,
     lives: std::sync::OnceLock<Vec<u8>>,
     pub counts: SiteCounts,
@@ -226,7 +237,7 @@ struct EmitterIR {
     geometry: Geometry,
     placement: Placement,
     schedule: Schedule,
-    dust: DustIR,
+    dust: ParticleIR,
     appearance: Dust,
     stream: Option<emission::Stream>,
     sampling: Sampling,
@@ -242,9 +253,10 @@ impl EmitterIR {
     }
 }
 #[derive(Clone, Copy, Serialize, Debug, PartialEq)]
-pub struct DustIR {
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub end_rod: bool,
+pub struct ParticleIR {
+    pub kind: Kind,
+    #[serde(skip_serializing_if = "Params::plain")]
+    pub params: Params,
     pub color: Vec3,
     pub scale: f64,
     pub count: u32,
@@ -252,11 +264,11 @@ pub struct DustIR {
     pub speed: f64,
     pub force: bool,
 }
-impl DustIR {
+impl ParticleIR {
     /// Conservative lifetime used before expanding candidate births in previews.
     pub fn max_age(self) -> u8 {
-        if self.end_rod {
-            71
+        if !self.kind.dust() {
+            self.kind.max_age()
         } else {
             ((40. * self.scale).ceil() as u8).max(1)
         }
@@ -267,7 +279,7 @@ pub struct Site<'a> {
     pub emitter: &'a str,
     pub index: u32,
     pub position: Vec3,
-    pub dust: DustIR,
+    pub dust: ParticleIR,
 }
 pub(crate) fn valid_id(s: &str) -> bool {
     (1..=48).contains(&s.len())
@@ -290,26 +302,51 @@ impl Emitter {
             ),
         }
         let out = self.output;
-        ensure!(
-            out.particle == "minecraft:dust" || out.particle == "minecraft:end_rod",
-            "unsupported_particle: {}",
-            out.particle
-        );
+        let kind = Kind::find(&out.particle)
+            .with_context(|| format!("unsupported_particle: {}", out.particle))?;
         let tf = self.transform;
         tf.validate(duration)?;
         ensure!(valid_vec(out.delta.r#const), "delta too large");
         let ratio = |x: f64| (0.0..=1.0).contains(&x);
         self.density.validate(duration, "density", ratio)?;
         self.reveal.validate(duration, "reveal", ratio)?;
-        let end_rod = out.particle == "minecraft:end_rod";
+        let cfg = out.config.unwrap_or_default();
         ensure!(
-            end_rod == out.config.is_none(),
-            "dust requires config, end_rod has no config"
+            kind.tint() == cfg.color.is_some()
+                && kind.dust() == cfg.scale.is_some()
+                && (kind == Kind::Transition) == cfg.to_color.is_some()
+                && (kind == Kind::Block) == cfg.block_state.is_some()
+                && (kind == Kind::Item) == cfg.item.is_some()
+                && (matches!(kind, Kind::Entity | Kind::Flash) || cfg.alpha.is_none()),
+            "粒子 {} 的参数不匹配",
+            kind.id()
         );
-        let config = out.config.unwrap_or_else(|| Dust {
-            color: Curve::constant([1.; 3]),
-            scale: Curve::constant(1.),
-        });
+        ensure!(
+            kind.tint() || matches!(out.point_color, PointColor::Ignore),
+            "此粒子不支持点颜色"
+        );
+        let params = if let Some(c) = cfg.to_color {
+            ensure!(c.r#const.into_iter().all(ratio), "to_color 超出范围");
+            Params::Transition(c.r#const)
+        } else if matches!(kind, Kind::Entity | Kind::Flash) {
+            let a = cfg.alpha.map_or(1., |v| v.r#const);
+            ensure!(ratio(a), "alpha 超出范围");
+            Params::Alpha(a)
+        } else if let Some(resource) = cfg.item.or(cfg.block_state) {
+            let id = kind
+                .resources()
+                .iter()
+                .copied()
+                .find(|id| *id == resource.r#const)
+                .context("未验证的方块或物品")?;
+            Params::Resource(id)
+        } else {
+            Params::Plain
+        };
+        let config = Dust {
+            color: cfg.color.unwrap_or_else(|| Curve::constant(kind.rgb())),
+            scale: cfg.scale.unwrap_or_else(|| Curve::constant(1.)),
+        };
         config
             .color
             .validate(duration, "output.config.color", |v| {
@@ -320,8 +357,9 @@ impl Emitter {
             .validate(duration, "output.config.scale", |x| {
                 (0.01..=4.0).contains(&x)
             })?;
-        let dust = DustIR {
-            end_rod,
+        let dust = ParticleIR {
+            kind,
+            params,
             color: config.color.at(0),
             scale: config.scale.at(0),
             count: out.count.r#const,
@@ -348,22 +386,20 @@ impl Emitter {
             .context("source")?;
         if geometry.spray {
             ensure!(
-                end_rod && dust.count > 0 && dust.delta.iter().all(|v| *v >= 0.),
-                "spray requires end_rod with positive count and nonnegative deviations"
+                dust.count > 0 && dust.delta.iter().all(|v| *v >= 0.),
+                "spray requires positive count and nonnegative deviations"
             );
         } else if let Some(gravity) = geometry.gravity {
             ensure!(
                 dust.delta == [0.; 3]
                     && dust.speed == 0.
-                    && if end_rod {
+                    && if !kind.dust() {
                         dust.count == 0 && gravity == 0.
                     } else {
                         dust.count == 1
                     },
-                "burst owns velocity, use end_rod count 0 or dust count 1"
+                "burst owns velocity, use native count 0 or dust count 1"
             );
-        } else {
-            ensure!(!end_rod, "end_rod requires burst or spray");
         }
         if matches!(self.reveal, Curve::Constant(Fixed { r#const: 1. }))
             && matches!(self.density, Curve::Constant(Fixed { r#const: 1. }))
@@ -472,6 +508,7 @@ impl Effect {
         Ok(Self {
             counts,
             output: None,
+            types: Default::default(),
             profile: Default::default(),
             lives: Default::default(),
             parameters: doc.parameters,
@@ -525,6 +562,22 @@ impl Effect {
             })
     }
     /// Build on demand and drop with the compiled effect. No position expansion.
+    pub fn particles(&self) -> Option<&serde_json::Value> {
+        if let Some(out) = &self.output {
+            return Some(&out.particles);
+        }
+        self.source_profile()?;
+        Some(self.types.get_or_init(|| {
+            let mut b = crate::budget::Budget::new(
+                self.duration + if self.looping { 0 } else { 160 },
+                self.looping,
+            );
+            for e in &self.emitters {
+                e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
+            }
+            b.breakdown()
+        }))
+    }
     pub fn load_profile(&self) -> Option<&[LoadTick]> {
         if let Some(out) = &self.output {
             return Some(&out.ticks[..self.duration as usize]);
@@ -685,7 +738,7 @@ impl Effect {
                 "tick {tick} 的总发射点数超过 {limit}，请减少份数或采样点"
             );
             let transform = r.placement.at(tick, self.parents.at(r.group, tick));
-            let appearance = DustIR {
+            let appearance = ParticleIR {
                 color: r.appearance.color.at(tick),
                 scale: r.appearance.scale.at(tick),
                 ..r.dust
@@ -699,7 +752,7 @@ impl Effect {
                 for slot in selection.indices(copy as usize) {
                     let index = r.geometry.order.get(slot).copied().unwrap_or(slot);
                     let p = &r.geometry.samples[index];
-                    if dust.end_rod && dust.count == 0 {
+                    if r.geometry.gravity.is_some() && !dust.kind.dust() && dust.count == 0 {
                         dust.delta = rotation.point(p.radial);
                         dust.speed = 1.;
                     }
@@ -717,7 +770,7 @@ impl Effect {
                         emitter: &r.id,
                         index: copy * len as u32 + index as u32,
                         position,
-                        dust: DustIR {
+                        dust: ParticleIR {
                             color: p.color.unwrap_or(dust.color),
                             ..dust
                         },

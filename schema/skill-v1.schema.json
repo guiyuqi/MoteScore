@@ -279,6 +279,7 @@
             "minimum": 0,
             "maximum": 320
           },
+          "styles": {"type":"array","maxItems":4,"items":{"enum":["steel","ember","frost","storm"]}},
           "min_power": {
             "type": "integer",
             "minimum": 0,

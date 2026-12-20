@@ -382,7 +382,14 @@ scoreboard players operation #victim {b} = @s {ns}.victim",num(*radius))?;
                 }
             }
             Action::Visual{..}=>{
-                for (t,points) in self.visuals[&i].iter().enumerate(){
+                if k.styles.len()>1{
+                    writeln!(paint,"scoreboard players operation #look {b} = #seed {b}\nscoreboard players remove #look {b} {}\nscoreboard players set #cycle {b} {}\nscoreboard players operation #look {b} %= #cycle {b}",self.doc.seed,k.styles.len())?;
+                }
+                for slot in 0..k.styles.len().max(1) {
+                let gate=if k.styles.len()>1{format!(" if score #look {b} matches {slot}")}else{String::new()};
+                for (t,base) in self.visuals[&i].iter().enumerate(){
+                    let styled=k.styled(slot,base);
+                    let points=styled.as_ref();
                     if points.is_empty(){continue;}
                     let count=points.len();
                     let req:u32=points.iter().map(|p|p.dust.count.max(1)).sum();
@@ -393,7 +400,8 @@ scoreboard players add #ask {b} {req}\n");
                     for site in points{body.push_str(&particle(site));}
                     let name=format!("skill/paint/{}",&hash(body.as_bytes())[..20]);
                     function(files,ns,&name,&body);
-                    writeln!(paint,"execute if score @s {ns}.t matches {t} run function {ns}:{name}")?;
+                    writeln!(paint,"execute if score @s {ns}.t matches {t}{gate} run function {ns}:{name}")?;
+                }
                 }
             }
             Action::Projectile{..}=>{

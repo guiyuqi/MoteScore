@@ -129,10 +129,8 @@ impl Track {
         if self.is_emission() {
             return l["emission"].is_object();
         }
-        if matches!(self, Self::Color | Self::Size)
-            && l["output"]["particle"] == "minecraft:end_rod"
-        {
-            return false;
+        if matches!(self, Self::Color | Self::Size) {
+            return !self.binding(l).is_null();
         }
         self != Self::Radius || !self.binding(l).is_null()
     }

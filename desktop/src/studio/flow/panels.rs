@@ -94,15 +94,15 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            if ui.link("淬锋 · 粒子材质").clicked(){self.shelf_tab=11;}
+                            ui.separator();
                             if ui.link("破阵 · 技能调试").clicked(){self.shelf_tab=10;}
                             ui.separator();
-                            if ui.link("霜印").clicked(){self.shelf_tab=9;}
-                            ui.separator();
-                            if ui.link("连锁").clicked(){self.shelf_tab=8;}
-                            ui.separator();
-                            if ui.link("流矢").clicked(){self.shelf_tab=7;}
-                            ui.separator();
-                            if ui.link("追猎").clicked(){self.shelf_tab=6;}
+                            ui.menu_button("往期示例", |ui| {
+                                for (i,n) in ["追猎","流矢","连锁","霜印"].iter().enumerate(){
+                                    if ui.button(*n).clicked(){ self.shelf_tab=6+i; ui.close(); }
+                                }
+                            });
                         });
                         ui.horizontal_wrapped(|ui|{
                             if ui.link("完整效果编辑器").clicked(){self.action(Action::Editor);}
@@ -224,11 +224,22 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            11=>{
+                                ui.strong("实战基础特效合集 Ⅶ   ·   淬锋");
+                                ui.colored_label(DIM,"同一把剑，四种材质。播放到第 17 刻，按 F6 看清碎星与刃光。");
+                                ui.columns(2,|col|{
+                                    for (i,name) in mcfx::skill::temper::NAMES.iter().enumerate(){
+                                        if large(&mut col[i%2],name,i==4){skill_doc=Some(mcfx::skill::Skill::temper(i));}
+                                    }
+                                    if large(&mut col[1],"编辑剑弧图案",false){pattern=Some("txarc");}
+                                });
+                                ui.colored_label(DIM,"选视觉轨道可换样式。在「编辑剑弧图案」中打开粒子库，试试自己的配色。");
+                            }
                             10=>{
                                 ui.strong("实战基础特效合集 Ⅵ   ·   破阵");
                                 ui.colored_label(DIM,"从正面群击开始。紫色是训练目标，金色是本次受击。");

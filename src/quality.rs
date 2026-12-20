@@ -202,7 +202,7 @@ impl Policy {
             let site = &sites[i as usize];
             let cost = site.dust.count.max(1);
             let g = *lookup
-                .entry((site.emitter, site.dust.end_rod, cost))
+                .entry((site.emitter, site.dust.kind, cost))
                 .or_insert_with(|| {
                     let weight = if first {
                         *self.weights.get(site.emitter).unwrap_or(&2)
@@ -303,6 +303,7 @@ pub(crate) struct Output {
     pub policy: Policy,
     pub band: Band,
     pub kept: Vec<Vec<u32>>,
+    pub particles: serde_json::Value,
     pub ticks: Vec<LoadTick>,
     pub layers: BTreeMap<String, Vec<LoadTick>>,
 }
@@ -358,6 +359,7 @@ impl Effect {
             policy: p.clone(),
             band,
             kept,
+            particles: profile.breakdown(),
             ticks: profile.ticks,
             layers: layers.into_iter().map(|(k, v)| (k, v.ticks)).collect(),
         });
