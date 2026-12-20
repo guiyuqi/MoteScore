@@ -649,6 +649,17 @@ impl Flight {
         self.evaluate(&self.plans()?, &chain::Tree::build(self)?)
     }
     pub(crate) fn evaluate(&self, plans: &[Plan], tree: &chain::Tree) -> Result<Playback> {
+        self.evaluate_until(plans, tree, &[])
+    }
+    pub(crate) fn with_exits(&self, exits: &[u32]) -> Result<Playback> {
+        self.evaluate_until(&self.plans()?, &chain::Tree::build(self)?, exits)
+    }
+    fn evaluate_until(
+        &self,
+        plans: &[Plan],
+        tree: &chain::Tree,
+        exits: &[u32],
+    ) -> Result<Playback> {
         let period = self.period();
         let mut rows = vec![Frame::default(); period as usize];
         let mut paths = vec![];
@@ -696,7 +707,11 @@ impl Flight {
                 }
                 let dynamic = s.motion == Motion::Homing;
                 if dynamic {
-                    let Some(d) = s.targets.first() else {
+                    let Some(d) = s
+                        .targets
+                        .first()
+                        .filter(|_| exits.first().is_none_or(|t| (age as u32) < *t))
+                    else {
                         draw(Event::Lost, pos, None);
                         break;
                     };
@@ -726,6 +741,9 @@ impl Flight {
                     let mut candidates = [(0usize, 0.0); 8];
                     let mut found = 0;
                     for (i, target) in s.targets.iter().enumerate() {
+                        if exits.get(i).is_some_and(|t| age as u32 >= *t) {
+                            continue;
+                        }
                         let d = norm(sub(pos, add(s.offset, target.at(age as u32))));
                         if d <= s.radius {
                             candidates[found] = (i, d);

@@ -179,6 +179,30 @@ try {
     $p=& $cli trial $path --mode game --namespace sword --out (Join-Path $root 'samples\trial\tduelf-game-1.21.8.zip') --check | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0 -or $p.entry_points.Count -ne 4){throw 'Game library differs'}
     Write-Output 'Verified 15 Trial packs and live trigger library'
+    foreach ($stem in 'cprobe','cfrost','csplit','cbreak','craid') {
+        foreach ($variant in 'r','o','f') {
+            $name = $stem + $variant
+            $path = Join-Path $root "examples\clash\$name.trial.json"
+            $pack = Join-Path $root "samples\clash\$name-1.21.8.zip"
+            $tape = Join-Path $root "samples\clash\$name.replay.json"
+            $p = & $cli trial $path --namespace "j$name" --out $pack --record $tape --check | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or !$p.battle.clash) { throw "Clash mismatch $name" }
+            $q = & $cli trial $tape --timeline | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or $p.particle_commands -ne $q.particle_commands) { throw "Replay mismatch $name" }
+            if ($name -eq 'csplitf' -and ($q.timeline.battle.receipts.result -join ',') -ne 'cast,state,cast,state') {throw 'Broken frost relay'}
+            if ($name -eq 'craidf' -and ($q.timeline.battle.peak -ne 8 -or $q.area_hits -ne 8 -or $q.peak_requested -ne 159)) {throw 'Arena mismatch'}
+        }
+    }
+    foreach ($name in 'craidf','csplitf') {
+        & $cli trial (Join-Path $root "examples\clash\$name.trial.json") --namespace duel --mode game --out (Join-Path $root "samples\clash\$name-game-1.21.8.zip") --check | Out-Null
+        if ($LASTEXITCODE -ne 0) {throw "Arena release mismatch $name"}
+    }
+    foreach ($key in 'practice','solo','score') {
+        $suffix=@{practice=''; solo='1'; score='2'}[$key]
+        & $cli trial (Join-Path $root 'examples\clash\cfref.trial.json') --namespace jcfref --mode $key --out (Join-Path $root "samples\clash\cfref$suffix-1.21.8.zip") --check | Out-Null
+        if ($LASTEXITCODE -ne 0) {throw "Frost control mismatch $key"}
+    }
+    Write-Output 'Verified 20 Clash packs and 15 replays'
 } finally {
     [Console]::OutputEncoding = $previousEncoding
 }

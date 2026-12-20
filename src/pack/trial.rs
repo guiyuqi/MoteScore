@@ -7,6 +7,7 @@ use crate::{
     trial::{Output, Plan, Trigger},
 };
 
+mod field;
 fn body<'a>(files: &'a mut Files, s: &str, key: &str) -> Result<&'a mut String> {
     let path = format!("data/{s}/function/{key}.mcfunction");
     files
@@ -201,7 +202,14 @@ impl Plan {
         }
         ensure!(h.len() <= 8, "技能组命名空间最多 8 字符");
         if out == Output::Game {
-            return self.game(h);
+            return self.game(h, false);
+        }
+        if self.doc.field.is_some() {
+            ensure!(
+                out == Output::Practice,
+                "战场输入请用实战排练，单技能和联合编排可用源技能对照"
+            );
+            return self.game(h, true);
         }
         ensure!(
             self.doc
@@ -274,7 +282,7 @@ impl Plan {
 }
 
 impl Plan {
-    fn game(&self, h: &str) -> Result<Artifact> {
+    fn game(&self, h: &str, capture: bool) -> Result<Artifact> {
         let mut f = Files::new();
         let b = format!("{h}.b");
         let mut load = format!(
@@ -525,15 +533,37 @@ scoreboard players operation #p{priority} {b} %= #n {b}"
             pretty(json!({"pack":{"pack_format":81,"description":self.doc.label}})),
         );
         // Remove unreachable training roots, including their entire subtrees.
+        if let Some(arena) = &self.doc.field {
+            field::install(&mut f, h, self, arena, capture)?;
+        }
         let pruned = prune(&mut f, h);
-        let stats = json!({"environment":"game","revision":self.revision,"dependencies":self.dependencies,"entry_points":entries,"limit":12,"policy":self.doc.policy,"target":format!("{h}.target"),"pruned_functions":pruned,"files":f.len()+1});
+        let mut stats = json!({"environment":"game","revision":self.revision,"dependencies":self.dependencies,"entry_points":entries,"limit":12,"policy":self.doc.policy,"target":format!("{h}.target"),"pruned_functions":pruned,"files":f.len()+1});
+        if let Some(arena) = &self.doc.field {
+            stats["field"] = json!({"states":arena.states,"rules":arena.rules,"team":format!("{h}.team"),"pick":format!("{h}.pick"),"interrupt":format!("{h}:interrupt"),"leave":format!("{h}:leave")});
+            if capture {
+                return field::rehearsal(f, h, self, arena);
+            }
+        }
         let outputs: BTreeMap<_, _> = f.iter().map(|(k, v)| (k, hash(v.as_bytes()))).collect();
         f.insert(MANIFEST.into(),pretty(json!({"generator":GENERATOR,"compiler_version":env!("CARGO_PKG_VERSION"),"backend":"skill-library","namespace":h,"id":self.doc.id,"minecraft_version":"1.21.8","pack_format":81,"stats":stats,"outputs":outputs})));
         Ok(Artifact { files: f, stats })
     }
 }
 fn prune(f: &mut Files, h: &str) -> usize {
-    let roots = ["cast/", "give/", "start/", "stop/", "dispatch.", "load."];
+    let roots = [
+        "cast/",
+        "give/",
+        "start/",
+        "stop/",
+        "dispatch.",
+        "load.",
+        "interrupt.",
+        "identify.",
+        "leave.",
+        "spawn.",
+        "state/",
+        "equip/",
+    ];
     let mut queue: Vec<_> = f
         .keys()
         .filter(|p| {

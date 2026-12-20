@@ -398,7 +398,13 @@ fn publish_command(project: &str, mut args: &[&str]) -> Result<()> {
 }
 fn trial_command(file: &str, mut args: &[&str]) -> Result<()> {
     use mcfx::trial::{Output, Trial};
-    let d = Trial::parse(&fs::read(file)?)?;
+    let bytes = fs::read(file)?;
+    let d = if file.ends_with(".replay.json") {
+        Trial::replay(&bytes)?
+    } else {
+        Trial::parse(&bytes)?
+    };
+    let mut record = None;
     let (mut timeline, mut check, mut mode) = (false, false, Output::Practice);
     let (mut project, mut ns, mut out, mut profile) = (None, None, None, None);
     while !args.is_empty() {
@@ -417,6 +423,10 @@ fn trial_command(file: &str, mut args: &[&str]) -> Result<()> {
             }
             ["--profile", v, rest @ ..] => {
                 profile = Some(Path::new(v));
+                args = rest;
+            }
+            ["--record", v, rest @ ..] => {
+                record = Some(Path::new(v));
                 args = rest;
             }
             ["--mode", v, rest @ ..] => {
@@ -446,6 +456,20 @@ fn trial_command(file: &str, mut args: &[&str]) -> Result<()> {
     }
     if let Some(path) = profile {
         stats["audit"] = json!(mcfx::observer::Profile::open(path)?.compare_trial(&plan, mode)?);
+    }
+    if let Some(path) = record {
+        use std::io::Write;
+        anyhow::ensure!(
+            path.to_string_lossy().ends_with(".replay.json"),
+            "请使用 .replay.json 扩展名"
+        );
+        let data = plan.recording()?;
+        Trial::replay(&data)?;
+        if check {
+            anyhow::ensure!(fs::read(path)? == data, "录像不相符");
+        } else {
+            fs::File::create_new(path)?.write_all(&data)?;
+        }
     }
     println!("{stats}");
     Ok(())
@@ -572,7 +596,7 @@ fn melee_command(file: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx trial INPUT [--project DIR] [--mode game|practice|solo|score] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx melee INPUT [--timeline] [--record TAPE.replay.json] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx accord INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx trial INPUT [--project DIR] [--mode game|practice|solo|score] [--record TAPE.replay.json] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx melee INPUT [--timeline] [--record TAPE.replay.json] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx accord INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {

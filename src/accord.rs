@@ -118,6 +118,7 @@ pub struct Plan {
     pub duration: u32,
     pub revision: String,
     pub baked: bool,
+    pub(crate) field_order: Option<Vec<(String, u8)>>,
 }
 #[derive(Clone, Default, Debug, Serialize)]
 pub struct Cost {
@@ -348,6 +349,7 @@ impl Accord {
             duration,
             revision,
             baked,
+            field_order: None,
         })
     }
 }
@@ -359,6 +361,35 @@ impl Plan {
     /// Hold an order for a short interval to avoid per-frame priority flicker.
     /// Sorting by ID makes ties independent of the order of the source files.
     pub fn order(&self, t: u32) -> Vec<usize> {
+        if let Some(skills) = &self.field_order {
+            // Like the game hub, rotate equipped programs (including those
+            // idle this tick), advancing the clock only during combat.
+            let mut through = 0;
+            let mut busy = 0;
+            for l in &self.lanes {
+                let end = l.end.min(t);
+                busy += end.saturating_sub(l.start.max(through));
+                through = through.max(end);
+            }
+            let mut out = vec![];
+            let fair = self.doc.policy == Policy::Fair;
+            for priority in (0..=if fair { 4 } else { 0 }).rev() {
+                let mut group = skills
+                    .iter()
+                    .filter(|(_, v)| !fair || *v == priority)
+                    .collect::<Vec<_>>();
+                if fair && !group.is_empty() {
+                    let n = (busy / self.doc.hold) as usize % group.len();
+                    group.rotate_left(n);
+                }
+                for (id, _) in group {
+                    out.extend(self.lanes.iter().enumerate().filter_map(|(j, l)| {
+                        (&l.cue.skill == id && l.age(t).is_some()).then_some(j)
+                    }));
+                }
+            }
+            return out;
+        }
         if self.doc.policy != Policy::Fair {
             return (0..self.lanes.len()).collect();
         }
@@ -480,6 +511,19 @@ impl Plan {
             tick.missing = 1;
         }
         let order = self.order(t);
+        let mut spend = BTreeMap::new();
+        let bucket = |i: usize| {
+            if self.field_order.is_some() {
+                &self.lanes[i].cue.skill
+            } else {
+                &self.lanes[i].cue.id
+            }
+        };
+        for &i in &order {
+            let totals = spend.entry(bucket(i)).or_insert((0u32, 0u32));
+            totals.0 += tick.lanes[i].commands;
+            totals.1 += tick.lanes[i].requests;
+        }
         for level in 0..5 {
             for &i in &order {
                 let l = &self.lanes[i];
@@ -488,6 +532,7 @@ impl Plan {
                     continue;
                 }
                 let c = &mut tick.lanes[i];
+                let local = spend.get_mut(bucket(i)).unwrap();
                 for (job, points, blocked) in &mut batches[i] {
                     if *blocked {
                         continue;
@@ -502,8 +547,8 @@ impl Plan {
                         if (shared
                             && (frame.commands + n > self.doc.commands
                                 || frame.requested + ask > self.doc.requests))
-                            || c.commands + n > l.plan.doc.budget
-                            || c.requests + ask > q.requests
+                            || local.0 + n > l.plan.doc.budget
+                            || local.1 + ask > q.requests
                         {
                             if level == 0 {
                                 c.missing += n;
@@ -515,6 +560,8 @@ impl Plan {
                             *blocked = true;
                             break;
                         }
+                        local.0 += n;
+                        local.1 += ask;
                         c.levels[level] += n;
                         c.commands += n;
                         c.requests += ask;

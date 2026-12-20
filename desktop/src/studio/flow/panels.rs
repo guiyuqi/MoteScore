@@ -97,10 +97,13 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            if ui.link("交刃 · 角色战场").clicked(){self.shelf_tab=17;}
+                            ui.separator();
                             if ui.link("试剑 · 技能工作台").clicked(){self.shelf_tab=16;}
                             ui.separator();
                             if ui.link("乱战 · 自由施法").clicked(){self.shelf_tab=15;}
-                            ui.separator();
+                        });
+                        ui.horizontal_wrapped(|ui|{
                             if ui.link("合击 · 联合编排").clicked(){self.shelf_tab=14;}
                             ui.separator();
                             ui.menu_button("往期示例", |ui| {
@@ -233,11 +236,30 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋","合击","乱战","试剑"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋","合击","乱战","试剑","交刃"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            17=>{
+                                use mcfx::{trial::{Trial,clash::SCENARIOS},accord::Policy};
+                                ui.strong("实战基础特效合集 XIII   ·   交刃");
+                                ui.label("建议先试碎冰。左键选角色，右键锁定，按数字键施法。把碎冰拖到霜印之前，观察失败原因。");
+                                egui::Grid::new("clash-demos").striped(true).spacing(vec2(10.,8.)).show(ui,|ui|{
+                                    for (i,label) in SCENARIOS.iter().enumerate(){
+                                        ui.label(*label);
+                                        for (m,title) in Policy::ALL.into_iter().zip(["独立原始","顺序共享","公平调度"]){
+                                            if ui.button(title).clicked(){loadout=Some(Trial::clash(i,m));}
+                                        }
+                                        ui.end_row();
+                                    }
+                                });
+                                ui.horizontal_wrapped(|ui|{
+                                    if accent(ui,"新建共享战场"){let mut d=trial::blank(self.project.as_ref());d.casts.clear();d.field=Some(Default::default());d.label="我的战场".into();loadout=Some(d);}
+                                    if ui.button("凝霜 · 源技能对照").clicked(){loadout=Some(Trial::frost_control());}
+                                });
+                                ui.colored_label(DIM,"将 .skill.json 拖入战场即可装备完整技能。把 .replay.json 拖回首页可以复盘。");
+                            }
                             16=>{
                                 use mcfx::{trial::{Trial,demo::CASES},accord::Policy};
                                 ui.strong("实战基础特效合集 XII   ·   试剑");

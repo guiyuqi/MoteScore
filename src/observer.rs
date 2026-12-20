@@ -978,6 +978,136 @@ impl Profile {
         ensure!(audit.runs > 0, "没有匹配的采集轮次");
         Ok(audit)
     }
+    fn compare_field(&mut self, p: &crate::trial::Plan) -> Result<SkillAudit> {
+        #[derive(Deserialize)]
+        struct Capture {
+            fences: Vec<Fence>,
+            battle: serde_json::Value,
+        }
+        let spec = &self.report.plan;
+        let (idx, pack) = spec
+            .packs
+            .iter()
+            .enumerate()
+            .find(|(_, m)| m.id == p.doc.id)
+            .context("当前录像未在此报告采集")?;
+        let r = p.score.simulate();
+        let log = p.battle.as_ref().context("没有战场记录")?;
+        ensure!(
+            pack.duration == r.ticks.len()
+                && pack.sha256
+                    == p.compile(&pack.score, crate::trial::Output::Practice)?
+                        .zip_sha256()?,
+            "战斗包与当前录制、编译器不一致"
+        );
+
+        let mut audit = SkillAudit::default();
+        for row in self
+            .report
+            .rows
+            .iter()
+            .filter(|v| v.key == ["A", "B"][idx] && v.id == p.doc.id)
+        {
+            for n in 0..=spec.runs {
+                let phase = if n == 0 {
+                    "exact".to_owned()
+                } else {
+                    format!("live-{n}")
+                };
+                let name = format!("{} {phase}", row.view);
+                let path = format!("{}/{}/{phase}/raw.json", row.key, row.view);
+                let rec: Capture =
+                    serde_json::from_slice(&read(&mut self.archive, &path, 8 << 20)?)?;
+                ensure!(rec.fences.len() == spec.length, "逐刻实测记录不完整");
+                audit.runs += 1;
+                for (t, f) in rec.fences.iter().enumerate() {
+                    let pair = r
+                        .playback
+                        .rows
+                        .get(t)
+                        .map_or((0, 0), |v| (v.commands, v.requested));
+                    audit.ticks += 1;
+                    if f.tick != t || (f.packets, f.requested) != pair {
+                        audit.diff(
+                            Some(t as u32),
+                            format!(
+                                "{name} · {t} t 客户端应收 {}/{}，实收 {}/{}",
+                                pair.0, pair.1, f.packets, f.requested
+                            ),
+                        );
+                    }
+                }
+                let b = rec.battle;
+                for (what, key, expected) in [
+                    ("施法 / 状态", "eventTrace", &log.events),
+                    ("轨道 / 判定", "slotTrace", &log.trace),
+                ] {
+                    let data: Vec<u32> = serde_json::from_value(b[key].clone())?;
+                    ensure!(
+                        data.len() <= 20000
+                            && data.iter().all(|v| (*v / 1_000_000) < pack.duration as u32),
+                        "战斗记录越界"
+                    );
+                    if key == "slotTrace" {
+                        let decisions = data.iter().filter(|v| **v % 10000 >= 500).count();
+                        audit.decisions += decisions;
+                        audit.notifications += data.len() - decisions;
+                    } else {
+                        audit.notifications += data.len();
+                    }
+                    let mut delta = BTreeMap::<u32, i32>::new();
+                    for v in expected {
+                        *delta.entry(*v).or_default() += 1;
+                    }
+                    for v in data {
+                        *delta.entry(v).or_default() -= 1;
+                    }
+                    for (v, count) in delta {
+                        if count != 0 {
+                            let t = v / 1_000_000;
+                            let code = v % 1_000_000;
+                            let info =
+                                format!("输入 #{} · 编码 {}", code / 10000 + 1, code % 10000);
+                            audit.diff(
+                                Some(t),
+                                format!(
+                                    "{name} · {t} t {what} {info} {} {} 项",
+                                    if count > 0 { "缺少" } else { "多出" },
+                                    count.unsigned_abs()
+                                ),
+                            );
+                        }
+                    }
+                }
+                for (key, expected) in [
+                    ("starts", log.accepted.len()),
+                    ("done", log.accepted.len()),
+                    ("max", log.peak),
+                    (
+                        "total",
+                        r.playback.stats["particle_commands"].as_u64().unwrap() as usize,
+                    ),
+                    (
+                        "peak",
+                        r.playback.stats["peak_sites"].as_u64().unwrap() as usize,
+                    ),
+                    (
+                        "maxreq",
+                        r.playback.stats["peak_requested"].as_u64().unwrap() as usize,
+                    ),
+                ] {
+                    if b[key].as_u64() != Some(expected as u64) {
+                        audit.diff(
+                            None,
+                            format!("{name} · {key} 应为 {expected} 实测 {}", b[key]),
+                        );
+                    }
+                }
+            }
+        }
+        ensure!(audit.runs > 0, "没有匹配的采集轮次");
+        Ok(audit)
+    }
 }
 
 impl Profile {
@@ -991,6 +1121,10 @@ impl Profile {
             mode != Output::Game,
             "正式技能包无排练时钟，请用实战排练包采集"
         );
+        if trial.battle.is_some() {
+            ensure!(mode == Output::Practice, "战场请使用实战排练");
+            return self.compare_field(trial);
+        }
         let mut audit = if mode == Output::Solo {
             self.audit_skill(&trial.score.lanes[0].plan, Some((trial, mode)))?
         } else {

@@ -1,6 +1,10 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.30.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.31.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 读取战场、角色与事件
+
+`trial_plan` 仍然接受工程 ID 或完整文档。传入 `{"id":"csplitf"}`，检查 `battle.receipts` 的 `index`、`result`、`tick`、`target`、`ready`，可看到 `cast, state, cast, state`。`battle.changes` 记录第 20 刻附加和第 22 刻消耗。`battle.accepted` 把 `lanes` 映射回原始请求，`battle.targets` 把每条技能的局部靶标映射回角色。输入与角色下标从 0 开始，状态通道 1–4，0 表示无条件。`schema_get` 的 `trial` 包含可选的 `field`。原来的独立技能组省略这个字段即可。
 
 ## 查找技能与预演技能组
 

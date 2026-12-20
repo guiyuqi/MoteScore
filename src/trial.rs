@@ -2,7 +2,9 @@
 //! projection onto a small set of combat archetypes. Placement is rehearsal
 //! data. Live casts get their position, direction and target in the world.
 pub mod catalog;
+pub mod clash;
 pub mod demo;
+pub mod field;
 use crate::{
     accord::{Accord, Cue, Plan as Score, Policy},
     pack::hash,
@@ -139,6 +141,8 @@ pub struct Trial {
     pub policy: Policy,
     pub slots: Vec<Slot>,
     pub casts: Vec<Cast>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<field::Field>,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -165,6 +169,7 @@ pub struct Plan {
     pub dependencies: Value,
     pub revision: String,
     pub items: BTreeMap<String, String>,
+    pub battle: Option<field::Battle>,
 }
 impl Trial {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
@@ -217,6 +222,9 @@ impl Trial {
                     ensure!(items.insert(id), "物品 {id} 被重复绑定");
                 }
             }
+        }
+        if let Some(f) = &self.field {
+            f.validate(self)?;
         }
         for c in &self.casts {
             ensure!(
@@ -325,12 +333,18 @@ impl Trial {
             skills,
             cues,
         };
-        let score = d.resolve(None)?;
+        let (score, battle) = if let Some(f) = &self.field {
+            let (score, battle) = f.play(self, d)?;
+            (score, Some(battle))
+        } else {
+            (d.resolve(None)?, None)
+        };
         let deps = json!({"skills":dependencies,"excluded":excluded,"external_functions":callbacks,"items":items});
         let revision = hash(&serde_json::to_vec(&(self, &deps, &score.revision))?);
         Ok(Plan {
             doc: self.clone(),
             score,
+            battle,
             dependencies: deps,
             revision,
             items,
@@ -361,10 +375,19 @@ pub fn events(l: &crate::accord::Lane) -> Vec<u32> {
 impl Plan {
     pub fn frozen(&self) -> Result<Trial> {
         let mut d = self.doc.clone();
-        d.slots.retain(|s| s.enabled);
-        d.casts
-            .retain(|c| self.score.doc.skills.contains_key(&c.skill));
+        if d.field.is_none() {
+            d.slots.retain(|s| s.enabled);
+            d.casts
+                .retain(|c| self.score.doc.skills.contains_key(&c.skill));
+        }
         for a in &mut d.slots {
+            // Disabled IDs still participate in refusal records and gear
+            // masks, but their assets must not leak into the recording.
+            if !a.enabled {
+                a.link();
+                a.item_snapshot = None;
+                continue;
+            }
             a.pin(&self.score.doc.skills[&a.id])?;
             if let Some(arg) = self.items.get(&a.id) {
                 let (base, tag) = arg
@@ -380,6 +403,6 @@ impl Plan {
     pub fn timeline(&self) -> Value {
         let run = self.score.simulate();
         let entries:Vec<_>=self.score.lanes.iter().map(|l|json!({"id":l.cue.id,"skill":l.cue.skill,"start":l.start,"signals":events(l),"events":l.run.events,"decisions":l.run.codes(1)})).collect();
-        json!({"summary":run.playback.stats,"revision":self.revision,"dependencies":self.dependencies,"lanes":entries})
+        json!({"summary":run.playback.stats,"revision":self.revision,"dependencies":self.dependencies,"lanes":entries,"battle":self.battle})
     }
 }

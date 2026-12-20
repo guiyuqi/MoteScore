@@ -76,7 +76,14 @@ impl Plan {
     pub fn simulate(&self) -> Result<Run> {
         self.rehearse(None)
     }
-    pub(crate) fn rehearse(&self, mut frames: Option<&mut Vec<Vec<fidelity::Job>>>) -> Result<Run> {
+    pub(crate) fn rehearse(&self, frames: Option<&mut Vec<Vec<fidelity::Job>>>) -> Result<Run> {
+        self.rehearse_field(frames, None)
+    }
+    pub(crate) fn rehearse_field(
+        &self,
+        mut frames: Option<&mut Vec<Vec<fidelity::Job>>>,
+        exits: Option<&[u32]>,
+    ) -> Result<Run> {
         let tr = &self.doc.training;
         let rounds = tr.rounds;
         let until = tr.interrupt.unwrap_or(self.period);
@@ -90,10 +97,12 @@ impl Plan {
         let mut occurrences = Vec::<Occurrence>::new();
         let mut power = vec![self.doc.power; tr.instances as usize];
         let mut shots = BTreeMap::new();
-        for (&i, &n) in &self.lanes {
-            let mut f = self.flight.clone();
-            f.shots = vec![f.shots[n].clone()];
-            shots.insert(i, f.simulate()?);
+        if exits.is_none() {
+            for (&i, &n) in &self.lanes {
+                let mut f = self.flight.clone();
+                f.shots = vec![f.shots[n].clone()];
+                shots.insert(i, f.simulate()?);
+            }
         }
         for slot in 0..tr.instances as usize {
             let pos = [
@@ -132,7 +141,7 @@ impl Plan {
             let mut jobs = vec![];
             let mut unserved = 0;
             let row = &mut rows[t as usize];
-            if t.is_multiple_of(4) {
+            if exits.is_none() && t.is_multiple_of(4) {
                 for j in 0..tr.targets.len() {
                     paint(row, &zone::dummy(), tr.feet(j, t), &self.doc, &mut unserved);
                 }
@@ -166,7 +175,36 @@ impl Plan {
                         Action::Callback { .. } => hooks += rounds,
                         Action::Projectile { .. } => {
                             launches += rounds;
-                            let play = &shots[&i];
+                            // Event-relative projectiles start at the real contact
+                            // time and position, including repeat and delayed hits.
+                            let key = if let Some(exits) = exits {
+                                let mut f = self.flight.clone();
+                                let mut shot = f.shots[self.lanes[&i]].clone();
+                                for (target, path) in shot.targets.iter_mut().zip(&tr.targets) {
+                                    let relative = |time: u32| {
+                                        let v = path.at(time);
+                                        [
+                                            v[0] - ctx.pos[0],
+                                            v[1] + 1. - ctx.pos[1],
+                                            v[2] - 6. - ctx.pos[2],
+                                        ]
+                                    };
+                                    target.from = relative(t);
+                                    target.to = relative(t.max(path.travel));
+                                    target.travel = path.travel.saturating_sub(t).max(1);
+                                }
+                                f.shots = vec![shot];
+                                let times = exits
+                                    .iter()
+                                    .map(|age| age.saturating_sub(t))
+                                    .collect::<Vec<_>>();
+                                let key = occurrences.len();
+                                shots.insert(key, f.with_exits(&times)?);
+                                key
+                            } else {
+                                i
+                            };
+                            let play = &shots[&key];
                             let last = play.rows.iter().rposition(|r| r.active > 0).unwrap_or(0);
                             end = end.min(t + last as u32);
                             let s = &self.flight.shots[self.lanes[&i]];
@@ -200,7 +238,7 @@ impl Plan {
                     ctx.parent_id = tr.instances as usize + index + 1;
                     ctx.tick = t;
                     ctx.power = power[ctx.slot];
-                    if let Some(play) = shots.get(&i) {
+                    if let Some(play) = shots.get(if exits.is_some() { &index } else { &i }) {
                         let Some(source) = play.rows.get(age) else {
                             continue;
                         };
@@ -270,7 +308,15 @@ impl Plan {
                             }
                             paint(row, &sweep, [0.; 3], &self.doc, &mut unserved);
                             for target in 0..tr.targets.len() {
+                                if exits.is_some_and(|e| t >= e[target]) {
+                                    continue;
+                                }
                                 let feet = tr.feet(target, t);
+                                if exits.is_some()
+                                    && length(std::array::from_fn(|i| feet[i] - pivot.pos[i])) > 40.
+                                {
+                                    continue;
+                                }
                                 let verdict = z.test(
                                     pivot,
                                     feet,

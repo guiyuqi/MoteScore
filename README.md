@@ -4,11 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.30.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.31.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和编译器已更新到 0.30.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 和编译器已更新到 0.31.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+
+## 实战基础特效合集ⅩⅢ · 交刃
+
+从首页「交刃 · 角色战场」打开「碎冰」。点剑士、右键锁定首领、按 2 出招。把第 22 刻的碎冰拖到第 18 刻，看看哪一次请求能消费霜印。时间轴同时保留成功、拒绝、状态变化和打断。保存录像后可冻结技能与输入，拖回首页复盘。
+
+![交刃的角色选择、霜印状态和施法时间轴](docs/images/clash.png)
+
+五组示例均有独立原始、顺序共享、公平调度三版。「围攻」八人同时命中，单刻粒子请求峰值从 256 降到 159。「凝霜」四环境的 18 条轨道事件和 2 次区域判定一致。
+
+[上手与实测](examples/CLASH.md) · [双人接力](examples/clash/csplitf.trial.json) · [八人围攻](examples/clash/craidf.trial.json) · [正式游戏接入](docs/GAME-RUNTIME.md)
 
 ## 实战基础特效合集Ⅻ · 试剑
 

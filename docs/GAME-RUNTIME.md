@@ -2,6 +2,33 @@
 
 适用于 Minecraft Java 1.21.8。按版本列出已经实现的功能，文末保留早期设计供参考。
 
+## 0.31 共享战场
+
+交刃随附的 `csplitf-game-1.21.8.zip` 和 `craidf-game-1.21.8.zip` 使用相同的 `duel` 命名空间，任选其一安装。以下以双人接力为例。编辑器自行导出的包请使用实际生成的前缀。下面三个标签 `mage`、`blade` 和 `boss` 由地图作者分配给单独的实体。
+
+```mcfunction
+tag @e[tag=boss] add duel.target
+scoreboard players set @e[tag=boss] duel.team 2
+scoreboard players set @e[tag=mage] duel.team 1
+scoreboard players set @e[tag=blade] duel.team 1
+execute as @e[tag=mage,limit=1] at @s run function duel:cast/iceblade
+```
+
+让霜术师朝正 Z，首领在前方 7 格，剑士在首领后方 2.5 格并朝向它。等 `duel.m1` 达到 1，再以剑士身份执行 `function duel:cast/shatter`。成功才扣除印记。选最近目标时会排除本人并检查阵营和距离。指定目标时将 `duel:identify` 的返回值写给施法者的 `duel.pick`，该选择只用一次，失效时拒绝请求。
+
+```mcfunction
+execute as @e[tag=boss,limit=1] store result score @e[tag=blade,limit=1] duel.pick run function duel:identify
+execute as @e[tag=blade,limit=1] at @s run function duel:cast/shatter
+```
+
+- `duel.team` 记录队伍。用 `duel.target` 标记可被锁定或命中的实体。给角色加 `duel.limited` 后，只有带 `duel.use.<技能ID>` 的技能可用。场景角色、装备和离场时刻是排练配置，正式包由地图给实际实体分配身份。
+- `duel:interrupt` 打断当前实体的全部活动施法。`duel:leave` 用于死亡或退场交接，应在移除实体之前调用。它解除锁定、清除状态、打断并加 `duel.gone`。重新入场时清除该标签并重设目标资格。实例上限 12，第 13 个并发请求被拒绝。
+- 成功施法返回子运行时的实例号。计分板 `duel.b` 上的 `#answer` 表示本次请求结果，0 成功，1 冷却，2 满载，3 目标无效，4 状态不足，5 已离场，6 未装备。仅在正常调用后立即读取，结算中重入会直接失败。
+- `duel.m1` 至 `duel.m4` 为层数，`duel.ttl1` 至 `duel.ttl4` 为剩余刻数。以目标身份调用 `duel:state/grant/1` 可增加一层并刷新期限。`duel:state/expire/1` 清除该通道。起手检查按请求顺序执行，命中在之后结算。需要同刻竞争一枚印记时，第一个成功消费的请求获准。
+- 正式包提供函数标签 `#duel:on_cast`、`#duel:on_hit`、`#duel:on_grant`、`#duel:on_spend`、`#duel:on_expire`、`#duel:on_interrupt`。起手和打断回调的 `@s` 为施法者，命中和状态回调为目标。起手和命中期间 `duel.b` 上的 `#source`、`#chosen`、`#skill` 表示施法者 ID、目标 ID 与启用技能序号（从 0 起）。状态回调读取 `#state`。先保存需要的上下文，连招留到下一刻。技能中的区域和自定义回调仍然可用。
+- 编辑器最多 16 名角色、12 个技能、64 条输入，录入区间 0–959 刻。角色在起终点间直线移动，最长 160 刻。单次区域最多 12 个候选，含飞行物时最多 8 个。含收尾的总长最多 1085 刻，最多 2 万条采集事件、60 万条粒子命令。空装备列表共享全部启用技能。状态可以命名，最多 9 层、480 刻。
+- 录像复演输入、技能、判定和分配。客户端粒子随机性、真实地形阻挡、区块卸载、任意外部回调和物品使用由游戏决定。实际时间轴按显式请求排练，不自动模拟物品和定时入口。区域附加使用 `Zone` 命中，旧 `Area` 回调保留原语义。用于攻击力、血量等游戏规则时由调用方实现伤害。
+
 ## 0.30 完整技能组
 
 `mcfx trial INPUT --mode game --namespace sword --out game.zip` 生成一个正式包。每个启用技能只有一份执行程序。生成的 `mcfx-manifest.json` 列出公开入口、冷却计分板、依赖摘要和外部回调。接入者应为不同包分配独立命名空间，并预留后接一个十六进制位的子命名空间。

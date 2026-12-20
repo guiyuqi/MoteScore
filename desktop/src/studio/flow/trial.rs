@@ -9,6 +9,7 @@ use mcfx::{
     trial::{Cast, Output, Plan as Loadout, Slot, Trial, Trigger, catalog},
 };
 use std::collections::BTreeSet;
+mod field;
 type Job = mpsc::Receiver<Result<(PathBuf, String, Option<SkillAudit>)>>;
 
 pub(super) fn blank(p: Option<&Project>) -> Trial {
@@ -42,6 +43,7 @@ pub(super) struct Editor {
     pub(super) page: usize,
     slot: usize,
     focus: usize,
+    arena: field::Controls,
     playing: bool,
     clock: Instant,
     cycle: bool,
@@ -64,7 +66,11 @@ impl Editor {
     pub(super) fn open(path: &Path, mut project: Option<Project>, root: &Path) -> Result<Self> {
         ensure!(fs::metadata(path)?.len() <= 32 << 20, "技能组超过 32 MiB");
         let data = fs::read(path)?;
-        let doc = Trial::parse(&data)?;
+        let doc = if path.to_string_lossy().ends_with(".replay.json") {
+            Trial::replay(&data)?
+        } else {
+            Trial::parse(&data)?
+        };
         let managed = path
             .parent()
             .is_some_and(|d| d.ends_with("content/mcfx-trials"));
@@ -92,6 +98,7 @@ impl Editor {
             page: 0,
             slot: 0,
             focus: 0,
+            arena: Default::default(),
             plan: None,
             run: None,
             player: Default::default(),
@@ -136,11 +143,35 @@ impl Editor {
                 .max_by_key(|(_, row)| row.demand)
                 .map_or(0, |(i, _)| i as u32);
         }
+        if e.doc.field.is_some() {
+            e.page = 3;
+            let t = e.t;
+            e.select_input(0);
+            e.fit_actors();
+            e.t = if e.doc.field.as_ref().is_some_and(|f| f.inputs.is_empty()) {
+                0
+            } else {
+                t
+            };
+        }
         Ok(e)
     }
     fn refresh(&mut self) {
         self.slot = self.slot.min(self.doc.slots.len() - 1);
-        self.focus = self.focus.min(self.doc.casts.len().saturating_sub(1));
+        if let Some(f) = &self.doc.field {
+            self.focus = self.focus.min(f.inputs.len().saturating_sub(1));
+            self.arena.owner = self.arena.owner.min(f.actors.len() - 1);
+            self.arena.aim = self
+                .arena
+                .aim
+                .filter(|&j| j < f.actors.len() && j != self.arena.owner);
+            self.mode = Output::Practice;
+        } else {
+            self.focus = self.focus.min(self.doc.casts.len().saturating_sub(1));
+            if self.page == 3 {
+                self.page = 0;
+            }
+        }
         self.player = Default::default();
         self.audit = None;
         self.note.clear();
@@ -236,6 +267,12 @@ impl Editor {
             .filter(|c| c.skill == a.id)
             .map_or(0, |c| self.t.saturating_sub(c.tick))
             .min(resolved.period - 1);
+        if let Some(f) = &self.doc.field
+            && let Some(i) = f.inputs.get(self.focus)
+            && i.skill == a.id
+        {
+            ed.t = self.t.saturating_sub(i.tick).min(resolved.period - 1);
+        }
         self.nested = Some(ed);
         self.playing = false;
         Ok(())
@@ -342,7 +379,12 @@ impl Editor {
                     };
                     return Ok((zip, entry, None));
                 }
-                let mut shots = vec![0, t, p.score.duration - 1, p.score.duration + 99];
+                let mut shots = vec![
+                    0,
+                    t.min(p.score.duration - 1),
+                    p.score.duration - 1,
+                    p.score.duration + 99,
+                ];
                 shots.extend(p.score.lanes.iter().map(|l| l.start));
                 shots.sort_unstable();
                 shots.dedup();
@@ -446,6 +488,13 @@ impl Editor {
             if self.doc.slots.len() > 1 {
                 let a = self.doc.slots.remove(i);
                 self.doc.casts.retain(|c| c.skill != a.id);
+                if let Some(f) = &mut self.doc.field {
+                    f.rules.remove(&a.id);
+                    f.inputs.retain(|v| v.skill != a.id);
+                    for actor in &mut f.actors {
+                        actor.gear.retain(|id| *id != a.id);
+                    }
+                }
                 self.slot = self.slot.min(self.doc.slots.len() - 1);
             } else {
                 self.error = Some("至少保留一项技能".into());
@@ -680,6 +729,9 @@ impl Editor {
         ui.add(egui::Slider::new(&mut a.cooldown, 0..=1200).text("冷却 / 刻"));
         ui.checkbox(&mut a.require_target, "缺少目标时阻止施法");
         ui.add(egui::Slider::new(&mut a.range, 1..=64).text("锁定范围 / 格"));
+        if let Some(f) = &mut self.doc.field {
+            field::conditions(ui, f, &a.id);
+        }
         ui.label("在范围内选最近的已标记实体，排除自身。");
         ui.code(format!("/tag @s add {ns}.target"));
         ui.separator();
@@ -704,7 +756,11 @@ impl Editor {
         }
         ui.colored_label(
             DIM,
-            "触发条件由正式包执行。排练直接注入施法，便于对照事件。",
+            if self.doc.field.is_some() {
+                "战场会检查队伍、距离、冷却和共享状态。物品使用与定时触发由正式游戏接收。"
+            } else {
+                "触发条件由正式包执行。排练直接注入施法，便于对照事件。"
+            },
         );
     }
     fn release(&mut self, ui: &mut Ui) {
@@ -786,7 +842,17 @@ impl Editor {
                     (Output::Score, "联合编排"),
                     (Output::Practice, "自由施法"),
                 ] {
-                    ui.selectable_value(&mut self.mode, m, k);
+                    if self.doc.field.is_none() || m == Output::Practice {
+                        ui.selectable_value(
+                            &mut self.mode,
+                            m,
+                            if self.doc.field.is_some() {
+                                "战场 · 正式施法入口"
+                            } else {
+                                k
+                            },
+                        );
+                    }
                 }
             });
             ui.horizontal_wrapped(|ui| {
@@ -826,51 +892,57 @@ impl Editor {
         );
         let cam = self.camera;
         let proj = |v: [f64; 3]| cam.project(r, v.map(|x| x as f32)).0;
-        let pick = |pt: Pos2| {
-            self.doc
-                .casts
-                .iter()
-                .enumerate()
-                .filter_map(|(i, c)| {
-                    let delta = pt - proj(c.pos);
-                    (delta.length() < 15.).then_some((i, delta))
-                })
-                .min_by(|a, b| a.1.length_sq().total_cmp(&b.1.length_sq()))
-        };
-        if res.drag_started_by(egui::PointerButton::Primary) {
-            self.drag = ui.input(|i| i.pointer.press_origin()).and_then(pick);
-        }
-        let pos = res
-            .interact_pointer_pos()
-            .or_else(|| ui.input(|i| i.pointer.hover_pos()));
-        let hit = pos.and_then(pick);
-        if let Some((i, offset)) = self.drag {
-            if let Some([x, z]) = pos.and_then(|p| desk::ground(cam, r, p - offset))
-                && i < self.doc.casts.len()
-            {
-                self.select(i);
-                self.playing = false;
-                let c = &mut self.doc.casts[i];
-                c.pos = [snap(x), c.pos[1], snap(z)];
-            }
+        let has_field = self.doc.field.is_some();
+        let mut hit = None;
+        if has_field {
+            self.actor_input(ui, r, &res, invert);
         } else {
-            self.camera.navigate(&res, invert);
-            let incoming = res.dnd_release_payload::<String>();
-            if incoming.is_some() || (res.clicked() && ui.input(|i| i.modifiers.shift)) {
-                if let Some([x, z]) = pos.and_then(|p| desk::ground(cam, r, p)) {
-                    if let Some(id) = incoming {
-                        self.equip(Slot::follow(&id));
-                        if self.doc.slots[self.slot].id != *id {
-                            return;
-                        }
-                    }
-                    self.cast([snap(x), 0., snap(z)]);
+            let pick = |pt: Pos2| {
+                self.doc
+                    .casts
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, c)| {
+                        let delta = pt - proj(c.pos);
+                        (delta.length() < 15.).then_some((i, delta))
+                    })
+                    .min_by(|a, b| a.1.length_sq().total_cmp(&b.1.length_sq()))
+            };
+            if res.drag_started_by(egui::PointerButton::Primary) {
+                self.drag = ui.input(|i| i.pointer.press_origin()).and_then(pick);
+            }
+            let pos = res
+                .interact_pointer_pos()
+                .or_else(|| ui.input(|i| i.pointer.hover_pos()));
+            hit = pos.and_then(pick);
+            if let Some((i, offset)) = self.drag {
+                if let Some([x, z]) = pos.and_then(|p| desk::ground(cam, r, p - offset))
+                    && i < self.doc.casts.len()
+                {
+                    self.select(i);
+                    self.playing = false;
+                    let c = &mut self.doc.casts[i];
+                    c.pos = [snap(x), c.pos[1], snap(z)];
                 }
-            } else if let Some((i, _)) = hit
-                && res.clicked()
-            {
-                self.select(i);
-                self.edit = res.double_clicked();
+            } else {
+                self.camera.navigate(&res, invert);
+                let incoming = res.dnd_release_payload::<String>();
+                if incoming.is_some() || (res.clicked() && ui.input(|i| i.modifiers.shift)) {
+                    if let Some([x, z]) = pos.and_then(|p| desk::ground(cam, r, p)) {
+                        if let Some(id) = incoming {
+                            self.equip(Slot::follow(&id));
+                            if self.doc.slots[self.slot].id != *id {
+                                return;
+                            }
+                        }
+                        self.cast([snap(x), 0., snap(z)]);
+                    }
+                } else if let Some((i, _)) = hit
+                    && res.clicked()
+                {
+                    self.select(i);
+                    self.edit = res.double_clicked();
+                }
             }
         }
         let paint = ui.painter_at(r);
@@ -890,7 +962,9 @@ impl Editor {
                 );
             }
         }
-        if let Some(run) = &self.run {
+        if let Some(run) = &self.run
+            && (self.t as usize) < run.playback.rows.len()
+        {
             if let Err(e) = self.player.flight(&run.playback, self.t, 1) {
                 self.error = Some(e.to_string());
             }
@@ -898,6 +972,9 @@ impl Editor {
                 .atlas
                 .get_or_insert_with(|| Atlas::upload(ui.ctx(), None));
             self.player.paint(ui, r, cam, atlas);
+        }
+        if has_field {
+            self.paint_actors(&paint, r);
         }
         for (j, c) in self.doc.casts.iter().enumerate() {
             let pt = proj(c.pos);
@@ -925,18 +1002,20 @@ impl Editor {
         paint.text(
             at,
             Align2::LEFT_TOP,
-            self.doc.label.replace("Ⅻ", " XII"),
+            self.doc.label.replace("ⅩⅢ", " XIII").replace("Ⅻ", " XII"),
             FontId::proportional(18.),
             PAPER,
         );
         if let Some(run) = &self.run {
-            let row = &run.playback.rows[self.t as usize];
+            let row = run.playback.rows.get(self.t as usize);
             paint.text(
                 at + vec2(0., 26.),
                 Align2::LEFT_TOP,
                 format!(
                     "{} t     {} 条命令    {} 颗请求",
-                    self.t, row.commands, row.requested
+                    self.t,
+                    row.map_or(0, |r| r.commands),
+                    row.map_or(0, |r| r.requested)
                 ),
                 FontId::proportional(14.),
                 MINT,
@@ -945,7 +1024,11 @@ impl Editor {
         paint.text(
             r.right_bottom() - vec2(14., 14.),
             Align2::RIGHT_BOTTOM,
-            "Shift + 点击施法    ·    拖动编号移位    ·    滚轮缩放",
+            if has_field {
+                "左键选人    ·    右键锁定    ·    拖动移位    ·    1–9 施法    ·    X 打断"
+            } else {
+                "Shift + 点击施法    ·    拖动编号移位    ·    滚轮缩放"
+            },
             FontId::proportional(13.),
             DIM,
         );
@@ -1145,6 +1228,29 @@ impl Editor {
         if key(Key::Space) {
             self.playing = !self.playing;
             self.clock = Instant::now();
+            if self.doc.field.is_some()
+                && self.playing
+                && self
+                    .plan
+                    .as_ref()
+                    .is_some_and(|p| self.t + 1 >= p.score.duration)
+            {
+                self.t = 0;
+            }
+        }
+        if self.doc.field.is_some()
+            && keys
+            && !self.playing
+            && (key(Key::ArrowLeft) || key(Key::ArrowRight))
+        {
+            self.t = if key(Key::ArrowLeft) {
+                self.t.saturating_sub(1)
+            } else {
+                (self.t + 1).min(959)
+            };
+        }
+        if self.doc.field.is_some() && keys && !ctrl {
+            self.field_keys(ctx);
         }
         if key(Key::Delete) && self.focus < self.doc.casts.len() {
             self.doc.casts.remove(self.focus);
@@ -1171,6 +1277,9 @@ impl Editor {
                 self.publish(root, self.mode, false, Some(path));
             }
         }
+        if !self.playing || self.doc.field.is_none() {
+            self.arena.recording = false;
+        }
         if self.playing
             && let Some(p) = &self.plan
         {
@@ -1178,7 +1287,13 @@ impl Editor {
             if n > 0 {
                 self.clock += Duration::from_millis(50 * n as u64);
                 self.t += n;
-                if self.t >= p.score.duration {
+                if self.arena.recording {
+                    if self.t >= 959 {
+                        self.t = 959;
+                        self.playing = false;
+                        self.arena.recording = false;
+                    }
+                } else if self.t >= p.score.duration {
                     if self.cycle {
                         self.t %= p.score.duration;
                     } else {
@@ -1197,11 +1312,25 @@ impl Editor {
                         home = desk::brand(ui);
                         ui.strong("技能工作台");
                         ui.separator();
-                        for (j, label) in ["01   装备技能", "02   触发条件", "03   验证与发布"]
-                            .iter()
-                            .enumerate()
-                        {
-                            ui.selectable_value(&mut self.page, j, *label);
+                        ui.selectable_value(&mut self.page, 0, "01   装备技能");
+                        if self.doc.field.is_some() {
+                            for (n, label) in [
+                                (3, "02   角色战场"),
+                                (1, "03   施法条件"),
+                                (2, "04   验证与发布"),
+                            ] {
+                                ui.selectable_value(&mut self.page, n, label);
+                            }
+                        } else {
+                            ui.selectable_value(&mut self.page, 1, "02   触发条件");
+                            ui.selectable_value(&mut self.page, 2, "03   验证与发布");
+                            if ui
+                                .button("转为共享战场")
+                                .on_hover_text("按已有位置建立角色，替换独立训练靶。支持撤销")
+                                .clicked()
+                            {
+                                self.convert_field();
+                            }
                         }
                         ui.separator();
                         if ui
@@ -1228,10 +1357,13 @@ impl Editor {
                         }
                     });
                     ui.horizontal_wrapped(|ui| {
+                        if let Some(run) = &self.run
+                            && ui.button("适应视图").clicked()
+                        {
+                            self.camera = accord::fit(run);
+                            self.fit_actors();
+                        }
                         if let Some(run) = &self.run {
-                            if ui.button("适应视图").clicked() {
-                                self.camera = accord::fit(run);
-                            }
                             let v = &run.playback.stats;
                             ui.label(format!(
                                 "峰值 {} 至 {} 条    ·    {} / {} 命中    ·    {}",
@@ -1273,7 +1405,13 @@ impl Editor {
             .height_range(120. ..=(h * 0.55).max(160.))
             .frame(Frame::NONE.fill(BG).inner_margin(12.))
             .show(ctx, |ui| {
-                ui.add_enabled_ui(enabled, |ui| self.timeline(ui));
+                ui.add_enabled_ui(enabled, |ui| {
+                    if self.doc.field.is_some() {
+                        self.combat_timeline(ui, root)
+                    } else {
+                        self.timeline(ui)
+                    }
+                });
             });
         egui::SidePanel::right("trial-tools")
             .default_width(328.)
@@ -1286,6 +1424,7 @@ impl Editor {
                         .show(ui, |ui| match self.page {
                             0 => self.shelf(ui, root),
                             1 => self.trigger(ui),
+                            3 if self.doc.field.is_some() => self.characters(ui),
                             _ => self.release(ui),
                         });
                 });

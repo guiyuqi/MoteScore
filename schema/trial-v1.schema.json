@@ -163,6 +163,221 @@
       },
       "minItems": 0,
       "maxItems": 16
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "actors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "team": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "path": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -30,
+                      "maximum": 30
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "to": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -30,
+                      "maximum": 30
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "travel": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 160
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "travel"
+                ],
+                "additionalProperties": false
+              },
+              "yaw": {
+                "type": "integer",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "exit": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 959
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "gear": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48
+                },
+                "minItems": 0,
+                "maxItems": 12
+              }
+            },
+            "required": [
+              "name",
+              "team",
+              "path",
+              "yaw",
+              "exit"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 16
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "ttl": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 480
+              },
+              "cap": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              }
+            },
+            "required": [
+              "name",
+              "ttl",
+              "cap"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "side": {
+                "enum": [
+                  "enemy",
+                  "ally",
+                  "any"
+                ]
+              },
+              "need": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              "stacks": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "consume": {
+                "type": "boolean"
+              },
+              "grant": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              "projectile": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tick": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 959
+              },
+              "actor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 15
+              },
+              "skill": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{0,48}$",
+                "description": "技能 ID，空字符串表示打断当前角色。"
+              },
+              "target": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "tick",
+              "actor",
+              "skill",
+              "target"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "actors",
+        "states",
+        "rules",
+        "inputs"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -178,5 +393,21 @@
     "slots",
     "casts"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "field"
+        ]
+      },
+      "then": {
+        "properties": {
+          "casts": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
 }

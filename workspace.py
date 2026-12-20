@@ -139,7 +139,15 @@ def windows_bundle(args):
         files[f"examples/trial/{name}.trial.json"] = EXAMPLE.parent / f"trial/{name}.trial.json"
     for name in (*TRIAL,*TRIAL_PROBES,"tduelf-game"):
         files[f"samples/trial/{name}-1.21.8.zip"] = dist / f"trial/{name}-1.21.8.zip"
-    for name in ("qualitybench", "veil", "accord", "melee","trial"):
+    files["examples/CLASH.md"] = EXAMPLE.with_name("CLASH.md")
+    files["samples/clash/estimates.json"] = dist/"clash/estimates.json"
+    for name in (*CLASH,"cfref"):
+        files[f"examples/clash/{name}.trial.json"] = EXAMPLE.parent/f"clash/{name}.trial.json"
+    for name in CLASH:
+        files[f"samples/clash/{name}.replay.json"] = dist/f"clash/{name}.replay.json"
+    for name in CLASH_PACKS:
+        files[f"samples/clash/{name}-1.21.8.zip"] = dist/f"clash/{name}-1.21.8.zip"
+    for name in ("qualitybench", "veil", "accord", "melee","trial","clash","clash-rules"):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
     for path in sorted((EXAMPLE.parent / "veil").glob("*.json")):
         files[f"examples/veil/{path.name}"] = path
@@ -369,6 +377,11 @@ def demo_project(exe):
         write(linked,trial)
         res=json.loads(subprocess.check_output([exe,"trial",linked,"--project",root]))
         assert res["area_tests"]==16 and res["area_hits"]==12
+        for name in ("csplitf","craidf"):
+            file=root/f"content/mcfx-trials/{name}.trial.json"
+            shutil.copy2(EXAMPLE.parent/f"clash/{name}.trial.json",file)
+            result=json.loads(subprocess.check_output([exe,"trial",file,"--project",root,"--timeline"]))
+            assert result["timeline"]["battle"]["peak"]==(2 if name=="csplitf" else 8)
         lessons = EXAMPLE.parent / "hunt"
         for name in HUNT[:-1]:
             shutil.copy2(lessons / f"{name}.mcfx.json", sources)
@@ -664,6 +677,32 @@ TRIAL = tuple(stem+v for stem in ("tcut","tice","tbreak","tcross","tduel") for v
 TRIAL_PROBES = tuple(k+v for k in ("tcutf","ticef","tbreakf") for v in "12")
 
 
+CLASH = tuple(stem+v for stem in ("cprobe","cfrost","csplit","cbreak","craid") for v in "rof")
+CLASH_PACKS=(*CLASH,"cfref","cfref1","cfref2","csplitf-game","craidf-game")
+
+def clash_packs(exe,dest):
+    dest.mkdir(exist_ok=True)
+    summary={}
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        for name in CLASH_PACKS:
+            mode={"1":"solo","2":"score","e":"game"}.get(name[-1],"practice")
+            doc=name.removesuffix("-game").rstrip("12")
+            pack=Path(tmp)/f"{name}-1.21.8.zip"
+            ns="j"+doc if mode!="game" else "duel"
+            cmd=[exe,"trial",EXAMPLE.parent/"clash"/f"{doc}.trial.json","--mode",mode,
+                 "--namespace",ns,"--out",pack]
+            if name in CLASH:
+                tape=Path(tmp)/f"{name}.replay.json"
+                cmd.extend(["--record",tape])
+            info=json.loads(subprocess.check_output(cmd))
+            assert info["environment"]==mode
+            subprocess.run([*cmd,"--check"],check=True,stdout=subprocess.DEVNULL)
+            if name in CLASH:
+                tape.replace(dest/tape.name)
+            pack.replace(dest/pack.name)
+            summary[name]=info
+    (dest/"estimates.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n")
+
 def trial_packs(exe,dest):
     dest.mkdir(exist_ok=True)
     summary={}
@@ -770,6 +809,80 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def clash_smoke(exe,folder):
+    """Check the actual release, without the Observer driver and its fixtures."""
+    pack=folder/"clash_live"
+    result=json.loads(subprocess.check_output([exe,"trial",EXAMPLE.parent/"clash/csplitf.trial.json",
+        "--mode","game","--namespace","duel","--out",pack]))
+    assert result["environment"]=="game" and not (pack/"data/duel/function/spawn.mcfunction").exists()
+    hooks=pack/"data/check/function"
+    hooks.mkdir(parents=True)
+    for event in ("cast","hit","grant","spend","expire","interrupt"):
+        (pack/f"data/duel/tags/function/on_{event}.json").write_text(json.dumps({"values":[f"check:{event}"]}))
+        (hooks/f"{event}.mcfunction").write_text(f"scoreboard players add #{event} duel.b 1\n")
+    cmd=["tick freeze","forceload add -32 -32 32 32"]
+    checks=[]
+    def expect(expr):
+        checks.append(f"MCFX_OK_clash_{len(checks)}")
+        cmd.append(f"execute {expr} run say {checks[-1]}.")
+    def step(n):
+        while n:
+            size=min(n,4)
+            (hooks/f"step{size}.mcfunction").write_text("function duel:dispatch\n"*size)
+            cmd.append(f"function check:step{size}")
+            n-=size
+    def call(actor,fn):
+        cmd.append(f"execute as @e[tag={actor},limit=1] at @s run function duel:{fn}")
+    for name,team,x,z in (("mage",1,0,-6),("blade",1,0,-1.5),("boss",2,0,1),("ally",1,0,0)):
+        cmd.append(f'summon minecraft:armor_stand {x} 91 {z} {{Tags:["{name}","duel.target"],NoGravity:1b}}')
+        cmd.append(f"scoreboard players set @e[tag={name}] duel.team {team}")
+    call("blade","cast/shatter")
+    expect("if score #answer duel.b matches 4 unless entity @e[tag=duel.active]")
+    call("mage","cast/iceblade")
+    call("mage","cast/iceblade")
+    expect("if score #answer duel.b matches 1 if score #cast duel.b matches 1")
+    step(20)
+    expect("unless score @e[tag=boss,limit=1] duel.m1 matches 1..")
+    step(1)
+    expect("if score @e[tag=boss,limit=1] duel.m1 matches 1 if score #grant duel.b matches 1")
+    expect("unless score @e[tag=ally,limit=1] duel.m1 matches 1..")
+    step(1)
+    call("blade","cast/shatter")
+    expect("if score #spend duel.b matches 1 if score @e[tag=boss,limit=1] duel.m1 matches 0")
+    call("mage","cast/shatter")
+    expect("if score #answer duel.b matches 4 if score #cast duel.b matches 2")
+    step(16)
+    expect("if score #hit duel.b matches 3 if score #zhit duel0.b matches 1 if score #zhit duel1.b matches 1")
+    step(31)
+    expect("unless entity @e[tag=duel.active]")
+    call("mage","cast/iceblade")
+    step(6)
+    call("mage","interrupt")
+    expect("if score #interrupt duel.b matches 1 unless entity @e[tag=duel.active]")
+    call("boss","state/grant/1")
+    step(24)
+    expect("if score #expire duel.b matches 1 if score @e[tag=boss,limit=1] duel.m1 matches 0")
+    call("mage","cast/iceblade")
+    step(14)
+    call("boss","leave")
+    step(2)
+    expect("if score #lost duel0.b matches 1 unless entity @e[tag=boss,tag=duel.target]")
+    call("mage","interrupt")
+    call("mage","leave")
+    call("mage","cast/iceblade")
+    expect("if score #answer duel.b matches 5")
+    cmd.append("tag @e[tag=boss] remove duel.gone")
+    cmd.append("tag @e[tag=boss] add duel.target")
+    for j in range(13):
+        cmd.append(f'summon minecraft:marker {j-6} 91 0 {{Tags:["group"]}}')
+    cmd.extend(["scoreboard players set @e[tag=group] duel.team 1",
+                "execute as @e[tag=group] at @s run function duel:cast/iceblade"])
+    expect("if score #answer duel.b matches 2 if score #cast duel.b matches 16")
+    cmd.append("execute as @e[tag=group] run function duel:interrupt")
+    expect("unless entity @e[tag=duel.active] unless entity @e[tag=duel0.owned]")
+    run_assertions(pack,cmd,checks,"1.21.8")
 
 
 def trial_smoke(exe, folder):
@@ -1685,6 +1798,7 @@ def run():
         accord_packs(exe, ROOT / "dist/accord")
         melee_packs(exe, ROOT / "dist/melee")
         trial_packs(exe, ROOT / "dist/trial")
+        clash_packs(exe, ROOT / "dist/clash")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -1705,6 +1819,7 @@ def run():
         ensemble_smoke(exe, Path(tmp))
         melee_smoke(exe, Path(tmp))
         trial_smoke(exe, Path(tmp))
+        clash_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

@@ -83,6 +83,7 @@ impl Trial {
             policy,
             slots,
             casts,
+            field: None,
         }
     }
 }

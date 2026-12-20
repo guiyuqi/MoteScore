@@ -564,7 +564,12 @@ impl Flow {
             return Ok(());
         }
         let filename = path.file_name().context("无效文件名")?.to_string_lossy();
-        if filename.ends_with(".trial.json") {
+        if filename.ends_with(".trial.json")
+            || (filename.ends_with(".replay.json")
+                && fs::metadata(path)?.len() <= 32 << 20
+                && serde_json::from_slice::<serde_json::Value>(&fs::read(path)?)?["format"]
+                    == "mcfx-battle-replay")
+        {
             self.trial = Some(trial::Editor::open(path, self.project.clone(), &self.root)?);
             self.running = false;
             return Ok(());
@@ -1304,6 +1309,22 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if tab.starts_with("clash") {
+            let mut e = trial::Editor::new(
+                mcfx::trial::Trial::clash(
+                    if tab == "clash" { 2 } else { 4 },
+                    mcfx::accord::Policy::Fair,
+                ),
+                None,
+                &flow.root,
+            )?;
+            e.t = t;
+            if tab == "clashrules" {
+                e.page = 1;
+            }
+            flow.trial = Some(e);
+            return Ok(());
+        }
         if tab.starts_with("trial") {
             let mut e = trial::Editor::new(
                 mcfx::trial::Trial::demo(

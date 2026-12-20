@@ -4,6 +4,19 @@
 
 选中 `verdict` 即可同时发布「星裁」的三条演示路线和手动入口。例如 `/function constellation:mcfx/scenes/verdict/demo/long`。阶段回调如填写了外部函数 ID，请另外提供相应的数据包或在目标工程中保留该函数。精简包只收集粒子系统的依赖。星裁自带的回调只记录信号。
 
+## 发布共享战场
+
+打开「交刃」后在「验证与发布」导出。选 `game` 时只收集已启用的完整技能、状态规则、依赖和游戏入口。选 `practice` 时按战场输入生成测试角色并调用相同的施法入口，测试包隔离外部游戏回调。测试用独立世界和未占用的命名空间。
+
+```bash
+mcfx trial examples/clash/csplitf.trial.json --timeline --record duel.replay.json
+mcfx trial duel.replay.json --timeline
+mcfx trial examples/clash/csplitf.trial.json --mode game --namespace duel --out duel.zip
+mcfx trial examples/clash/csplitf.trial.json --mode practice --namespace jcsplitf --out rehearsal.zip
+```
+
+`--record` 新建文件，校验现有文件时可与 `--out`、`--check` 合用。`--profile` 必须选择采集时的源文件、输出环境和编译版本。录像使用冻结引用，修改引用方式也会改变包摘要。
+
 ## 发布完整技能组
 
 打开 `content/mcfx-trials/*.trial.json`，在「验证与发布」检查所有启用的技能及外部回调。正式 ZIP 包含已装备技能的执行程序、入口和命名空间隔离的调度器。浏览器里未装备的技能、取消勾选的槽位与测试专用的函数不会进入包。禁用槽位仍随可编辑工程保存。切换到其他工程前，建议保存副本或导出带快照的发布目录。
