@@ -2,11 +2,11 @@
 
 用图案和时间轴编排 Minecraft 原版粒子特效，预览后导出为 Java 版数据包。
 
-**Studio 0.23.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.23.1 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-Studio 和编译器在 `dev` 同步到 0.23.0，兼容旧版飞行作品。`main` 维护已发布的稳定版。
+`dev` 上的 Studio 0.23.1 修复了半径滑条和视口标注的小数误差。编译器仍为 0.23.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 ## 实战基础特效合集Ⅴ · 霜印
 

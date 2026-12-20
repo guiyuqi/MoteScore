@@ -128,7 +128,10 @@ impl Desk {
                 painting.text(
                     center + (end - center) * 0.5 - vec2(0., 10.),
                     Align2::CENTER_BOTTOM,
-                    format!("{} 格", r.radius),
+                    format!(
+                        "{} 格",
+                        egui::emath::format_with_minimum_decimals(r.radius, 0)
+                    ),
                     FontId::proportional(15.),
                     PAPER,
                 );

@@ -1,4 +1,4 @@
-# MCFX Studio 0.23.0 · 快速上手
+# MCFX Studio 0.23.1 · 快速上手
 
 适用于 Windows x64 和 Minecraft Java 1.21.8。编辑器需要可用的图形驱动，游戏只需原版数据包。
 

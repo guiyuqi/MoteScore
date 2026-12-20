@@ -113,12 +113,15 @@ pub(super) fn slider<T: egui::emath::Numeric>(
         });
     });
     ui.spacing_mut().slider_width = ui.available_width();
-    ui.add(
-        egui::Slider::new(x, min..=max)
-            .show_value(false)
-            .clamping(egui::SliderClamping::Edits)
-            .step_by(if T::INTEGRAL { 1. } else { 0.01 }),
-    );
+    let slider = egui::Slider::new(x, min..=max)
+        .show_value(false)
+        .clamping(egui::SliderClamping::Edits);
+    ui.add(if T::INTEGRAL {
+        slider
+    } else {
+        // Round after snapping so the document stores 3.3 even for 0.25 + 305 × 0.01.
+        slider.step_by(0.01).max_decimals(2)
+    });
 }
 pub(super) fn choice<T: Copy + PartialEq>(ui: &mut Ui, x: &mut T, items: &[(T, &str)]) {
     ui.horizontal(|ui| {
@@ -884,6 +887,9 @@ impl Flow {
         }
         let mut r = Recipe::preset(0);
         r.copies = 16;
+        if tab == "practiceradius" {
+            r.radius = 3.3000000000000003; // 0.23.0 slider output at step 305.
+        }
         if tab == "practiceguard" {
             r.minimum = 6;
         }
@@ -978,14 +984,11 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn drag_target_and_reopen_keeps_lock_and_undo() -> Result<()> {
+    fn pointer_frames(
+        dir: &Path,
+    ) -> impl Fn(&mut Desk, Pos2, Option<bool>) -> egui::FullOutput + '_ {
         let ctx = egui::Context::default();
-        let dir = test_directory("hunt-gesture")?;
-        let mut work = Desk::new(Recipe::hunt(0), &dir, false)?;
-        let old = work.doc.clone();
-        let camera = work.camera;
-        let frame = |d: &mut Desk, p: Pos2, press: Option<bool>| {
+        move |d, p, press| {
             let mut raw = egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
                 ..Default::default()
@@ -999,10 +1002,60 @@ mod tests {
                     modifiers: Default::default(),
                 });
             }
-            let _ = ctx.run(raw, |ctx| {
-                d.draw(ctx, &dir, false);
-            });
+            ctx.run(raw, |ctx| {
+                d.draw(ctx, dir, false);
+            })
+        }
+    }
+
+    #[test]
+    fn radius_drag_displays_and_saves_decimal_steps() -> Result<()> {
+        let dir = test_directory("radius-drag")?;
+        let frame = pointer_frames(&dir);
+        let has_label = |out: &egui::FullOutput, label: &str| {
+            out.shapes.iter().any(|s| {
+                matches!(&s.shape, egui::Shape::Text(t) if t.pos.x < 900. && t.galley.text() == label)
+            })
         };
+        // Viewing a legacy or manually entered value must not change it.
+        let mut recipe = Recipe::preset(0);
+        recipe.radius = 3.125;
+        let mut precise = Desk::new(recipe, &dir, false)?;
+        let out = frame(&mut precise, Pos2::ZERO, None);
+        assert!(has_label(&out, "3.125 格"));
+        assert_eq!(precise.doc, precise.saved);
+
+        let mut flow = Flow::start(dir.clone(), None)?;
+        flow.practice_demo("practiceradius", 16)?;
+        let mut work = flow.desk.take().unwrap();
+        let initial = frame(&mut work, Pos2::ZERO, None);
+        assert!(has_label(&initial, "3.3 格"));
+        assert_eq!(work.doc, work.saved);
+
+        let handle = pos2(1029., 260.); // Radius 3.3 on the 1280 × 800 workbench.
+        frame(&mut work, handle, Some(true));
+        frame(&mut work, handle + vec2(60., 0.), None);
+        assert!(work.doc.radius > 4.);
+        let dragged = frame(&mut work, handle, None);
+        frame(&mut work, handle, Some(false));
+        assert_eq!(work.doc.radius, 3.3);
+        assert!(has_label(&dragged, "3.3 格"));
+        assert!(work.save(&dir));
+        assert_eq!(
+            Recipe::parse(&fs::read(work.last.as_ref().unwrap())?)?.radius,
+            3.3
+        );
+        fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn drag_target_and_reopen_keeps_lock_and_undo() -> Result<()> {
+        let dir = test_directory("hunt-gesture")?;
+        let mut work = Desk::new(Recipe::hunt(0), &dir, false)?;
+        let old = work.doc.clone();
+        let camera = work.camera;
+        let frame = pointer_frames(&dir);
         let a = pos2(651., 429.);
         let b = pos2(537., 425.);
         frame(&mut work, a, None);
@@ -1021,7 +1074,7 @@ mod tests {
         let recipe = Recipe::parse(&fs::read(work.last.as_ref().unwrap())?)?;
         assert_eq!(recipe, work.doc);
         assert_eq!(recipe.binding.as_ref().unwrap().lock, Some(20));
-        fs::remove_dir_all(dir)?;
+        fs::remove_dir_all(&dir)?;
         Ok(())
     }
 
