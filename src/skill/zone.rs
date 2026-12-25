@@ -130,7 +130,7 @@ pub(crate) fn dummy() -> Vec<Site<'static>> {
         .map(|y| dot([0., y, 0.], [0.77, 0.46, 0.97], 0.78))
         .collect()
 }
-fn dot(position: V, color: V, scale: f64) -> Site<'static> {
+pub(super) fn dot(position: V, color: V, scale: f64) -> Site<'static> {
     Site {
         emitter: "zone",
         index: 0,

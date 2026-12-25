@@ -60,6 +60,7 @@ pub(super) struct Editor {
     job: Option<Job>,
     audit: Option<SkillAudit>,
     export: Option<(Output, bool)>,
+    regression: bool,
     mode: Output,
 }
 impl Editor {
@@ -131,6 +132,7 @@ impl Editor {
             job: None,
             audit: None,
             export: None,
+            regression: false,
             mode: Output::Practice,
         };
         e.refresh();
@@ -148,7 +150,24 @@ impl Editor {
             let t = e.t;
             e.select_input(0);
             e.fit_actors();
-            e.t = if e.doc.field.as_ref().is_some_and(|f| f.inputs.is_empty()) {
+            if e.doc.label.contains("避锋")
+                || e.doc.label.contains("示界")
+                || e.doc.label.contains("穿隙")
+            {
+                e.space_demo();
+            }
+            e.t = if e.doc.label.contains("穿隙") {
+                e.run
+                    .as_ref()
+                    .and_then(|r| {
+                        r.playback.rows.iter().position(|v| {
+                            v.sweeps
+                                .iter()
+                                .any(|s| s.pairs.iter().any(|p| p.result == "hit"))
+                        })
+                    })
+                    .map_or(t, |u| u as u32)
+            } else if e.doc.field.as_ref().is_some_and(|f| f.inputs.is_empty()) {
                 0
             } else {
                 t
@@ -177,7 +196,9 @@ impl Editor {
         self.note.clear();
         match self.doc.resolve(self.project.as_ref()) {
             Ok(p) => {
-                self.t = self.t.min(p.score.duration - 1);
+                if !self.arena.recording {
+                    self.t = self.t.min(p.score.duration - 1);
+                }
                 self.run = Some(p.score.simulate());
                 self.plan = Some(p);
                 self.error = None;
@@ -189,6 +210,8 @@ impl Editor {
                 self.playing = false;
             }
         }
+        self.arena.collision_tick = None;
+        self.update_space();
     }
     fn commit(&mut self) {
         if let Some(before) = self.gesture.take()
@@ -319,6 +342,7 @@ impl Editor {
         }
     }
     fn publish(&mut self, root: &Path, out: Output, capture: bool, profile: Option<PathBuf>) {
+        let regression = std::mem::take(&mut self.regression);
         let Some(revision) = self.plan.as_ref().map(|p| p.revision.clone()) else {
             return;
         };
@@ -338,6 +362,17 @@ impl Editor {
                 let current = project.as_ref().map(Project::fresh).transpose()?;
                 let p = d.resolve(current.as_ref())?;
                 ensure!(p.revision == revision, "工程素材已经改变，请先刷新预览");
+                if regression {
+                    let result = p.visual_check()?;
+                    let count = result["variants"].as_array().map_or(0, Vec::len);
+                    let path = arena::folder(&root, &d.id)?.join("visual-check.json");
+                    fs::write(&path, serde_json::to_vec_pretty(&result)?)?;
+                    return Ok((
+                        path,
+                        format!("{count} 组视觉回归通过，命中与事件一致。"),
+                        None,
+                    ));
+                }
                 if let Some(file) = profile {
                     let mut data = Profile::open(&file)?;
                     return Ok((
@@ -490,6 +525,7 @@ impl Editor {
                 self.doc.casts.retain(|c| c.skill != a.id);
                 if let Some(f) = &mut self.doc.field {
                     f.rules.remove(&a.id);
+                    f.space.bindings.remove(&a.id);
                     f.inputs.retain(|v| v.skill != a.id);
                     for actor in &mut f.actors {
                         actor.gear.retain(|id| *id != a.id);
@@ -590,6 +626,7 @@ impl Editor {
             "物品",
             "姿势",
             "技能组",
+            "行为",
             "全部",
         ];
         ui.horizontal_wrapped(|ui| {
@@ -601,7 +638,7 @@ impl Editor {
         let search = self.search.to_lowercase();
         let mut found = false;
         for (key, e) in &self.index {
-            if (self.kind != 8 && e.kind != kinds[self.kind])
+            if (self.kind != kinds.len() - 1 && e.kind != kinds[self.kind])
                 || (self.starred && !self.favs.contains(key))
                 || (!format!("{key} {} {:?} {:?}", e.label, e.uses, e.used_by)
                     .to_lowercase()
@@ -835,6 +872,12 @@ impl Editor {
             }
             ui.small("每个技能编译一次。保留触发器，移除测试入口。");
             ui.separator();
+            if ui.button("运行视觉参数回归").clicked() {
+                self.regression = true;
+                self.export = Some((self.mode, false));
+            }
+            ui.small("在副本上更换拖尾、颜色与预算，检查命中位置和事件顺序。");
+            ui.separator();
             ui.strong("Observer 验证");
             ui.horizontal_wrapped(|ui| {
                 for (m, k) in [
@@ -962,6 +1005,9 @@ impl Editor {
                 );
             }
         }
+        if has_field {
+            self.paint_scenery(&paint, r);
+        }
         if let Some(run) = &self.run
             && (self.t as usize) < run.playback.rows.len()
         {
@@ -1002,7 +1048,13 @@ impl Editor {
         paint.text(
             at,
             Align2::LEFT_TOP,
-            self.doc.label.replace("ⅩⅢ", " XIII").replace("Ⅻ", " XII"),
+            self.doc
+                .label
+                .replace("ⅩⅥ", " XVI")
+                .replace("ⅩⅤ", " XV")
+                .replace("ⅩⅣ", " XIV")
+                .replace("ⅩⅢ", " XIII")
+                .replace("Ⅻ", " XII"),
             FontId::proportional(18.),
             PAPER,
         );
@@ -1021,11 +1073,24 @@ impl Editor {
                 MINT,
             );
         }
+        if has_field && !self.arena.physics.exceeded.is_empty() {
+            let m = &self.arena.physics;
+            paint.text(
+                at + vec2(0., 49.),
+                Align2::LEFT_TOP,
+                format!(
+                    "物理检查超预算   {} / {}  ·  {} t  峰值",
+                    m.peak, m.limit, m.peak_tick
+                ),
+                FontId::proportional(14.),
+                AMBER,
+            );
+        }
         paint.text(
             r.right_bottom() - vec2(14., 14.),
             Align2::RIGHT_BOTTOM,
             if has_field {
-                "左键选人    ·    右键锁定    ·    拖动移位    ·    1–9 施法    ·    X 打断"
+                self.field_hint()
             } else {
                 "Shift + 点击施法    ·    拖动编号移位    ·    滚轮缩放"
             },
@@ -1182,6 +1247,29 @@ impl Editor {
                 let a = &mut self.doc.slots[self.slot];
                 let mut d = ed.source();
                 d.id = a.id.clone();
+                if let Some(old) = self
+                    .plan
+                    .as_ref()
+                    .and_then(|p| p.score.doc.skills.get(&a.id))
+                    && let Some(map) = self
+                        .doc
+                        .field
+                        .as_mut()
+                        .and_then(|f| f.space.bindings.get_mut(&a.id))
+                {
+                    for k in &d.tracks {
+                        if !matches!(k.action, mcfx::skill::Action::Zone(_)) {
+                            continue;
+                        }
+                        let from = old.warning_for(&k.id).map_or(&k.id, |i| &old.tracks[i].id);
+                        let to = d.warning_for(&k.id).map_or(&k.id, |i| &d.tracks[i].id);
+                        if from != to
+                            && let Some(bind) = map.remove(from)
+                        {
+                            map.insert(to.clone(), bind);
+                        }
+                    }
+                }
                 a.mode = Mode::Copy;
                 a.snapshot = Some(d);
                 a.revision = None;
@@ -1259,7 +1347,11 @@ impl Editor {
             && let Some(path) =
                 ctx.input(|i| i.raw.dropped_files.first().and_then(|d| d.path.clone()))
         {
-            if path.to_string_lossy().ends_with(".skill.json") {
+            if path.to_string_lossy().ends_with(".terrain.json") {
+                if let Err(e) = self.terrain_file(&path) {
+                    self.error = Some(format!("{e:#}"));
+                }
+            } else if path.to_string_lossy().ends_with(".skill.json") {
                 let result = (|| -> Result<Slot> {
                     ensure!(fs::metadata(&path)?.len() <= 4 << 20, "技能超过 4 MiB");
                     let s = Skill::parse(&fs::read(path)?)?.resolve(self.project.as_ref())?;
@@ -1424,7 +1516,7 @@ impl Editor {
                         .show(ui, |ui| match self.page {
                             0 => self.shelf(ui, root),
                             1 => self.trigger(ui),
-                            3 if self.doc.field.is_some() => self.characters(ui),
+                            3 if self.doc.field.is_some() => self.battlefield(ui),
                             _ => self.release(ui),
                         });
                 });

@@ -1,0 +1,98 @@
+[
+  {
+    "donor": "points_1",
+    "reserve": 32,
+    "limit": 32,
+    "rules": [
+      {
+        "on": "exit",
+        "key": 0,
+        "progress": 1,
+        "protected": true,
+        "style": "rain",
+        "count": 4,
+        "ticks": 5,
+        "delay": 1,
+        "speed": 0.46,
+        "spread": 70,
+        "gravity": 0.16,
+        "inherit": 0.22,
+        "color": [
+          1,
+          0.88,
+          0.45
+        ],
+        "end_color": [
+          1,
+          0.22,
+          0.04
+        ],
+        "size": 0.54,
+        "end_size": 0.24,
+        "flash": true
+      }
+    ]
+  },
+  {
+    "donor": "points_1",
+    "reserve": 24,
+    "limit": 8,
+    "rules": [
+      {
+        "on": "exit",
+        "key": 0,
+        "progress": 1,
+        "protected": true,
+        "style": "flash",
+        "count": 1,
+        "ticks": 1,
+        "delay": 1,
+        "color": [
+          1,
+          0.96,
+          0.61
+        ],
+        "size": 0.72
+      }
+    ]
+  },
+  {
+    "donor": "surface_1",
+    "reserve": 6,
+    "limit": 12,
+    "rules": [
+      {
+        "on": "exit",
+        "key": 1,
+        "progress": 0.55,
+        "style": "cone",
+        "axis": [
+          0.45,
+          1,
+          0.1
+        ],
+        "count": 2,
+        "ticks": 7,
+        "delay": 1,
+        "speed": 0.13,
+        "spread": 60,
+        "gravity": -0.008,
+        "drag": 0.065,
+        "inherit": 0.32,
+        "color": [
+          1,
+          0.71,
+          0.44
+        ],
+        "end_color": [
+          1,
+          0.27,
+          0.4
+        ],
+        "size": 0.48,
+        "end_size": 0.21,
+        "flash": true
+      }
+    ]
+  }
+]

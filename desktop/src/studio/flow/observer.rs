@@ -8,7 +8,7 @@ const MODES: [&str; 4] = [
     "无分段 / 当前",
     "当前 / 智能分段",
 ];
-const COLORS: [Color32; 2] = [MINT, AMBER];
+const COLORS: [Color32; 3] = [MINT, AMBER, Color32::from_rgb(161, 172, 255)];
 struct Snapshot {
     source: Scene,
     dependencies: Value,
@@ -124,7 +124,8 @@ impl Capture {
             image,
             egui::TextureOptions::LINEAR,
         );
-        if self.textures.len() >= 2 {
+        // Keep all columns for the current view resident when comparing three packs.
+        if self.textures.len() >= self.profile.report.plan.packs.len() {
             drop(self.textures.remove(0));
         }
         self.textures.push((row, t, tex.clone()));
@@ -479,7 +480,7 @@ impl Flow {
                             .report
                             .rows
                             .iter()
-                            .position(|r| r.view == p.views[o.view] && r.key == ["A", "B"][j])
+                            .position(|r| r.view == p.views[o.view] && r.key == ["A", "B", "C"][j])
                             .unwrap()
                     })
                     .collect::<Vec<_>>();
@@ -500,7 +501,7 @@ impl Flow {
                     for (j, &i) in indices.iter().enumerate() {
                         let peak = c.profile.report.rows[i].exact.peak_tick;
                         if ui
-                            .button(format!("{} 峰值 {peak} t", ["A", "B"][j]))
+                            .button(format!("{} 峰值 {peak} t", ["A", "B", "C"][j]))
                             .clicked()
                         {
                             *t = peak;
@@ -599,6 +600,40 @@ impl Flow {
                                     ));
                                 } else {
                                     ui.colored_label(DIM, "仅逐刻采集，未测实时帧率");
+                                }
+                                for (n, clock) in r.clocks.iter().enumerate() {
+                                    let ms = |k:&str| clock.longest.get(k).map_or_else(|| "—".into(),|v| format!("{v:.1}"));
+                                    ui.small(format!("#{} 最长间隔 ms · 写包 {} / 网络 {} / 主线程 {}",n+1,ms("writeMs"),ms("networkMs"),ms("elapsedMs")));
+                                    if !(clock.server && clock.network) {
+                                        ui.colored_label(DIM, "缺少双端计时，无法归因");
+                                    }
+                                    if let Some(save) = clock.max_save_ms && save > 0. {
+                                        ui.small(format!("本轮自动存档最长 {save:.2} ms"));
+                                    }
+                                    if let Some(ref window) = clock.window {
+                                        match window.status.as_str() {
+                                            "waited"=>{ui.small(format!("采样前等待自动存档 {:.2} 秒",window.seconds.unwrap_or_default()));},
+                                            "unavailable"|"timeout"=>{ui.small("未能预判存档窗口，按原计划播放");},
+                                            _=>{}
+                                        }
+                                    }
+                                    if let Some(s) = &clock.client_frames {
+                                        ui.small(format!("含尾段 · P95 / 99 / 99.9  {:.1} / {:.1} / {:.1} ms · 1% 低帧 {:.1}",s.p95,s.p99,s.p999,s.low));
+                                        ui.small(format!("最长 {:.1} ms · 超 50 / 100 / 200 ms  {} / {} / {} 帧",s.worst,s.over[0],s.over[1],s.over[2]));
+                                        for f in &s.incidents {
+                                            let details=f.parts.iter().map(|(k,v)|format!("{k} {v:.2}")).collect::<Vec<_>>().join(" · ");
+                                            let host=f.host_ms.map_or_else(||"缺测".into(),|v|format!("{v:.0}"));
+                                            if ui.link(format!("{} t · 长帧 {:.1} ms · {}",f.tick,f.ms,f.stage)).on_hover_text(format!("{details} ms\n主线程 CPU {:.1} · JVM 心跳 {:.1} · Windows 延迟 {host} ms。同期信号只作定位参考。",f.cpu_ms,f.watchdog_ms)).clicked(){
+                                                *t=f.tick;
+                                            }
+                                        }
+                                    }
+                                    for gap in &clock.stalls {
+                                        let label = format!("{} t · {} {:.1} ms · {}",gap.tick,gap.phase,gap.intervals["elapsedMs"],gap.stage);
+                                        if ui.link(label).on_hover_text(format!("渲染 {} 帧 · 后续 20 ms 追赶 {} 刻。跳到这次停顿。",gap.frames,gap.catch_up)).clicked() {
+                                            *t = gap.tick;
+                                        }
+                                    }
                                 }
                                 if let Some(first) =
                                     r.ticks.samples.iter().position(|s| s.evicted > 0)
@@ -783,5 +818,37 @@ fn live_capture_when_requested() -> Result<()> {
     assert!(c.profile.report.rows[0].exact.packets > c.profile.report.rows[1].exact.packets);
     assert!(c.profile.frame(1, 85)?.starts_with(b"\x89PNG"));
     println!("A/B {}", c.path.display());
+    Ok(())
+}
+
+#[test]
+fn fin_observer_three_columns_are_cached_across_repaints() -> Result<()> {
+    let Some(path) = std::env::var_os("MCFX_FIN_STUDY") else {
+        return Ok(());
+    };
+    let ctx = egui::Context::default();
+    let mut c = Capture::read(PathBuf::from(path).join("full/profile.zip"))?;
+    let rows: Vec<_> = c
+        .profile
+        .report
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| r.view == "detail")
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(rows.len(), 3);
+    for tick in [105, 107] {
+        let mut ids = vec![];
+        for &i in &rows {
+            let texture = c.texture(&ctx, i, tick)?;
+            assert_eq!(texture.size(), [1280, 720]);
+            ids.push(texture.id());
+        }
+        for (i, &row) in rows.iter().enumerate() {
+            assert_eq!(c.texture(&ctx, row, tick)?.id(), ids[i]);
+        }
+        assert_eq!(c.textures.len(), 3);
+    }
     Ok(())
 }

@@ -1,0 +1,191 @@
+[
+  {
+    "donor": "points_1",
+    "limit": 34,
+    "reserve": 10,
+    "rules": [
+      {
+        "on": "stay_end",
+        "slots": [
+          20
+        ],
+        "key": 0,
+        "protected": true,
+        "delay": 0,
+        "ticks": 10,
+        "pattern": {
+          "source": "minnow",
+          "to": 7,
+          "offset": [
+            0,
+            0.65,
+            0
+          ],
+          "scale": 0.93,
+          "motion": {
+            "attach": "heading",
+            "release": 10,
+            "coast": 0.45,
+            "rate": 1.55,
+            "repeat": true,
+            "phase_step": 0.28,
+            "seed": 49,
+            "keep_shape": true,
+            "copies": 3,
+            "layout": "arc",
+            "spacing": 1.76,
+            "order": "outward",
+            "stagger": 1,
+            "edits": [
+              {
+                "id": 1,
+                "priority": true,
+                "scale": 1.15,
+                "duration": 11
+              },
+              {
+                "id": 0,
+                "color": [
+                  0.26,
+                  0.9,
+                  1.0
+                ],
+                "rate": 0.8
+              },
+              {
+                "id": 2,
+                "color": [
+                  0.42,
+                  0.96,
+                  1.0
+                ],
+                "rate": 1.18
+              }
+            ],
+            "maps": [
+              {
+                "input": "age",
+                "target": "spread",
+                "curve": [
+                  0.65,
+                  1.12,
+                  1.36
+                ]
+              },
+              {
+                "input": "speed",
+                "target": "rate",
+                "curve": [
+                  0.85,
+                  1.18,
+                  1.6
+                ]
+              }
+            ]
+          },
+          "gather": "batch"
+        }
+      },
+      {
+        "on": "child_end",
+        "parent": 0,
+        "delay": 1,
+        "ticks": 3,
+        "pattern": {
+          "source": "tidelet",
+          "to": 4,
+          "gather": "center",
+          "scale": 0.78,
+          "rotation": [
+            31.0,
+            0.0,
+            -6.0
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "donor": "points_1",
+    "limit": 12,
+    "reserve": 16,
+    "rules": [
+      {
+        "on": "stay_end",
+        "slots": [
+          0
+        ],
+        "key": 0,
+        "protected": true,
+        "delay": 0,
+        "ticks": 12,
+        "pattern": {
+          "source": "minnow",
+          "to": 7,
+          "offset": [
+            0,
+            0.22,
+            0
+          ],
+          "scale": 1.15,
+          "motion": {
+            "attach": "heading",
+            "release": 11,
+            "coast": 0.48,
+            "rate": 1.75,
+            "repeat": true,
+            "phase_step": 0.28,
+            "seed": 49,
+            "keep_shape": true
+          }
+        }
+      }
+    ]
+  },
+  {
+    "donor": "surface_1",
+    "limit": 18,
+    "reserve": 6,
+    "rules": [
+      {
+        "on": "exit",
+        "key": 1,
+        "progress": 0.25,
+        "delay": 0,
+        "ticks": 9,
+        "pattern": {
+          "source": "moth",
+          "to": 7,
+          "offset": [
+            0,
+            0.59,
+            0
+          ],
+          "scale": 0.97,
+          "motion": {
+            "attach": "position",
+            "release": 6,
+            "coast": 0.72,
+            "rate": 1.85,
+            "repeat": true,
+            "phase_step": 0.33,
+            "seed": 49,
+            "keep_shape": true,
+            "maps": [
+              {
+                "input": "age",
+                "target": "scale",
+                "curve": [
+                  0.55,
+                  1.1,
+                  0.62
+                ]
+              }
+            ]
+          },
+          "jitter": 0.18
+        }
+      }
+    ]
+  }
+]

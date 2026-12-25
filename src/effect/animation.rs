@@ -1,7 +1,7 @@
 //! Keyframe curves shared by the editor, the preview and the baked compiler.
 use super::{Fixed, Vec3};
 use anyhow::{Result, ensure};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 #[derive(Deserialize)]
@@ -20,9 +20,9 @@ pub(super) struct Key<T> {
     easing: Easing,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Serialize, Default, Debug, PartialEq, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
-enum Easing {
+pub enum Easing {
     #[default]
     Linear,
     Step,
@@ -31,7 +31,7 @@ enum Easing {
     EaseOut,
 }
 impl Easing {
-    fn factor(&self, t: f64) -> f64 {
+    pub(super) fn factor(&self, t: f64) -> f64 {
         match self {
             Self::Linear => t,
             Self::Step => 0.,
@@ -52,6 +52,18 @@ impl Interpolate for f64 {
 impl Interpolate for Vec3 {
     fn between(self, b: Self, f: f64) -> Self {
         std::array::from_fn(|i| self[i].between(b[i], f))
+    }
+}
+impl Curve {
+    pub(super) fn validate_progress(&self) -> Result<()> {
+        self.validate(101, "运动进度", |x| (0.0..=1.).contains(&x))?;
+        ensure!(
+            matches!(self,Self::Animated{keyframes:k} if
+            k[0].tick==0 && k[0].value==0. && k.last().is_some_and(|v|v.tick==100 && v.value==1.)
+            && k.windows(2).all(|w|w[0].value<=w[1].value && w[0].easing!=Easing::Step)),
+            "运动进度须从 0 到 100%，不能倒退或跳变，可用等高关键点停驻"
+        );
+        Ok(())
     }
 }
 impl<T: Interpolate> Curve<T> {

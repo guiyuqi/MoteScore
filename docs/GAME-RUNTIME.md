@@ -2,6 +2,41 @@
 
 适用于 Minecraft Java 1.21.8。按版本列出已经实现的功能，文末保留早期设计供参考。
 
+## 0.34 飞行物与受击体积
+
+选择 `samples/slip/sgapf-game-1.21.8.zip`。以下例子假设施法者已有 `blade` 标签，目标有 `boss` 标签。目标需在 16 格内，箭沿施法者的视线发射，高度 0.75 格。正式包从所在世界读取方块与实体。安装同名空间的其他示例时请一次只选一个。
+
+```mcfunction
+tag @e[tag=boss] add duel.target
+scoreboard players set @e[tag=boss] duel.team 2
+scoreboard players set @e[tag=blade] duel.team 1
+scoreboard players set @e[tag=boss] duel.hw 19
+scoreboard players set @e[tag=boss] duel.hh 58
+execute as @e[tag=blade,limit=1] at @s run function duel:cast/iceblade
+```
+
+- `duel.hw` 和 `duel.hh` 分别是水平半宽和半高，以 1/64 格为单位，各取 0–128。两项都为 0 或未设时，中心取脚底上方一格的点。只设半宽时按球检测。两者为正时，盒从脚底向上延伸。正式服可为不同实体单独配置，角色战场的预设数值只随排练包生成。
+- 瞬移发生时，为目标加上 `duel.blink`，让调度器在这一刻跳过目标的位移线。调度后移掉该标签。新箭首刻会以目标当前位置为准。区域脉冲保持原有的脚底点和时刻语义。
+- `#physics duel.b` 是本刻飞行物检查权重，`#physics_peak` 和 `#physics_over` 记录峰值与超限刻数。每步计 1，有方块检查再加 1，每个候选实体计 16。可在编辑器调整预算，或在服务器用 `scoreboard players set #physics_limit duel.b 512` 改阈值。超过时调用函数标签 `#duel:on_physics_over`。请在回调中只记账或安排稍后执行的处理，当刻保留所有判定。权重不是毫秒或命令行数。
+- 上下半砖、双半砖和四向直楼梯按方块状态识别。方块检查沿箭心以约 1/8 格的步长行进，贴边穿角比实体扫掠粗。转角楼梯、栅栏、门等沿用整格遮挡。实体受击盒按各轴外扩箭半径计算，盒角略宽。区分视觉半径与判定半径可参阅[穿隙手册](../examples/SLIP.md)。
+
+## 0.32 动态走位与空间交互
+
+`samples/evade` 下的三个正式包与「交刃」正式包共用 `duel` 命名空间。任选一个安装，或用不同前缀重新导出。以 `edashf-game-1.21.8.zip` 为例，先为测试场的一名剑士和一个目标分别打上 `blade`、`boss` 标签。确保目标在剑士面前约两格半。
+
+```mcfunction
+tag @e[tag=boss] add duel.target
+scoreboard players set @e[tag=boss] duel.team 2
+scoreboard players set @e[tag=blade] duel.team 1
+execute as @e[tag=blade,limit=1] at @s run function duel:cast/shcut
+```
+
+剑士在释放后仍可平移和转向，判定在第 15 刻取当前姿态。用 `ewallf-game` 时调用 `duel:cast/iceblade`。用 `ehuntf-game` 时有 `blade0` 到 `blade7` 八个技能。接入正式地图时由地图控制玩家输入和角色移动。共享战场的运动关键帧用于排练与录像。
+
+「选敌需视线」影响起手目标，「掩体挡区域」在区域触发时查遮挡，「弹道穿墙」只影响飞行物。受阻的区域判定记为未命中，不触发命中回调。地面投影最多向下 8 格。正式包检查实际方块，空气、洞穴空气、虚空空气、水为可穿过集合，其他方块按整格处理。排练使用快照的相对坐标与展示实体，半开区间比较采用每格 64 单位的精度。两种模式都不会用方块指令改造场地。
+
+轨道绑定分别指定位置和水平朝向。偏移随选定方向旋转，之后可选贴地。锁定刻数从该轨起效算起。事件点和弹体发射在起效时取样。需要连续跟随飞行物的视觉子轨应从该弹体的开始事件触发，并在「绑定」选择「父飞行物」。子轨会跟随同一次发射，撞墙或命中后可继续停在接触点。
+
 ## 0.31 共享战场
 
 交刃随附的 `csplitf-game-1.21.8.zip` 和 `craidf-game-1.21.8.zip` 使用相同的 `duel` 命名空间，任选其一安装。以下以双人接力为例。编辑器自行导出的包请使用实际生成的前缀。下面三个标签 `mage`、`blade` 和 `boss` 由地图作者分配给单独的实体。

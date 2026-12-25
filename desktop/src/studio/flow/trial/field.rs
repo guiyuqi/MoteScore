@@ -1,11 +1,21 @@
 use super::*;
+mod collision;
+mod guide;
+mod space;
 use mcfx::trial::field::{Actor, Field, Input, LIMIT, Outcome, Side};
+use mcfx::trial::space::Face;
+use space::{Spatial, Tool, add_key};
 
 #[derive(Default)]
 pub(super) struct Controls {
     pub owner: usize,
     pub aim: Option<usize>,
     endpoint: bool,
+    space: Spatial,
+    guide: guide::Guides,
+    pub physics: mcfx::trial::physics::Budget,
+    pub contact: usize,
+    pub collision_tick: Option<u32>,
     zoom: u32,
     pub recording: bool,
     drag_time: Option<(usize, u32)>,
@@ -57,17 +67,87 @@ pub(super) fn conditions(ui: &mut Ui, f: &mut Field, id: &str) {
             ),
         );
     }
+    ui.horizontal_wrapped(|ui| {
+        ui.checkbox(&mut r.sight, "选敌需视线");
+        ui.checkbox(&mut r.cover, "掩体挡区域");
+        ui.checkbox(&mut r.pass, "弹道穿墙");
+    });
     if old != r {
         f.rules.insert(id.to_owned(), r);
     }
     ui.small("同刻按输入顺序检查，命中产生的状态从下一刻可用于施法。");
 }
 impl Editor {
+    pub(super) fn update_space(&mut self) {
+        self.arena.physics = self
+            .plan
+            .as_ref()
+            .zip(self.run.as_ref())
+            .map(|(p, r)| p.physics(r))
+            .unwrap_or_default();
+        self.arena.guide.checks = self
+            .plan
+            .as_ref()
+            .zip(self.run.as_ref())
+            .map(|(p, r)| p.warning_checks(r))
+            .unwrap_or_default();
+        self.arena.space.checks = self
+            .plan
+            .as_ref()
+            .map(|p| p.spatial_checks())
+            .unwrap_or_default();
+    }
+    pub(super) fn field_hint(&self) -> &'static str {
+        match self.arena.space.tool {
+            Tool::Map if self.page == 3 => "拖动障碍编号移位    ·    滚轮缩放    ·    右侧调整边界",
+            Tool::Motion if self.page == 3 => "拖动角色记录走位    ·    拖动时间轴菱形改时刻",
+            Tool::Guide if self.page == 3 => {
+                "拖动白点改尺寸    ·    红叉为遮挡    ·    青色为结算边界"
+            }
+            Tool::Collision if self.page == 3 => {
+                "青线为箭体    ·    琥珀色为目标运动    ·    白点为接触位置"
+            }
+            Tool::Debug if self.page == 3 => "点右侧判定跳转    ·    红色表示受阻    ·    滚轮缩放",
+            _ => "左键选人    ·    右键锁定    ·    拖动移位    ·    1–9 施法    ·    X 打断",
+        }
+    }
+    pub(super) fn space_demo(&mut self) {
+        self.arena.guide.debug = self.doc.id.starts_with("bwall");
+        self.arena.space.tool = if self.doc.label.contains("穿隙") {
+            self.arena.owner = 1;
+            self.arena.aim = None;
+            Tool::Collision
+        } else if self.doc.label.contains("示界") {
+            Tool::Guide
+        } else if self.doc.id.starts_with("ewall") || self.doc.id.starts_with("ehunt") {
+            Tool::Debug
+        } else {
+            Tool::Motion
+        };
+        if self.doc.id.starts_with("efeint") {
+            self.arena.owner = 1;
+            self.arena.aim = None;
+        }
+    }
     pub(super) fn fit_actors(&mut self) {
         let Some(f) = &self.doc.field else { return };
         let mut lo = f.actors[0].path.from;
         let mut hi = lo;
-        for p in f.actors.iter().flat_map(|a| [a.path.from, a.path.to]) {
+        for p in f
+            .actors
+            .iter()
+            .flat_map(|a| {
+                [a.path.from, a.path.to]
+                    .into_iter()
+                    .chain(a.keys.iter().map(|k| k.pos))
+            })
+            .chain(
+                f.space
+                    .obstacles
+                    .iter()
+                    .flat_map(|b| [b.min.map(f64::from), b.max.map(f64::from)]),
+            )
+        {
             for j in 0..3 {
                 lo[j] = lo[j].min(p[j]);
                 hi[j] = hi[j].max(p[j]);
@@ -76,7 +156,11 @@ impl Editor {
         self.camera = Camera {
             yaw: -0.32,
             pitch: 0.83,
-            zoom: 6.1 / ((hi[0] - lo[0]).max(hi[2] - lo[2]) as f32 + 4.).max(8.),
+            zoom: (if f.actors.iter().any(|a| !a.keys.is_empty()) {
+                7.9
+            } else {
+                6.1
+            }) / ((hi[0] - lo[0]).max(hi[2] - lo[2]) as f32 + 4.).max(8.),
             target: [
                 ((lo[0] + hi[0]) * 0.5) as f32,
                 ((lo[1] + hi[1]) * 0.5 + 0.5) as f32,
@@ -179,6 +263,31 @@ impl Editor {
         if ctx.input(|v| v.key_pressed(Key::X)) {
             self.record(true);
         }
+        if self.page == 3
+            && let Some(f) = &mut self.doc.field
+        {
+            let owner = self.arena.owner;
+            if ctx.input(|v| v.key_pressed(Key::K)) {
+                self.arena.space.tool = Tool::Motion;
+                add_key(&mut f.actors[owner], self.t);
+            }
+            if ctx.input(|v| v.key_pressed(Key::Delete)) {
+                match self.arena.space.tool {
+                    Tool::Motion => {
+                        f.actors[owner].keys.retain(|k| k.tick != self.t);
+                        return;
+                    }
+                    Tool::Map => {
+                        let j = self.arena.space.tile;
+                        if j < f.space.obstacles.len() {
+                            f.space.obstacles.remove(j);
+                        }
+                        return;
+                    }
+                    _ => {}
+                }
+            }
+        }
         if ctx.input(|v| v.key_pressed(Key::Delete))
             && let Some(f) = &mut self.doc.field
             && self.focus < f.inputs.len()
@@ -247,38 +356,45 @@ impl Editor {
             ui.add(DragValue::new(&mut a.team).range(1..=8).prefix("队伍 "));
             ui.add(DragValue::new(&mut a.yaw).range(-180..=180).suffix("°"));
         });
-        ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut c.endpoint, false, "起点");
-            ui.selectable_value(&mut c.endpoint, true, "终点");
-            ui.add(
-                DragValue::new(&mut a.path.travel)
-                    .range(1..=160)
-                    .suffix(" t 到达"),
+        if !a.keys.is_empty() {
+            ui.colored_label(
+                MINT,
+                format!("已启用 {} 个运动帧，请到走位页编辑。", a.keys.len()),
             );
-            if ui.small_button("原地").clicked() {
-                a.path.to = a.path.from;
-                c.endpoint = false;
-            }
-        });
-        let fixed = a.path.from == a.path.to;
-        let xyz = if c.endpoint {
-            &mut a.path.to
         } else {
-            &mut a.path.from
-        };
-        ui.horizontal(|ui| {
-            for (v, axis) in xyz.iter_mut().zip(["X ", "Y ", "Z "]) {
+            ui.horizontal_wrapped(|ui| {
+                ui.selectable_value(&mut c.endpoint, false, "起点");
+                ui.selectable_value(&mut c.endpoint, true, "终点");
                 ui.add(
-                    DragValue::new(v)
-                        .speed(0.05)
-                        .range(-30.0..=30.)
-                        .prefix(axis)
-                        .max_decimals(2),
+                    DragValue::new(&mut a.path.travel)
+                        .range(1..=160)
+                        .suffix(" t 到达"),
                 );
+                if ui.small_button("原地").clicked() {
+                    a.path.to = a.path.from;
+                    c.endpoint = false;
+                }
+            });
+            let fixed = a.path.from == a.path.to;
+            let xyz = if c.endpoint {
+                &mut a.path.to
+            } else {
+                &mut a.path.from
+            };
+            ui.horizontal(|ui| {
+                for (v, axis) in xyz.iter_mut().zip(["X ", "Y ", "Z "]) {
+                    ui.add(
+                        DragValue::new(v)
+                            .speed(0.05)
+                            .range(-30.0..=30.)
+                            .prefix(axis)
+                            .max_decimals(2),
+                    );
+                }
+            });
+            if fixed && !c.endpoint {
+                a.path.to = a.path.from;
             }
-        });
-        if fixed && !c.endpoint {
-            a.path.to = a.path.from;
         }
         ui.horizontal(|ui| {
             let mut out = a.exit.is_some();
@@ -308,6 +424,15 @@ impl Editor {
         {
             let j = c.owner;
             f.actors.remove(j);
+            for a in &mut f.actors {
+                if let Face::Look(n) = a.face {
+                    a.face = if n == j {
+                        Face::Keys
+                    } else {
+                        Face::Look(n - usize::from(n > j))
+                    };
+                }
+            }
             f.inputs.retain(|i| i.actor != j && i.target != Some(j));
             for i in &mut f.inputs {
                 if i.actor > j {
@@ -442,15 +567,61 @@ impl Editor {
         }
     }
     pub(super) fn actor_input(&mut self, ui: &mut Ui, r: Rect, res: &egui::Response, invert: bool) {
+        if self.guide_input(ui, r, res) {
+            return;
+        }
         let cam = self.camera;
         let f = self.doc.field.as_mut().unwrap();
         let c = &mut self.arena;
+        if self.page == 3 && c.space.tool == Tool::Map {
+            let s = &mut c.space;
+            let hit = |p: Pos2| {
+                f.space
+                    .obstacles
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(j, o)| {
+                        let delta = p - cam.project(r, o.center().map(|v| v as f32)).0;
+                        (delta.length() < 18.).then_some((j, delta))
+                    })
+                    .min_by(|a, b| a.1.length_sq().total_cmp(&b.1.length_sq()))
+            };
+            if res.clicked()
+                && let Some((i, _)) = res.interact_pointer_pos().and_then(hit)
+            {
+                s.tile = i;
+            }
+            if res.drag_started_by(egui::PointerButton::Primary) {
+                s.moving = ui.input(|i| i.pointer.press_origin()).and_then(hit);
+            }
+            if !ui.input(|i| i.pointer.any_down()) {
+                s.moving = None;
+            }
+            if let Some((i, delta)) = s.moving
+                && let Some(o) = f.space.obstacles.get_mut(i)
+            {
+                s.tile = i;
+                let mut plane = cam;
+                let p = o.center();
+                plane.target[1] -= p[1] as f32;
+                if let Some([x, z]) = res
+                    .interact_pointer_pos()
+                    .and_then(|q| desk::ground(plane, r, q - delta))
+                {
+                    o.translate([(x - p[0]).round() as i32, 0, (z - p[2]).round() as i32]);
+                }
+            } else {
+                self.camera.navigate(res, invert);
+            }
+            return;
+        }
+        let motion = self.page == 3 && c.space.tool == Tool::Motion;
         let pick = |pt: Pos2| {
             f.actors
                 .iter()
                 .enumerate()
                 .filter_map(|(j, a)| {
-                    let v = a.path.at(self.t);
+                    let v = a.sample(self.t).pos;
                     let delta = pt - cam.project(r, v.map(|x| x as f32)).0;
                     (delta.length() < 21.).then_some((j, delta))
                 })
@@ -458,25 +629,71 @@ impl Editor {
         };
         let hit = res.interact_pointer_pos().and_then(pick);
         if res.drag_started_by(egui::PointerButton::Primary) {
-            self.drag = ui.input(|i| i.pointer.press_origin()).and_then(pick);
+            let pos = ui.input(|i| i.pointer.press_origin());
+            self.drag = pos.and_then(pick);
+            if motion
+                && !c.recording
+                && let Some(pt) = pos
+                && self.drag.is_none()
+            {
+                let owner = c.owner;
+                if let Some((t, d)) = f.actors[owner]
+                    .keys
+                    .iter()
+                    .filter_map(|k| {
+                        let d = pt - cam.project(r, k.pos.map(|v| v as f32)).0;
+                        (d.length() < 12.).then_some((k.tick, d))
+                    })
+                    .min_by(|a, b| a.1.length_sq().total_cmp(&b.1.length_sq()))
+                {
+                    self.drag = Some((owner, d));
+                    self.t = t;
+                }
+            }
         }
         if let Some((j, delta)) = self.drag {
+            let mut plane = cam;
+            if let Some(a) = f.actors.get(j) {
+                plane.target[1] -= a.sample(self.t).pos[1] as f32;
+            }
             if let Some([x, z]) = res
                 .interact_pointer_pos()
-                .and_then(|p| desk::ground(cam, r, p - delta))
+                .and_then(|p| desk::ground(plane, r, p - delta))
                 && let Some(a) = f.actors.get_mut(j)
             {
                 c.owner = j;
                 if c.aim == Some(j) {
                     c.aim = None;
                 }
-                self.playing = false;
-                let v = a.path.at(self.t);
+                if !c.recording {
+                    self.playing = false;
+                }
+                if motion || c.recording {
+                    if !c.recording
+                        || a.keys
+                            .last()
+                            .is_none_or(|k| k.tick == self.t || self.t.abs_diff(k.tick) >= 2)
+                    {
+                        add_key(a, self.t);
+                        if let Some(k) = a.keys.iter_mut().find(|k| k.tick == self.t) {
+                            k.pos[0] = snap(x).clamp(-30., 30.);
+                            k.pos[2] = snap(z).clamp(-30., 30.);
+                        } else {
+                            self.error = Some("最多 96 帧，录制区间为 0–959 t".into());
+                            self.playing = false;
+                        }
+                    }
+                    return;
+                }
+                let v = a.sample(self.t).pos;
                 for (k, value) in [(0, x), (2, z)] {
                     let d = snap(value) - v[k];
-                    if c.endpoint {
+                    if c.endpoint && a.keys.is_empty() {
                         a.path.to[k] = snap(value).clamp(-30., 30.);
                     } else {
+                        for key in &mut a.keys {
+                            key.pos[k] = (key.pos[k] + d).clamp(-30., 30.)
+                        }
                         a.path.from[k] = (a.path.from[k] + d).clamp(-30., 30.);
                         a.path.to[k] = (a.path.to[k] + d).clamp(-30., 30.);
                     }
@@ -513,13 +730,16 @@ impl Editor {
         let f = self.doc.field.as_ref().unwrap();
         let c = &self.arena;
         let proj = |v: [f64; 3]| self.camera.project(r, v.map(|x| x as f32)).0;
+        self.overlay(p, r);
+        self.guide_overlay(p, r);
+        self.collision_overlay(p, r);
         let src = &f.actors[c.owner];
         if let Some(aim) = c.aim {
-            let points = [src.path.at(self.t), f.actors[aim].path.at(self.t)].map(proj);
+            let points = [src.sample(self.t).pos, f.actors[aim].sample(self.t).pos].map(proj);
             p.line_segment(points, (1.3, AMBER.gamma_multiply(0.6)));
         }
         for (j, a) in f.actors.iter().enumerate() {
-            let v = a.path.at(self.t);
+            let v = a.sample(self.t).pos;
             let at = proj(v);
             let color = if !a.alive(self.t) {
                 DIM
@@ -528,14 +748,23 @@ impl Editor {
             } else {
                 AMBER
             };
-            if a.path.from != a.path.to {
+            if !a.keys.is_empty() {
+                let mut prev = a.path.from;
+                for k in &a.keys {
+                    p.line_segment([proj(prev), proj(k.pos)], (1.4, color.gamma_multiply(0.58)));
+                    if j == c.owner {
+                        p.circle_stroke(proj(k.pos), 5., (1.4, color));
+                    }
+                    prev = k.pos;
+                }
+            } else if a.path.from != a.path.to {
                 p.line_segment(
                     [a.path.from, a.path.to].map(proj),
                     (1.5, color.gamma_multiply(0.6)),
                 );
                 p.circle_stroke(proj(a.path.to), 5., (1.5, color));
             }
-            let yaw = (a.yaw as f64).to_radians();
+            let yaw = f.pose(j, self.t).yaw.to_radians();
             let tip = proj([v[0] - 0.65 * yaw.sin(), v[1], v[2] + 0.65 * yaw.cos()]);
             p.arrow(at, tip - at, (2., color));
             p.circle_filled(at, 11., BG);
@@ -743,10 +972,19 @@ impl Editor {
                     (self.arena.zoom as i32 + wheel.signum() as i32).clamp(0, 4) as u32;
             }
         }
-        let total = self.arena.drag_time.map_or(duration, |(_, n)| n).max(1);
+        let motion = self.page == 3 && self.arena.space.tool == Tool::Motion;
+        let total = self
+            .arena
+            .space
+            .time
+            .map_or_else(
+                || self.arena.drag_time.map_or(duration, |(_, n)| n),
+                |(_, _, n)| n,
+            )
+            .max(1);
         let width = (ui.available_width() - 22.).max(440.) * (1 << self.arena.zoom) as f32;
         ScrollArea::both().id_salt("field-timeline").show(ui, |ui| {
-            let row = 26.;
+            let row = if motion { 46. } else { 26. };
             let (rect, res) = ui.allocate_exact_size(
                 vec2(width, row * (f.actors.len() + 1) as f32),
                 Sense::click_and_drag(),
@@ -754,7 +992,7 @@ impl Editor {
             let paint = ui.painter();
             let left = rect.left() + 128.;
             let x = |t: u32| left + (rect.right() - left - 14.) * (t as f32 / total as f32);
-            let y = |j: usize| rect.top() + row * (j as f32 + 1.5);
+            let y = |j: usize| rect.top() + 39. + row * j as f32;
             let line = |x: f32, color: Color32| {
                 paint.line_segment([pos2(x, rect.top()), pos2(x, rect.bottom())], (1., color));
             };
@@ -851,6 +1089,26 @@ impl Editor {
                             Color32::from_rgb(38, 72, 99)
                         },
                     );
+                    for c in self.arena.guide.checks.iter().filter(|c| {
+                        self.plan
+                            .as_ref()
+                            .and_then(|p| p.battle.as_ref())
+                            .and_then(|b| b.accepted.get(c.lane))
+                            == Some(&j)
+                    }) {
+                        let stroke = if c.status == "同步" {
+                            AMBER
+                        } else {
+                            Color32::LIGHT_RED
+                        };
+                        let from = x(c.start);
+                        let to = x(c.end);
+                        paint.line_segment([pos2(from, cy + 6.), pos2(to, cy + 6.)], (2.8, stroke));
+                        if let Some(t) = c.lock {
+                            paint.circle_filled(pos2(x(t), cy + 5.), 3.6, Color32::WHITE);
+                        }
+                        paint.circle_filled(pos2(to, cy + 5.), 3.6, stroke);
+                    }
                     for ev in &l.run.events {
                         let pt = x(l.start + ev.tick);
                         paint.line_segment(
@@ -895,6 +1153,41 @@ impl Editor {
                     over = Some(j);
                 }
             }
+            let mut knot = None;
+            if motion {
+                for (j, a) in f.actors.iter().enumerate() {
+                    let cy = y(j) + 21.;
+                    paint.text(
+                        pos2(rect.left() + 20., cy),
+                        Align2::LEFT_CENTER,
+                        "走位",
+                        font.clone(),
+                        DIM,
+                    );
+                    paint.line_segment(
+                        [pos2(left, cy), pos2(x(total), cy)],
+                        (1., DIM.gamma_multiply(0.5)),
+                    );
+                    for (n, k) in a.keys.iter().enumerate() {
+                        let pos = pos2(x(k.tick), cy);
+                        let color = if k.tick == self.t && j == self.arena.owner {
+                            AMBER
+                        } else {
+                            MINT
+                        };
+                        paint.add(egui::Shape::convex_polygon(
+                            [vec2(-5., 0.), vec2(0., -5.), vec2(5., 0.), vec2(0., 5.)]
+                                .map(|v| pos + v)
+                                .to_vec(),
+                            color,
+                            egui::Stroke::NONE,
+                        ));
+                        if pt.is_some_and(|p| p.distance(pos) < 9.) {
+                            knot = Some((j, n));
+                        }
+                    }
+                }
+            }
             line(x(self.t.min(total)), PAPER);
             if let Some(j) = over {
                 let i = &f.inputs[j];
@@ -911,6 +1204,14 @@ impl Editor {
                     .round() as u32;
                 if res.drag_started() {
                     let origin = ui.input(|i| i.pointer.press_origin()).unwrap_or(pos);
+                    if motion {
+                        self.arena.space.time = f.actors.iter().enumerate().find_map(|(j, a)| {
+                            a.keys
+                                .iter()
+                                .position(|k| origin.distance(pos2(x(k.tick), y(j) + 21.)) < 10.)
+                                .map(|n| (j, n, total))
+                        });
+                    }
                     self.arena.drag_time = f
                         .inputs
                         .iter()
@@ -919,15 +1220,38 @@ impl Editor {
                         .map(|(j, _)| (j, total));
                 }
                 if res.dragged()
+                    && let Some((j, n, _)) = self.arena.space.time
+                    && let Some(a) = f.actors.get_mut(j)
+                    && n < a.keys.len()
+                {
+                    let lo = if n == 0 { 0 } else { a.keys[n - 1].tick + 1 };
+                    let hi = a.keys.get(n + 1).map_or(959, |k| k.tick - 1);
+                    a.keys[n].tick = time.clamp(lo, hi);
+                    self.arena.owner = j;
+                    seek = Some(a.keys[n].tick);
+                } else if res.dragged()
                     && let Some((j, _)) = self.arena.drag_time
                 {
                     moved = Some((j, time.min(959)));
                 } else if res.clicked() || res.double_clicked() {
-                    if let Some(j) = over {
+                    if let Some((j, n)) = knot {
+                        self.arena.owner = j;
+                        seek = Some(f.actors[j].keys[n].tick);
+                    } else if let Some(j) = over {
                         select = Some(j);
                         self.edit = res.double_clicked() && !f.inputs[j].skill.is_empty();
                     } else {
-                        if let Some(j) = (0..f.actors.len()).find(|&j| (pos.y - y(j)).abs() < 13.) {
+                        if motion
+                            && let Some(j) =
+                                (0..f.actors.len()).find(|&j| (pos.y - y(j) - 21.).abs() < 10.)
+                        {
+                            self.arena.owner = j;
+                            if res.double_clicked() && pos.x >= left {
+                                add_key(&mut f.actors[j], time.min(duration - 1));
+                            }
+                        } else if let Some(j) =
+                            (0..f.actors.len()).find(|&j| (pos.y - y(j)).abs() < 13.)
+                        {
                             self.arena.owner = j;
                             if self.arena.aim == Some(j) {
                                 self.arena.aim = None;
@@ -943,6 +1267,7 @@ impl Editor {
             }
             if !ui.input(|i| i.pointer.any_down()) {
                 self.arena.drag_time = None;
+                self.arena.space.time = None;
             }
         });
         if let Some((j, t)) = moved
@@ -964,6 +1289,26 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn snapshot_waits_for_confirmation_and_undo_restores_collision() -> Result<()> {
+        let root = std::env::temp_dir();
+        let d = Trial::evade(3, Policy::Fair);
+        let mut e = Editor::new(d.clone(), None, &root)?;
+        assert_eq!(e.arena.space.checks[0].reason, "撞墙");
+        e.terrain_file(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples/evade/lab.terrain.json"),
+        )?;
+        assert!(e.doc == d && e.page == 3 && e.arena.space.tool == Tool::Map);
+        e.gesture = Some(d.clone());
+        e.apply_terrain();
+        e.refresh();
+        e.commit();
+        assert!(e.arena.space.checks.iter().all(|c| c.reason != "撞墙"));
+        e.history(true);
+        assert_eq!(e.doc, d);
+        assert_eq!(e.arena.space.checks[0].reason, "撞墙");
+        Ok(())
+    }
     #[test]
     fn drag_before_hit_and_undo_and_recast() -> Result<()> {
         let root = std::env::temp_dir();

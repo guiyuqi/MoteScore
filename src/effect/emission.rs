@@ -1,6 +1,19 @@
 //! An optional second stream on a layer. It samples the same transformed motif
 //! at launch, so the already emitted trail stays behind when the source moves.
+mod behavior;
+pub mod events;
+pub mod formation;
+mod inspection;
+mod rhythm;
+pub use rhythm::{Arrival, GuideMotion, GuideSummary};
+mod tempo;
+pub use inspection::ParticleTrace;
+pub(crate) fn check_behavior(items: &serde_json::Value) -> Result<()> {
+    behavior::check_asset(items)
+}
+mod brush;
 mod dynamics;
+mod release;
 use super::{
     Curve, Effect, EmitterIR, LayerMap, ParticleIR, Schedule, Site, Vec3,
     array::{cross, dot},
@@ -8,6 +21,7 @@ use super::{
 };
 use anyhow::{Result, ensure};
 pub(super) use dynamics::{Field, validate_fields};
+pub(super) use release::plan_surfaces;
 use serde::Deserialize;
 use std::f64::consts::TAU;
 
@@ -33,6 +47,9 @@ enum Direction {
     Outward,
     Inward,
     Tangent,
+    Normal,
+    Stroke,
+    Edge,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -68,7 +85,12 @@ pub(super) struct Emission {
     gravity: f64,
     drag: f64,
     spin_deg: f64,
+    surface: Option<release::Source>,
+    #[serde(default)]
+    behaviors: Vec<behavior::Behavior>,
+    behavior_link: Option<behavior::Link>,
     life: Option<dynamics::Life>,
+    events: Option<events::Book>,
     #[serde(default)]
     fields: Vec<String>,
 }
@@ -136,6 +158,21 @@ impl Emission {
                 && (-360.0..=360.).contains(&self.spin_deg),
             "发射器运动参数超出范围"
         );
+        if let Some(b) = &self.events {
+            b.validate()?;
+            ensure!(
+                !b.active() || self.mode != Mode::Native,
+                "粒子事件需要轨迹或混合发射"
+            );
+        }
+        behavior::validate(&self.behaviors)?;
+        if let Some(link) = &self.behavior_link {
+            ensure!(
+                crate::project::safe_id(&link.id) && !link.base.is_empty(),
+                "行为引用无效"
+            );
+            behavior::validate(&link.base)?;
+        }
         if let Some(l) = &self.life {
             l.validate()?;
         }
@@ -205,10 +242,26 @@ pub(super) struct Stream {
     // Prefix sums let the load chart count overlapping trails in constant time.
     prefix: Vec<u32>,
     dynamic: Option<dynamics::Dynamic>,
+    plan: Option<release::Plan>,
 }
 impl EmitterIR {
     pub(super) fn setup(&mut self, settings: Emission, seed: u64, duration: u32) -> Result<()> {
         settings.validate(duration)?;
+        ensure!(
+            self.parent_surface.is_none() || (settings.surface.is_some() && !settings.draw_source),
+            "关联发射器不能重复绘制来源曲面"
+        );
+        ensure!(
+            settings.surface.is_some()
+                || !matches!(
+                    settings.direction,
+                    Direction::Normal | Direction::Stroke | Direction::Edge
+                ),
+            "曲面方向需要局部发射源"
+        );
+        if let Some(source) = &settings.surface {
+            source.validate(self)?;
+        }
         if !settings.enabled {
             return Ok(());
         }
@@ -217,7 +270,7 @@ impl EmitterIR {
         let mut sum = 0;
         prefix.push(0);
         for t in 0..duration {
-            if settings.hits(&self.schedule, t) {
+            if settings.surface.is_none() && settings.hits(&self.schedule, t) {
                 let fraction = self.selection(t).total as f64 / size as f64;
                 sum += (settings.rate.at(t) * fraction).round() as u32;
             }
@@ -229,14 +282,26 @@ impl EmitterIR {
             seed,
             prefix,
             dynamic: None,
+            plan: None,
         });
         Ok(())
     }
     pub(super) fn show_source(&self) -> bool {
-        self.stream.as_ref().is_none_or(|s| s.settings.draw_source)
+        self.parent_surface.is_none() && self.stream.as_ref().is_none_or(|s| s.settings.draw_source)
     }
     pub(super) fn runs(&self, t: u32, mut f: impl FnMut(usize, ParticleIR)) {
-        if let Some(path) = &self.path {
+        for p in self.secondary.samples(t) {
+            f(1, p.dust);
+        }
+        let mut f = |n, p| f(n, self.finish.map_or(p, |l| l.paint(p)));
+        for dust in self.relay.fills(t) {
+            f(1, dust);
+        }
+        if let Some(plan) = &self.accents {
+            for p in &plan.rows[t as usize] {
+                f(1, p.dust);
+            }
+        } else if let Some(path) = &self.path {
             if let Some(row) = path.frames.get(&t) {
                 for group in row.chunk_by(|a, b| a.dust.scale == b.dust.scale) {
                     f(group.len(), group[0].dust);
@@ -244,7 +309,7 @@ impl EmitterIR {
             }
         } else if self.show_source() && self.schedule.hits(t) {
             f(
-                self.selection(t).total,
+                self.selection(t).total - self.relay.given(t),
                 ParticleIR {
                     scale: self.appearance.scale.at(t),
                     ..self.dust
@@ -252,6 +317,12 @@ impl EmitterIR {
             );
         }
         if let Some(s) = &self.stream {
+            if let Some(plan) = &s.plan {
+                let held = plan.held[t as usize].len();
+                if held > 0 {
+                    f(held, self.output_at(t, false));
+                }
+            }
             let (native, trail) = s.counts(t);
             if native > 0 {
                 f(native, self.output_at(t, true));
@@ -275,7 +346,7 @@ impl EmitterIR {
         }
     }
     pub(super) fn each_tick(&self, duration: u32, mut f: impl FnMut(u32)) {
-        if self.stream.is_some() {
+        if self.stream.is_some() || self.accents.is_some() {
             (0..duration).for_each(f);
         } else {
             if let Some(path) = &self.path {
@@ -286,6 +357,16 @@ impl EmitterIR {
         }
     }
     fn output_at(&self, t: u32, native: bool) -> ParticleIR {
+        if self.parent_surface.is_some() && !native {
+            return ParticleIR {
+                color: self.appearance.color.at(t),
+                scale: self.appearance.scale.at(t),
+                count: 1,
+                speed: 0.,
+                delta: [0.; 3],
+                ..self.dust
+            };
+        }
         ParticleIR {
             role: self.dust.role,
             kind: if native == self.dust.kind.dust() {
@@ -319,6 +400,12 @@ impl EmitterIR {
         }
     }
     pub(super) fn local_point(&self, tick: u32, index: usize) -> Vec3 {
+        if let Some(sk) = &self.geometry.skeleton {
+            return sk.frames[tick as usize].dots[index];
+        }
+        if let Some(surface) = &self.geometry.surface {
+            return surface.point(tick, index);
+        }
         let p = &self.geometry.samples[index];
         let mut radius = self.geometry.radius.as_ref().map_or(0., |c| c.at(tick));
         let mut drop = 0.;
@@ -412,8 +499,15 @@ impl Effect {
         if n == 0 {
             return;
         }
+        if let Some(plan) = &s.plan {
+            for j in 0..n.min(limit) {
+                let k = j * n / n.min(limit);
+                f(self.detached(s, plan, t, k));
+            }
+            return;
+        }
         let selected = e.selection(t);
-        let transform = e.placement.at(t, self.parents.at(e.group, t));
+        let transform = super::kinematics::WorldFrame::new(e, &self.parents, &self.offsets, t);
         let angle_cos = libm::cos(p.cone_deg.at(t).to_radians());
         let speed = p.speed.at(t);
         let seed = s.birth_seed(t);
@@ -429,8 +523,8 @@ impl Effect {
             let (copy, slot) = selected.slot(rank);
             let index = e.geometry.order.get(slot).copied().unwrap_or(slot);
             let mut random = pattern::random(s.shot_seed(t, k));
-            let (map, rotation) = transform.map(copy);
-            let center = plus(map.point([0.; 3]), self.offset(t));
+            let (map, rotation) = transform.copy(copy);
+            let center = map.point([0.; 3]);
             let local = plus(e.local_point(t, index), p.jitter(local_axis, &mut random));
             let radial = map.vector(local);
             let axis = rotation.vector(local_axis);
@@ -439,6 +533,7 @@ impl Effect {
                 Direction::Outward => unit(radial, axis),
                 Direction::Inward => unit(scale(radial, -1.), axis),
                 Direction::Tangent => unit(cross(axis, radial), axis),
+                _ => unreachable!("surface direction requires a plan"),
             };
             let y = 1. - random() * (1. - angle_cos);
             let side = azimuth(direction, TAU * random());
@@ -456,7 +551,16 @@ impl Effect {
                 axis,
                 velocity,
                 index: copy * e.geometry.samples.len() as u32 + index as u32,
-                color: e.geometry.samples[index].color,
+                color: e.geometry.samples[index].color.or_else(|| {
+                    e.geometry
+                        .surface
+                        .as_ref()
+                        .filter(|s| {
+                            e.dust.kind.tint()
+                                && (s.settings.tip.is_some() || !s.settings.paint.is_empty())
+                        })
+                        .map(|s| s.color_at(t, index, e.appearance.color.at(t)))
+                }),
             });
         }
     }
@@ -469,6 +573,9 @@ impl Effect {
     ) -> Result<()> {
         let Some(s) = &e.stream else { return Ok(()) };
         let (native, trail) = s.counts(t);
+        if let Some(plan) = &s.plan {
+            self.attached(e, plan, t, sites, limit)?;
+        }
         if native + trail == 0 {
             return Ok(());
         }
@@ -523,14 +630,25 @@ impl Effect {
         }
         Ok(())
     }
-    /// The first copy supplies the UI anchor. Velocity lives in the rotation-only frame.
+    /// Use the active material sample, falling back to the first copy. Velocity lives in the rotation-only frame.
     pub fn emission_maps(&self, id: &str, t: u32) -> Option<(LayerMap, LayerMap)> {
         let e = self
             .emitters
             .iter()
             .find(|e| e.id == id && t < self.duration && e.stream.is_some())?;
-        let (a, b) = e.placement.at(t, self.parents.at(e.group, t)).map(0);
-        Some((a.shift(self.offset(t)), b))
+        if let Some((_, _, map, orientation)) = self.surface_basis(id, t) {
+            return Some((map, orientation));
+        }
+        if e.parent_surface.is_some() {
+            return None;
+        }
+        Some(super::kinematics::world(
+            e,
+            &self.parents,
+            &self.offsets,
+            0,
+            t,
+        ))
     }
     /// First point of the first copy, before jitter. The three vectors are
     /// one local unit along each region handle, including non-uniform scale.
@@ -541,7 +659,9 @@ impl Effect {
             .find(|e| e.id == id && t < self.duration)?;
         let p = &e.stream.as_ref()?.settings;
         let (map, _) = self.emission_maps(id, t)?;
-        let q = map.point(e.local_point(t, e.geometry.order.first().copied().unwrap_or(0)));
+        let q = self.surface_handle(id, t).map(|s| s.0).unwrap_or_else(|| {
+            map.point(e.local_point(t, e.geometry.order.first().copied().unwrap_or(0)))
+        });
         let mut axes = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
         if matches!(p.region, Region::Cone) {
             let y = unit(p.axis, [0., 1., 0.]);
@@ -559,6 +679,15 @@ impl Effect {
             .find(|e| e.id == id && t < self.duration)
             && let Some(s) = &e.stream
         {
+            if let Some(batch) = self.cached_traces(e, s, t) {
+                for tr in batch.iter().take(18) {
+                    if s.settings.mode != Mode::Trail {
+                        guides.push((true, (0..=12).map(|age| tr.shot.rod(age)).collect()));
+                    }
+                    guides.push((false, tr.path.clone()));
+                }
+                return guides;
+            }
             self.shots(e, s, t, 18, |shot| {
                 if s.settings.mode != Mode::Trail {
                     guides.push((true, (0..=12).map(|age| shot.rod(age)).collect()));
@@ -581,6 +710,13 @@ impl Effect {
             && let Some(s) = &e.stream
             && s.settings.mode != Mode::Native
         {
+            if let Some(batch) = self.cached_traces(e, s, t) {
+                return batch
+                    .iter()
+                    .take(18)
+                    .map(|tr| (tr.shot.traits.ticks, tr.path.clone()))
+                    .collect();
+            }
             self.shots(e, s, t, 18, |shot| {
                 out.push((shot.traits.ticks, self.trace(s, &shot, t)))
             });
@@ -601,12 +737,16 @@ impl Effect {
         (index < prefix.len()).then_some(index as u32 - 1)
     }
     pub fn emission_load(&self, id: &str, t: u32) -> Option<(usize, usize)> {
-        let s = self
+        let e = self
             .emitters
             .iter()
-            .find(|e| e.id == id && t < self.duration)?
-            .stream
-            .as_ref()?;
-        Some(s.counts(t))
+            .find(|e| e.id == id && t < self.duration)?;
+        let s = e.stream.as_ref()?;
+        let (a, b) = s.counts(t);
+        let b = b + e.secondary.samples(t).len() + e.relay.fills(t).count();
+        Some((
+            a,
+            b + s.plan.as_ref().map_or(0, |p| p.held[t as usize].len()),
+        ))
     }
 }

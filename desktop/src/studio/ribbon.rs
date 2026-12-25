@@ -4,11 +4,13 @@ use super::{
 };
 use eframe::egui::{Align, Frame, Layout, pos2};
 
-#[derive(Default, PartialEq, Eq, Clone, Copy, Hash)]
+#[derive(Default, PartialEq, Eq, Clone, Copy, Hash, Debug)]
 pub(super) enum Tab {
     #[default]
     Home,
     Draw,
+    Bones,
+    Ink,
     Emit,
     Life,
     Field,
@@ -35,7 +37,25 @@ pub(super) fn group(ui: &mut Ui, label: &str, tools: impl FnOnce(&mut Ui)) {
 
 impl Studio {
     pub(super) fn choose_tab(&mut self, tab: Tab) {
+        if matches!(tab, Tab::Draw | Tab::Ink)
+            && self.tab == Tab::Emit
+            && let Some(root) = self.material_index(self.selected)
+            && root != self.selected
+        {
+            self.focus_node(Node::Layer(root));
+        }
         self.tab = tab;
+        if tab == Tab::Bones {
+            self.rig_open();
+        }
+        if tab == Tab::Ink {
+            self.focus_node(Node::Layer(self.selected));
+            self.editor.select_shape();
+            self.tools.load = false;
+            self.running = false;
+            self.ink.stroke = None;
+            self.ink.gesture = None;
+        }
         self.tools.layers = false;
         if tab == Tab::Animate {
             self.show_animation(self.current_track());
@@ -60,7 +80,10 @@ impl Studio {
         }
         if tab == Tab::Draw {
             self.motion_tab = false;
-            if self.doc["emitters"][self.selected]["source"]["kind"] == "trajectory" {
+            if matches!(
+                self.doc["emitters"][self.selected]["source"]["kind"].as_str(),
+                Some("trajectory" | "surface")
+            ) {
                 self.editor.select_shape();
             }
         }
@@ -68,6 +91,31 @@ impl Studio {
     pub(super) fn example_menu(ui: &mut Ui, open: &mut Option<Vec<u8>>) {
         ui.menu_button("示例", |ui| {
             for (name, source) in [
+                ("云海 · 盘龙", COIL),
+                ("云海 · 行墨", BRUSH),
+                ("灯河 · 洄游", TIDE),
+                ("灯河 · 洄游 · 整移", TIDE_R),
+                ("云海 · 游龙", DRAGON),
+                ("云海 · 一笔", INKLINE),
+                ("灯河 · 灵鲤", CARP),
+                ("灯河 · 灵鲤 · 骨架", CARP_N),
+                ("花信 · 流萤", FIREFLY),
+                ("花信 · 萤火", EMBER),
+                ("蝶梦 · 星屑", STARS),
+                ("折扇 · 飞金", GILT),
+                ("折扇 · 疏金", FLECK),
+                ("蝶梦 · 鳞光", SCALES),
+                ("折扇 · 游金", FAN),
+                ("折扇 · 素金", SILK),
+                ("蝶梦 · 回环", HALO),
+                ("蝶梦  ·  流光", GLOW),
+                ("蝶梦  ·  微光", GLINT),
+                ("花信  ·  朝露", POLLEN),
+                ("蝶梦  ·  振羽", WING),
+                ("蝶梦  ·  轻羽", AIRWING),
+                ("花信  ·  重绽", FLORA),
+                ("花信  ·  一瓣春风", PETAL),
+                ("花信  ·  留白", PETAL_S),
                 ("坠星  ·  破空", flow::FALL),
                 ("归墟  ·  星海坍缩", ABYSS),
                 ("升华  ·  天穹之印", RISE),
@@ -128,6 +176,8 @@ impl Studio {
         });
         if let Some(p) = &self.workspace.project {
             let has = !p.effects.is_empty();
+            let on_demand = p.on_demand();
+            let current = p.effects.contains(&self.workspace.id);
             let cmd = format!(
                 "/function {}:mcfx/{}/attach",
                 p.namespace, self.workspace.id
@@ -137,9 +187,24 @@ impl Studio {
                     if ui.button("保存效果").clicked() {
                         self.save_button(false);
                     }
+                    if on_demand
+                        && ui
+                            .add_enabled(current && !self.dirty(), Button::new("只构建当前"))
+                            .on_hover_text(
+                                "只装入已保存的当前效果，替换示例包内的粒子函数。保留全部源文件。",
+                            )
+                            .on_disabled_hover_text("请先打开并保存工程效果")
+                            .clicked()
+                    {
+                        self.build_current();
+                    }
                     if ui
                         .add_enabled(has, Button::new("构建全部"))
-                        .on_hover_text("构建磁盘上已保存的效果")
+                        .on_hover_text(if on_demand {
+                            "装入全部效果与场景，启动耗时较长，仅用于压力测试"
+                        } else {
+                            "构建磁盘上已保存的效果"
+                        })
                         .clicked()
                     {
                         self.build_effects();
@@ -213,6 +278,8 @@ impl Studio {
                     for (tab, title) in [
                         (Tab::Home, "主页"),
                         (Tab::Draw, "形状"),
+                        (Tab::Bones, "骨架"),
+                        (Tab::Ink, "绘色"),
                         (Tab::Emit, "发射"),
                         (Tab::Life, "运动"),
                         (Tab::Animate, "动画"),
@@ -247,7 +314,7 @@ impl Studio {
                             )
                             .frame(false),
                         );
-                        if response.clicked() {
+                        if assembly::hit(response.clone(), title) {
                             self.choose_tab(tab);
                         }
                         if selected {
@@ -369,8 +436,24 @@ impl Studio {
                                     group(ui, "保存与导出", |ui| self.export_tools(ui));
                                 }
                             }
+                            Tab::Bones=>self.rig_ribbon(ui),
+                            Tab::Ink=>self.ink_ribbon(ui),
                             Tab::Draw => {
                                 group(ui, "空间造型", |ui| {
+                                    if ui.button("组合造型").clicked(){self.assemble();}
+                                    ui.menu_button("形变曲面",|ui|{
+                                        for form in mcfx::effect::morph::Form::ALL {
+                                            if ui.button(form.title()).clicked() {
+                                                let duration=self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
+                                                if self.add_art(sculpt::layer(form,duration)) {
+                                                    self.anim.track=Track::Reveal;
+                                                    self.jump(0);
+                                                    self.message="先调整初始形态，移动播放头后拖动控制点写入下一帧".into();
+                                                }
+                                                ui.close();
+                                            }
+                                        }
+                                    });
                                     ui.menu_button("参数轨迹",|ui|{
                                         for f in mcfx::effect::trajectory::Form::ALL {
                                             if ui.button(f.title()).clicked(){

@@ -1,7 +1,10 @@
 mod emitter;
+mod events;
 mod field;
+mod formation;
+mod motion;
 mod trajectory;
-use super::{DIM, MINT, Node, Studio, Tab, animation::Track};
+use super::{DIM, MINT, Node, Studio, Tab, animation::Track, sculpt};
 use crate::view::{AXES, COLORS, Camera, Scene, V, add, rotate, scale};
 use eframe::egui::{self, Color32, Painter, Pos2, Rect, Vec2};
 use mcfx::effect::LayerMap;
@@ -23,16 +26,20 @@ enum LayerTool {
 #[derive(Default)]
 pub(super) struct Editor {
     pub point: usize,
+    pub sculpt: sculpt::Tool,
     tool: LayerTool,
     pub observe: bool,
     pub area: bool,
     cancelled: bool,
     drag: Option<Drag>,
     #[cfg(test)]
-    rect: Option<Rect>,
+    pub(super) rect: Option<Rect>,
 }
 
 impl Editor {
+    pub(super) fn is_shaping(&self) -> bool {
+        self.tool == LayerTool::Shape && !self.observe
+    }
     pub(super) fn select_shape(&mut self) {
         self.tool = LayerTool::Shape;
         self.observe = false;
@@ -40,7 +47,11 @@ impl Editor {
 }
 #[derive(Clone, Copy)]
 enum Target {
+    Patch(sculpt::Grip),
     Emitter(emitter::Grip),
+    Guide(motion::Grip),
+    Formation(formation::Grip),
+    Event(events::Grip),
     Field(field::Grip),
     Stroke(trajectory::Grip),
     Bezier(usize),
@@ -65,7 +76,11 @@ impl Target {
             Self::Polyline(i) => format!("路径点 {}", i + 1),
             Self::Orbit => "起始点".into(),
             Self::Emitter(g) => g.label(),
+            Self::Formation(g) => g.label(),
+            Self::Event(g) => g.label().into(),
+            Self::Guide(g) => g.label(),
             Self::Field(g) => g.label(),
+            Self::Patch(g) => format!("控制点 {}", g.index + 1),
             Self::Stroke(g) => g.label(),
             Self::Move(..) => "位置".into(),
             Self::Rotate(..) => "旋转".into(),
@@ -74,7 +89,11 @@ impl Target {
     fn write(self, doc: &mut Value, value: Triple, tick: u32) {
         match self {
             Self::Emitter(g) => g.write(doc, value, tick),
+            Self::Formation(g) => g.write(doc, value),
+            Self::Event(g) => g.write(doc, value),
+            Self::Guide(g) => g.write(doc, value),
             Self::Field(g) => g.write(doc, value, tick),
+            Self::Patch(g) => g.write(doc, value, tick),
             Self::Stroke(g) => g.write(doc, value, tick),
             Self::Bezier(i) => doc["motion"][KEYS[i]] = json!(value),
             Self::Polyline(i) => doc["motion"]["points"][i] = json!(value),
@@ -185,6 +204,39 @@ impl Handle {
             {
                 return vec![];
             }
+            if layer["source"]["kind"] == "surface" {
+                let Some(surface) = app.effect.surface(layer["id"].as_str().unwrap()) else {
+                    return vec![];
+                };
+                let pose = surface.settings.pose(app.tick);
+                return surface
+                    .controls(app.tick)
+                    .iter()
+                    .enumerate()
+                    .map(|(index, p)| {
+                        let value = map.point(std::array::from_fn(|j| {
+                            p[j] + pose.wind[j]
+                                * surface.settings.weights.unwrap_or([1.; 16])[index]
+                        }));
+                        Self {
+                            target: Target::Patch(sculpt::Grip {
+                                mask: if layer["id"] == app.editor.sculpt.selection.0 {
+                                    app.editor.sculpt.selection.1
+                                } else {
+                                    0
+                                },
+                                layer: i,
+                                index,
+                                map,
+                                brush: app.editor.sculpt.brush,
+                                mirror: app.editor.sculpt.mirror,
+                            }),
+                            value,
+                            world: v(value),
+                        }
+                    })
+                    .collect();
+            }
             if layer["source"]["kind"] == "trajectory" {
                 return trajectory::handles(app, map);
             }
@@ -287,11 +339,21 @@ impl Handles {
         } else if app.tab == Tab::Life {
             vec![]
         } else if app.tab == Tab::Emit {
-            emitter::handles(app, rect)
+            if app.events_open() {
+                events::handles(app, rect)
+            } else if app.formation_open() {
+                formation::handles(app, rect)
+            } else if app.motion_open() {
+                motion::handles(app)
+            } else {
+                emitter::handles(app, rect)
+            }
         } else {
             Handle::list(app)
         };
-        let index = if app.tab == Tab::Field {
+        let index = if app.motion_open() {
+            app.channels.grip
+        } else if app.tab == Tab::Field {
             0
         } else if app.motion_tab {
             app.editor.point
@@ -306,7 +368,9 @@ impl Handles {
         let mut rotate = false;
         let mut arms = Default::default();
         if let Some(&h) = points.get(active)
-            && app.tab != Tab::Emit
+            && (app.tab != Tab::Emit || app.motion_open())
+            && !matches!(h.target,Target::Event(g) if !g.axes())
+            && !matches!(h.target,Target::Formation(g) if !g.axes())
         {
             let (center, k) = camera.project(rect, h.world);
             rotate = matches!(h.target, Target::Rotate(..));
@@ -371,6 +435,94 @@ impl Handles {
         hit
     }
 
+    fn surface_guides(&self, app: &Studio, painter: &Painter, rect: Rect) {
+        let Some(Target::Patch(g)) = self.points.first().map(|h| h.target) else {
+            return;
+        };
+        let id = app.doc["emitters"][g.layer]["id"].as_str().unwrap();
+        let Some(surface) = app.effect.surface(id) else {
+            return;
+        };
+        if g.mask > 0 {
+            for (i, p) in self.screen.iter().enumerate() {
+                if g.mask & (1 << i) != 0 {
+                    painter.circle_stroke(*p, 10., (1.8, GOLD));
+                }
+            }
+        }
+        let pose = surface.settings.pose(app.tick);
+        let controls = surface.controls(app.tick);
+        let w = surface.settings.weights.unwrap_or([1.; 16]);
+        let controls: mcfx::effect::morph::Net =
+            std::array::from_fn(|i| std::array::from_fn(|j| controls[i][j] + pose.wind[j] * w[i]));
+        let project = |map: LayerMap, p: Triple| app.camera.project(rect, v(map.point(p))).0;
+        for (i, &p) in self.screen.iter().enumerate() {
+            for (j, enabled) in [(i + 1, i % 4 < 3), (i + 4, i < 12)] {
+                if enabled {
+                    painter.line_segment(
+                        [p, self.screen[j]],
+                        (1., Color32::from_rgba_unmultiplied(129, 217, 231, 110)),
+                    );
+                }
+            }
+        }
+        // Iso-parametric lines expose folds even at low particle counts.
+        for flip in [false, true] {
+            for i in 0..=4 {
+                let u = i as f64 / 4.;
+                let pts = (0..=24)
+                    .map(|j| {
+                        let t = j as f64 / 24.;
+                        let p = mcfx::effect::morph::patch(
+                            &controls,
+                            if flip { [t, u] } else { [u, t] },
+                        );
+                        project(g.map, p)
+                    })
+                    .collect();
+                let edge = i == 0 || i == 4;
+                painter.add(egui::Shape::line(
+                    pts,
+                    if edge {
+                        (1.55, MINT)
+                    } else {
+                        (0.8, MINT.gamma_multiply(0.42))
+                    },
+                ));
+            }
+        }
+        let tool = &app.editor.sculpt;
+        if !tool.pairs {
+            return;
+        }
+        let pin = tool.pin.min(surface.settings.count - 1);
+        let now = |i| project(g.map, surface.point(app.tick, i));
+        if let Some(next) = surface.settings.keys.iter().find(|k| k.tick > app.tick)
+            && let Some(dest) = app.effect.layer_map(id, next.tick)
+        {
+            for i in (0..surface.settings.count)
+                .step_by(surface.settings.count.div_ceil(48))
+                .chain([pin])
+            {
+                let q = project(dest, surface.point(next.tick, i));
+                let color = if i == pin {
+                    GOLD
+                } else {
+                    Color32::from_rgba_unmultiplied(176, 182, 247, 128)
+                };
+                painter.line_segment([now(i), q], (if i == pin { 2. } else { 0.8 }, color));
+                painter.circle_filled(q, if i == pin { 4. } else { 2. }, color);
+            }
+        }
+        painter.circle_stroke(now(pin), 6., (2., GOLD));
+        painter.text(
+            now(pin) + Vec2::new(8., -9.),
+            egui::Align2::LEFT_BOTTOM,
+            format!("#{}", pin + 1),
+            egui::FontId::monospace(13.),
+            GOLD,
+        );
+    }
     fn paint(&self, painter: &Painter, hot: Option<Hit>) {
         let Some(handle) = self.points.get(self.active) else {
             return;
@@ -469,6 +621,7 @@ impl Handles {
 
 struct Drag {
     before: Vec<u8>,
+    initial_motion: Option<Value>,
     handle: Handle,
     hit: Hit,
     start: Pos2,
@@ -487,6 +640,16 @@ impl Drag {
     }
     fn update(&mut self, mouse: Pos2, snap: bool) -> Triple {
         let delta = mouse - self.start;
+        if let Target::Event(g) = self.handle.target
+            && let Some(value) = g.update(self, delta, snap)
+        {
+            return value;
+        }
+        if let Target::Formation(g) = self.handle.target
+            && let Some(value) = g.update(self, delta, snap)
+        {
+            return value;
+        }
         if let Target::Emitter(g) = self.handle.target {
             return g.update(self, delta, snap);
         }
@@ -536,12 +699,19 @@ impl Drag {
 impl Studio {
     pub(super) fn editing(&self) -> bool {
         self.editor.drag.is_some()
+            || self.dragging_bone()
+            || self.motion_dragging()
+            || self.mark_dragging()
+            || self.ink.stroke.is_some()
+            || self.ink.gesture.is_some()
+            || self.ink.moving.is_some()
+            || super::brush::tool(&self.editor.sculpt)
     }
     pub(super) fn has_shape_handles(&self) -> bool {
         self.node().is_layer()
             && matches!(
                 self.doc["emitters"][self.selected]["source"]["kind"].as_str(),
-                Some("line" | "bezier" | "stroke" | "trajectory")
+                Some("line" | "bezier" | "stroke" | "trajectory" | "surface")
             )
     }
     pub(super) fn tools(&mut self, ui: &mut egui::Ui) {
@@ -592,6 +762,52 @@ impl Studio {
         }
     }
 
+    pub(super) fn pick_surface(&mut self, p: Pos2, rect: Rect) {
+        let Ok(sites) = self.effect.frame(self.tick) else {
+            return;
+        };
+        let closest = sites
+            .iter()
+            .filter(|q| self.effect.surface(q.emitter).is_some())
+            .map(|q| {
+                (
+                    self.camera.project(rect, v(q.position)).0.distance(p),
+                    q.emitter,
+                )
+            })
+            .filter(|q| q.0 < 18.)
+            .min_by(|a, b| a.0.total_cmp(&b.0));
+        if let Some((_, id)) = closest {
+            let pick = self.doc["emitters"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .enumerate()
+                .find_map(|(i, l)| {
+                    if l["id"] == id {
+                        return Some((i, None));
+                    }
+                    l["copies"]
+                        .as_array()?
+                        .iter()
+                        .position(|c| c["id"] == id)
+                        .map(|k| (i, Some(k)))
+                });
+            if let Some((i, copy)) = pick {
+                self.focus_node(Node::Layer(i));
+                self.running = false;
+                self.editor.select_shape();
+                self.assembly.page = if copy.is_some() { 2 } else { 0 };
+                self.assembly.copy = copy.unwrap_or(0);
+                self.message = if copy.is_some() {
+                    "已选关联副本，控制网显示在源面上"
+                } else {
+                    "已选源面"
+                }
+                .into();
+            }
+        }
+    }
     fn manipulate(&mut self, ui: &egui::Ui, response: &egui::Response) {
         let rect = response.rect;
         let (down, press, mouse, esc, snap) = ui.input(|i| {
@@ -614,10 +830,17 @@ impl Studio {
             && response.hovered()
             && let Some(start) = mouse
         {
+            if self.tab == Tab::Draw && self.assembly.open && ui.input(|i| i.modifiers.alt) {
+                self.pick_surface(start, rect);
+                return;
+            }
             let handles = Handles::new(self, rect);
             if let Some(hit) = handles.pick(start) {
                 let index = match hit {
                     Hit::Point(i) => {
+                        if self.motion_open() {
+                            self.channels.grip = i;
+                        }
                         if !matches!(self.tab, Tab::Emit | Tab::Field) && self.motion_tab {
                             self.editor.point = i;
                         } else if !matches!(self.tab, Tab::Emit | Tab::Field)
@@ -630,6 +853,33 @@ impl Studio {
                     Hit::Axis(_) => handles.active,
                 };
                 let handle = handles.points[index];
+                if let Target::Patch(g) = handle.target {
+                    if ui.input(|i| i.modifiers.ctrl || i.modifiers.command) {
+                        self.editor.sculpt.selection = (
+                            self.doc["emitters"][g.layer]["id"].as_str().unwrap().into(),
+                            g.mask ^ (1 << index),
+                        );
+                        self.message = "Ctrl 点选多个控制点，拖动任一选中点一起移动".into();
+                        return;
+                    }
+                    if g.mask & (1 << index) == 0 {
+                        self.editor.sculpt.selection = Default::default();
+                    }
+                    let l = &self.doc["emitters"][g.layer];
+                    if let Ok(s) =
+                        serde_json::from_value::<mcfx::effect::rig::Seam>(l["seam"].clone())
+                        && (0..4).any(|j| {
+                            s.to.index(j, 0) == index || (s.smooth && s.to.index(j, 1) == index)
+                        })
+                    {
+                        self.message = format!("此控制点由 {} 的共边驱动，请编辑源面", s.master);
+                        return;
+                    }
+                    if l["source"]["settings"]["weights"][index] == 0. {
+                        self.message = "固定点   ·   在笔刷页解锁后移动".into();
+                        return;
+                    }
+                }
                 if let Target::Field(grip) = handle.target
                     && let Some(track) = grip.track()
                 {
@@ -637,6 +887,15 @@ impl Studio {
                 }
                 self.running = false;
                 let mut drag = Drag {
+                    initial_motion: if matches!(handle.target, Target::Event(_)) {
+                        Some(
+                            self.doc["emitters"][self.selected]["emission"]["events"]["rules"]
+                                [self.channels.events.rule]["pattern"]["motion"]
+                                .clone(),
+                        )
+                    } else {
+                        None
+                    },
                     before: self.snapshot.clone(),
                     handle,
                     hit,
@@ -677,10 +936,25 @@ impl Studio {
         {
             drag.moved = true;
             let value = drag.update(p, snap);
-            drag.handle.target.write(&mut self.doc, value, self.tick);
+            if let Target::Event(grip) = drag.handle.target
+                && let Some(motion) = &drag.initial_motion
+            {
+                grip.write_selection(
+                    &mut self.doc,
+                    value,
+                    &self.channels.events.selected,
+                    Some(motion),
+                );
+            } else {
+                drag.handle.target.write(&mut self.doc, value, self.tick);
+            }
             if self.validate_edit().is_ok() {
                 self.message = if let Target::Field(g) = drag.handle.target {
                     format!("{}   ·   Shift 吸附   ·   Esc 取消", g.label())
+                } else if let Target::Formation(g) = drag.handle.target
+                    && !g.axes()
+                {
+                    format!("{}  {:.3}   ·   Esc 取消", g.label(), value[0])
                 } else if let Target::Emitter(g) = drag.handle.target {
                     format!("{}   ·   Shift 吸附   ·   Esc 取消", g.label())
                 } else {
@@ -715,14 +989,35 @@ impl Studio {
         {
             self.editor.rect = Some(rect);
         }
-        if self.sketch.is_some() {
+        if self.tab == Tab::Bones {
+            self.rig_input(ui, &response);
+        } else if self.tab == Tab::Emit
+            && (if self.events_open() {
+                events::pick(self, ui, &response)
+            } else {
+                self.stay_input(ui, &response) || self.stream_input(ui, &response)
+            })
+        {
+        } else if self.snapping() && self.sketch.is_none() {
+            self.seam_gesture(ui, &response, false);
+        } else if self.tab == Tab::Ink && self.sketch.is_none() {
+            self.ink_input(ui, &response);
+        } else if self.sketch.is_some() {
             self.camera.navigate(&response, self.invert_x);
         } else {
-            self.manipulate(ui, &response);
+            if !self.paint_stroke(ui, &response) {
+                self.manipulate(ui, &response);
+            }
             if response.double_clicked()
                 && let Some(p) = response.interact_pointer_pos()
             {
-                trajectory::insert(self, rect, p);
+                if self.motion_open() {
+                    if !self.formation_open() && !self.events_open() {
+                        motion::insert(self, rect, p)
+                    }
+                } else {
+                    trajectory::insert(self, rect, p);
+                }
             }
         }
         self.camera.show(
@@ -732,13 +1027,41 @@ impl Studio {
                 effect: &self.effect,
                 tick: self.tick,
                 trail: self.ghost,
+                child: if self.events_open() && self.channels.events.solo > 0 {
+                    self.active_batch().map(|(batch, b)| {
+                        (
+                            self.doc["emitters"][self.selected]["id"].as_str().unwrap(),
+                            batch,
+                            (self.channels.events.solo == 2)
+                                .then(|| self.channels.events.anchor.min(b.anchors.len() - 1)),
+                        )
+                    })
+                } else {
+                    None
+                },
+                cohort: self.isolated_batch(),
                 guide: self.guide,
                 pose: self.workspace.pose.as_ref(),
                 elapsed: self.elapsed,
             },
         )?;
+        if self.tab == Tab::Bones {
+            self.rig_overlay(ui, &response);
+            return Ok(());
+        }
         if self.sketch.is_some() {
             self.paint_sketch(ui, &response);
+            return Ok(());
+        }
+        if self.mark_overlay(ui, &response) {
+            return Ok(());
+        }
+        if self.snapping() {
+            self.seam_gesture(ui, &response, true);
+            return Ok(());
+        }
+        if self.tab == Tab::Ink {
+            self.ink_overlay(ui, &response);
             return Ok(());
         }
         let handles = Handles::new(self, rect);
@@ -756,7 +1079,29 @@ impl Studio {
         }
         let painter = ui.painter_at(rect);
         if self.tab == Tab::Emit {
-            emitter::paint(self, &painter, rect, &handles, hot);
+            if self.events_open() {
+                #[cfg(test)]
+                ui.ctx().data_mut(|d| {
+                    d.insert_temp(egui::Id::new("event47-grips"), handles.screen.clone())
+                });
+                events::paint(self, &painter, rect, &handles);
+                handles.paint(&painter, hot);
+            } else if self.formation_open() {
+                #[cfg(test)]
+                ui.ctx().data_mut(|d| {
+                    d.insert_temp(egui::Id::new("formation43-grips"), handles.screen.clone())
+                });
+                if !self.stay_tool() {
+                    formation::paint(self, &painter, rect, &handles);
+                    handles.paint(&painter, hot);
+                }
+                self.stay_overlay(ui, &response);
+            } else if self.motion_open() {
+                motion::paint(self, &painter, rect, &handles);
+                handles.paint(&painter, hot);
+            } else {
+                emitter::paint(self, &painter, rect, &handles, hot);
+            }
         } else if self.tab == Tab::Field {
             field::paint(self, &painter, rect, &handles);
             handles.paint(&painter, hot);
@@ -764,7 +1109,15 @@ impl Studio {
             field::guides(self, &painter, rect);
         } else {
             trajectory::guides(self, &painter, rect);
-            handles.paint(&painter, hot);
+            handles.surface_guides(self, &painter, rect);
+            if !(self.sculpting()
+                && self.assembly.open
+                && self.assembly.page == 1
+                && self.editor.sculpt.paint.is_some())
+            {
+                handles.paint(&painter, hot);
+            }
+            self.brush_overlay(ui, &response);
         }
         let hint = if self.editor.observe {
             ""
@@ -780,6 +1133,24 @@ impl Studio {
             } else {
                 ""
             }
+        } else if self.events_open() {
+            if rect.width() < 460. {
+                ""
+            } else {
+                "Alt 点金圈选起点 · 拖手柄塑形 · Esc 取消"
+            }
+        } else if self.formation_open() {
+            if rect.width() < 555. {
+                ""
+            } else if self.stay_tool() {
+                "按住左键标记轮廓 · 松开应用 · Esc 取消"
+            } else {
+                "拖动半径 · 上下调倾角 · 左右调时间"
+            }
+        } else if self.tempo_open() {
+            "拖动节拍 · 双击加拍 · Alt 选粒子"
+        } else if self.motion_open() {
+            "Alt 点粒子 · 拖动路径 · 双击加点 · Shift 吸附"
         } else if self.tab == Tab::Emit {
             if !self.emitter_active() {
                 "选择图案后启用发射"
@@ -789,6 +1160,18 @@ impl Studio {
                 "拖动边界手柄调范围   ·   Shift 吸附"
             } else {
                 "拖动方向、锥半角或速度   ·   Shift 吸附"
+            }
+        } else if handles
+            .points
+            .first()
+            .is_some_and(|h| matches!(h.target, Target::Patch(_)))
+        {
+            if self.assembly.open && self.assembly.page == 1 && self.editor.sculpt.paint.is_some() {
+                "左键涂抹   ·   Esc 取消   ·   右键平移"
+            } else if self.assembly.open {
+                "Alt 选曲面   ·   Ctrl 多选点   ·   K 写帧   ·   Delete 删帧"
+            } else {
+                "拖动写帧   ·   Ctrl 多选点   ·   K 写帧   ·   Delete 删帧"
             }
         } else if handles.rotate {
             "拖动圆环   ·   Shift 15°"
@@ -852,6 +1235,93 @@ mod tests {
             run(ctx, &mut app, vec![]);
         }
         Ok(app)
+    }
+    #[test]
+    fn petal_sculpt_and_drag_key_are_two_undoable_steps() -> Result<()> {
+        let ctx = Context::default();
+        let mut app = setup(&ctx, crate::studio::PETAL)?;
+        assert!(app.sculpting());
+        app.jump(89);
+        app.editor.sculpt.pairs = true;
+        app.editor.sculpt.brush = sculpt::Brush::Soft;
+        app.editor.sculpt.mirror = true;
+        run(&ctx, &mut app, vec![]);
+        let rect = app.editor.rect.unwrap();
+        let before = app.snapshot.clone();
+        let old = app.effect.surface("silk_0").unwrap().settings.pose(89);
+        let h = Handles::new(&app, rect);
+        assert_eq!(h.screen.len(), 16);
+        let p = h.screen[8];
+        let end = p + Vec2::new(-20., -18.);
+        start(&ctx, &mut app, p);
+        run(&ctx, &mut app, vec![Event::PointerMoved(end)]);
+        stop(&ctx, &mut app, end);
+        let now = Handles::new(&app, rect);
+        assert!(now.screen[8].distance(end) < 0.05);
+        let s = &app.effect.surface("silk_0").unwrap().settings;
+        assert_eq!(s.keys.len(), 8);
+        assert_eq!(s.keys[4].tick, 89);
+        let changed = s.pose(89);
+        for i in [8, 9, 10, 11] {
+            assert_ne!(old.net[i], changed.net[i]);
+        }
+        assert_eq!(old.net[0], changed.net[0]);
+        let mid = app.snapshot.clone();
+        run(&ctx, &mut app, vec![]);
+        let from = app.anim.markers[4];
+        let to = from + Vec2::new(32., 0.);
+        run(
+            &ctx,
+            &mut app,
+            vec![Event::PointerMoved(from), button(from, true)],
+        );
+        run(&ctx, &mut app, vec![Event::PointerMoved(to)]);
+        run(&ctx, &mut app, vec![button(to, false)]);
+        let key = &app.effect.surface("silk_0").unwrap().settings.keys[4];
+        assert!(key.tick > 89 && key.tick < 98);
+        assert_eq!(key.net, changed.net);
+        app.history(true);
+        assert_eq!(app.snapshot, mid);
+        app.history(true);
+        assert_eq!(app.snapshot, before);
+        app.history(false);
+        assert_eq!(app.snapshot, mid);
+        Ok(())
+    }
+    #[test]
+    fn surface_template_sculpt_in_transformed_coordinates_and_retime() -> Result<()> {
+        let ctx = Context::default();
+        let mut app = setup(&ctx, crate::studio::RING)?;
+        app.choose_tab(Tab::Draw);
+        assert!(app.add_art(sculpt::layer(mcfx::effect::morph::Form::Wave, 40)));
+        app.doc["emitters"][1]["transform"] =
+            json!({"rotation_deg":{"const":[12,33,45]},"scale":{"const":[0.5,0.7,1.1]}});
+        app.finish_edit();
+        app.jump(17);
+        app.surface_key(true);
+        assert_eq!(
+            app.effect.surface("surface_1").unwrap().settings.keys.len(),
+            1
+        );
+        app.surface_key(false);
+        app.surface_key(false);
+        assert_eq!(
+            app.effect.surface("surface_1").unwrap().settings.keys.len(),
+            2
+        );
+        app.surface_key(true);
+        let h = Handles::new(&app, app.editor.rect.unwrap());
+        let p = h.points[7];
+        let goal = [0.75, 1., 2.25];
+        p.target.write(&mut app.doc, goal, 17);
+        app.finish_edit();
+        let h = Handles::new(&app, app.editor.rect.unwrap());
+        for (x, y) in h.points[7].value.into_iter().zip(goal) {
+            assert!((x - y).abs() < 1e-9);
+        }
+        app.density(true);
+        assert_eq!(app.effect.surface("surface_1").unwrap().settings.count, 192);
+        Ok(())
     }
     #[test]
     fn drag_stroke_and_insert_across_keyframes() -> Result<()> {
@@ -1188,6 +1658,48 @@ mod tests {
         assert!(app.validate_edit().is_err());
         assert_eq!(app.snapshot, before);
         assert_eq!(app.doc, serde_json::from_slice::<Value>(&before)?);
+        Ok(())
+    }
+
+    #[test]
+    fn cross_patch_aim_follows_the_actual_release_and_can_be_cancelled() -> Result<()> {
+        let ctx = Context::default();
+        let mut app = setup(&ctx, crate::studio::GILT)?;
+        app.open_source(0);
+        app.seek(105);
+        run(&ctx, &mut app, vec![]);
+        run(&ctx, &mut app, vec![]);
+        let before = app.snapshot.clone();
+        let rect = app.editor.rect.unwrap();
+        let (pos, _) = app.effect.surface_handle("surface_1", 105).unwrap();
+        assert_eq!(pos, app.effect.emission_region("surface_1", 105).unwrap().0);
+        let p = Handles::new(&app, rect).screen[0];
+        assert!(rect.contains(p));
+        for cancel in [true, false] {
+            start(&ctx, &mut app, p);
+            let end = p + Vec2::new(27., 16.);
+            run(&ctx, &mut app, vec![Event::PointerMoved(end)]);
+            assert_eq!(app.doc["emitters"][0]["emission"]["direction"], "axis");
+            if cancel {
+                run(
+                    &ctx,
+                    &mut app,
+                    vec![Event::Key {
+                        key: egui::Key::Escape,
+                        physical_key: None,
+                        pressed: true,
+                        repeat: false,
+                        modifiers: Modifiers::NONE,
+                    }],
+                );
+            }
+            stop(&ctx, &mut app, end);
+            if !cancel {
+                assert!(before != app.snapshot);
+                app.history(true);
+            }
+            assert!(before == app.snapshot);
+        }
         Ok(())
     }
 

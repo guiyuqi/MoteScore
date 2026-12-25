@@ -210,7 +210,7 @@ impl Studio {
         let duration = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as i64;
         for (node, tr) in targets {
             let l = node.edit(&mut self.doc);
-            let mut binding = tr.binding(l).clone();
+            let mut binding = tr.editable(l);
             let mut prev = -1;
             for key in binding["keyframes"].as_array_mut().unwrap() {
                 let mut t = key["tick"].as_i64().unwrap();
@@ -222,7 +222,15 @@ impl Studio {
                     if let Some(e) = easing {
                         key["easing"] = json!(e);
                     }
-                    if opts.gain != 1. || opts.offset != 0. {
+                    if tr == Track::Morph && (opts.gain != 1. || opts.offset != 0.) {
+                        for p in key["net"].as_array_mut().unwrap() {
+                            for (j, v) in p.as_array_mut().unwrap().iter_mut().enumerate() {
+                                if opts.component == 0 || opts.component == j + 1 {
+                                    *v = json!(v.as_f64().unwrap() * opts.gain + opts.offset);
+                                }
+                            }
+                        }
+                    } else if opts.gain != 1. || opts.offset != 0. {
                         let v = &mut key["value"];
                         let apply = |v: &mut serde_json::Value| {
                             *v = json!(v.as_f64().unwrap() * opts.gain + opts.offset)

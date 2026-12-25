@@ -1,0 +1,72 @@
+{
+  "format": "mcfx-terrain",
+  "minecraft_version": "1.21.8",
+  "region": {
+    "x": 6,
+    "y": -53,
+    "z": 2,
+    "radius": 3,
+    "below": 0,
+    "above": 0
+  },
+  "world": "minecraft:overworld",
+  "count": 4,
+  "boxes": [
+    {
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        1,
+        1,
+        1
+      ],
+      "solid": true,
+      "profile": "east"
+    },
+    {
+      "min": [
+        -2,
+        0,
+        0
+      ],
+      "max": [
+        -1,
+        1,
+        1
+      ],
+      "solid": true,
+      "profile": "lower"
+    },
+    {
+      "min": [
+        1,
+        0,
+        0
+      ],
+      "max": [
+        2,
+        1,
+        1
+      ],
+      "solid": true,
+      "profile": "north_top"
+    },
+    {
+      "min": [
+        -1,
+        0,
+        0
+      ],
+      "max": [
+        0,
+        1,
+        1
+      ],
+      "solid": true,
+      "profile": "upper"
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+{
+  "format": "mc-particle-trial",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "bsealo",
+  "label": "实战基础特效合集ⅩⅤ · 示界 / 定点落印 / 0.27 顺序共享",
+  "commands": 42,
+  "requests": 46,
+  "hold": 1,
+  "policy": "ordered",
+  "slots": [
+    {
+      "id": "shcut",
+      "mode": "copy",
+      "snapshot": {
+        "format": "mc-particle-skill",
+        "schema_version": 1,
+        "minecraft_version": "1.21.8",
+        "id": "shcut",
+        "label": "掠影 · 横斩",
+        "power": 100,
+        "seed": 17,
+        "budget": 960,
+        "quality": {
+          "mode": "dynamic",
+          "level": 4,
+          "adaptive": false,
+          "requests": 4096
+        },
+        "training": {
+          "instances": 1,
+          "rounds": 1,
+          "interval": 44,
+          "spacing": 4.0,
+          "interrupt": null,
+          "targets": [
+            {
+              "from": [
+                0.0,
+                0.0,
+                2.75
+              ],
+              "to": [
+                0.0,
+                0.0,
+                2.75
+              ],
+              "travel": 1
+            }
+          ]
+        },
+        "assets": {},
+        "tracks": [
+          {
+            "id": "guide1",
+            "label": "危险边界",
+            "enabled": true,
+            "after": null,
+            "on": "start",
+            "delay": 0,
+            "min_power": 0,
+            "contour": {
+              "points": 8,
+              "priority": 3
+            },
+            "action": {
+              "type": "warning",
+              "area": "edge",
+              "lead": 15,
+              "interval": 2,
+              "points": 32,
+              "animation": "contract",
+              "surface": "drape",
+              "color": [
+                1.0,
+                0.48,
+                0.1
+              ],
+              "accent": [
+                1.0,
+                0.88,
+                0.45
+              ],
+              "scale": 1.0,
+              "lift": 0.09
+            }
+          },
+          {
+            "id": "edge",
+            "label": "剑刃判定",
+            "enabled": true,
+            "after": "guide1",
+            "on": "end",
+            "delay": 0,
+            "min_power": 0,
+            "action": {
+              "type": "zone",
+              "region": {
+                "shape": "circle",
+                "radius": 3.0
+              },
+              "height": 1.5,
+              "offset_y": 0.0,
+              "duration": 1,
+              "interval": 1,
+              "cooldown": 0,
+              "callback": "",
+              "feedback": false
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "trigger": "external",
+      "cooldown": 12,
+      "interval": 60,
+      "range": 16,
+      "require_target": true,
+      "priority": 2
+    }
+  ],
+  "casts": [],
+  "field": {
+    "actors": [
+      {
+        "name": "剑士",
+        "team": 1,
+        "path": {
+          "from": [
+            0.0,
+            0.0,
+            -2.0
+          ],
+          "to": [
+            0.0,
+            0.0,
+            -2.0
+          ],
+          "travel": 1
+        },
+        "yaw": 0,
+        "exit": null,
+        "gear": []
+      },
+      {
+        "name": "台上",
+        "team": 2,
+        "path": {
+          "from": [
+            1.5,
+            1.0,
+            -1.0
+          ],
+          "to": [
+            1.5,
+            1.0,
+            -1.0
+          ],
+          "travel": 1
+        },
+        "yaw": 0,
+        "exit": null,
+        "gear": []
+      },
+      {
+        "name": "圈外",
+        "team": 2,
+        "path": {
+          "from": [
+            -3.5,
+            0.0,
+            -2.0
+          ],
+          "to": [
+            -3.5,
+            0.0,
+            -2.0
+          ],
+          "travel": 1
+        },
+        "yaw": 0,
+        "exit": null,
+        "gear": []
+      }
+    ],
+    "states": [
+      {
+        "name": "霜印",
+        "ttl": 24,
+        "cap": 3
+      },
+      {
+        "name": "破甲",
+        "ttl": 24,
+        "cap": 3
+      },
+      {
+        "name": "易伤",
+        "ttl": 24,
+        "cap": 3
+      },
+      {
+        "name": "禁锢",
+        "ttl": 24,
+        "cap": 3
+      }
+    ],
+    "rules": {
+      "shcut": {
+        "side": "enemy",
+        "need": 0,
+        "stacks": 1,
+        "consume": true,
+        "grant": 0,
+        "projectile": false
+      }
+    },
+    "inputs": [
+      {
+        "tick": 0,
+        "actor": 0,
+        "skill": "shcut",
+        "target": null
+      }
+    ],
+    "space": {
+      "obstacles": [
+        {
+          "min": [
+            -6,
+            -1,
+            -6
+          ],
+          "max": [
+            6,
+            0,
+            5
+          ],
+          "solid": true
+        },
+        {
+          "min": [
+            1,
+            0,
+            -4
+          ],
+          "max": [
+            4,
+            1,
+            1
+          ],
+          "solid": true
+        }
+      ],
+      "bindings": {
+        "shcut": {
+          "guide1": {
+            "source": "caster",
+            "turn": "caster",
+            "offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "lock": 0,
+            "ground": false
+          }
+        }
+      }
+    }
+  }
+}

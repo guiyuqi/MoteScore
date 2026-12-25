@@ -108,6 +108,8 @@ impl egui_wgpu::CallbackTrait for Points {
 
 pub struct Scene<'a> {
     pub effect: &'a Effect,
+    pub child: Option<(&'a str, usize, Option<usize>)>,
+    pub cohort: Option<(&'a str, u32)>,
     pub tick: u32,
     pub trail: bool,
     pub guide: bool,
@@ -269,6 +271,8 @@ impl Camera {
     pub fn show(&self, ui: &egui::Ui, rect: Rect, scene: Scene<'_>) -> anyhow::Result<()> {
         let Scene {
             effect,
+            cohort,
+            child,
             tick,
             trail,
             guide,
@@ -328,7 +332,31 @@ impl Camera {
             let Some(t) = tick.checked_sub(age) else {
                 break;
             };
-            let sites = effect.frame(t)?;
+            let sites = if let Some((id, batch, origin)) = child {
+                effect
+                    .child_samples(id, t)
+                    .iter()
+                    .filter(|s| s.batch == batch && origin.is_none_or(|n| s.origin == n))
+                    .map(|s| mcfx::effect::Site {
+                        emitter: id,
+                        index: s.ray as u32,
+                        position: s.position,
+                        dust: s.dust,
+                    })
+                    .collect()
+            } else if let Some((id, b)) = cohort {
+                for p in effect.batch_positions(id, b, t) {
+                    let (xy, _) = self.project(rect, p.map(|x| x as f32));
+                    painter.circle_filled(
+                        xy,
+                        if age == 0 { 4. } else { 2. },
+                        Color32::from_rgb(239, 184, 82),
+                    );
+                }
+                continue;
+            } else {
+                effect.frame(t)?
+            };
             if t == tick {
                 count = sites.len();
             }

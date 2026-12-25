@@ -9,6 +9,15 @@ use std::{
 };
 
 fn exercise(dir: &Path, write: bool) -> Result<()> {
+    let motions = dir.join("content/mcfx-behaviors");
+    fs::create_dir_all(&motions)?;
+    fs::write(
+        motions.join("glide.behavior.json"),
+        serde_json::to_vec(&json!({
+            "id":"glide","format":"mcfx-behavior-v1","label":"直飞",
+            "behaviors":[{"kind":"glide","start":0,"end":100,"percent":true}]
+        }))?,
+    )?;
     let styles = dir.join("content/mcfx-styles");
     fs::create_dir_all(&styles)?;
     fs::write(
@@ -78,7 +87,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 21 } else { 17 }
+            if write { 22 } else { 18 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -90,6 +99,15 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let project = result(call("project_list", json!({}))?);
         assert_eq!(project["writable"], write);
         assert_eq!(project["styles"], json!(["ivory"]));
+        assert_eq!(project["behaviors"], json!(["glide"]));
+        assert_eq!(
+            result(call("behavior_get", json!({"id":"glide"}))?)["document"]["label"],
+            "直飞"
+        );
+        assert_eq!(
+            result(call("schema_get", json!({"kind":"behavior"}))?)["type"],
+            "object"
+        );
         assert_eq!(
             result(call("style_get", json!({"id":"ivory"}))?)["document"]["label"],
             "月白"
@@ -111,6 +129,21 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let plan = result(call("trial_plan", json!({"document":doc}))?);
         assert_eq!(plan["lanes"][0]["signals"].as_array().unwrap().len(), 18);
         assert_eq!(plan["summary"]["area_hits"], 1);
+        let doc = mcfx::trial::Trial::slip(1, mcfx::accord::Policy::Fair);
+        let plan = result(call(
+            "trial_plan",
+            json!({"document":doc,"visual_check":true}),
+        )?);
+        assert_eq!(plan["visual_check"]["differences"], 0);
+        assert_eq!(
+            plan["visual_check"]["variants"].as_array().unwrap().len(),
+            10
+        );
+        assert_eq!(plan["collisions"]["budget"]["peak"], 48);
+        assert_eq!(
+            plan["collisions"]["frames"][7]["shots"][0]["pairs"][0]["entry"],
+            88
+        );
         let fight = mcfx::melee::Melee::demo(2, mcfx::melee::Policy::Fair);
         let run = result(call("melee_plan", json!({"document":fight,"tick":13}))?);
         assert_eq!(run["summary"]["combos"], 2);

@@ -36,6 +36,7 @@ pub fn scan(p: &Project) -> Catalog {
         ("场景", &p.scenes),
         ("飞行物", &p.flights),
         ("样式", &p.styles),
+        ("行为", &p.behaviors),
         ("物品", &p.items),
         ("姿势", &p.poses),
         ("技能", &p.skills),
@@ -43,6 +44,32 @@ pub fn scan(p: &Project) -> Catalog {
     ] {
         for id in keys {
             ensure_entry(&mut c, kind, id);
+        }
+    }
+    for id in &p.behaviors {
+        let entry = ensure_entry(&mut c, "行为", id);
+        match p.read_behavior(id) {
+            Ok((a, _)) => entry.label = a["label"].as_str().unwrap_or_default().into(),
+            Err(e) => entry.problem = Some(format!("{e:#}")),
+        }
+    }
+    for id in &p.effects {
+        let key = format!("图案/{id}");
+        match p.pattern_refs(id) {
+            Ok(refs) => {
+                for child in refs {
+                    edge(&mut c, &key, "图案", &child);
+                }
+            }
+            Err(e) => ensure_entry(&mut c, "图案", id).problem = Some(format!("{e:#}")),
+        }
+        match p.behavior_refs(id) {
+            Ok(refs) => {
+                for asset in refs {
+                    edge(&mut c, &key, "行为", &asset);
+                }
+            }
+            Err(e) => ensure_entry(&mut c, "图案", id).problem = Some(format!("{e:#}")),
         }
     }
     for id in &p.skills {

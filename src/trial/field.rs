@@ -11,17 +11,27 @@ pub const LIMIT: usize = 64;
 #[serde(deny_unknown_fields)]
 pub struct Actor {
     pub name: String,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub hurt: crate::flight::ccd::Hurt,
     pub team: u8,
     pub path: Target,
     pub yaw: i32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<space::Key>,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub face: space::Face,
     pub exit: Option<u32>,
     #[serde(default)]
     pub gear: Vec<String>,
+}
+fn is_default<T: Default + PartialEq>(x: &T) -> bool {
+    *x == T::default()
 }
 impl Actor {
     pub fn new(name: &str, team: u8, pos: V) -> Self {
         Self {
             name: name.into(),
+            hurt: Default::default(),
             team,
             path: Target {
                 from: pos,
@@ -29,9 +39,16 @@ impl Actor {
                 travel: 1,
             },
             yaw: 0,
+            keys: vec![],
+            face: Default::default(),
             exit: None,
             gear: vec![],
         }
+    }
+    pub fn blinks(&self, t: u32) -> bool {
+        self.keys
+            .iter()
+            .any(|k| k.tick == t && k.ease == space::Ease::Hold)
     }
     pub fn alive(&self, t: u32) -> bool {
         self.exit.is_none_or(|x| t < x)
@@ -77,6 +94,12 @@ pub struct Rule {
     pub consume: bool,
     pub grant: u8,
     pub projectile: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    pub sight: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    pub cover: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    pub pass: bool,
 }
 impl Default for Rule {
     fn default() -> Self {
@@ -87,6 +110,9 @@ impl Default for Rule {
             consume: true,
             grant: 0,
             projectile: false,
+            sight: false,
+            cover: false,
+            pass: false,
         }
     }
 }
@@ -106,6 +132,8 @@ pub struct Field {
     pub states: [State; 4],
     pub rules: BTreeMap<String, Rule>,
     pub inputs: Vec<Input>,
+    #[serde(default, skip_serializing_if = "space::Space::empty")]
+    pub space: space::Space,
 }
 impl Default for Field {
     fn default() -> Self {
@@ -121,6 +149,7 @@ impl Default for Field {
             }),
             rules: BTreeMap::new(),
             inputs: vec![],
+            space: Default::default(),
         }
     }
 }
@@ -234,6 +263,7 @@ impl Field {
                 && self.inputs.len() <= LIMIT,
             "战场需要 2–16 个角色、最多 64 条输入，不可混用独立靶场"
         );
+        self.validate_space(d)?;
         let valid = |id: &str| d.slots.iter().any(|s| s.id == id);
         for a in &self.actors {
             ensure!(
@@ -288,7 +318,7 @@ impl Field {
         }
         Ok(())
     }
-    fn candidates(&self, i: &Input, r: Rule) -> Vec<usize> {
+    pub(crate) fn candidates(&self, i: &Input, r: Rule) -> Vec<usize> {
         let actor = &self.actors[i.actor];
         let mut ids: Vec<_> = (0..self.actors.len())
             .filter(|&j| {
@@ -300,72 +330,70 @@ impl Field {
         ids.sort_by(|&a, &b| self.distance(i, a).total_cmp(&self.distance(i, b)));
         ids
     }
-    fn distance(&self, i: &Input, j: usize) -> f64 {
-        let p = self.actors[i.actor].path.at(i.tick);
-        let q = self.actors[j].path.at(i.tick);
+    pub(crate) fn distance(&self, i: &Input, j: usize) -> f64 {
+        let p = self.actors[i.actor].sample(i.tick).pos;
+        let q = self.actors[j].sample(i.tick).pos;
         (0..3).map(|k| (p[k] - q[k]).powi(2)).sum()
     }
-    fn lane(&self, n: usize, targets: &[usize], d: &Accord, slot: &Slot) -> Result<Lane> {
+    fn lane(
+        &self,
+        n: usize,
+        targets: &[usize],
+        d: &Accord,
+        slot: &Slot,
+        locked: bool,
+    ) -> Result<Lane> {
         let i = &self.inputs[n];
-        let a = &self.actors[i.actor];
-        let pos = a.path.at(i.tick);
+        let a = self.pose(i.actor, i.tick);
+        let pos = a.pos;
         let mut p = d.skills[&i.skill].resolve(None)?;
-        let mut stop = a.exit.unwrap_or(u32::MAX);
+        let mut stop = self.actors[i.actor].exit.unwrap_or(u32::MAX);
         for cut in &self.inputs {
             if cut.actor == i.actor && cut.skill.is_empty() && cut.tick > i.tick {
                 stop = stop.min(cut.tick);
             }
         }
         let end = (i.tick + p.period).min(stop);
-        let target = |j: usize, launch: u32, up: f64| {
-            let path = &self.actors[j].path;
-            let from = i.tick + launch;
-            let at = |t| {
-                let v = path.at(t);
-                [v[0] - pos[0], v[1] - pos[1] + up, v[2] - pos[2]]
-            };
-            Target {
-                from: at(from),
-                to: at(from.max(path.travel)),
-                travel: path.travel.saturating_sub(from).max(1),
-            }
+        let stage = space::Stage {
+            field: self,
+            input: i,
+            targets,
+            locked,
+            origin: [pos[0], pos[1], pos[2] + 6.],
         };
         let training = &mut p.doc.training;
-        training.targets = targets.iter().map(|&j| target(j, 0, 0.)).collect();
+        // Placeholders preserve target indices. Real positions are sampled at the
+        // exact pulse/flight age (also for delayed or repeated children).
+        let dummy = Target {
+            from: [0.; 3],
+            to: [0.; 3],
+            travel: 1,
+        };
+        training.targets = vec![dummy.clone(); targets.len()];
         training.interrupt = (end < i.tick + p.period).then_some(end - i.tick);
-        training.heading = a.yaw;
+        training.heading = a.yaw.round() as i32;
         ensure!(
             targets.len() <= 12 && (p.lanes.is_empty() || targets.len() <= 8),
             "单次技能最多模拟 12 个区域目标或 8 个飞行碰撞目标，请按阵营分组"
         );
-        if a.yaw != 0 {
-            let (sin, cos) = libm::sincos((a.yaw as f64).to_radians());
-            for frame in p.visuals.values_mut().flatten() {
-                for point in frame {
-                    let [x, y, z] = point.position;
-                    point.position = [x * cos - z * sin, y, x * sin + z * cos];
-                }
-            }
-        }
-        let locked = targets
-            .first()
-            .is_some_and(|&j| self.distance(i, j) <= (slot.range as f64).powi(2));
         for &lane in p.lanes.values() {
             let shot = &mut p.flight.shots[lane];
             shot.targets = if !locked && shot.motion == crate::flight::Motion::Homing {
                 vec![]
             } else {
-                targets.iter().map(|&j| target(j, 0, 1.)).collect()
+                training.targets.clone()
             };
             shot.wall = None;
-            shot.yaw = (shot.yaw + a.yaw as f64 + 180.).rem_euclid(360.) - 180.;
+            if self.rule(&i.skill).pass {
+                shot.blocks = false;
+            }
         }
         let exits = targets
             .iter()
             .map(|&j| self.actors[j].exit.unwrap_or(u32::MAX) - i.tick)
             .collect::<Vec<_>>();
         let mut jobs = Vec::new();
-        let run = p.rehearse_field(Some(&mut jobs), Some(&exits))?;
+        let run = p.rehearse_field(Some(&mut jobs), Some((&exits, &stage)))?;
         let mut cue = Cue::new(&format!("c{n:02}"), &i.skill, i.tick, pos[0]);
         cue.priority = slot.priority;
         cue.offset = [pos[0], pos[1], pos[2] + 6.];
@@ -397,6 +425,13 @@ impl Field {
             .max()
             .unwrap_or(1)
             .max(60);
+        duration = duration.max(
+            self.actors
+                .iter()
+                .filter_map(|a| a.keys.last().map(|k| k.tick + 1))
+                .max()
+                .unwrap_or(0),
+        );
         let mut t = 0;
         let mut bytes = 0;
         let mut points = 0;
@@ -449,9 +484,19 @@ impl Field {
                         Outcome::Full
                     } else {
                         let slot = slot.context("技能未启用")?;
-                        target = i.target.or_else(|| ids.first().copied()).filter(|j| {
-                            ids.contains(j) && self.distance(i, *j) <= (slot.range as f64).powi(2)
-                        });
+                        let legal = |j: &usize| {
+                            ids.contains(j)
+                                && self.distance(i, *j) <= (slot.range as f64).powi(2)
+                                && (!r.sight
+                                    || self
+                                        .space
+                                        .ray(owner.sample(t).pos, self.actors[*j].sample(t).pos)
+                                        .is_none())
+                        };
+                        target = match i.target {
+                            Some(j) => Some(j).filter(legal),
+                            None => ids.iter().copied().find(legal),
+                        };
                         if target.is_none()
                             && (i.target.is_some() || slot.require_target || r.need > 0)
                         {
@@ -472,7 +517,7 @@ impl Field {
                             }
                             bytes += serde_json::to_vec(&score.skills[&i.skill])?.len();
                             ensure!(bytes <= 48 << 20, "战场展开超过 48 MiB");
-                            let lane = self.lane(n, &ids, &score, slot)?;
+                            let lane = self.lane(n, &ids, &score, slot, target.is_some())?;
                             points += lane.run.playback.stats["particle_commands"]
                                 .as_u64()
                                 .unwrap();
@@ -596,12 +641,22 @@ impl Trial {
         ensure!(bytes.len() <= 32 << 20, "录像超过 32 MiB");
         let v: Value = serde_json::from_slice(bytes)?;
         ensure!(
-            v["format"] == "mcfx-battle-replay" && v["engine"] == env!("CARGO_PKG_VERSION"),
+            v["format"] == "mcfx-battle-replay"
+                && (v["engine"] == env!("CARGO_PKG_VERSION")
+                    || v["engine"] == "0.31.0"
+                    || v["engine"] == "0.34.0"
+                    || v["engine"] == "0.36.0"
+                    || v["engine"] == "0.37.0"
+                    || v["engine"] == "0.35.0"
+                    || v["engine"] == "0.33.0"
+                    || v["engine"] == "0.32.0"),
             "战斗录像格式或引擎版本不符"
         );
         let d = Self::parse(&serde_json::to_vec(&v["trial"])?)?;
         let p = d.resolve(None)?;
-        let fresh: Value = serde_json::from_slice(&p.recording()?)?;
+        let mut fresh: Value = serde_json::from_slice(&p.recording()?)?;
+        // An earlier recording must reproduce the entire document and simulation digest.
+        fresh["engine"] = v["engine"].clone();
         ensure!(fresh == v, "录像输入、事件或画质分配发生变化");
         Ok(d)
     }

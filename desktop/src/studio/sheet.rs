@@ -84,7 +84,7 @@ fn move_span(doc: &mut Value, targets: &[Node], delta: i32, last: u32) -> i32 {
         }
         for tr in TRACKS {
             if !tr.keys(l).is_empty() {
-                let mut binding = tr.binding(l).clone();
+                let mut binding = tr.editable(l);
                 for k in binding["keyframes"].as_array_mut().unwrap() {
                     shift(&mut k["tick"]);
                 }
@@ -554,4 +554,18 @@ mod tests {
         Effect::parse(&serde_json::to_vec(&app.doc)?)?;
         Ok(())
     }
+}
+
+#[test]
+fn surface_and_numeric_tracks_move_together() {
+    let mut doc: Value = serde_json::from_slice(super::WING).unwrap();
+    let nodes = [Node::Layer(0), Node::Layer(1)];
+    assert_eq!(move_span(&mut doc, &nodes, 20, 183), 3);
+    for n in nodes {
+        assert_eq!(Track::Morph.keys(n.get(&doc))[0]["tick"], 3);
+        assert_eq!(Track::Reveal.keys(n.get(&doc))[0]["tick"], 3);
+    }
+    assert_eq!(Track::Morph.keys(&doc["emitters"][2])[0]["tick"], 0);
+    assert_eq!(move_span(&mut doc, &nodes, -10, 183), -3);
+    assert_eq!(doc, serde_json::from_slice::<Value>(super::WING).unwrap());
 }

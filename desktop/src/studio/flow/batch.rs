@@ -8,6 +8,7 @@ pub(super) struct Batch {
     pub ids: Set,
     pub auto: automation::Auto,
     pub edit_source: bool,
+    pub blank: bool,
     pub last_click: Option<(usize, Pos2, f64)>,
     pub range: Option<[u32; 2]>,
     pub looping: bool,

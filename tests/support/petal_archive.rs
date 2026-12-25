@@ -1,0 +1,67 @@
+use anyhow::Result;
+use std::{fs, io::Read, path::Path};
+
+/// Validate the bytes actually measured with 0.35 through 0.55. Also compare every generated
+/// function against the new compiler. Only the manifest version may differ.
+pub fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
+    let name_of_pack = legacy.file_name().unwrap().to_str().unwrap();
+    // Some early studies recompiled the baseline under a newer version.
+    let in_study = |study: &str| {
+        legacy
+            .ancestors()
+            .any(|dir| dir.file_name().is_some_and(|n| n == study))
+    };
+    let bytes = fs::read(legacy)?;
+    assert_eq!(mcfx::pack::hash(&bytes), sha);
+    let mut a = zip::ZipArchive::new(std::io::Cursor::new(bytes))?;
+    let mut b = zip::ZipArchive::new(fs::File::open(rebuilt)?)?;
+    assert_eq!(a.len(), b.len());
+    for i in 0..a.len() {
+        let mut file = a.by_index(i)?;
+        let name = file.name().to_string();
+        let mut old = Vec::new();
+        let mut current = Vec::new();
+        file.read_to_end(&mut old)?;
+        b.by_name(&name)?.read_to_end(&mut current)?;
+        if name == "mcfx-manifest.json" {
+            let mut x: serde_json::Value = serde_json::from_slice(&old)?;
+            let y: serde_json::Value = serde_json::from_slice(&current)?;
+            assert_eq!(
+                x["compiler_version"],
+                match name_of_pack.split('-').next().unwrap() {
+                    "liuyu" | "yihen" | "orb_a" | "orb_b" | "orb" => "0.55.0",
+                    "luan" | "suling" | "whelp" | "whelp_a" | "whelp_b" => "0.54.0",
+                    "glance" | "glanceb" | "crane" | "egret" => "0.53.0",
+                    "coil" | "brush" | "tide" | "tide_r" => "0.52.0",
+                    "carp" | "carp_n" | "dragon" | "inkline" => "0.51.0",
+                    "jin" | "bai" | "wake" | "jin_p" | "bai_p" | "wake_p" => "0.50.0",
+                    "shoal" | "koi" | "nectar" => "0.49.0",
+                    "starlet" | "eddy" | "aroma" => "0.48.0",
+                    "rain" | "twinkle" | "scent" => "0.47.0",
+                    "meteor" | "vesper" | "zephyr" => "0.46.0",
+                    "ever" | "six" | "gleam" => "0.45.0",
+                    "aster" | "bow" | "pearl" => "0.44.0",
+                    "crown" | "lune" | "dew" => "0.43.0",
+                    "tempo" | "line" | "chime" | "even" => "0.42.0",
+                    "reed" | "river" | "drift" | "home" => "0.41.0",
+                    "firefly" | "ember" | "stars" => "0.40.0",
+                    "gilt" | "fleck" | "scales" => "0.39.0",
+                    "pollen" if in_study("firefly") => "0.39.0",
+                    "fan" | "silk" | "halo" => "0.38.0",
+                    "glint" | "glow" if in_study("fan") => "0.38.0",
+                    "glint" | "glow" | "pollen" => "0.37.0",
+                    "wing" | "airwing" | "flora" if in_study("glow") => "0.37.0",
+                    "wing" | "airwing" | "flora" => "0.36.0",
+                    "petal" | "petal_s" => "0.35.0",
+                    _ => anyhow::bail!("Missing compiler version for {}", legacy.display()),
+                }
+            );
+            assert_eq!(y["compiler_version"], env!("CARGO_PKG_VERSION"));
+            x["compiler_version"] = y["compiler_version"].clone();
+            assert_eq!(x, y);
+        } else {
+            assert!(old == current, "old pack mismatch {name}");
+        }
+    }
+    Ok(())
+}

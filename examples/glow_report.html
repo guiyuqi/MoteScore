@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蝶梦与花信 · 实机对照 | 星尘谱</title>
+<style>
+:root{color-scheme:dark;--bg:#0c131e;--line:#273449;--text:#f2f6fc;--muted:#9bafc5;--mint:#85efd7;--gold:#ffdb90;font:16px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{max-width:1740px;margin:auto;padding:clamp(15px,3vw,45px);background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}
+header,.row,nav,aside,figcaption,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.row,figcaption{justify-content:space-between}
+h1,p,figure{margin:0}h1{font-size:clamp(24px,2.6vw,42px);letter-spacing:.03em}
+small,p,aside,footer{color:var(--muted);font-size:14px}small{color:var(--mint);letter-spacing:.12em}
+button,a{font:inherit;font-size:15px;cursor:pointer;text-decoration:none}
+a{color:var(--mint)}button,a.film{background:#162234;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 14px}
+a.film{color:var(--gold)}button[aria-pressed=true]{background:var(--mint);color:#0b1521;border-color:transparent;font-weight:600}
+button:hover,a.film:hover{border-color:var(--mint)}nav{gap:6px}a:hover{text-decoration:underline}header{margin-bottom:22px}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2vw;margin-top:14px}figure{border:1px solid var(--line);border-radius:12px;background:#121d2d;overflow:hidden}
+figcaption{padding:12px 16px}strong{font-size:20px}figure+figure strong{color:var(--gold)}
+img{width:100%;aspect-ratio:16/9;display:block;object-fit:contain}figure p{padding:10px 16px}
+aside{padding:18px 0}input{min-width:96px;flex:1;accent-color:var(--mint)}output{min-width:86px;color:var(--mint);font:bold 18px monospace}
+#tip{color:var(--text);margin:4px 0 16px}footer{border-top:1px solid var(--line);padding-top:16px}
+footer p{max-width:100%}#views button{padding-inline:12px}
+@media(max-width:895px){section{grid-template-columns:1fr;gap:12px}header{margin-bottom:14px}figcaption{padding:6px 12px}figure p,button,a.film{font-size:13px}button{padding:6px 8px}strong{font-size:16px}}
+#images a{display:block;overflow:hidden}
+#images img{transform:scale(var(--zoom,1));transform-origin:var(--focus,50% 40%)}
+figure:nth-child(3) strong,.tick-count{color:var(--mint)}
+#lens{margin-top:12px}#lens[hidden]{display:none}
+#lens button{padding:4px 12px}
+</style>
+<header><div><small>MOTESCORE　/　OBSERVER　 0.37</small><h1>蝶梦与花信 · 实机对照</h1></div><a class="film" href="glow.mp4">▶　流光近景　9.6 秒</a></header>
+<div class="row"><nav id="pairs" aria-label="作品对照"></nav><nav id="views" aria-label="观察机位"></nav></div>
+<nav id="lens" hidden aria-label="同步放大"><small>同步放大</small></nav>
+<section id="images"></section>
+<aside>
+<button id="prev" aria-label="上个采样刻">←</button><input type="range" min="0" step="1" id="tick" aria-label="采样刻"><button id="next" aria-label="下个采样刻">→</button><output id="now" for="tick"></output>
+</aside>
+<p id="tip"></p>
+<footer><a id="raw">采集统计</a><a id="plan">机位与数据包</a><a id="check" hidden>实时复测记录</a><a id="quiet" hidden>停用并行构建后</a>
+<p>Java 1.21.8　·　原版粒子全部显示　·　1280 × 720　·　点击图片打开原图</p>
+<p>两边为同机位、同一游戏刻的独立采集。每次播放 184 刻，再观察 40 刻。标尺只列出实际截取的画面。峰值发射量按单刻指令数统计，存活峰值为逐刻采集时客户端同时在场的粒子数。实时轮次单独采集，帧率上限 120 FPS。</p></footer>
+<script>
+const data=/*STUDIES*/[], $=id=>document.getElementById(id)
+const cameras={detail:"近景",front:"正面",side:"侧面",top:"俯视"}
+let group=0,view="detail",tick=data[0].tick
+function buttons(id,items,select){
+  for(const [key,name] of items){
+    const b=document.createElement("button")
+    b.textContent=name
+    b.dataset.key=key
+    b.onclick=()=>{select(key);render()}
+    $(id).append(b)
+  }
+}
+buttons("pairs",data.map((d,i)=>[i,d.panels.map(p=>p.title).join(" / ")]),i=>{group=i;tick=data[i].tick})
+buttons("views",Object.entries(cameras),i=>{view=i})
+if(data[0].panels.length===3){
+  const lens=$("lens"), images=$("images")
+  lens.hidden=false
+  function zoom(k){
+    images.style.setProperty("--zoom",k)
+    for(const b of lens.querySelectorAll("button")) b.setAttribute("aria-pressed",String(b.dataset.key===String(k)))
+  }
+  buttons("lens",[[1,"1×"],[2,"2×"],[4,"4×"]],zoom)
+  zoom(1)
+  const hint=document.createElement("small")
+  hint.textContent="移动指针可同时检查三张图的同一位置"
+  lens.append(hint)
+  images.addEventListener("pointermove",e=>{
+    const link=e.target.closest("a")
+    if(!link)return
+    const r=link.getBoundingClientRect()
+    images.style.setProperty("--focus",((e.clientX-r.left)/r.width*100)+"% "+((e.clientY-r.top)/r.height*100)+"%")
+  })
+}
+function move(i){
+  const a=data[group].shots
+  tick=a[Math.max(0,Math.min(a.length-1,i))]
+  render()
+}
+$("tick").oninput=e=>move(Number(e.target.value))
+$("prev").onclick=()=>move(data[group].shots.indexOf(tick)-1)
+$("next").onclick=()=>move(data[group].shots.indexOf(tick)+1)
+function render(){
+  const d=data[group],fmt=x=>x.toLocaleString("zh-CN")
+  for(const [id,key] of [["pairs",group],["views",view]]){
+    for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.key===String(key))
+  }
+  $("images").replaceChildren()
+  for(const panel of d.panels){
+    const [peak,live,fps]=panel.views[view],stats=panel.stats
+    const file=d.name+"/"+panel.key+"/"+view+"/exact/"+String(tick).padStart(4,"0")+".png"
+    const fig=document.createElement("figure")
+    const caption=document.createElement("figcaption")
+    const title=document.createElement("strong"),budget=document.createElement("p")
+    title.textContent=panel.key+"　"+panel.title
+    budget.textContent="峰值 "+fmt(stats.peak_sites)+" 条/刻　全程 "+fmt(stats.particle_commands)+" 条　"+fmt(panel.kb)+" kB"
+    caption.append(title,budget)
+    const link=document.createElement("a"),img=new Image()
+    link.href=img.src=file
+    link.target="_blank"
+    img.alt=panel.title+" · "+cameras[view]+" · 第 "+tick+" 刻"
+    link.append(img)
+    const readout=document.createElement("p")
+    readout.textContent="存活峰值 "+fmt(peak)+"　实时峰值 "+fmt(live)+"　实时均值 "+fps.toFixed(1)+" FPS"
+    if(panel.ticks){
+      const current=document.createElement("span"), saved=d.panels[0].ticks[tick]-panel.ticks[tick]
+      current.className="tick-count"
+      current.textContent="本刻发射 "+fmt(panel.ticks[tick])+" 点"+(saved>0?"　节省 "+fmt(saved)+" 点":"")
+      readout.prepend(current,document.createElement("br"))
+    }
+    const extra=d.repeats.find(r=>r.key===panel.key&&r.view===view)
+    if(extra){
+      readout.append(document.createElement("br"),"复测峰值 "+extra.peaks.map(fmt).join(" / "))
+      if(extra.gaps?.every(Number.isFinite)){
+        const gap=document.createElement("span")
+        gap.style.display="inline-block"
+        gap.textContent="最长收包间隔 "+extra.gaps.map(Math.round).join(" / ")+" ms"
+        readout.append("　",gap)
+      }
+      if(extra.quiet){
+        readout.append(document.createElement("br"),"停用并行构建后　峰值 "+extra.quietPeaks.map(fmt).join(" / ")+"　最长间隔 "+extra.quiet.map(v=>v.toFixed(2)).join(" / ")+" ms")
+      }
+    }
+    fig.append(caption,link)
+    if(panel.scan){
+      const c=panel.scan.counts[tick], row=document.createElement("p")
+      row.style.color=c===0?"#ffa673":"var(--mint)"
+      row.style.paddingBottom=0
+      row.textContent=(panel.scan.route?"扇缘":"单翅金环")+"　"+(c==null?"光带未启用":"本刻高亮 "+c+" 点")+"　·　全段空档 "+panel.scan.gaps.length+" 刻"
+      fig.append(row)
+    }
+    fig.append(readout)
+    $("images").append(fig)
+  }
+  $("tick").max=d.shots.length-1
+  $("tick").value=d.shots.indexOf(tick)
+  $("now").textContent=tick+" t"
+  $("tip").textContent=d.note
+  $("check").hidden=!d.repeats.length
+  $("check").href=d.name+"/recheck.json"
+  $("quiet").hidden=!d.repeats.some(r=>r.quiet)
+  $("quiet").href=d.name+"/quiet.json"
+  if(d.repeats.some(r=>r.view===view))$("tip").textContent+=" 同一机位补测两轮，收包间隔按首测、复测一、复测二排列。"
+  if(d.repeats.some(r=>r.view===view&&r.quiet))$("tip").textContent+=" 停用并行构建后另测两轮。间隔包含客户端和服务器的时间波动。"
+  $("raw").href=d.name+"/summary.json"
+  $("plan").href=d.name+"/plan.json"
+}
+render()
+</script>
+</html>

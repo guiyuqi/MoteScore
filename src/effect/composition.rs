@@ -109,6 +109,31 @@ pub(super) fn validate_clips(clips: Vec<Clip>) -> Result<()> {
             );
             let ratio = |v: f64| (0.0..=1.0).contains(&v);
             match key.as_str() {
+                "morph" => {
+                    ensure!(
+                        b.as_object().is_some_and(|v| v.len() == 1),
+                        "无效的形变片段"
+                    );
+                    let keys: Vec<super::morph::Key> =
+                        serde_json::from_value(b["keyframes"].clone())?;
+                    let count = keys
+                        .iter()
+                        .map(|k| k.offsets.len())
+                        .max()
+                        .unwrap_or(1)
+                        .max(1);
+                    super::morph::Settings {
+                        reference: keys[0].net,
+                        keys,
+                        layout: super::morph::Layout::Grid,
+                        count,
+                        seed: 0,
+                        tip: None,
+                        weights: None,
+                        paint: vec![],
+                    }
+                    .lower(n)?;
+                }
                 "translation" | "rotation_deg" | "scale" => {
                     Curve::<Vec3>::deserialize(b)?.validate(n, &name, valid_vec)?
                 }

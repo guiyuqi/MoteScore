@@ -14,6 +14,21 @@ pub(super) struct Sketch {
 }
 
 impl Sketch {
+    pub(super) fn on_plane(
+        axis: usize,
+        height: f32,
+        camera: Camera,
+        rect: Rect,
+        mouse: Pos2,
+        map: LayerMap,
+    ) -> Option<V> {
+        Self {
+            axis,
+            height,
+            ..Default::default()
+        }
+        .intersect(camera, rect, mouse, map)
+    }
     // Invert the same perspective projection as the viewport, intersecting the
     // pointer ray with the chosen plane in the moving effect's coordinate system.
     fn intersect(&self, camera: Camera, rect: Rect, mouse: Pos2, map: LayerMap) -> Option<V> {

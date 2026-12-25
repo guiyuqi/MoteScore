@@ -1,0 +1,229 @@
+[
+  {
+    "start": 4,
+    "keys": [
+      {
+        "at": 10,
+        "pose": {
+          "shape": "petal",
+          "radius": 2.14,
+          "phase": 90,
+          "tilt": 6,
+          "petals": 6
+        },
+        "mapping": "lifetime"
+      },
+      {
+        "at": 12,
+        "pose": {
+          "shape": "petal",
+          "radius": 2.14,
+          "phase": 90,
+          "tilt": 6,
+          "petals": 6
+        }
+      },
+      {
+        "at": 20,
+        "pose": {
+          "shape": "sphere",
+          "radius": 3.24
+        },
+        "offset": [
+          0,
+          0.42,
+          0
+        ],
+        "motion": "random",
+        "stagger": 0.38,
+        "ease": "in",
+        "mapping": "shortest"
+      }
+    ]
+  },
+  {
+    "start": 4,
+    "keys": [
+      {
+        "at": 10,
+        "pose": {
+          "shape": "ring",
+          "radius": 0.45,
+          "tilt": -19,
+          "phase": 14
+        },
+        "mapping": "contour"
+      },
+      {
+        "at": 12,
+        "pose": {
+          "shape": "ring",
+          "radius": 0.45,
+          "tilt": -19,
+          "phase": 14
+        }
+      },
+      {
+        "at": 21,
+        "pose": {
+          "shape": "ring",
+          "radius": 1.63,
+          "phase": -17,
+          "tilt": 35
+        },
+        "offset": [
+          0,
+          0.54,
+          0
+        ],
+        "motion": "spiral",
+        "amount": -0.15
+      }
+    ]
+  },
+  {
+    "start": -38,
+    "keys": [
+      {
+        "at": -27,
+        "pose": {
+          "shape": "path",
+          "points": [
+            [
+              -1.75,
+              0,
+              0
+            ],
+            [
+              1.75,
+              0,
+              0
+            ]
+          ],
+          "roll": -12
+        },
+        "offset": [
+          0,
+          -0.43,
+          0
+        ],
+        "mapping": "contour"
+      },
+      {
+        "at": -12,
+        "pose": {
+          "shape": "arc",
+          "span": 154,
+          "phase": -90,
+          "radius": 1.85,
+          "tilt": 17,
+          "roll": -12,
+          "reverse": false
+        },
+        "offset": [
+          0,
+          -0.03,
+          0
+        ],
+        "motion": "wave",
+        "stagger": 0.23
+      },
+      {
+        "at": -8,
+        "pose": {
+          "shape": "arc",
+          "span": 168,
+          "phase": -90,
+          "radius": 1.8,
+          "tilt": 17,
+          "roll": -12,
+          "reverse": false
+        },
+        "offset": [
+          0,
+          -0.03,
+          0
+        ]
+      },
+      {
+        "at": 0,
+        "pose": {
+          "shape": "path",
+          "points": [
+            [
+              -1.75,
+              0,
+              0
+            ],
+            [
+              0,
+              0.28,
+              0
+            ],
+            [
+              1.75,
+              0,
+              0
+            ]
+          ],
+          "roll": -12
+        },
+        "offset": [
+          0,
+          0.61,
+          0
+        ],
+        "ease": "out",
+        "motion": "curve",
+        "amount": 0.17
+      }
+    ]
+  },
+  {
+    "start": -7,
+    "keys": [
+      {
+        "at": -3,
+        "pose": {
+          "shape": "sphere",
+          "radius": 0.34,
+          "tilt": 60
+        },
+        "offset": [
+          0,
+          -0.28,
+          0
+        ],
+        "mapping": "shortest"
+      },
+      {
+        "at": 0,
+        "pose": {
+          "shape": "petal",
+          "radius": 1.27,
+          "tilt": 38,
+          "phase": 90,
+          "petals": 3
+        },
+        "mapping": "lifetime"
+      },
+      {
+        "at": 5,
+        "pose": {
+          "shape": "petal",
+          "radius": 1.49,
+          "tilt": 57,
+          "phase": 103,
+          "petals": 3
+        },
+        "offset": [
+          0,
+          0.44,
+          0
+        ],
+        "motion": "radial",
+        "stagger": 0.34
+      }
+    ]
+  }
+]

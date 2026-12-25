@@ -1,4 +1,12 @@
 //! Shared project.json, isolated content/mcfx sources and one managed function tree.
+mod actions;
+mod rigs;
+pub use patterns::Impact;
+pub use rigs::{MapAsset, MountAsset, RigAsset};
+mod behaviors;
+pub use actions::{ActionClip, PoseAsset};
+mod cache;
+mod patterns;
 use crate::{
     effect::{Effect, valid_id},
     pack::{self, Artifact, GENERATOR, MANIFEST, hash},
@@ -34,11 +42,16 @@ pub struct Project {
     pub flights: Vec<String>,
     pub skills: Vec<String>,
     pub trials: Vec<String>,
+    pub behaviors: Vec<String>,
     pub styles: Vec<String>,
     pub items: Vec<String>,
     pub poses: Vec<String>,
     pub legacy: Vec<String>,
     pack: PathBuf,
+    cache: cache::Cache,
+    /// An explicit example-project selector. None keeps normal project semantics.
+    selector: Option<Vec<u8>>,
+    pub preview: Option<String>,
 }
 pub(crate) fn inside(base: &Path, p: &Path) -> Result<PathBuf> {
     let mut out = base.to_path_buf();
@@ -135,7 +148,25 @@ impl Project {
         let meta: Value =
             serde_json::from_slice(&fs::read(inside(&pack, Path::new("pack.mcmeta"))?)?)?;
         ensure!(meta["pack"]["pack_format"] == 81, "pack_format must be 81");
+        let selector = read_opt(&inside(&root, Path::new("mcfx-preview.json"))?)?;
+        let preview = if let Some(bytes) = &selector {
+            let spec: Value = serde_json::from_slice(bytes)?;
+            ensure!(
+                spec["format"] == "mcfx-preview-v1"
+                    && spec
+                        .as_object()
+                        .is_some_and(|o| o.len() == 2 && o.contains_key("effect"))
+                    && (spec["effect"].is_null() || spec["effect"].as_str().is_some_and(safe_id)),
+                "无效的示例构建选择 mcfx-preview.json"
+            );
+            spec["effect"].as_str().map(str::to_owned)
+        } else {
+            None
+        };
         Ok(Self {
+            selector,
+            preview,
+            cache: Default::default(),
             items: list(&root, "content/items", ".json")?,
             poses: list(&root, "content/poses", ".json")?,
             legacy: list(&root, "content/fx", ".json")?,
@@ -145,6 +176,7 @@ impl Project {
             flights: list(&root, "content/mcfx-flights", ".flight.json")?,
             trials: list(&root, "content/mcfx-trials", ".trial.json")?,
             skills: list(&root, "content/mcfx-skills", ".skill.json")?,
+            behaviors: list(&root, "content/mcfx-behaviors", ".behavior.json")?,
             styles: list(&root, "content/mcfx-styles", ".style.json")?,
             label: c.label.unwrap_or(c.id),
             namespace: c.namespace,
@@ -163,6 +195,10 @@ impl Project {
         )
     }
     pub fn read(&self, id: &str) -> Result<Vec<u8>> {
+        let bytes = self.raw_effect(id)?;
+        self.resolve_behaviors(bytes)
+    }
+    pub fn raw_effect(&self, id: &str) -> Result<Vec<u8>> {
         let path = self.source(id)?;
         ensure!(fs::metadata(&path)?.len() <= 4_000_000, "工程效果超过 4 MB");
         let bytes = fs::read(path)?;
@@ -197,7 +233,8 @@ impl Project {
         Ok(fs::read(path)?)
     }
     pub fn fresh(&self) -> Result<Self> {
-        let updated = Self::open(&self.root)?;
+        let mut updated = Self::open(&self.root)?;
+        updated.cache = self.cache.clone();
         ensure!(
             self.namespace == updated.namespace && self.pack == updated.pack,
             "project.json 已变更，请重新打开"
@@ -215,6 +252,10 @@ impl Project {
             read_opt(&path)?.as_deref() == original,
             "同名效果已存在或已被外部修改，请重新打开或使用新 ID"
         );
+        let resolved = self.resolve_behaviors(bytes.to_vec())?;
+        if original.is_some() {
+            self.fresh()?.check_pattern_update(id, &resolved)?;
+        }
         put(&path, original, bytes)?;
         *self = self.fresh()?;
         Ok(())
@@ -481,7 +522,9 @@ impl Project {
         let mut load = String::new();
         let mut tick = String::new();
         for id in standalone {
-            let input = self.read(id).with_context(|| format!("effect {id}"))?;
+            let path = self.source(id)?;
+            ensure!(fs::metadata(&path)?.len() <= 4_000_000, "工程效果超过 4 MB");
+            let input = self.resolve_behaviors(fs::read(path)?)?;
             let score = format!("m{}", &hash(format!("{ns}:{id}").as_bytes())[..8]);
             ensure!(ids.insert(score.clone()), "scoreboard collision");
             let prefix = format!("{ns}:mcfx/{id}/");
@@ -493,7 +536,21 @@ impl Project {
                 .map(Policy::parse)
                 .transpose()?
                 .unwrap_or_default();
-            let a = pack::scoped(&input, &score, &prefix, &policy)
+            let key = hash(&serde_json::to_vec(&(
+                "effect",
+                env!("CARGO_PKG_VERSION"),
+                &prefix,
+                hash(&input),
+                &policy,
+            ))?);
+            let (a, _) = self
+                .cache
+                .bake(key, || {
+                    let a = pack::scoped(&input, &score, &prefix, &policy)?;
+                    let manifest: Value = serde_json::from_str(&a.files[MANIFEST])?;
+                    ensure!(manifest["id"] == *id, "效果 ID 必须与文件名匹配");
+                    Ok((a, BTreeMap::new()))
+                })
                 .with_context(|| format!("effect {id}"))?;
             let base = format!("data/{score}/function/");
             for (p, body) in a.files {
@@ -527,9 +584,27 @@ impl Project {
             let score = format!("m{}", &hash(format!("{ns}:scenes/{id}").as_bytes())[..8]);
             ensure!(ids.insert(score.clone()), "scoreboard collision");
             let prefix = format!("{ns}:mcfx/scenes/{id}/");
-            let a = scene
-                .scoped(&lib, &score, &prefix, pool.as_mut())
+            let key = hash(&serde_json::to_vec(&(
+                "scene",
+                env!("CARGO_PKG_VERSION"),
+                &prefix,
+                pool.is_some(),
+                &scene,
+                scene.dependencies(&lib),
+            ))?);
+            let (a, shared) = self
+                .cache
+                .bake(key, || {
+                    // A hit must restore this scene's shared frames even when an earlier
+                    // scene that used to intern the same frames has just been removed.
+                    let mut own = pool.as_ref().map(|_| pack::FramePool::new(ns));
+                    let a = scene.scoped(&lib, &score, &prefix, own.as_mut())?;
+                    Ok((a, own.map(|p| p.files).unwrap_or_default()))
+                })
                 .with_context(|| format!("场景 {id}"))?;
+            if let Some(pool) = &mut pool {
+                pool.files.extend(shared);
+            }
             let base = format!("data/{score}/function/");
             for (p, body) in a.files {
                 if let Some(path) = p.strip_prefix(&base) {
@@ -570,8 +645,46 @@ impl Project {
             },
         })
     }
+    pub fn on_demand(&self) -> bool {
+        self.selector.is_some()
+    }
+    /// Hits, misses and compressed bytes retained by this open project.
+    pub fn cache_stats(&self) -> (usize, usize, usize) {
+        self.cache.stats()
+    }
     pub fn build(&self, check: bool) -> Result<Value> {
         let current = self.fresh()?;
+        let preview = current.preview.clone();
+        current.build_set(preview.as_deref(), check)
+    }
+    /// Only projects with an explicit preview selector may replace the managed
+    /// tree with a single effect. Keep the author's full source inventory intact.
+    pub fn build_example(&self, id: Option<&str>) -> Result<Value> {
+        let current = self.fresh()?;
+        ensure!(
+            self.on_demand() && self.selector == current.selector,
+            "仅按需工程支持切换，选择变化后请先刷新"
+        );
+        let path = inside(&current.root, Path::new("mcfx-preview.json"))?;
+        let old = current.selector.clone();
+        let changed = current.preview.as_deref() != id;
+        let result = current.build_set(id, false)?;
+        if changed {
+            let next = serde_json::to_vec_pretty(&json!({"format":"mcfx-preview-v1","effect":id}))?;
+            put(&path, old.as_deref(), &next)?;
+        }
+        Ok(result)
+    }
+    fn build_set(mut self, id: Option<&str>, check: bool) -> Result<Value> {
+        if let Some(id) = id {
+            ensure!(
+                safe_id(id) && self.effects.iter().any(|s| s == id),
+                "请先保存效果 {id} 或选择已有示例"
+            );
+            self.effects = vec![id.to_owned()];
+            self.scenes.clear();
+        }
+        let current = &self;
         let ns = &self.namespace;
         let dir = inside(&self.pack, Path::new(&format!("data/{ns}/function/mcfx")))?;
         ensure!(

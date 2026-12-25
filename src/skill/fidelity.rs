@@ -53,10 +53,11 @@ pub(super) fn validate(s: &Skill) -> Result<()> {
     );
     for k in &s.tracks {
         ensure!(
-            k.contour
-                .is_none_or(|c| matches!(k.action, Action::Visual { .. })
-                    && c.points <= 32
-                    && c.priority <= 3),
+            k.contour.is_none_or(|c| matches!(
+                k.action,
+                Action::Visual { .. } | Action::Warning(_)
+            ) && c.points <= 32
+                && c.priority <= 3),
             "仅视觉轨可设置轮廓保底 0–32 和优先级 0–3"
         );
     }
@@ -182,7 +183,7 @@ pub(crate) fn ordered(d: &Skill) -> Vec<usize> {
         .tracks
         .iter()
         .enumerate()
-        .filter(|(_, k)| matches!(k.action, Action::Visual { .. }))
+        .filter(|(_, k)| matches!(k.action, Action::Visual { .. } | Action::Warning(_)))
         .map(|(i, _)| i)
         .collect();
     v.sort_by_key(|&i| {
@@ -208,6 +209,21 @@ pub(crate) struct Job {
     pub age: usize,
     pub slot: usize,
     pub pos: V,
+    pub yaw: f64,
+    pub marks: Vec<warning::Mark>,
+}
+impl Job {
+    pub fn world(&self, v: V) -> V {
+        if self.yaw == 0. {
+            add(self.pos, v)
+        } else {
+            crate::anchor::Pose {
+                pos: self.pos,
+                yaw: self.yaw,
+            }
+            .world(v)
+        }
+    }
 }
 pub(super) fn schedule(plan: &Plan, q: Quality, row: &mut Frame, jobs: &[Job]) -> Load {
     let mut l = Load {
@@ -260,7 +276,7 @@ pub(super) fn schedule(plan: &Plan, q: Quality, row: &mut Frame, jobs: &[Job]) -
                 l.levels[level] += n;
                 for &i in part {
                     let mut p = points[i].clone();
-                    p.position = add(p.position, job.pos);
+                    p.position = job.world(p.position);
                     row.sites.push(p);
                 }
             }

@@ -1,10 +1,16 @@
 //! A reusable loadout. A release is a reference to a full Skill, never a
 //! projection onto a small set of combat archetypes. Placement is rehearsal
 //! data. Live casts get their position, direction and target in the world.
+pub mod bounds;
 pub mod catalog;
 pub mod clash;
 pub mod demo;
+pub mod evade;
 pub mod field;
+pub mod guide;
+pub mod physics;
+pub mod slip;
+pub mod space;
 use crate::{
     accord::{Accord, Cue, Plan as Score, Policy},
     pack::hash,
@@ -255,6 +261,34 @@ impl Trial {
                 .resolve(project)
                 .with_context(|| format!("解析技能 {}", a.id))?;
             let mut skill = p.doc;
+            if let Some(map) = self
+                .field
+                .as_ref()
+                .and_then(|f| f.space.bindings.get(&a.id))
+            {
+                for (key, b) in map {
+                    let k = skill
+                        .tracks
+                        .iter()
+                        .find(|k| &k.id == key)
+                        .with_context(|| format!("技能 {} 已无轨道 {key}，请移除失效绑定", a.id))?;
+                    ensure!(
+                        skill.warning_for(key).is_none(),
+                        "区域 {key} 的位置由预警继承，请在预警轨编辑绑定"
+                    );
+                    if b.source == space::Source::Projectile {
+                        ensure!(
+                            k.on == Signal::Start
+                                && k.after.as_ref().is_some_and(|id| skill
+                                    .tracks
+                                    .iter()
+                                    .any(|p| &p.id == id
+                                        && matches!(p.action, Action::Projectile { .. }))),
+                            "飞行物绑定需要直接由飞行轨开始事件触发"
+                        );
+                    }
+                }
+            }
             size += serde_json::to_vec(&skill)?.len();
             ensure!(size <= 24 << 20, "技能组展开超过 24 MiB");
             for tr in &skill.tracks {
@@ -402,7 +436,31 @@ impl Plan {
     }
     pub fn timeline(&self) -> Value {
         let run = self.score.simulate();
-        let entries:Vec<_>=self.score.lanes.iter().map(|l|json!({"id":l.cue.id,"skill":l.cue.skill,"start":l.start,"signals":events(l),"events":l.run.events,"decisions":l.run.codes(1)})).collect();
-        json!({"summary":run.playback.stats,"revision":self.revision,"dependencies":self.dependencies,"lanes":entries,"battle":self.battle})
+        let entries: Vec<_> = self
+            .score
+            .lanes
+            .iter()
+            .map(|l| {
+                json!({
+                    "id":l.cue.id,"skill":l.cue.skill,"start":l.start,"signals":events(l),
+                    "events":l.run.events,"decisions":l.run.codes(1)
+                })
+            })
+            .collect();
+        let ticks = run
+            .ticks
+            .iter()
+            .enumerate()
+            .flat_map(|(t, row)| {
+                row.lanes
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, c)| !c.guides.is_empty())
+                    .map(move |(i, c)| json!({"tick":t,"lane":i,"tracks":c.guides}))
+            })
+            .collect::<Vec<_>>();
+        json!({"summary":run.playback.stats,"revision":self.revision,
+            "dependencies":self.dependencies,"lanes":entries,"battle":self.battle,
+            "collisions":self.collisions(&run),"spatial":self.spatial_checks(),"warning_checks":self.warning_checks(&run),"warning_ticks":ticks})
     }
 }

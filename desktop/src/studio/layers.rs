@@ -2,7 +2,9 @@ use super::{DIM, animation::Track, number, section};
 use eframe::egui::{self, Button, Color32, RichText, Ui};
 use serde_json::{Value, json};
 
-const KINDS: [(&str, &str); 17] = [
+const KINDS: [(&str, &str); 19] = [
+    ("skeleton", "点线骨架"),
+    ("surface", "形变曲面"),
     ("trajectory", "参数轨迹"),
     ("ring", "圆环"),
     ("polygon", "多边形 / 星形"),
@@ -23,12 +25,21 @@ const KINDS: [(&str, &str); 17] = [
 ];
 
 fn name(kind: &str) -> &'static str {
-    KINDS.iter().find(|(k, _)| *k == kind).unwrap().1
+    KINDS
+        .iter()
+        .find(|(k, _)| *k == kind)
+        .map_or("曲面发射器", |x| x.1)
 }
 fn kind(layer: &Value) -> &str {
     layer["source"]["kind"].as_str().unwrap_or("points")
 }
 pub(super) fn layer(kind: &str, duration: u32) -> Value {
+    if kind == "skeleton" {
+        return super::bones::starter(duration);
+    }
+    if kind == "surface" {
+        return super::sculpt::layer(mcfx::effect::morph::Form::Plane, duration);
+    }
     if kind == "trajectory" {
         return super::trajectory::layer(mcfx::effect::trajectory::Form::Arc, duration);
     }
@@ -97,10 +108,33 @@ pub(super) fn append(layers: &mut Vec<Value>, mut new: Value) -> usize {
     let serial = (1..)
         .find(|n| {
             let id = format!("{stem}_{n}");
-            !layers.iter().any(|l| l["id"] == id)
+            !layers.iter().any(|l| {
+                l["id"] == id
+                    || l["copies"]
+                        .as_array()
+                        .is_some_and(|c| c.iter().any(|v| v["id"] == id))
+            })
         })
         .unwrap();
     new["id"] = json!(format!("{stem}_{serial}"));
+    if let Some(copies) = new.get_mut("copies").and_then(Value::as_array_mut) {
+        let mut serial = 0;
+        for c in copies {
+            loop {
+                serial += 1;
+                let id = format!("link_{serial}");
+                if !layers.iter().any(|l| {
+                    l["id"] == id
+                        || l["copies"]
+                            .as_array()
+                            .is_some_and(|a| a.iter().any(|v| v["id"] == id))
+                }) {
+                    c["id"] = json!(id);
+                    break;
+                }
+            }
+        }
+    }
     new["enabled"] = json!(true);
     new["label"] = json!(format!(
         "{} {serial}",
@@ -358,7 +392,10 @@ pub(super) fn shape(ui: &mut Ui, layer: &mut Value, active: &mut usize, tick: u3
             layer["label"] = json!(label);
         }
     });
-    if kind(layer) == "trajectory" {
+    if matches!(
+        kind(layer),
+        "skeleton" | "trajectory" | "surface" | "surface_stream"
+    ) {
         return;
     }
     if kind(layer) == "points" {
@@ -628,6 +665,9 @@ pub(super) fn density(doc: &mut Value, finer: bool) {
             continue;
         }
         let layer = &mut doc["emitters"][i];
+        if kind(layer) == "skeleton" {
+            continue;
+        }
         if kind(layer) == "trajectory" {
             let s = &mut layer["source"]["settings"];
             let old = s["spacing"]
@@ -636,7 +676,23 @@ pub(super) fn density(doc: &mut Value, finer: bool) {
             s["spacing"] = json!((old * if finer { 0.8 } else { 1.25 }).clamp(0.01, 8.));
             continue;
         }
-        if matches!(kind(layer), "points" | "spray") {
+        if kind(layer) == "surface" {
+            let copies = layer
+                .pointer("/modifiers/0/settings/copies/const")
+                .and_then(Value::as_u64)
+                .unwrap_or(1) as usize;
+            let mut s = super::sculpt::settings(layer);
+            if !s.keys.iter().any(|k| !k.offsets.is_empty()) {
+                s.count = if finer {
+                    (s.count * 2).min(4096).min(16384 / copies)
+                } else {
+                    s.count.div_ceil(2)
+                };
+                layer["source"]["settings"] = json!(s);
+            }
+            continue;
+        }
+        if matches!(kind(layer), "points" | "spray" | "surface_stream") {
             continue;
         }
         let source = &layer["source"];

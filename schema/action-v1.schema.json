@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mc-particle-engine:action-v1",
+  "title": "MoteScore · Procedural action clip",
+  "type": "object", "additionalProperties": false,
+  "required": ["format","id","label","actions"],
+  "properties": {
+    "format":{"const":"mcfx-action-v1"},
+    "id":{"$ref":"urn:mc-particle-engine:effect-v1#/$defs/id"},
+    "label":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},
+    "actions":{"type":"array","minItems":1,"maxItems":8,"items":{"$ref":"urn:mc-particle-engine:effect-v1#/$defs/rigAction"}}
+  }
+}

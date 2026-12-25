@@ -1,0 +1,482 @@
+# 艺术创作版本验收
+
+从 0.38 起，交付一套能由创作者重做、比较、修改和导出的完整作品。下面用 0.38 的路径和命令示范，后续版本替换为本轮作品、测试名和档案目录。
+
+## 1　从空白创作
+
+- 在首页新建空白画布，完成命名、造型、编辑、动画、预览、保存和原版数据包导出。演示用到的操作都要能在图形界面找到。在文档里写清顺序、时间点和操作位置。
+- 用 Studio 的鼠标与键盘事件重做代表作。允许自动化指定临时输出目录和计算落笔位置。作品数据由界面产生，重新保存的 `.mcfx.json` 应与留档一致。再次打开后切换工具、拖动时间轴，确认不会无意修改工程。
+- 试完整一次撤销与恢复。覆盖正在拖动时取消、跨图层或跨曲面的操作和错误输入。新功能进入现有工作流，超预算与不可应用的条件应出现在对应工具旁。
+
+## 2　保留对照和预算
+
+- 同时交付完整版、简约版和上一版相关作品的可编辑真源。先尝试复用已有点数，列出峰值、全程发射量、压缩包大小和差异。简约版说明保留了哪些动作与轮廓。
+- 验证单项改进时制作单变量对照。回环与流光的创作参数只相差沿线环行方式，测试还会逐刻确认发射位置和其他色层相同。微光用来观察密度差异。
+- 旧档案绑定当时的原始包和校验值。换编译器时保留旧包，另行比对重编后的函数。保留未优化真源。开启质量预算后单独说明预估口径和抽稀效果。
+
+## 3　实机与分析
+
+在相同的 Java 版本、场地、灯光、粒子设置和相机位置，用专用 Observer 采集正面、侧面、近景及俯视。逐刻模式用于选定动作的画面对照，实时模式用于观察存活峰值、帧耗时、收包间隔和播放异常。采集包含结束后的尾段。保存原始记录、机位和包哈希，提供离线对照和实机短片。短片按实际录制方式标示帧率与合成方式。
+
+逐刻核对编译器发射预测、游戏收包和请求量，检查粒子驱逐、结束残留与警告。异常时保留首测，在相同机位复测，报告各轮数值。把编辑器推算、客户端计数和画面观察分开说明。结束后恢复实验环境。
+
+## 4　回归和交付
+
+在引擎目录使用下列检查。跨版本实测目录通过环境变量显式指定。缺少环境变量时档案测试会跳过，不能计为已复核。
+
+```bash
+cargo test --manifest-path desktop/Cargo.toml --locked gui_only_from_blank
+cargo test --locked --test weave
+MCFX_FAN_STUDY="$PWD/dist/studies/fan" \
+MCFX_GLOW_STUDY="$PWD/dist/studies/glow" \
+MCFX_WINGS_STUDY="$PWD/dist/studies/wings" \
+MCFX_PETAL_STUDY="$PWD/dist/studies/petal" \
+cargo test --locked --no-fail-fast
+cargo run --locked --example continuity > dist/studies/fan/continuity.json
+python3 examples/glow_report.py --fan
+```
+
+本轮的 [创作脚本](../desktop/src/studio/creation.rs)、[制作手册](../examples/FAN.md)、[跨面回归](../tests/weave.rs) 与 [实机档案回归](../tests/wings.rs) 一起维护。
+
+交付前检查完整的引擎、桌面和 Observer 测试、格式、静态分析、Schema、工作区验证与原版服务器加载。核对 Windows 包、桌面窗口、示例工程和实机对照资源。按版本保存交付物，核验档案后清除可再生缓存和本轮重复文件。将已知限制、复测结论和验证方法写入交接文档与经验库。
+
+
+## 5　0.39 复现记录
+
+[从空白制作飞金、疏金和鳞光](../examples/GILT.md) · [飞金离线对照](../dist/studies/gilt/index.html) · [曲面发射回归](../tests/release.rs)
+
+在引擎目录运行。下列回归需要五个版本的完整实机档案。GUI 重做测试以正常模式执行，清除临时采集用的环境变量，确保保存结果与留档字节比对。
+
+```bash
+unset MCFX_GUI_CAPTURE MCFX_NEW_ONLY
+export MCFX_PETAL_STUDY="$PWD/dist/studies/petal"
+export MCFX_WINGS_STUDY="$PWD/dist/studies/wings"
+export MCFX_GLOW_STUDY="$PWD/dist/studies/glow"
+export MCFX_FAN_STUDY="$PWD/dist/studies/fan"
+export MCFX_GILT_STUDY="$PWD/dist/studies/gilt"
+cargo test --locked --no-fail-fast
+python3 ../mc.py test engine --desktop
+cargo run --locked --example continuity > "$MCFX_GILT_STUDY/continuity.json"
+python3 examples/glow_report.py --gilt
+```
+
+复核旧作时使用各组 `legacy` 内的原始 ZIP 和 `plan.json` 的 SHA-256，另行对照当前编译器生成的所有函数。复测记录在各组 `recheck.zip` 和 `recheck.json`。展页重建会检查首测与复测的逐刻指令、请求量、存活峰值、最大收包间隔、驱逐及结束残留。归档齐全时无需启动游戏。
+
+如要重新拍摄，请在独立工作副本建立空的 `dist/studies/gilt`，避免覆盖旧档案。先放入已核验的旧包与新包，依次运行以下三组。下面假定旧包已放在相应组的 `legacy` 目录。把三条命令输出的采集目录按顺序交给 `examples/glow_report.py --gilt`。使用之前的 `continuity` 命令先生成覆盖表。
+
+```bash
+shots=0,14,24,34,42,53,60,65,72,76,78,79,80,81,82,84,95,105,114,116,127,139,151,161,172,183,212
+for pair in "full fan gilt" "lite silk fleck" "wings halo scales"; do
+  read -r group base next <<< "$pair"
+  python3 ../mc.py server lab profile "dist/studies/gilt/$group/legacy/$base-1.21.8.zip" \
+    "dist/$next-1.21.8.zip" --views front,side,detail,top --lighting studio \
+    --aim 3.15 --ticks "$shots" --tail 40 --runs 1
+done
+python3 examples/wings_film.py gilt
+# 完成三组采集的导入后，补测指定机位
+python3 examples/gilt_recheck.py wings front
+python3 examples/gilt_recheck.py lite top
+python3 examples/gilt_recheck.py full detail
+python3 examples/glow_report.py --gilt --bundle dist/MCFX-Observer-0.39.0-gilt.zip
+```
+
+以默认配置验证星图工坊，另在临时副本中按「飞金 → 疏金 → 全部 → 飞金」切换范围。每次用 `mcfx project --project DIR --check` 核对，切换前后对全部 `content` 文件逐一校验。完整构建的函数规模与默认工程分别统计。报告中的服务器启动耗时只对应本次实际加载的配置。
+
+## 6　0.40 复现记录
+
+[手册](../examples/FIREFLY.md) · [三组离线实测](../dist/studies/firefly/index.html) · [工作区交付](../WORKSPACE.md)
+
+三件作品都从「空白造型」制作，按鼠标和键盘事件完成发射设置、联合预留、保存、导出。回归时不设置 `MCFX_GUI_CAPTURE` 或 `MCFX_NEW_ONLY`。保留 0.39 的五种旧包，共六份副本，分别位于 `gilt` 三组的 `legacy` 和 `firefly` 两种底稿对应的 `legacy` 目录，朝露用于两组。旧包先校验采集时的哈希，再逐文件比对当前编译器的产物，仅允许清单的编译器版本变化。
+
+```bash
+cargo test --manifest-path desktop/Cargo.toml --locked gui_only_from_blank
+cargo test --manifest-path desktop/Cargo.toml --locked stream_
+cargo test --locked --test release
+export MCFX_PETAL_STUDY="$PWD/dist/studies/petal"
+export MCFX_WINGS_STUDY="$PWD/dist/studies/wings"
+export MCFX_GLOW_STUDY="$PWD/dist/studies/glow"
+export MCFX_FAN_STUDY="$PWD/dist/studies/fan"
+export MCFX_GILT_STUDY="$PWD/dist/studies/gilt"
+export MCFX_FIREFLY_STUDY="$PWD/dist/studies/firefly"
+cargo test --locked --no-fail-fast
+python3 examples/glow_report.py --firefly
+```
+
+重新采集请用独立副本，保留 0.39 原包。沿用上节 27 个采样刻和四机位。单轮包含 184 刻作品和 40 刻尾段。三组顺序为 `full pollen firefly`、`lite pollen ember`、`wings scales stars`。把上节循环中的 `studies/gilt` 改成 `studies/firefly`。下列命令在新采集目录上执行，按实际输出替换三个路径。
+
+```bash
+python3 examples/glow_report.py --firefly "$FULL" "$LITE" "$WINGS"
+python3 examples/wings_film.py firefly
+python3 examples/gilt_recheck.py --firefly full top
+python3 examples/gilt_recheck.py --firefly wings top detail
+python3 examples/glow_report.py --firefly --bundle dist/MCFX-Observer-0.40.0-firefly.zip
+```
+
+首次异常和补测均需留档。0.40 首测中朝露俯视、鳞光俯视、星屑近景出现超过 100 毫秒的收包间隔。每个机位的两件作品各补测两轮，鳞光近景第二次补测又出现 193.63 毫秒间隔。逐刻发射量、客户端存活峰值和实时帧率分开报告。
+
+## 7　0.41 复现记录
+
+[引星、疏星、直升和归萤的制作手册](../examples/RIVER.md) · [三组四机位对照](../dist/studies/river/index.html) · [轨迹回归](../tests/river.rs) · [工程引用回归](../tests/publish.rs)
+
+在上节六个实机档案变量的基础上追加第七组。清除临时录制用变量后，桌面测试会以鼠标、键盘事件从空白命名、制作、保存、导出，再逐字节核对真源。灯河三份在 `gui_only_from_blank_river`，归萤与流萤在 `gui_only_from_blank_ink`。另测比例末端、控制点、局部重播、撤销、资产面板、主轨往返和外部版本冲突。
+
+```bash
+unset MCFX_GUI_CAPTURE MCFX_NEW_ONLY
+export MCFX_RIVER_STUDY="$PWD/dist/studies/river"
+cargo test --manifest-path desktop/Cargo.toml --locked gui_only_from_blank
+cargo test --manifest-path desktop/Cargo.toml --locked motion41
+cargo test --locked --no-fail-fast
+python3 examples/glow_report.py --river
+```
+
+单变量对照逐刻核对发射位置以外的输出、主体位置和脱离起点。「疏星」与「直升」相差一条引导行为。「归萤」相对 0.40「流萤」也只添加一条引导行为。0.40 旧包保存在 `studies/river/flower/legacy` 和上一代档案的对应 `legacy` 目录。旧包以采集摘要校验，与新版重编结果逐文件比对，只有清单内的编译器版本允许不同。
+
+新采集使用独立的输出副本。用 0.39 节的灯光、机位、27 个采样刻和 40 刻尾段，依次采集 `full reed river`、`lite drift reed` 和 `flower firefly home`。前两组使用当前包，第三组 A 使用 0.40 原包。每个机位分别完成一轮逐刻和一轮实时。中断时只接纳机位、数据包、采集计划一致的完整轮次。视口预览使用的轨迹与原版烘焙共享缓存，游戏画面另由客户端采集。
+
+```bash
+python3 examples/glow_report.py --river "$FULL" "$LITE" "$FLOWER"
+python3 examples/wings_film.py river
+python3 examples/gilt_recheck.py --river flower side
+python3 examples/gilt_recheck.py --river flower side --quiet-check
+python3 examples/glow_report.py --river --bundle dist/MCFX-Observer-0.41.0-river.zip
+```
+
+上面两轮追加测量用于本次侧面长间隔案例。先保留首轮与常规复测，再停止并行构建后运行带 `--quiet-check` 的命令。该选项为第二组数据另取文件名，未主动控制外部进程。原始记录为各组的 `profile.zip`，追加测量为 `flower/recheck.zip` 和 `flower/quiet.zip`。实测网页会核对这两组逐刻记录及首测摘要，便携 ZIP 只带实际使用的 648 张图、统计、计划、网页和影片。重新生成便携包时选新文件名，保留已交付的包。
+
+## 8　0.42 · 运动节奏与同步
+
+[合星、一线与萤点同步制作手册](../examples/TEMPO.md)记录了从空白操作的顺序，四个新增作品均由鼠标和键盘事件重做。执行桌面完整测试会逐字节比较保存结果，并验证实际导出、空白起点、重开不改动、曲线与视口编辑、取消、跨层接力、撤销和重做。使用 `tempo42` 过滤可单测节奏相关操作，`gui_only_from_blank_tempo` 覆盖灯河三件，`gui_only_from_blank_ink` 包含同步归萤。
+
+`tests/tempo.rs` 逐刻比较引星与等距、引星与合星、疏星与一线、归萤与同步版。原始四份灯河和花信真源保持不动。多段曲线另用高密度三维积分核对反查距离，零长度、定速尾步、单拍、跨拍、停驻和截断各有断言。共享动作在同类行重排后检查局部时钟、宽度、目标和删除冲突。
+
+沿用 0.39 的灯光、机位、27 个采样刻和 40 刻尾段。四组按 `full even tempo`、`meter river even`、`lite reed line`、`flower home chime` 排列。后三组 A 使用各自 `legacy` 下带原始摘要的 0.41 包。逐包对照本版重编的全部文件，允许清单内编译器版本不同。使用新目录采集与打包，保留已交付的档案。
+
+```bash
+python3 examples/glow_report.py --tempo "$FULL" "$METER" "$LITE" "$FLOWER"
+python3 examples/wings_film.py tempo
+python3 examples/gilt_recheck.py --tempo full front
+python3 examples/gilt_recheck.py --tempo lite front
+python3 examples/gilt_recheck.py --tempo flower front detail top
+python3 examples/glow_report.py --tempo --bundle dist/MCFX-Observer-0.42.0-tempo.zip
+MCFX_TEMPO_STUDY="$PWD/dist/studies/tempo" cargo test --locked --test wings tempo_pairings
+```
+
+复查已有记录只需执行 `python3 examples/glow_report.py --tempo` 和档案测试。全量回归还需同时设置前七代的环境变量。离线网页覆盖 16 个组别与机位组合，交付包只带所用 864 张图、计划、统计、复测数据和影片。原始轮次留在工作区的 `profile.zip` 与 `recheck.zip`。恢复原部署发生超时的轮次保留日志，确认原包、播放入口与场地后重新录制完整一组。
+
+## 9　0.43 编队与到达造型
+
+[星冕、月弧和凝露制作手册](../examples/CROWN.md) · [视口工作流](images/crown.png) · [引擎测试](../tests/formation.rs) · [三组实机对照](../dist/studies/crown/index.html)
+
+- 在没有采集环境变量的情况下复演空白创作。灯河两件作品在 `gui_only_from_blank_crown43`，凝露在 `gui_only_from_blank_ink`。用 `formation43` 检查跨层一次撤销和恢复、手柄拖动与取消、间距建议、到达柱跳转及自制作品重开。检查 960 × 640 和 1280 × 800 两种窗口。
+- 分别对照合星、一线和归萤同步版。去掉 ID、名称和编队，三份新作与各自旧作相同。逐刻核对命令数、序号、颜色与尺寸，核对同一时钟的落点时刻。另查重放和早退后编号稳定、过密图层、移动曲面与 512 点分析上限。
+- 采集前保存 0.42 当时的三个原包到各组 `legacy` 子目录，0.42 展页的四组旧包同时按当时的哈希保存。初测每件作品四个机位，每机位逐刻与实时各一次。取样 0、14、24、34、42、53、60、65、72、76、78、79、80、81、82、84、95、105、114、116、127、139、151、161、172、183、212。摄影棚灯光、3.15 格对焦、40 刻尾段与前版相同。首测未触发超过 100 毫秒的收包间隔复测条件。
+- 观察几何与原版余辉的差别。星冕第 80 刻 80 点会合，第 84 刻余下 68 点，不能把旧粒子在画面中的残留当成仍重合。凝露第 183 刻六颗新到、一颗较早抵达，场景末拍以 6 记入柱图。
+
+从引擎目录复核已有档案。以下命令不会启动 Observer。首次归档可在 `--crown` 后传入三份原始采集目录，依次为 full、lite、flower。实机录片用 `python3 examples/wings_film.py crown`，离线包仅在目标尚不存在时用 `--bundle dist/MCFX-Observer-0.43.0-crown.zip` 生成。
+
+```bash
+unset MCFX_GUI_CAPTURE MCFX_NEW_ONLY
+for key in PETAL WINGS GLOW FAN GILT FIREFLY RIVER TEMPO CROWN
+do
+  export "MCFX_${key}_STUDY=$PWD/dist/studies/${key,,}"
+done
+cargo test --locked --no-fail-fast
+python3 ../mc.py test engine --desktop
+python3 examples/glow_report.py --crown
+```
+
+交付离线页包含 648 张实机截图和 192 帧近景，四机位浏览共 12 种组合。完整的逐刻和实时采集档案保留在 `dist/studies/crown/{full,lite,flower}/profile.zip`。用归档记录逐刻比对后，再清理采集服务产生的同内容副本。
+
+## 10　0.44 连续编队与造型关键帧
+
+[星绽、月弦和露华制作手册](../examples/ASTER.md) · [视口与寿命提示](images/aster.png) · [造型回归](../tests/sequence.rs) · [Observer 对照](../dist/studies/aster/index.html) · [近景影片](../dist/studies/aster/aster.mp4)
+
+1. 从空白命名、造型、预览、保存和导出。Studio 通过鼠标和键盘复演 `gui_only_from_blank_aster44` 和 `gui_only_from_blank_ink`，无采集变量时校验存档与留样完全相同。用 `sequence44` 检查旧编队加轨与配对、从侧栏复制和删除、时间轴切帧及拖动、视口拖动、取消和撤销。1280 × 800 与 960 × 640 各检查三件作品和首页。
+2. 从星冕、月弧和凝露分别制作星绽、月弦和露华。剥离名称、ID 与 `formation.track` 后比较文档。按刻倒序核对原作与新作的图层、序号、颜色、尺寸、发射量、非编队位置及引导批次。检查五种位置对应与七种过渡的组合、非法配置、短寿命空缺和停留段。
+3. 使用同一摄影棚和 3.15 格对焦高度，正面、侧面、近景、俯视逐刻与实时各播放一轮。两个版本每轮 184 刻加 40 刻，逐刻收包、请求量、编译器结果必须一致，检查结束残留与驱逐。原始档案在 `dist/studies/aster/{full,lite,flower}/profile.zip`，原版数据包在各组 `legacy` 下。0.43 的实测影片同时绑定自身留档的星冕原包。
+4. 0.44 的 27 个取景刻为 `0,14,42,53,60,65,72,76,78,79,80,82,84,86,88,90,92,95,98,105,114,127,150,177,180,183,212`。首测凝露俯视最大收包间隔 152.45 毫秒，按同机位双版本复测两轮。四轮复测最大间隔均低于 59 毫秒，保留首测和 `flower/recheck.{zip,json}`。没有据此推断间隔异常的原因。
+5. 复核星图工坊的共享行为和局部覆盖。单件切换、全量构建、回到星绽后对 156 份素材复核哈希。最终 Windows 包逐件编译并校验 24 个示例，与留档独立包逐文件比对。实测页需在桌面宽度与 390 像素宽度可浏览，检查所有 12 个机位组合、切刻与图像尺寸。
+
+从引擎目录复核已有留档，不启动游戏。第一条命令也会跑旧作图形界面复演。离线页更新可用最后一条命令，新增 `--bundle 目标.zip` 可输出到新文件。
+
+```bash
+cargo test --manifest-path desktop/Cargo.toml --locked gui_only_from_blank
+cargo test --manifest-path desktop/Cargo.toml --locked sequence44
+cargo test --locked --test sequence
+for name in PETAL WINGS GLOW FAN GILT FIREFLY RIVER TEMPO CROWN ASTER
+do
+    export "MCFX_${name}_STUDY=$PWD/dist/studies/${name,,}"
+done
+cargo test --locked --no-fail-fast
+python3 examples/glow_report.py --aster
+```
+
+首次采集时，在 `--aster` 后按 full、lite、flower 的次序提供三个采集目录。用 `python3 examples/wings_film.py aster` 采集六轮近景，必要时用 `python3 examples/gilt_recheck.py --aster flower top` 复测，已有档案请留存。离线包包含 648 张截图和 192 帧影片，完整收包日志留在工作区。
+
+## 11　0.45 造型驻留与粒子接力
+
+[长明、六芒与凝光](../examples/EVER.md) · [界面](images/ever.png) · [逐刻回归](../tests/stay.rs) · [实机对照](../dist/studies/ever/index.html)
+
+1. 从空白命名，鼠标和键盘复演灯岸、月色、星芒、曲面花和编队练习。核对保存、导出副本及示例文件逐字节一致。另测手动加删驻留、拖动条尾和视口手柄、框选、笔刷、Esc 取消和单次撤销。首页可直接打开长明的第 97 刻，旧快捷入口继续可点。
+2. 保留星绽、月弦、露华的真源与 0.44 独立包，按 184 刻倒序对比三组逐刻发射，逐层检查输出与负载。长明第 90–99 刻的 18 个位置始终对应同一批金点。第 97 刻共享星芒 11 点，星芒保留 53 点。测试严格保留量、额外发射、缺口、手绘优先级、抽稀、跨帧冲突与时间线截断。凝光末拍 7 个位置到达且活至第 183 刻。
+3. 1.21.8 摄影棚对焦高度 3.15，正面、侧面、近景、俯视各跑逐刻和实时两种播放。每轮 224 刻，含 40 刻尾段。逐刻取景 `0,14,42,53,60,65,72,76,78,79,80,84,88,90,92,94,95,96,97,98,99,105,150,177,180,183,212`。48 轮首测、648 张截图，六轮近景各 32 帧合成 192 帧短片。首测露华俯视最长收包间隔 429.22 毫秒，按同一机位复测露华和凝光各两轮，四轮最长 70.03 毫秒。保留异常记录与 `flower/recheck.zip`，不替换首测。原始证据在 `dist/studies/ever/{full,lite,flower}/profile.zip`，各组旧数据包在各自的 `legacy`。
+4. 星图工坊轮换九件作品，切到全部后再切回长明，每步核对 159 份素材。检查 52 份独立源、72 份工程源及 4 份行为资产。Windows 桌面目录需可直接启动，27 个示例在 Windows 编译和复核后与随附包逐文件对比。离线页按 12 种作品与机位组合检查图像与步进，另查 390 像素宽度。
+
+以下命令只复核已有证据。第一次收集时，给最后一条命令按 full、lite、flower 顺序提供三份采集目录。实机近景用 `python3 examples/wings_film.py ever`。对超过阈值的俯视机位用 `python3 examples/gilt_recheck.py --ever flower top` 单独保留结果。交付时给报告命令增加 `--bundle 新文件.zip`。
+
+```bash
+cargo test --manifest-path desktop/Cargo.toml --locked gui_only_from_blank
+cargo test --manifest-path desktop/Cargo.toml --locked stay45
+cargo test --locked --test stay
+for name in PETAL WINGS GLOW FAN GILT FIREFLY RIVER TEMPO CROWN ASTER EVER
+do
+    export "MCFX_${name}_STUDY=$PWD/dist/studies/${name,,}"
+done
+cargo test --locked --no-fail-fast
+python3 examples/glow_report.py --ever
+```
+
+## 12　0.46 跨关键帧接力与离场编排
+
+[星落、余芒与风种](../examples/METEOR.md) · [操作界面](images/meteor.png) · [离场回归](../tests/departure.rs) · [实机对照](../dist/studies/meteor/index.html) · [近景](../dist/studies/meteor/meteor.mp4)
+
+1. 在 Studio 从空白开始，用鼠标和键盘完成三件作品的命名、创作、保存和数据包导出，核对真源字节。再分别从长明、六芒、凝光使用编队练习，除名称和 ID 外与留档完全相同。检查首页、离场的添加与移除、三维手柄、框选、延迟笔刷、自由段紫点、Esc 取消、单次撤销与恢复。
+2. 在 184 刻内逐刻对照旧作与新作的发射数，逐层核对负载，核对关键帧之间的对应关系、位置、外观、交界刻唯一性和装饰层余量。单独修改一处延迟与偏移，确认其他位置保持原样。把所有运动预设接到同一目标，验证落点和预算。保留原版真源与 0.45 原包。第 80 刻会合的星落灯岸第 100–106 刻需调配 78 点，末端 6 点。预算耗尽时保留首个缺口。已指定时刻的造型帧不能被自动前移。
+3. Java 1.21.8 摄影棚，灯光 `studio`，对焦 3.15。各版正面、侧面、近景、俯视，逐刻和实时各一轮。每轮 224 刻含尾段 40 刻，取景 `0,14,42,53,60,65,72,76,78,79,80,84,90,94,97,98,99,100,101,103,105,106,110,174,180,183,212`。48 轮共 648 张截图。另六轮各取 32 帧制作 192 帧近景。六芒正面、余芒侧面和凝光俯视首测收包间隔超过 100 毫秒，保留首测，原机位交替复测新旧两版各两轮。12 轮复测最大间隔 71.11 毫秒。逐刻比对服务器发射、游戏收包、请求量和编译输出，检查驱逐与残留。
+4. 星图工坊轮换星绽、月弦、露华、长明、六芒、凝光、星落、余芒、风种，全量构建后切回星落。每次核对 162 份素材哈希。校验 55 份独立作品、75 份工程作品与 4 份行为资产。Windows 实启后分别对 30 件作品检查第 105 刻和重建包的内容，复核共享工程与场景依赖。离线页检查 12 种组合、步进与 390 像素宽度。
+
+在引擎目录复核已有记录。首次采集时，将 full、lite、flower 的三个原始采集目录依次传给报告脚本。使用 `python3 examples/wings_film.py meteor` 另录近景。复测脚本为 `python3 examples/gilt_recheck.py --meteor lite front side` 和 `python3 examples/gilt_recheck.py --meteor flower top`。勿覆盖首测。离线打包在最后一条命令后加 `--bundle 新文件.zip`。
+
+```bash
+cargo test --manifest-path desktop/Cargo.toml --locked gui_only_from_blank
+cargo test --manifest-path desktop/Cargo.toml --locked departure46
+cargo test --locked --test departure
+for name in PETAL WINGS GLOW FAN GILT FIREFLY RIVER TEMPO CROWN ASTER EVER METEOR
+do
+    export "MCFX_${name}_STUDY=$PWD/dist/studies/${name,,}"
+done
+cargo test --locked --no-fail-fast
+python3 examples/glow_report.py --meteor
+```
+
+## 13　0.47 粒子事件与二次发射
+
+[星雨、点星与留香](../examples/RAIN.md) · [事件页](images/rain.png) · [引擎回归](../tests/secondary.rs) · [四机位对照](../dist/studies/rain/index.html) · [星雨近景](../dist/studies/rain/rain.mp4)
+
+1. 用 Studio 的真实界面控件从空白命名、编辑、预览、保存副本和导出原版数据包。按文件字节核对三个真源。再从星落、余芒和风种经编队练习重做，核对除事件配置、名称、标识以外的内容保持不变。打开无事件的旧作并切换事件页不应修改文件。检查主页、选点、单点筛选、添加与删除规则、接续子粒子、方向与速度、张角、重力、闪光大小、球心、半径和延迟拖动，覆盖取消、单次撤销和恢复。
+2. 逐刻核对 184 刻的总量、原轨迹、各层负载和装饰余量。三件作品各用原有额度 486、30、367 点。复核跨帧交界、重叠批次、区间求交、逆序拖动、外观继承、零延迟连锁、父分支减量、深度和总量上限。拒绝循环、无效位置和无效预算。新增独立作品与原实战练习的命名空间冲突检查。
+3. 采用 0.46 的原始包与 0.47 新包，Java 1.21.8 专用摄影棚，灯光 `studio`，对焦 3.15。每组两版各取正面、侧面、近景、俯视，每机位逐刻与实时各一轮。每轮 224 刻含 40 刻余辉。取景 `0,14,42,60,74,80,86,87,90,91,99,103,105,106,107,108,109,110,111,112,116,146,151,158,159,183,212`。首测 48 轮、648 张图。另做六轮连续分段近景，每轮 32 帧。实测以最终包为准，旧版火花仍用 `fxspark`，点星用 `fxtwinkle`。
+4. 最大相邻收包间隔超过 100 ms 时保留原始值，按机位成对再测两轮。检查各轮的发射数、请求数、驱逐、余辉和报警。余芒与点星复测正面及近景，风种与留香复测正面及侧面。点星在正面复测出现长间隔，该机位停用并行构建后再复核。数据见制作手册。
+5. 星图工坊轮换长明、六芒、凝光、星落、余芒、风种、星雨、点星、留香，再构建全部并切回星雨。每次核对 165 份素材。Windows 版本实启并干净退出，逐文件核对 Studio 包与实测包，重建 33 件作品，验证第 105 刻、发布场景及依赖、离线实测页 12 种机位组合和 390 像素宽度。
+
+在引擎目录复核。初次导入原始采集时，在 `--rain` 后依次传入三份采集目录，保留各组 `legacy/` 中的 0.46 原包。近景用 `python3 examples/wings_film.py rain` 录制。补测用 `python3 examples/gilt_recheck.py --rain lite front detail` 和 `python3 examples/gilt_recheck.py --rain flower front side`。同一目录禁止覆盖首测和补测。
+
+```bash
+cargo test --manifest-path desktop/Cargo.toml --locked gui_only_from_blank
+cargo test --manifest-path desktop/Cargo.toml --locked event47
+cargo test --locked --test secondary
+for name in PETAL WINGS GLOW FAN GILT FIREFLY RIVER TEMPO CROWN ASTER EVER METEOR RAIN
+do
+    export "MCFX_${name}_STUDY=$PWD/dist/studies/${name,,}"
+done
+cargo test --locked --no-fail-fast
+python3 examples/glow_report.py --rain
+```
+
+## 14　0.48 子图案与事件实例化
+
+[星漪、微澜与香痕](../examples/RIPPLE.md) · [事件页](images/ripple.png) · [引擎回归](../tests/instances.rs) · [四机位对照](../dist/studies/ripple/index.html)
+
+1. 从空白画布通过 Studio 的鼠标和键盘输入分别完成三件作品，点击保存副本和导出。重新保存的源与 `starlet`、`eddy`、`aroma` 逐字节一致。覆盖从素材库拖到金圈、选中实例、移动缩放和旋转、取消与撤销、拖动时长、双击进源后返回、共享写回与外部冲突。另检查 1280 × 800 和 960 × 640 下的首页和三件作品。
+2. 对照 0.47 的星雨、点星、留香。除作品标识、标题及引导层的事件外，输入保持相同。每组逐刻比对 184 刻发射数、子采样数及其他图层的输出。验证分组边界、非等量帧和空帧、轮廓保护、颜色与速度继承、实例末端接续、失效引用、禁止嵌套及写回保护。在星图工坊中轮换 12 件作品，构建全部并切回星漪，核对 171 份素材。
+3. 三组 A 侧均绑定对应的 0.47 原包。B 侧使用最终导出的 0.48 包。星漪的游戏命名空间为 `fxstarlet`，历史连锁作品「涟漪」保留 `fxripple`。更名前的采集留作试录，不混入本轮统计。拍摄条件为 Java 1.21.8、灯光 `studio`、对焦 3.15、正面/侧面/近景/俯视、逐刻与实时各一轮。每轮 224 刻，含 40 刻尾段。取景刻为 `0,14,42,60,74,80,86,87,90,91,99,103,105,106,107,108,109,110,111,112,116,146,151,158,159,183,212`，共 648 张。星漪近景由六轮各取 32 帧合成，20 FPS，无声。
+4. 留香俯视逐刻采集遇窗口最小化，丢弃中断数据并从第 0 刻重来。首测 48 轮，星漪组正面与近景、香痕组正面与俯视分别按 A/B/B/A 补测。停止并行构建后星漪组正面、香痕组正面与俯视再补测。合计 28 轮实时复测。逐刻核对收包、请求、驱逐和结束存活数，保留所有首测及复测的最长间隔，异常位置和观感见[制作手册](../examples/RIPPLE.md)。恢复测试前的数据包、选择、灯光与启停状态。
+
+复核现有档案时，从引擎目录执行以下命令。首次导入另在 `--ripple` 后按完整、简约、花信顺序指定三份采集目录，并保留各组 `legacy/` 的旧包。录制使用 `python3 examples/wings_film.py ripple`。实时补测使用 `python3 examples/gilt_recheck.py --ripple full front detail` 等命令，停下并行构建的复测另加 `--quiet-check`。复测和新录制会写入档案，请在单独副本中进行。
+
+```bash
+cargo test --manifest-path desktop/Cargo.toml --locked gui_only_from_blank
+cargo test --manifest-path desktop/Cargo.toml --locked pattern48
+cargo test --locked --test instances
+for name in PETAL WINGS GLOW FAN GILT FIREFLY RIVER TEMPO CROWN ASTER EVER METEOR RAIN RIPPLE
+do
+    export "MCFX_${name}_STUDY=$PWD/dist/studies/${name,,}"
+done
+cargo test --locked --no-fail-fast
+python3 examples/glow_report.py --ripple
+```
+
+## 15　0.49 动态附着与实例编排
+
+[游鳞、一尾与逐香](../examples/SHOAL.md) · [实例面板](images/shoal.png) · [引擎回归](../tests/attachment.rs) · [四机位对照](../dist/studies/shoal/index.html) · [逐轮间隔](../dist/studies/shoal/gaps.json)
+
+1. Studio 从空白造型命名、编辑、保存、导出三件作品。核对界面生成的源与示例字节一致，检查两种窗口尺寸。覆盖选择实例、群体调节相位、取消、撤销、双击定位到真实源刻及返回。打开没有单独覆盖的作品须保持其原始数据。
+2. 用 0.48 原包星漪、微澜、香痕做基线。仅允许更改标识、标题、事件与灯河驻留的预留值。逐刻核对 184 刻总量及子图案分配，检查每个副本起点、姿态、脱离、接力、错峰、稳定编号、局部覆盖和真正的结束触发。星图工坊轮换 15 件作品，构建全部再切回游鳞，核对 176 份素材字节一致。
+3. 原版 Java 1.21.8，灯光 studio，对焦 3.15，正面、侧面、近景及俯视，每部作品每机位逐刻和实时各一轮。每轮 224 刻含 40 刻余辉。取景 `0,14,42,60,79,82,85,88,90,92,99,100,101,102,103,104,105,106,107,108,109,110,111,112,149,183,212`，共 648 张。另拍游鳞 6 轮各 32 帧合成短片。
+4. 首测香痕正面、近景与俯视超过 100 ms，三个机位配对复测。逐香近景和俯视补测出现停顿，两个机位停用并行构建再测。合计 24 轮逐刻、44 轮实时。全程包数与请求逐刻一致，驱逐和结尾存活数均为 0。普通回归通过，严格模式按预期报告五段超限。核对 0.48 的香痕俯视 191→192 刻 915.26 ms 归入尾段。
+5. 后续等量艺术对照继续验证精确回放、实时收包和余留阶段，超限先按同机位 A/B/B/A 成对复测，再在无并行构建时复核。比较时保留所有实测值。不要根据单轮长间隔推断瓶颈或移除异常轮次。
+
+从引擎目录复核留档。导入新结果时在 `--shoal` 后按完整、简约、花信顺序提供原始采集目录。复测命令为 `python3 examples/gilt_recheck.py --shoal flower front detail top`，安静复测加 `--quiet-check`，机位以当次超限情况为准。正式留档保留原数据，避免重复采集覆盖。影片命令为 `python3 examples/wings_film.py shoal`。
+
+```bash
+cargo test --manifest-path desktop/Cargo.toml --locked gui_only_from_blank
+cargo test --manifest-path desktop/Cargo.toml --locked instances49
+cargo test --locked --test attachment
+for name in PETAL WINGS GLOW FAN GILT FIREFLY RIVER TEMPO CROWN ASTER EVER METEOR RAIN RIPPLE SHOAL
+do
+    export "MCFX_${name}_STUDY=$PWD/dist/studies/${name,,}"
+done
+cargo test --locked --no-fail-fast
+python3 ../servers/observer/stalls.py dist/studies/shoal
+python3 -m unittest discover -s ../servers/observer
+python3 examples/glow_report.py --shoal
+```
+
+## 16　0.50 外观分层与动态轮廓
+
+[制作与游戏指令](../examples/FIN.md) · [外观工具](images/fin.png) · [跟拍与余辉](images/fin-focus.png) · [引擎测试](../tests/finish.rs) · [三版本对照](../dist/studies/fin/index.html) · [收包记录](../dist/studies/fin/gaps.json)
+
+1. 用 Studio 从空白画布制作锦游、白描和蝶醒，各自保留仅外观和智能采样两份。保存、导出、再次保存时检查文件字节。分别对游鳞、一尾、逐香套用练习，核对除标识和标题以外的全部字段，再撤销回原作。轮廓笔另测拖动中取消、整笔提交与撤销。
+2. 保留 0.49 的三份实测包。逐刻比较 A 原作、B 仅外观和 C 智能版。A、B 发射量相同，B、C 仅切换 `smart`，C 每刻不超过 A。检查源图案快照、实例中心、朝向、源时间、保留点和批次成本。缓存测试要求同一来源的两个色层设置独立。
+3. F6 核对当刻点与余辉分组、跟拍时段、姿态变化中的取景范围及退出后的编辑状态。三栏实测档案在两个截图时刻各绘制两次，检查纹理复用。离线页面支持正面、侧面、近景、俯视，三栏按相同位置同步放大。
+4. 在同一 1.21.8 独立服以 1280 × 720、全部粒子、统一灯光录制。每个版本每个机位首测一轮逐刻与一轮实时，均为 224 刻。四机位共 972 张图。影片由 6 轮近景取各自 32 帧合成，按影片发射序列逐刻核对。
+5. 同一机位任一版本实时收包间隔超过 100 毫秒时，追加 A、B、C 后接 C、B、A 两轮。同一版本同阶段两轮以上发生超限计为重复，尾段另列。复测再超限的机位在并行构建结束后单独复核。所有异常均留档。不能用平均 FPS 代替实时收包检查。
+
+在引擎目录核查完整留档时使用下列命令。原始 `profile.zip`、`recheck.zip` 及有需要时的 `quiet.zip` 保存在各组目录。
+
+```bash
+for name in PETAL WINGS GLOW FAN GILT FIREFLY RIVER TEMPO CROWN ASTER EVER METEOR RAIN RIPPLE SHOAL FIN; do
+    export "MCFX_${name}_STUDY=$PWD/dist/studies/${name,,}"
+done
+cargo test --locked --no-fail-fast
+python3 ../mc.py test engine --desktop
+python3 -m unittest discover -s tests
+python3 -m unittest discover -s ../servers/observer
+python3 examples/glow_report.py --fin
+```
+
+### 2026-12-22 验收记录
+
+三组共 36 轮逐刻、96 轮实时。全部 224 刻记录都与各自编译器输出匹配，粒子驱逐和尾段结束残留均为 0。近景影片另有 6 轮逐刻采样，导出 1280 × 720、20 fps、192 帧。
+
+| 阶段 | 实时轮次 | 含超限的轮次 | 超过 100 毫秒的间隔 |
+|---|---:|---:|---:|
+| 四机位首测 | 36 | 9 | 9 |
+| 对异常机位交替复测 | 36 | 8 | 9 |
+| 停用并行构建后复测 | 24 | 1 | 1 |
+
+收包回归仍有告警。锦游正面与原作游鳞都曾在正片内重复超限。锦游的两轮分别出现 530.83 和 314.59 毫秒的最长间隔。全场最长 844.23 毫秒出现在蝶醒仅外观版的第 218 刻，当刻发射为零。停用并行构建后，8 轮原作的最大间隔为 126.00 毫秒，来自游鳞侧面第 129 刻。8 轮仅外观最大 70.82 毫秒，8 轮智能最大 61.63 毫秒。原始异常保留在 `gaps.json`，`blocked` 为真。当前数据不足以认定卡顿由粒子发射量或任一具体进程造成。
+
+## 0.51　骨架、动作和实机播放
+
+[四条空白画布制作路径与预算](../examples/RIG.md) · [四机位同步放大](../dist/studies/rig/gallery/index.html) · [服务端与客户端计时](CLOCK.md)
+
+1. 通过 `gui_only_from_blank_rig51` 重做游龙、一笔、灵鲤骨架、灵鲤保护四份真源，核对保存副本和数据包。另测视口连点、拖动、刷绑定、Esc 放弃和撤销。检查窄窗和常规尺寸。
+2. 锦游必须来自 0.50 留档。用哈希核对原包，再对照新编译器的每个游戏函数。灵鲤两版只改变局部投影保护和标识。保持父效果、余烬、实例规则与三版单刻峰值。
+3. 每包正面、侧面、近景、俯视各 27 张图，20 轮逐刻、20 轮实时，另录 192 帧游龙近景。不混用实时和逐刻时间。超限机位三包按 ABC、CBA 复核，保留每次慢刻及阶段。
+4. 先使用编译锁和双端计时，随后加自动保存计时、采样窗口检查和客户端 GC 增量。独立探针对照保留同包、同机位，以及跨过存档和存档后的两轮。专用实验服启动前和采集完均核对部署选择、数据包原始字节、灯光、连接玩家与运行状态。
+
+在引擎目录执行以下命令。完整历史档案需要上一节所列环境变量。复核命令仅在初次采集时运行，避免用新结果覆盖实测档案。
+
+```bash
+export MCFX_RIG_STUDY="$PWD/dist/studies/rig"
+cargo test --locked --test skeleton
+cargo test --locked --test wings rig51
+cargo test --locked --manifest-path desktop/Cargo.toml rig51
+python3 examples/wings_film.py rig
+python3 examples/rig_report.py
+```
+
+游龙与一笔按 A、B 顺序采集，锦游、灵鲤骨架、灵鲤保护按 A、B、C 顺序采集。采样刻和源包摘要见各目录 plan.json。首次构建图库时用 `python3 examples/rig_report.py 游龙采集目录 灵鲤采集目录`，原始 profile.zip 保留完整逐刻记录和机位。追加复核用 `python3 examples/rig_recheck.py koi top`，加 `--quiet` 或 `--client` 分别保留保护窗口和客户端计数的两轮对照。
+
+2026-12-22 的五份作品共 540 张截图、20 轮逐刻、38 轮实时。逐刻命令、收包和请求一致，无驱逐和末刻残留。20 轮首测、6 轮复测、6 轮保护复核、6 轮客户端复核中分别有 1、1、1、0 轮超限。灵鲤 C 两轮正片超限，按规则保留警告。两轮独立存档实验另列。详见 [收包间隔与实机计时](CLOCK.md)。
+
+## 0.51.1　客户端长帧
+
+按 [Observer 说明](../../servers/observer/README.md) 区分空场、每刻 100、350、1,000、3,000 点，另用同一包核对只收包、录制、本地重放的逐刻请求数。帧超过 50 ms 或相邻主线程标记超过 100 ms 时，保留前后两秒的服务端标记、网络回调、主线程、帧阶段、双心跳与安全点记录。数据缺失时不推断原因。
+
+两次启动共 101 轮。每刻 100 点的一次 104.275 ms 帧与 92.960 ms 的 G1 安全点重叠。81 轮灵鲤长测共 107,058 帧，最长 21.888 ms。保留 0.51 灵鲤俯视的未归因警告。见 [诊断说明](FRAMES.md) 和 [离线对照](../dist/studies/frames/index.html)。
+
+## 0.52　路径、约束和动作轨
+
+1. 按 [制作步骤](../examples/CHOREO.md) 从空白画布重建盘龙、行墨、洄游整移和逐节跟随。检查保存副本、导出、视口拖动、目标、剪裁、取消和撤销。灵鲤使用 0.51 保留的原始包。核对另外两版归一化后只相差跟随方式。
+2. 云海依次为盘龙、行墨。灯河依次为灵鲤、洄游整移、洄游逐节跟随。分别采集正面、侧面、近景、俯视。逐刻对比命令、收包、创建请求、驱逐与尾段残留。实时播放独立记录超过阈值的刻和帧。
+3. 首次用 `python3 examples/choreo_report.py 云海采集目录 灯河采集目录` 导入。异常机位执行一次 `python3 examples/choreo_recheck.py dragons front`，保留首轮并交替播放复测。核对包摘要和逐刻基准，禁止覆盖已归档测量。结束后核对原有实验服数据包、灯光、部署选择与运行状态。
+
+在引擎目录运行下列检查。完整历史回归沿用各版的档案路径。
+
+```bash
+export MCFX_CHOREO_STUDY="$PWD/dist/studies/choreo"
+cargo test --locked --test choreo
+cargo test --locked --manifest-path desktop/Cargo.toml choreo52
+python3 examples/choreo_report.py --archive
+cargo test --locked --test wings choreo52
+```
+
+2026-12-22 共 540 张截图、20 轮逐刻、24 轮实时、9 次逐刻短片采集。首测行墨正面第 12 刻在服务端入队前发生延迟，交换顺序复测的四轮未再超限。24 轮最长客户端帧 16.593 ms。详见 [四机位画面对照](../dist/studies/choreo/gallery/index.html)。
+
+## 0.53　骨架姿态、约束与动作库
+
+按[云汀与云海制作手册](../examples/POSE.md)从空白开始。自动化使用 Studio 鼠标、键盘完成 4 份作品并比对源文件和可导出的数据包。另测旋转环和目标的拖动与取消、时间轴拖动、全身记录、动作库拖入、解除关联、撤销恢复、烘焙和旧骨架只读检查。工程模板保存两个动作，分别为起飞和回眸。切换单作品和全部构建后比对工程素材。
+
+```bash
+export MCFX_POSE_STUDY="$PWD/dist/studies/pose"
+cargo test --locked --test pose
+cargo test --locked --manifest-path desktop/Cargo.toml pose53
+cargo test --locked --test wings pose53
+python3 examples/choreo_report.py --pose --archive
+```
+
+归档检查按实际机位核对每刻命令与请求粒子数，并核对每个数据包的摘要。云汀两版必须使用同一套关节、姿态和约束。移除动态目标后 C 应与 B 相同，移除 B 的姿态动画后应完全还原 A。逐刻烘焙对照所有关节位置与轮廓点，误差要求小于 0.0000001 格。前一版使用单独留档的原始包，不改写历史观测结果。
+
+2026-12-22 的[四机位实测](../dist/studies/pose/gallery/index.html)含 540 张逐刻图、20 轮逐刻记录、32 轮实时记录以及 8 次短片采集。20 轮首测发现 3 次标记间隔超过 100 毫秒，涉及 A 正面与 C 侧面，12 轮交换顺序复测未复现。32 轮最长帧 20.248 毫秒。逐刻记录无驱逐且尾段无残留。四个新包在 1.21.8 原版服务端各通过 8 项检查，示例工程通过 61 项，工作区通过 20 项。采集后比对原始数据包、灯光和选包记录，恢复实验服启动前的关闭状态。
+
+## 0.54　骨架动作重定向与智能绑定
+
+按[青鸾与幼龙制作步骤](../examples/RETARGET.md)用 Studio 从空白创建五份作品。对比每份 GUI 保存、导出副本与内置示例的源字节。覆盖跨视口配对、取消、画笔单笔撤销、旧动作补参考骨架、保存工程模板、恢复映射、换装、关节删改、重新打开及三种适配模式切换。对照同骨架的零损失路径、长链缩短时的转角总量、额外整圈转动、无效目标拒绝和满权重着地偏差。
+
+```bash
+export MCFX_RETARGET_STUDY="$PWD/dist/studies/retarget"
+cargo test --locked --test retarget
+cargo test --locked --manifest-path desktop/Cargo.toml retarget54
+cargo test --locked --test wings retarget54
+python3 examples/choreo_report.py --retarget --archive
+```
+
+2026-12-22 的[四机位对照](../dist/studies/retarget/gallery/index.html)含 540 张采样图、20 轮逐刻测试、20 轮实时播放和 8 段短片采集。每刻分别为 91、26、97、97、97 点，每个机位分别比对发送数与编译结果。最长收包标记间隔 59.401 ms，最长客户端帧 17.913 ms。未达到复测阈值。保留 0.53 原始包及源文件，以旧版编译器版本号单独比较历史清单，其余文件按字节核对。
+
+## 0.55　骨架驱动发射与随动特效
+
+[制作手册](../examples/PLUME.md)列出五条从空白造型开始的操作路径。[离线画廊](../dist/studies/plume/gallery/index.html)按组同步播放。通过「云汀 · 流羽」和「一痕」比较每刻 91 点与 26 点的设计。「云海 · 衔光」A 复用「幼龙」C，B 添加光珠、龙须和背部流光，C 只改动智能调配开关。三版峰值均为 97 点。保存 0.54 原始数据包，按原版本核对清单，重新编译后逐文件比较函数。
+
+~~~bash
+export MCFX_PLUME_STUDY="$PWD/dist/studies/plume"
+export MCFX_RETARGET_STUDY="$PWD/dist/studies/retarget"
+cargo test --locked --test plume
+cargo test --locked --manifest-path desktop/Cargo.toml plume55
+cargo test --locked --test wings plume55
+cargo test --locked --test wings retarget54
+python3 examples/choreo_report.py --plume --archive
+~~~
+
+要重新采集，先另行保存首测目录与旧包。保持 Java 1.21.8、Observer、摄影棚照明、瞄准高度 3.15、正面 / 侧面 / 近景 / 俯视、实时 1 轮与尾段 40 刻。按两份 plan.json 里的 shots 取样。两组顺序为 liuyu 与 yihen，以及 orb_a、orb_b 与 orb。用 `choreo_report.py --plume 云汀目录 云海目录` 导入两份记录，再用 `wings_film.py plume` 录制短片。出现间隔告警时，保持两包和机位不动，用 `MCFX_TIMING=1 MCFX_AVOID_SAVE=1 python3 examples/choreo_recheck.py --plume birds front` 留下交替复测档案。已有记录可直接用上面的命令离线核验。
+
+2026-12-22 共 20 轮逐刻、20 轮实时、4 轮正面实时复测，四机位 540 张画面，短片 8 段。逐刻核对编译发射点、收包数与请求数，包括尾段。首次正面「流羽」第 7、15 刻标记间隔达 192.237、185.877 ms，复测最长 53.318 ms。档案回归要求首测保留两条告警，核对机位、时刻、阶段和原始基准。对四轮复测逐刻核对包数、驱逐和尾段，同时检查标记间隔与客户端长帧。首测异常仍需留意。
+
+## 0.56　随动特效资产与运动联动
+
+[制作手册](../examples/FEATHER.md)提供五条从空白造型开始的操作路径。[四机位对照](../dist/studies/feather/gallery/index.html)保留首测和交替复测。0.55 实测包留在 plume 的各组 legacy 目录。历史包逐文件对比，只替换清单的编译器版本。
+
+~~~bash
+export MCFX_FEATHER_STUDY="$PWD/dist/studies/feather"
+export MCFX_PLUME_STUDY="$PWD/dist/studies/plume"
+cargo test --locked --test plume
+cargo test --locked --test wings feather56
+cargo test --locked --test wings plume55
+cargo test --locked --manifest-path desktop/Cargo.toml feather56
+python3 examples/choreo_report.py --feather --archive
+~~~
+
+重新采集时另存旧档。使用 Java 1.21.8、摄影棚照明、瞄准高度 3.15，正面、侧面、近景和俯视各一轮逐刻、一轮实时，尾段 40 刻。按两份 plan.json 的 shots 各取 27 帧。两组顺序为 luoyu、yiling 以及 tuzhu_a、tuzhu_b、tuzhu。用 `python3 examples/choreo_report.py --feather 云汀目录 云海目录` 导入，`python3 examples/wings_film.py feather` 独立录制短片。如需核查近景，保留首测后用 `MCFX_TIMING=1 MCFX_AVOID_SAVE=1 python3 examples/choreo_recheck.py --feather birds detail` 做交替复测。最后生成归档。
+
+2026-12-25 共 20 轮逐刻和 20 轮实时，540 张采样图，8 段短片采集，另做近景 4 轮实时复测。首测「落羽」近景第 237 刻间隔 126.992 ms，发射与调度阶段已出现延迟。复测最长 58.358 ms。保留这条首测告警并核验原始时钟，逐刻核对收包和请求数。对照回归还覆盖离开时位置和动画进度、延迟触发、飞行寿命、跨骨架引用、外部改写、视口取消拖动、撤销、返回原机位以及时间轴保留驱动条件。

@@ -1,0 +1,3771 @@
+//! Black-box creation exercise. Only GUI events are used after opening the
+//! welcome screen. The sole fixture override is a fresh output directory.
+use super::*;
+use anyhow::Context as _;
+use eframe::egui::{Context, Event, Pos2, Rect, vec2};
+
+struct Session {
+    app: Studio,
+    ctx: Context,
+    time: f64,
+    log: Vec<String>,
+}
+fn down(pos: Pos2, pressed: bool) -> Event {
+    Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: Default::default(),
+    }
+}
+impl Session {
+    fn draw(&mut self, events: Vec<Event>) {
+        self.modified(events, Default::default());
+    }
+    fn modified(&mut self, events: Vec<Event>, modifiers: egui::Modifiers) {
+        self.time += 0.035;
+        let _ = self.ctx.run(
+            egui::RawInput {
+                time: Some(self.time),
+                modifiers,
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1540., 970.))),
+                events,
+                ..Default::default()
+            },
+            |ctx| self.app.draw(ctx),
+        );
+    }
+    fn click(&mut self, label: &str) {
+        let id = egui::Id::new(("assembly", label));
+        self.ctx.data_mut(|d| d.remove::<Rect>(id));
+        self.draw(vec![]);
+        self.draw(vec![]);
+        let p = self
+            .ctx
+            .data(|d| d.get_temp::<Rect>(id))
+            .unwrap_or_else(|| panic!("找不到 {label} / {:?} / {}", self.log, self.app.message))
+            .center();
+        self.draw(vec![Event::PointerMoved(p)]);
+        self.draw(vec![down(p, true)]);
+        self.draw(vec![down(p, false)]);
+        self.log.push(label.into());
+        assert!(
+            !self.app.message.starts_with("无法修改"),
+            "{} / {:?}",
+            self.app.message,
+            self.log
+        );
+    }
+    fn type_text(&mut self, label: &str, name: &str) {
+        self.click(label);
+        self.draw(vec![Event::Text(name.into())]);
+        self.log.push(name.into());
+    }
+    // Like a user tracing visible landmarks. Read the projected positions but
+    // send only pointer events to Studio, including the actual button release.
+    fn trace(&mut self, title: &str, uvs: &[[f64; 2]]) {
+        self.draw(vec![]);
+        let before = self.app.snapshot.clone();
+        let id = self.app.doc["emitters"][self.app.selected]["id"]
+            .as_str()
+            .unwrap();
+        let s = self.app.effect.surface(id).unwrap();
+        let map = self.app.effect.layer_map(id, self.app.tick).unwrap();
+        let rect = self.app.editor.rect.unwrap();
+        let net = s.controls(self.app.tick);
+        let points: Vec<_> = uvs
+            .iter()
+            .map(|&uv| {
+                let pos = map.point(mcfx::effect::morph::patch(&net, uv));
+                self.app.camera.project(rect, pos.map(|x| x as f32)).0
+            })
+            .collect();
+        assert!(points.iter().all(|q| rect.contains(*q)));
+        self.draw(vec![Event::PointerMoved(points[0])]);
+        self.draw(vec![down(points[0], true)]);
+        for &q in &points[1..] {
+            self.draw(vec![Event::PointerMoved(q)]);
+        }
+        self.draw(vec![down(*points.last().unwrap(), false)]);
+        assert!(
+            before != self.app.snapshot,
+            "{title} 未生效 {:?} / {}",
+            self.log,
+            self.app.message
+        );
+        self.log.push(title.into());
+    }
+    // The fixtures use the visible fold lines as landmarks. Only send pointer
+    // events to draw each stroke, including all seam crossings.
+    fn fold_stroke(&mut self, label: &str, coords: &[[f64; 2]]) {
+        self.draw(vec![]);
+        let rect = self.app.editor.rect.unwrap();
+        let before = self.app.snapshot.clone();
+        let points =
+            coords
+                .iter()
+                .map(|&[x, y]| {
+                    let i = (x.floor() as usize).min(7);
+                    let id = self.app.doc["emitters"][i]["id"].as_str().unwrap();
+                    let s = self.app.effect.surface(id).unwrap();
+                    let t = self.app.tick;
+                    let world = self.app.effect.layer_map(id, t).unwrap().point(
+                        mcfx::effect::morph::patch(&s.controls(t), [x - i as f64, y]),
+                    );
+                    self.app.camera.project(rect, world.map(|v| v as f32)).0
+                })
+                .collect::<Vec<_>>();
+        assert!(
+            points.iter().all(|p| rect.contains(*p)),
+            "{label} 画布外 {rect:?} {points:?}"
+        );
+        self.draw(vec![Event::PointerMoved(points[0]), down(points[0], true)]);
+        for &p in &points[1..] {
+            self.draw(vec![Event::PointerMoved(p)]);
+        }
+        self.draw(vec![down(*points.last().unwrap(), false)]);
+        assert!(
+            before != self.app.snapshot,
+            "{label} {} {:?}",
+            self.app.message,
+            self.log
+        );
+        self.log.push(label.to_string());
+    }
+    fn stroke(&mut self, index: usize) {
+        self.draw(vec![]);
+        let before = self.app.snapshot.clone();
+        let rect = self.app.editor.rect.unwrap();
+        let id = self.app.doc["emitters"][self.app.selected]["id"]
+            .as_str()
+            .unwrap();
+        let s = self.app.effect.surface(id).unwrap();
+        let world = self
+            .app
+            .effect
+            .layer_map(id, self.app.tick)
+            .unwrap()
+            .point(s.controls(self.app.tick)[index]);
+        let p = self.app.camera.project(rect, world.map(|x| x as f32)).0;
+        assert!(rect.contains(p));
+        self.draw(vec![Event::PointerMoved(p), down(p, true)]);
+        let q = p + vec2(9., -6.);
+        self.draw(vec![Event::PointerMoved(q)]);
+        self.draw(vec![down(q, false)]);
+        assert!(before != self.app.snapshot, "笔触未修改源面");
+        self.log
+            .push(format!("视口控制点 {} 向右上拖动 9 × 6 px", index + 1));
+    }
+}
+fn exercise(id: &str, title: &str, recipe: &[&str]) -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    let dir = test_directory(id)?;
+    app.root = dir.clone();
+    app.workflow(None)?;
+    let mut run = Session {
+        app,
+        ctx,
+        time: 0.,
+        log: vec![],
+    };
+    run.click("空白造型");
+    run.draw(vec![]);
+    ensure!(run.app.effect.frame(0)?.is_empty(), "画布不为空");
+    run.type_text("作品 ID", id);
+    run.type_text("作品名称", title);
+    run.click("命名");
+    ensure!(
+        run.app.doc["id"] == id && run.app.doc["label"] == title,
+        "命名失败 {}",
+        run.app.message
+    );
+    for &step in recipe {
+        match step {
+            "扇缘" | "扇纹" => {
+                let arc = (0..=64)
+                    .map(|k| {
+                        let x = 0.035 + 7.93 * k as f64 / 64.;
+                        [
+                            x,
+                            if step == "扇缘" {
+                                0.986
+                            } else {
+                                0.78 + 0.093 * (x * std::f64::consts::PI).cos()
+                            },
+                        ]
+                    })
+                    .collect::<Vec<_>>();
+                run.fold_stroke(step, &arc);
+                assert_eq!(
+                    run.app.doc["routes"].as_array().unwrap().last().unwrap()["parts"]
+                        .as_array()
+                        .unwrap()
+                        .len(),
+                    8
+                );
+            }
+            "左支" | "右支" => {
+                let pts = (0..=30)
+                    .map(|k| {
+                        let t = k as f64 / 30.;
+                        let x = 0.05 + 2.85 * t;
+                        [
+                            if step == "左支" { 4. - x } else { 4. + x },
+                            0.985 - 0.6 * t + 0.085 * (t * std::f64::consts::TAU).sin(),
+                        ]
+                    })
+                    .collect::<Vec<_>>();
+                run.fold_stroke(step, &pts);
+            }
+            "绘制权重" => run.stroke(7),
+            "根尖渐变" => run.trace(step, &[[0.5, 0.04], [0.5, 0.94]]),
+            "掩翅根" => run.trace(step, &[[0.16, 0.08], [0.84, 0.08]]),
+            "主脉" => run.trace(
+                step,
+                &[
+                    [0.52, 0.03],
+                    [0.58, 0.20],
+                    [0.65, 0.37],
+                    [0.69, 0.52],
+                    [0.73, 0.66],
+                    [0.72, 0.80],
+                    [0.62, 0.97],
+                ],
+            ),
+            "金环" => run.trace(
+                step,
+                &(0..=20)
+                    .map(|i| {
+                        let (a, b) = (i as f64 * std::f64::consts::TAU / 20.).sin_cos();
+                        [0.37 + 0.185 * b, 0.674 + 0.092 * a]
+                    })
+                    .collect::<Vec<_>>(),
+            ),
+            "尾羽" => run.trace(
+                step,
+                &[
+                    [0.42, 0.05],
+                    [0.43, 0.24],
+                    [0.51, 0.5],
+                    [0.5, 0.68],
+                    [0.41, 0.88],
+                    [0.28, 0.96],
+                ],
+            ),
+            "翅缘" => run.trace(
+                step,
+                &[[0.03, 0.53], [0.03, 0.62], [0.03, 0.7], [0.04, 0.8]],
+            ),
+            _ => run.click(step),
+        }
+    }
+    run.click("保存副本");
+    let src = dir.join(format!("projects/{id}-001.mcfx.json"));
+    let bytes = fs::read(&src)
+        .with_context(|| format!("GUI 未保存 {} {}", src.display(), run.app.message))?;
+    ensure!(!run.app.dirty() && run.app.doc == serde_json::from_slice::<Value>(&bytes)?);
+    run.click("导出数据包");
+    for _ in 0..3000 {
+        if run.app.exporting.is_none() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(15));
+        run.draw(vec![]);
+    }
+    ensure!(
+        run.app.message.starts_with("已导出"),
+        "{} {:?}",
+        run.app.message,
+        run.log
+    );
+    ensure!(dir.join(format!("packs/fx{id}/pack.mcmeta")).exists());
+    ensure!(bytes == fs::read(dir.join(format!("projects/{id}-002.mcfx.json")))?);
+    let log = run.log.join(" → ");
+    eprintln!("{id}: {log}");
+    if let Some(dest) = std::env::var_os("MCFX_GUI_CAPTURE") {
+        let target = PathBuf::from(dest);
+        fs::create_dir_all(&target)?;
+        fs::copy(src, target.join(format!("{id}.mcfx.json")))?;
+        fs::write(target.join(format!("{id}.txt")), log)?;
+        if matches!(id, "luan" | "suling" | "whelp") {
+            run.app.archive_rig(&target, id, title)?;
+        }
+    } else {
+        let existing = fs::read(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../examples/{id}.mcfx.json")),
+        )?;
+        ensure!(bytes == existing, "{id} 图形界面重做结果与留档不符");
+    }
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+#[test]
+fn gui_only_from_blank() -> Result<()> {
+    let mut wings = vec![
+        "上翅",
+        "左右镜像",
+        "固定根部",
+        "展翼",
+        "振翅",
+        "飘散",
+        "笔刷",
+        "启用笔刷",
+        "权重",
+        "绘制权重",
+        "组合",
+        "尾翅",
+        "左右镜像",
+        "固定根部",
+        "展翼",
+        "迟拍",
+        "飘散",
+        "纺锤",
+        "汇聚",
+        "飘散",
+        "弧须",
+        "左右镜像",
+        "汇聚",
+        "飘散",
+        "眼斑",
+        "左右镜像",
+        "展翼",
+        "振翅",
+        "飘散",
+        "翅脉",
+        "左右镜像",
+        "展翼",
+        "振翅",
+        "飘散",
+        "弧线飞行",
+    ];
+    exercise("wing", "蝶梦 · 振羽", &wings)?;
+    wings.push("轮廓减量");
+    exercise("airwing", "蝶梦 · 轻羽", &wings)?;
+    exercise(
+        "flora",
+        "花信 · 重绽",
+        &[
+            "长瓣",
+            "倾斜花面",
+            "七等分",
+            "固定根部",
+            "含苞",
+            "飘散",
+            "短瓣",
+            "倾斜花面",
+            "五等分",
+            "固定根部",
+            "含苞",
+            "飘散",
+            "花蕊",
+            "倾斜花面",
+            "汇聚",
+            "飘散",
+        ],
+    )?;
+    Ok(())
+}
+
+#[test]
+fn projected_paint_cancel_undo_and_mesh_editing() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        app,
+        ctx,
+        time: 0.,
+        log: vec![],
+    };
+    for label in ["空白造型", "方片", "笔刷", "启用笔刷", "鼓起"] {
+        r.click(label);
+    }
+    let init = r.app.snapshot.clone();
+    let undo = r.app.undo.len();
+    r.stroke(6);
+    assert_eq!(r.app.undo.len(), undo + 1);
+    let sculpted = r.app.snapshot.clone();
+    r.app.history(true);
+    assert!(init == r.app.snapshot);
+    r.app.history(false);
+    assert!(sculpted == r.app.snapshot);
+    let center = r.app.editor.rect.unwrap().center();
+    r.draw(vec![Event::PointerMoved(center), down(center, true)]);
+    r.draw(vec![Event::PointerMoved(center + vec2(20., 0.))]);
+    assert!(sculpted != r.app.snapshot);
+    r.draw(vec![Event::Key {
+        key: egui::Key::Escape,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Default::default(),
+    }]);
+    r.draw(vec![down(center, false)]);
+    assert!(sculpted == r.app.snapshot);
+    r.click("副本与共边");
+    assert!(sculpted == r.app.snapshot);
+    r.click("镜像 X");
+    assert_eq!(r.app.effect.frame(62)?.len(), 176);
+    r.click("转为独立曲面");
+    assert_eq!(r.app.doc["emitters"].as_array().unwrap().len(), 2);
+    r.click("左右细分");
+    assert_eq!(r.app.doc["emitters"].as_array().unwrap().len(), 3);
+    assert!(r.app.doc["emitters"][2]["seam"]["smooth"] == true);
+    assert_eq!(r.app.effect.frame(62)?.len(), 176);
+    r.click("解除接缝");
+    assert!(r.app.doc["emitters"][2].get("seam").is_none());
+    Ok(())
+}
+#[test]
+fn all_tabs_can_inspect_a_linked_surface_without_edits() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.load(WING)?;
+    let initial = app.snapshot.clone();
+    let mut r = Session {
+        app,
+        ctx,
+        time: 0.,
+        log: vec![],
+    };
+    for tab in [
+        Tab::Home,
+        Tab::View,
+        Tab::Project,
+        Tab::Draw,
+        Tab::Animate,
+        Tab::Field,
+        Tab::Budget,
+        Tab::Life,
+        Tab::Emit,
+    ] {
+        r.app.choose_tab(tab);
+        r.draw(vec![]);
+        r.draw(vec![]);
+        assert!(
+            initial == r.app.snapshot,
+            "inspecting {tab:?} changed source"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn gui_only_from_blank_pose53() -> Result<()> {
+    for (id, title, base) in [
+        ("crane", "云汀 · 惊鸿", "仙鹤骨架"),
+        ("egret", "云汀 · 一羽", "一羽骨架"),
+    ] {
+        exercise(
+            id,
+            title,
+            &["骨架", base, "姿态", "惊鸿六式", "动态 IK", "双足着地"],
+        )?;
+    }
+    for (id, title, follow) in [
+        ("glanceb", "云海 · 回眸 · 姿态", false),
+        ("glance", "云海 · 回眸", true),
+    ] {
+        let mut recipe = vec![
+            "骨架",
+            "游龙骨架",
+            "路径",
+            "延展到 260 刻",
+            "盘旋路径",
+            "动作轨",
+            "六段动作",
+            "约束",
+            "停驻回望",
+            "多视角",
+            "三面保护",
+            "姿态",
+            "昂首回望",
+        ];
+        if follow {
+            recipe.extend(["动态 IK", "追光注视"])
+        }
+        exercise(id, title, &recipe)?;
+    }
+    Ok(())
+}
+#[test]
+fn gui_only_from_blank_choreo52() -> Result<()> {
+    for (id, name, base) in [
+        ("coil", "云海 · 盘龙", "游龙骨架"),
+        ("brush", "云海 · 行墨", "一笔骨架"),
+    ] {
+        exercise(
+            id,
+            name,
+            &[
+                "骨架",
+                base,
+                "路径",
+                "延展到 260 刻",
+                "盘旋路径",
+                "动作轨",
+                "六段动作",
+                "约束",
+                "停驻回望",
+                "多视角",
+                "三面保护",
+            ],
+        )?;
+    }
+    for (id, name, step) in [
+        ("tide_r", "灯河 · 洄游 · 整移", "洄游整移"),
+        ("tide", "灯河 · 洄游", "洄游跟随"),
+    ] {
+        exercise(
+            id,
+            name,
+            &[
+                "灯岸",
+                "加密一档",
+                "汇入长河",
+                "月色",
+                "汇入长河",
+                "星芒",
+                "节奏",
+                "节奏练习",
+                "双流合星",
+                "编队",
+                "编队练习",
+                "星落离场",
+                step,
+                "编排",
+                "余烬",
+            ],
+        )?;
+    }
+    Ok(())
+}
+#[test]
+fn gui_only_from_blank_rig51() -> Result<()> {
+    for (id, name, base) in [
+        ("dragon", "云海 · 游龙", "游龙骨架"),
+        ("inkline", "云海 · 一笔", "一笔骨架"),
+    ] {
+        exercise(
+            id,
+            name,
+            &[
+                "骨架",
+                base,
+                "动作",
+                "游动波",
+                "惯性摆动",
+                "多视角",
+                "三面保护",
+            ],
+        )?;
+    }
+    for (id, name, step) in [
+        ("carp_n", "灯河 · 灵鲤 · 骨架", "灵鲤骨架"),
+        ("carp", "灯河 · 灵鲤", "灵鲤保护"),
+    ] {
+        exercise(
+            id,
+            name,
+            &[
+                "灯岸",
+                "加密一档",
+                "汇入长河",
+                "月色",
+                "汇入长河",
+                "星芒",
+                "节奏",
+                "节奏练习",
+                "双流合星",
+                "编队",
+                "编队练习",
+                "星落离场",
+                step,
+                "编排",
+                "余烬",
+            ],
+        )?;
+    }
+    Ok(())
+}
+#[test]
+fn gui_only_from_blank_fin50() -> Result<()> {
+    exercise(
+        "jin_p",
+        "灯河 · 锦游 · 外观",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "星芒",
+            "节奏",
+            "节奏练习",
+            "双流合星",
+            "编队",
+            "编队练习",
+            "星落离场",
+            "锦游外观",
+            "编排",
+            "余烬",
+        ],
+    )?;
+    exercise(
+        "bai_p",
+        "灯河 · 白描 · 外观",
+        &[
+            "灯岸",
+            "汇入长河",
+            "小星芒",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编队",
+            "编队练习",
+            "余芒离场",
+            "白描外观",
+            "编排",
+        ],
+    )?;
+    exercise(
+        "jin",
+        "灯河 · 锦游",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "星芒",
+            "节奏",
+            "节奏练习",
+            "双流合星",
+            "编队",
+            "编队练习",
+            "星落离场",
+            "锦游智能",
+            "编排",
+            "余烬",
+        ],
+    )?;
+    exercise(
+        "bai",
+        "灯河 · 白描",
+        &[
+            "灯岸",
+            "汇入长河",
+            "小星芒",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编队",
+            "编队练习",
+            "余芒离场",
+            "白描智能",
+            "编排",
+        ],
+    )?;
+    Ok(())
+}
+
+#[test]
+fn gui_only_from_blank_shoal49() -> Result<()> {
+    exercise(
+        "shoal",
+        "灯河 · 游鳞",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "星芒",
+            "节奏",
+            "节奏练习",
+            "双流合星",
+            "编队",
+            "编队练习",
+            "星落离场",
+            "游鳞鱼群",
+            "编排",
+            "余烬",
+        ],
+    )?;
+    exercise(
+        "koi",
+        "灯河 · 一尾",
+        &[
+            "灯岸",
+            "汇入长河",
+            "小星芒",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编队",
+            "编队练习",
+            "余芒离场",
+            "一尾金鳞",
+            "编排",
+        ],
+    )
+}
+
+#[test]
+fn gui_only_from_blank_ripple48() -> Result<()> {
+    exercise(
+        "starlet",
+        "灯河 · 星漪",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "星芒",
+            "节奏",
+            "节奏练习",
+            "双流合星",
+            "编队",
+            "编队练习",
+            "星落离场",
+            "星漪金环",
+            "编排",
+            "余烬",
+        ],
+    )?;
+    exercise(
+        "eddy",
+        "灯河 · 微澜",
+        &[
+            "灯岸",
+            "汇入长河",
+            "小星芒",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编队",
+            "编队练习",
+            "余芒离场",
+            "微澜轻弧",
+            "编排",
+        ],
+    )
+}
+
+#[test]
+fn gui_only_from_blank_rain47() -> Result<()> {
+    exercise(
+        "rain",
+        "灯河 · 星雨",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "星芒",
+            "节奏",
+            "节奏练习",
+            "双流合星",
+            "编队",
+            "编队练习",
+            "星落离场",
+            "星雨事件",
+            "编排",
+            "余烬",
+        ],
+    )?;
+    exercise(
+        "twinkle",
+        "灯河 · 点星",
+        &[
+            "灯岸",
+            "汇入长河",
+            "小星芒",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编队",
+            "编队练习",
+            "余芒离场",
+            "点星事件",
+            "编排",
+        ],
+    )
+}
+
+#[test]
+fn gui_only_from_blank_meteor46() -> Result<()> {
+    exercise(
+        "meteor",
+        "灯河 · 星落",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "星芒",
+            "节奏",
+            "节奏练习",
+            "双流合星",
+            "编队",
+            "编队练习",
+            "星落离场",
+            "编排",
+            "余烬",
+        ],
+    )?;
+    exercise(
+        "vesper",
+        "灯河 · 余芒",
+        &[
+            "灯岸",
+            "汇入长河",
+            "小星芒",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编队",
+            "编队练习",
+            "余芒离场",
+            "编排",
+        ],
+    )
+}
+
+#[test]
+fn gui_only_from_blank_ever45() -> Result<()> {
+    exercise(
+        "ever",
+        "灯河 · 长明",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "星芒",
+            "节奏",
+            "节奏练习",
+            "双流合星",
+            "编队",
+            "编队练习",
+            "长明星花",
+            "编排",
+            "余烬",
+        ],
+    )?;
+    exercise(
+        "six",
+        "灯河 · 六芒",
+        &[
+            "灯岸",
+            "汇入长河",
+            "小星芒",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编队",
+            "编队练习",
+            "六芒留白",
+            "编排",
+        ],
+    )
+}
+
+#[test]
+fn gui_only_from_blank_aster44() -> Result<()> {
+    exercise(
+        "aster",
+        "灯河 · 星绽",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "节奏",
+            "节奏练习",
+            "双流合星",
+            "编队",
+            "编队练习",
+            "双环星绽",
+            "编排",
+            "星芒",
+            "余烬",
+        ],
+    )?;
+    exercise(
+        "bow",
+        "灯河 · 月弦",
+        &[
+            "灯岸",
+            "汇入长河",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编队",
+            "编队练习",
+            "开弓月弦",
+            "编排",
+            "小星芒",
+        ],
+    )
+}
+
+#[test]
+fn gui_only_from_blank_crown43() -> Result<()> {
+    exercise(
+        "crown",
+        "灯河 · 星冕",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "节奏",
+            "节奏练习",
+            "双流合星",
+            "编队",
+            "编队练习",
+            "交错双环",
+            "编排",
+            "星芒",
+            "余烬",
+        ],
+    )?;
+    exercise(
+        "lune",
+        "灯河 · 月弧",
+        &[
+            "灯岸",
+            "汇入长河",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编队",
+            "编队练习",
+            "月弧留白",
+            "编排",
+            "小星芒",
+        ],
+    )
+}
+
+#[test]
+fn gui_only_from_blank_tempo() -> Result<()> {
+    for (id, title, style) in [
+        ("even", "灯河 · 引星 · 等距版", "等距行进"),
+        ("tempo", "灯河 · 合星", "双流合星"),
+    ] {
+        exercise(
+            id,
+            title,
+            &[
+                "灯岸",
+                "加密一档",
+                "汇入长河",
+                "月色",
+                "汇入长河",
+                "节奏",
+                "节奏练习",
+                style,
+                "编排",
+                "星芒",
+                "余烬",
+            ],
+        )?;
+    }
+    exercise(
+        "line",
+        "灯河 · 一线",
+        &[
+            "灯岸",
+            "汇入长河",
+            "节奏",
+            "节奏练习",
+            "一线收束",
+            "编排",
+            "小星芒",
+        ],
+    )
+}
+#[test]
+fn gui_only_from_blank_river() -> Result<()> {
+    exercise("drift", "灯河 · 直升", &["灯岸", "小星芒"])?;
+    exercise("reed", "灯河 · 疏星", &["灯岸", "汇入长河", "小星芒"])?;
+    exercise(
+        "river",
+        "灯河 · 引星",
+        &[
+            "灯岸",
+            "加密一档",
+            "汇入长河",
+            "月色",
+            "汇入长河",
+            "星芒",
+            "余烬",
+        ],
+    )
+}
+#[test]
+fn gui_only_from_blank_ink() -> Result<()> {
+    let mut steps = vec![
+        "上翅",
+        "左右镜像",
+        "固定根部",
+        "展翼",
+        "振翅",
+        "飘散",
+        "笔刷",
+        "启用笔刷",
+        "权重",
+        "绘制权重",
+        "组合",
+        "绘色",
+        "渐变",
+        "深海",
+        "根尖渐变",
+        "遮挡",
+        "掩翅根",
+        "流光",
+        "扫光",
+        "画笔",
+        "暮紫",
+        "翅缘",
+        "流光",
+        "呼吸",
+        "描线",
+        "晨金",
+        "额外加点",
+        "主脉",
+        "流光",
+        "沿线",
+        "描线",
+        "金环",
+        "流光",
+        "沿线",
+        "回到组合",
+        "尾翅",
+        "左右镜像",
+        "固定根部",
+        "展翼",
+        "迟拍",
+        "飘散",
+        "绘色",
+        "渐变",
+        "暮紫",
+        "根尖渐变",
+        "流光",
+        "扫光",
+        "描线",
+        "深海",
+        "额外加点",
+        "尾羽",
+        "流光",
+        "沿线",
+        "回到组合",
+        "纺锤",
+        "汇聚",
+        "飘散",
+        "绘色",
+        "调色",
+        "晨金",
+        "整面填充",
+        "流光",
+        "呼吸",
+        "回到组合",
+        "弧须",
+        "左右镜像",
+        "汇聚",
+        "飘散",
+        "弧线飞行",
+    ];
+    if std::env::var_os("MCFX_GUI_CAPTURE").is_none() || std::env::var_os("MCFX_NEW_ONLY").is_none()
+    {
+        exercise("glow", "蝶梦 · 流光", &steps)?;
+    }
+    let mut halo = steps.clone();
+    let ix = halo.iter().position(|&s| s == "金环").unwrap() + 3;
+    halo.insert(ix, "连续环行");
+    let mut scales = halo.clone();
+    scales.splice(ix + 1..ix + 1, ["用作发射源", "浮尘", "返回绘色"]);
+    scales.extend(["编辑发射源", "预留轨迹", "返回组合"]);
+    let mut stars = scales.clone();
+    stars.extend([
+        "首个面片",
+        "多重发射",
+        "星屑",
+        "星尘",
+        "联合预留",
+        "返回面片",
+    ]);
+    exercise("stars", "蝶梦 · 星屑", &stars)?;
+    let morning = vec![
+        "长瓣",
+        "倾斜花面",
+        "七等分",
+        "固定根部",
+        "含苞",
+        "飘散",
+        "绘色",
+        "渐变",
+        "丹霞",
+        "根尖渐变",
+        "流光",
+        "扩散",
+        "回到组合",
+        "短瓣",
+        "倾斜花面",
+        "五等分",
+        "固定根部",
+        "含苞",
+        "飘散",
+        "绘色",
+        "渐变",
+        "晨金",
+        "根尖渐变",
+        "流光",
+        "扩散",
+        "回到组合",
+        "花蕊",
+        "倾斜花面",
+        "汇聚",
+        "飘散",
+        "绘色",
+        "调色",
+        "晨金",
+        "整面填充",
+        "流光",
+        "呼吸",
+        "回到组合",
+    ];
+    let mut flower = morning.clone();
+    let mut sparse = flower.clone();
+    flower.extend([
+        "首个面片",
+        "多重发射",
+        "掠光",
+        "萤点",
+        "联合预留",
+        "返回面片",
+    ]);
+    sparse.extend([
+        "轮廓减量",
+        "首个面片",
+        "多重发射",
+        "萤点",
+        "联合预留",
+        "返回面片",
+    ]);
+    let mut pearl = flower.clone();
+    pearl.pop();
+    pearl.extend([
+        "行为",
+        "归心弧",
+        "节奏",
+        "节奏练习",
+        "同步回归",
+        "编队",
+        "编队练习",
+        "露华花冠",
+        "返回面片",
+    ]);
+    if std::env::var_os("MCFX_ONLY44").is_none() {
+        let mut gleam = pearl.clone();
+        let idx = gleam.iter().position(|&s| s == "露华花冠").unwrap();
+        if std::env::var_os("MCFX_ONLY45").is_none() {
+            gleam[idx] = "风种离场";
+            let mut scent = gleam.clone();
+            scent.insert(idx + 1, "留香事件");
+            let mut aroma = scent.clone();
+            aroma[idx + 1] = "香痕双瓣";
+            let mut nectar = aroma.clone();
+            nectar[idx + 1] = "蝶醒外观";
+            exercise("wake_p", "花信 · 蝶醒 · 外观", &nectar)?;
+            nectar[idx + 1] = "蝶醒智能";
+            exercise("wake", "花信 · 蝶醒", &nectar)?;
+            if std::env::var_os("MCFX_ONLY50").is_some() {
+                return Ok(());
+            }
+            nectar[idx + 1] = "逐香光蝶";
+            exercise("nectar", "花信 · 逐香", &nectar)?;
+            if std::env::var_os("MCFX_GUI_CAPTURE").is_some()
+                && std::env::var_os("MCFX_ONLY49").is_some()
+            {
+                return Ok(());
+            }
+            exercise("aroma", "花信 · 香痕", &aroma)?;
+            if std::env::var_os("MCFX_GUI_CAPTURE").is_some()
+                && std::env::var_os("MCFX_ONLY48").is_some()
+            {
+                return Ok(());
+            }
+            exercise("scent", "花信 · 留香", &scent)?;
+            if std::env::var_os("MCFX_GUI_CAPTURE").is_some()
+                && std::env::var_os("MCFX_ONLY47").is_some()
+            {
+                return Ok(());
+            }
+            exercise("zephyr", "花信 · 风种", &gleam)?;
+            if std::env::var_os("MCFX_GUI_CAPTURE").is_some()
+                && std::env::var_os("MCFX_ONLY46").is_some()
+            {
+                return Ok(());
+            }
+        }
+        gleam[idx] = "凝光花冠";
+        exercise("gleam", "花信 · 凝光", &gleam)?;
+        if std::env::var_os("MCFX_GUI_CAPTURE").is_some()
+            && std::env::var_os("MCFX_ONLY45").is_some()
+        {
+            return Ok(());
+        }
+    }
+    exercise("pearl", "花信 · 露华", &pearl)?;
+    if std::env::var_os("MCFX_GUI_CAPTURE").is_some() && std::env::var_os("MCFX_ONLY44").is_some() {
+        return Ok(());
+    }
+    let mut home = flower.clone();
+    home.pop();
+    home.extend(["行为", "归心弧", "返回面片"]);
+    exercise("home", "花信 · 归萤", &home)?;
+    home.pop();
+    home.extend(["节奏", "节奏练习", "同步回归", "返回面片"]);
+    exercise("chime", "花信 · 归萤 · 同步版", &home)?;
+    home.pop();
+    home.extend(["编队", "编队练习", "露珠环", "返回面片"]);
+    exercise("dew", "花信 · 凝露", &home)?;
+    exercise("firefly", "花信 · 流萤", &flower)?;
+    exercise("ember", "花信 · 萤火", &sparse)?;
+    if std::env::var_os("MCFX_GUI_CAPTURE").is_some() && std::env::var_os("MCFX_NEW_ONLY").is_some()
+    {
+        return Ok(());
+    }
+    exercise("scales", "蝶梦 · 鳞光", &scales)?;
+    if std::env::var_os("MCFX_NEW_ONLY").is_none() || std::env::var_os("MCFX_GUI_CAPTURE").is_none()
+    {
+        exercise("halo", "蝶梦 · 回环", &halo)?;
+    }
+    if std::env::var_os("MCFX_GUI_CAPTURE").is_some() && std::env::var_os("MCFX_NEW_ONLY").is_some()
+    {
+        return Ok(());
+    }
+
+    steps.push("轮廓减量");
+    exercise("glint", "蝶梦 · 微光", &steps)?;
+    exercise("pollen", "花信 · 朝露", &morning)?;
+    Ok(())
+}
+
+#[test]
+fn ink_path_repair_masks_history_and_lane_drag() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        app,
+        ctx,
+        time: 0.,
+        log: vec![],
+    };
+    for label in ["空白造型", "方片", "绘色", "画笔", "晨金"] {
+        r.click(label);
+    }
+    let init = r.app.snapshot.clone();
+    r.trace("中线", &[[0.18, 0.5], [0.82, 0.5]]);
+    let first = r.app.snapshot.clone();
+    r.click("遮挡");
+    r.trace("遮挡笔触", &[[0.45, 0.5], [0.55, 0.5]]);
+    let painted = |r: &Session| sculpt::settings(&r.app.doc["emitters"][0]).paint[0].clone();
+    assert!(painted(&r).mask_at([0.5, 0.5]) < 0.01);
+    r.click("恢复");
+    r.trace("恢复笔触", &[[0.45, 0.5], [0.55, 0.5]]);
+    assert!(painted(&r).mask_at([0.5, 0.5]) > 0.99);
+    r.app.history(true);
+    r.app.history(true);
+    assert!(first == r.app.snapshot);
+    r.app.history(true);
+    assert!(init == r.app.snapshot);
+    r.app.history(false);
+    r.click("色层");
+    r.click("转描线");
+    assert_eq!(painted(&r).samples, 17);
+    assert_eq!(r.app.effect.counts.peak, 88);
+    let line = r.app.snapshot.clone();
+    r.click("修线");
+    r.trace("局部修线", &[[0.5, 0.5], [0.5, 0.7]]);
+    assert!(painted(&r).path.iter().any(|p| p[1] > 0.6));
+    r.app.history(true);
+    assert!(r.app.snapshot == line);
+    r.click("流光");
+    r.click("沿线");
+    r.click("此刻加帧");
+    assert_eq!(painted(&r).flow.unwrap().keys.len(), 3);
+    let before = r.app.snapshot.clone();
+    let rect = r
+        .ctx
+        .data(|d| d.get_temp::<Rect>(egui::Id::new("ink-lane")))
+        .unwrap();
+    let pos = |t: f32| Pos2::new(rect.left() + t / 183. * rect.width(), rect.center().y + 6.);
+    let old = pos(62.);
+    let new = pos(82.);
+    r.draw(vec![Event::PointerMoved(old), down(old, true)]);
+    r.draw(vec![Event::PointerMoved(new)]);
+    r.draw(vec![down(new, false)]);
+    assert_eq!(painted(&r).flow.unwrap().keys[1].tick, 82);
+    r.app.history(true);
+    assert!(before == r.app.snapshot);
+    r.click("删帧");
+    assert_eq!(painted(&r).flow.unwrap().keys.len(), 3);
+    r.draw(vec![Event::PointerMoved(old), down(old, true)]);
+    r.draw(vec![down(old, false)]);
+    r.click("删帧");
+    assert_eq!(painted(&r).flow.unwrap().keys.len(), 2);
+    r.app.history(true);
+    assert!(r.app.snapshot == before);
+    r.click("描线");
+    let point = r.app.editor.rect.unwrap().center();
+    r.draw(vec![Event::PointerMoved(point), down(point, true)]);
+    r.draw(vec![Event::PointerMoved(point + vec2(40., 15.))]);
+    assert!(r.app.ink.stroke.is_some());
+    r.draw(vec![Event::Key {
+        key: egui::Key::Escape,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Default::default(),
+    }]);
+    r.draw(vec![down(point, false)]);
+    assert!(r.app.ink.stroke.is_none() && before == r.app.snapshot);
+    Ok(())
+}
+#[test]
+fn ink_welcome_link_and_empty_space_navigation() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    r.click("折扇 · 游金");
+    r.draw(vec![]);
+    assert_eq!(r.app.doc["id"], "fan");
+    assert_eq!(r.app.tab, Tab::Ink);
+    assert_eq!(r.app.tick, 76);
+    r.click("画笔");
+    let before = r.app.snapshot.clone();
+    let yaw = r.app.camera.yaw;
+    let p = r.app.editor.rect.unwrap().left_top() + vec2(24., 24.);
+    let q = p + vec2(38., 0.);
+    r.draw(vec![Event::PointerMoved(p), down(p, true)]);
+    r.draw(vec![Event::PointerMoved(q)]);
+    r.draw(vec![down(q, false)]);
+    assert_ne!(yaw, r.app.camera.yaw);
+    assert!(before == r.app.snapshot);
+    Ok(())
+}
+#[test]
+fn ink_reopens_and_inspects_without_writing_changes() -> Result<()> {
+    let ctx = Context::default();
+    let app = Studio::start(&ctx)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    for (source, namespace) in [(GLOW, "fxglow"), (GLINT, "fxglint"), (POLLEN, "fxpollen")] {
+        r.app.load(source)?;
+        let bytes = r.app.snapshot.clone();
+        assert_eq!(r.app.tab, Tab::Ink);
+        assert_eq!(r.app.namespace, namespace);
+        for name in ["图层", "动画", "形状", "绘色", "色层", "调色", "流光"] {
+            // Animation in the top ribbon opens the existing general timeline.
+            if name == "动画" {
+                r.click("流光页");
+            } else {
+                r.click(name);
+            }
+            r.draw(vec![]);
+            assert!(r.app.snapshot == bytes, "{namespace} {name}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn gui_only_from_blank_fan() -> Result<()> {
+    let mut recipe = vec![
+        "拼接",
+        "添加扇面",
+        "描扇骨",
+        "展扇",
+        "收扇",
+        "化散",
+        "跨面绘制",
+        "金箔",
+        "长线",
+        "扇缘",
+        "流光",
+        "沿线",
+        "往返",
+        "跟光采样",
+        "描线",
+        "碧玉",
+        "中线",
+        "扇纹",
+        "流光",
+        "沿线",
+        "往返",
+        "描线",
+        "月白",
+        "短线",
+        "左支",
+        "流光",
+        "沿线",
+        "色层",
+        "分叉",
+        "描线",
+        "月白",
+        "短线",
+        "右支",
+        "流光",
+        "沿线",
+        "色层",
+        "分叉",
+        "检查",
+        "检查连续性",
+        "回到组合",
+    ];
+    let mut flying = recipe.clone();
+    flying.insert(6, "挥扇");
+    flying.pop();
+    flying.extend(["上一条", "上一条", "上一条", "用作发射源"]);
+    let mut sparse = flying.clone();
+    flying.extend(["飞散", "预留轨迹", "返回组合"]);
+    sparse.extend([
+        "疏落",
+        "返回组合",
+        "轮廓减量",
+        "编辑发射源",
+        "预留轨迹",
+        "返回组合",
+    ]);
+    exercise("gilt", "折扇 · 飞金", &flying)?;
+    exercise("fleck", "折扇 · 疏金", &sparse)?;
+    if std::env::var_os("MCFX_NEW_ONLY").is_some() && std::env::var_os("MCFX_GUI_CAPTURE").is_some()
+    {
+        return Ok(());
+    }
+    exercise("fan", "折扇 · 游金", &recipe)?;
+    recipe.push("轮廓减量");
+    exercise("silk", "折扇 · 素金", &recipe)
+}
+
+#[test]
+fn painted_split_promotes_one_route_and_undo_restores_the_whole_sheet() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    for label in ["空白造型", "方片", "绘色", "渐变", "深海"] {
+        r.click(label);
+    }
+    r.trace("蓝底", &[[0.15, 0.32], [0.85, 0.64]]);
+    r.click("描线");
+    r.click("晨金");
+    r.trace("金线", &[[0.18, 0.5], [0.82, 0.5]]);
+    for label in ["流光", "沿线", "回到组合", "副本与共边"] {
+        r.click(label);
+    }
+    let before = r.app.snapshot.clone();
+    let peak = r.app.effect.counts.peak;
+    r.click("左右细分");
+    assert_eq!(
+        r.app.doc["emitters"].as_array().unwrap().len(),
+        2,
+        "{}",
+        r.app.message
+    );
+    assert_eq!(r.app.routes()[0].parts.len(), 2);
+    assert_eq!(r.app.effect.counts.peak, peak);
+    let split = r.app.snapshot.clone();
+    r.app.history(true);
+    assert!(before == r.app.snapshot);
+    r.app.history(false);
+    assert!(split == r.app.snapshot);
+    for label in ["拼接", "跨面绘制", "色层", "反转笔顺"] {
+        r.click(label);
+    }
+    assert_eq!(
+        r.app.routes()[0].parts[0].surface,
+        r.app.doc["emitters"][1]["id"]
+    );
+    r.app.history(true);
+    assert!(split == r.app.snapshot);
+    r.click("检查");
+    r.click("检查连续性");
+    assert!(split == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn branches_reopen_and_inspect_without_writing_baked_time_offsets() -> Result<()> {
+    let ctx = Context::default();
+    let app = Studio::start(&ctx)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    r.app.load(FAN)?;
+    let fan = r.app.snapshot.clone();
+    for label in ["下一条", "下一条", "色层", "流光", "检查", "检查连续性"] {
+        r.click(label);
+    }
+    assert!(fan == r.app.snapshot);
+    r.click("色层");
+    r.click("接力");
+    assert_eq!(r.app.doc["routes"][2]["branch"]["mode"], "relay");
+    r.click("汇聚");
+    assert_eq!(r.app.doc["routes"][2]["branch"]["mode"], "gather");
+    r.app.history(true);
+    r.app.history(true);
+    assert!(fan == r.app.snapshot);
+    r.click("删除纹路");
+    assert_eq!(r.app.routes().len(), 3);
+    r.app.history(true);
+    assert!(fan == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn drag_edges_then_mask_two_adjacent_patches_in_one_undo_step() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    for label in ["空白造型", "拼接", "添加扇面", "边缘吸附"] {
+        r.click(label);
+    }
+    r.draw(vec![]);
+    let rect = r.app.editor.rect.unwrap();
+    let tip = |id: &str| {
+        let s = r.app.effect.surface(id).unwrap();
+        let map = r.app.effect.layer_map(id, r.app.tick).unwrap();
+        let center = mcfx::effect::morph::patch(&s.controls(r.app.tick), [0.5, 1.]);
+        r.app
+            .camera
+            .project(rect, map.point(center).map(|v| v as f32))
+            .0
+    };
+    let (from, to) = (tip("surface_8"), tip("surface_5"));
+    let original = r.app.snapshot.clone();
+    r.draw(vec![Event::PointerMoved(from), down(from, true)]);
+    r.draw(vec![Event::PointerMoved(to)]);
+    r.draw(vec![down(to, false)]);
+    assert_eq!(
+        r.app.doc["emitters"][7]["seam"]["master"], "surface_5",
+        "{}",
+        r.app.message
+    );
+    r.app.history(true);
+    assert!(original == r.app.snapshot);
+    r.click("跨面绘制");
+    r.click("短线");
+    let line = [[2.2, 0.7], [2.6, 0.8], [3.2, 0.8], [3.8, 0.7]];
+    r.fold_stroke("双面描线", &line);
+    let stroke = r.app.snapshot.clone();
+    r.click("遮挡");
+    r.fold_stroke("双面遮挡", &line);
+    let masked = r.app.routes();
+    assert_eq!(masked[0].parts.len(), 2);
+    assert!(masked[0].parts.iter().all(|p| p.masks.len() == 1));
+    r.app.history(true);
+    assert!(stroke == r.app.snapshot);
+    r.app.history(true);
+    assert!(original == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn release_inspection_and_density_history() -> Result<()> {
+    let ctx = Context::default();
+    let app = Studio::start(&ctx)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    for data in [GILT, FLECK, SCALES] {
+        r.app.load(data)?;
+        let before = r.app.snapshot.clone();
+        r.app.open_source(0);
+        for t in [0, 65, 105, 182, 105] {
+            r.app.seek(t);
+            r.draw(vec![]);
+        }
+        r.click("预留轨迹");
+        assert!(before == r.app.snapshot);
+    }
+    let before = r.app.snapshot.clone();
+    r.click("发射密度笔");
+    r.trace("减弱密度", &[[0.32, 0.54], [0.45, 0.54], [0.55, 0.61]]);
+    let drawn = r.app.snapshot.clone();
+    assert_eq!(
+        r.app.doc["emitters"][0]["emission"]["surface"]["density"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    r.app.history(true);
+    assert!(r.app.snapshot == before);
+    r.app.history(false);
+    assert!(r.app.snapshot == drawn);
+    r.click("清空密度");
+    assert!(r.app.snapshot == before);
+    Ok(())
+}
+
+#[test]
+fn stream_tools_reopen_cleanly_and_copy_or_delete_without_touching_the_parent() -> Result<()> {
+    let ctx = Context::default();
+    let app = Studio::start(&ctx)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    for (bytes, ns) in [
+        (FIREFLY, "fxfirefly"),
+        (EMBER, "fxember"),
+        (STARS, "fxstars"),
+    ] {
+        r.app.load(bytes)?;
+        let initial = r.app.snapshot.clone();
+        assert_eq!(r.app.tab, Tab::Emit);
+        assert_eq!(r.app.namespace, ns);
+        for label in ["行为", "笔刷", "预算"] {
+            r.click(label);
+            r.app.jump(86);
+            r.draw(vec![]);
+            assert!(r.app.snapshot == initial, "{label} 意外编辑了工程");
+        }
+        r.click("复制");
+        let copy = r.app.snapshot.clone();
+        assert!(initial != copy);
+        let row = &r.app.doc["emitters"][r.app.selected];
+        assert_eq!(row["source"]["settings"]["parent"], "surface_1");
+        assert_eq!(row["emission"]["draw_source"], false);
+        r.click("删除");
+        assert!(r.app.snapshot == initial);
+        r.app.history(true);
+        assert!(r.app.snapshot == copy);
+        r.app.history(true);
+        assert!(r.app.snapshot == initial);
+        r.app.history(false);
+        assert!(r.app.snapshot == copy);
+    }
+    Ok(())
+}
+
+#[test]
+fn stream_brush_scopes_marks_to_connected_patches_and_cancels_as_one_transaction() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.load(GILT)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    r.app.jump(105);
+    r.click("复制");
+    r.click("笔刷");
+    r.click("减量");
+    let initial = r.app.snapshot.clone();
+    r.fold_stroke(
+        "扇缘跨面减量",
+        &[[2.45, 0.96], [2.9, 0.96], [3.2, 0.96], [3.65, 0.96]],
+    );
+    let marks = r.app.doc["emitters"][r.app.selected]["emission"]["surface"]["marks"]
+        .as_array()
+        .unwrap();
+    assert!(marks.len() >= 2 && marks.first().unwrap()["patch"] != marks.last().unwrap()["patch"]);
+    let painted = r.app.snapshot.clone();
+    r.app.history(true);
+    assert!(initial == r.app.snapshot);
+    r.app.history(false);
+    assert!(painted == r.app.snapshot);
+    r.click("方向");
+    let id = r.app.doc["emitters"][2]["id"].as_str().unwrap();
+    let net = r.app.effect.surface(id).unwrap().controls(105);
+    let world = r
+        .app
+        .effect
+        .layer_map(id, 105)
+        .unwrap()
+        .point(mcfx::effect::morph::patch(&net, [0.5, 0.72]));
+    let p = r
+        .app
+        .camera
+        .project(r.app.editor.rect.unwrap(), world.map(|v| v as f32))
+        .0;
+    r.draw(vec![Event::PointerMoved(p), down(p, true)]);
+    assert!(r.app.mark_dragging());
+    let q = p + vec2(12., 4.);
+    r.draw(vec![Event::PointerMoved(q)]);
+    r.draw(vec![Event::Key {
+        key: egui::Key::Escape,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Default::default(),
+    }]);
+    r.draw(vec![down(q, false)]);
+    assert!(!r.app.mark_dragging() && r.app.snapshot == painted);
+    Ok(())
+}
+
+fn motion41_session(src: &[u8]) -> Result<Session> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.load(src)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    for _ in 0..3 {
+        r.draw(vec![]);
+    }
+    Ok(r)
+}
+fn motion41_drag(r: &mut Session, from: Pos2, to: Pos2, cancel: bool) {
+    r.draw(vec![Event::PointerMoved(from)]);
+    r.draw(vec![down(from, true)]);
+    r.draw(vec![Event::PointerMoved(to)]);
+    if cancel {
+        r.draw(vec![Event::Key {
+            key: egui::Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Default::default(),
+        }]);
+    }
+    r.draw(vec![down(to, false)]);
+    r.draw(vec![]);
+}
+#[test]
+fn motion41_reopen_percent_and_inspect_all_modes_never_modify_source() -> Result<()> {
+    for src in [RIVER, REED, DRIFT, HOMEWARD] {
+        let mut r = motion41_session(src)?;
+        let before: Value = serde_json::from_slice(src)?;
+        assert!(r.app.motion_open());
+        assert!(r.app.doc == before);
+        for label in ["调试", "资产", "编排"] {
+            r.click(label);
+        }
+        let n = before["emitters"][r.app.selected]["emission"]["behaviors"]
+            .as_array()
+            .unwrap()
+            .len();
+        for k in 0..n {
+            r.app.channels.behavior = k;
+            r.draw(vec![]);
+            r.draw(vec![]);
+        }
+        assert!(
+            before == r.app.doc,
+            "inspecting the selected behavior modified it"
+        );
+        assert!(!r.app.dirty());
+    }
+    Ok(())
+}
+#[test]
+fn motion41_curve_and_range_have_single_undo_and_cancel() -> Result<()> {
+    let mut r = motion41_session(RIVER)?;
+    let before = r.app.snapshot.clone();
+    let get = |r: &Session, i: usize| {
+        r.ctx
+            .data(|d| d.get_temp::<Rect>(egui::Id::new(("age_bar", i))).unwrap())
+    };
+    let bar = get(&r, 3);
+    let p = bar.left_center() + vec2(2., 0.);
+    let n = r.app.undo.len();
+    motion41_drag(&mut r, p, p + vec2(31., 0.), false);
+    assert!(
+        r.app.doc["emitters"][0]["emission"]["behaviors"][3]["start"]
+            .as_u64()
+            .unwrap()
+            > 15
+    );
+    assert_eq!(r.app.undo.len(), n + 1);
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(before == r.app.snapshot);
+    let p = get(&r, 1).center();
+    motion41_drag(&mut r, p, p - vec2(21., 0.), true);
+    assert!(before == r.app.snapshot);
+    r.app.channels.behavior = 3;
+    r.draw(vec![]);
+    let graph = r
+        .ctx
+        .data(|d| d.get_temp::<Rect>(egui::Id::new("weight_graph")).unwrap());
+    let p = graph.left_bottom() - vec2(0., 0.23 * graph.height());
+    motion41_drag(&mut r, p, p + vec2(4., -23.), false);
+    assert!(before != r.app.snapshot);
+    let k = &r.app.doc["emitters"][0]["emission"]["behaviors"][3]["curve"]["keyframes"][0];
+    assert!(k["value"].as_f64().unwrap() > 0.3);
+    assert_eq!(r.app.undo.len(), n + 1);
+    r.app.history(true);
+    assert!(before == r.app.snapshot);
+    let p = graph.center();
+    for _ in 0..2 {
+        r.draw(vec![Event::PointerMoved(p), down(p, true)]);
+        r.draw(vec![down(p, false)]);
+    }
+    assert_eq!(
+        r.app.doc["emitters"][0]["emission"]["behaviors"][3]["curve"]["keyframes"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    Ok(())
+}
+#[test]
+fn motion41_guide_grips_picking_and_cohort_isolation() -> Result<()> {
+    let mut r = motion41_session(REED)?;
+    let before = r.app.snapshot.clone();
+    let viewport = r.app.editor.rect.unwrap();
+    let target = r.app.camera.project(viewport, [1.32, 5.12, 0.]).0;
+    motion41_drag(&mut r, target, target + vec2(18., 20.), true);
+    assert!(r.app.snapshot == before);
+    motion41_drag(&mut r, target, target + vec2(18., 20.), false);
+    assert!(r.app.snapshot != before);
+    assert_ne!(
+        r.app.doc["emitters"][0]["emission"]["behaviors"][3]["target"],
+        json!([1.32, 5.12, 0.])
+    );
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == before);
+    let q = r.app.effect.particle_trace("disc_1", 69, 0).unwrap().path[11];
+    let pt = r.app.camera.project(viewport, q.map(|v| v as f32)).0;
+    assert!(r.app.motion_pick(pt, viewport));
+    let tr = r.app.motion_trace().unwrap();
+    assert_eq!(tr.released, 69);
+    r.click("重播这批");
+    assert_eq!(r.app.isolated_batch(), Some(("disc_1", 69)));
+    r.app.advance(100, 184, false);
+    assert!(!r.app.running);
+    assert_eq!(r.app.tick, 140);
+    assert!(r.app.snapshot == before);
+    Ok(())
+}
+
+#[test]
+fn motion41_assets_create_reference_restore_unlink_and_copy_through_the_panel() -> Result<()> {
+    let dir = test_directory("motion-library")?;
+    fs::create_dir_all(dir.join("src/demo"))?;
+    fs::write(
+        dir.join("project.json"),
+        r#"{"id":"demo","namespace":"demo","datapack":"src/demo","minecraft_version":"1.21.8"}"#,
+    )?;
+    fs::write(
+        dir.join("src/demo/pack.mcmeta"),
+        r#"{"pack":{"pack_format":81}}"#,
+    )?;
+    let mut r = motion41_session(REED)?;
+    r.app.connect(&dir)?;
+    r.app.workspace.visible = false;
+    r.click("资产");
+    r.type_text("行为 ID", "warm");
+    r.type_text("行为名称", "暖金");
+    r.click("新建并关联");
+    let path = dir.join("content/mcfx-behaviors/warm.behavior.json");
+    let asset = fs::read(&path)?;
+    assert_eq!(
+        r.app.doc["emitters"][0]["emission"]["behavior_link"]["id"],
+        "warm"
+    );
+    r.click("解除关联");
+    assert!(r.app.doc["emitters"][0]["emission"]["behavior_link"].is_null());
+    r.click("warm");
+    r.click("关联");
+    assert_eq!(
+        r.app.doc["emitters"][0]["emission"]["behavior_link"]["id"],
+        "warm"
+    );
+    r.click("编排");
+    r.click("归心弧");
+    r.click("资产");
+    assert_eq!(
+        r.app.doc["emitters"][0]["emission"]["behaviors"]
+            .as_array()
+            .unwrap()
+            .len(),
+        5
+    );
+    r.click("还原参数");
+    r.click("独立副本");
+    let p = &r.app.doc["emitters"][0]["emission"];
+    assert!(p["behavior_link"].is_null());
+    assert_eq!(p["behaviors"].as_array().unwrap().len(), 4);
+    assert_eq!(fs::read(path)?, asset);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn tempo42_inspect_and_retime_without_touching_strength() -> Result<()> {
+    for src in [TEMPO, EVEN, LINE, CHIME] {
+        let mut r = motion41_session(src)?;
+        let before = r.app.snapshot.clone();
+        assert!(r.app.tempo_probe().is_some());
+        for label in ["速度", "束宽", "强度", "进度", "分析全部路径"] {
+            r.click(label);
+        }
+        assert!(r.app.snapshot == before && !r.app.dirty());
+        assert!(serde_json::from_slice::<Value>(src)? == r.app.doc);
+    }
+    let mut r = motion41_session(TEMPO)?;
+    let old = r.app.snapshot.clone();
+    let graph = |r: &Session| {
+        r.ctx
+            .data(|d| d.get_temp::<Rect>(egui::Id::new("tempo_graph")).unwrap())
+    };
+    let g = graph(&r);
+    let a = g.left_bottom() + vec2(g.width() * 0.52, -g.height() * 0.52);
+    let p = a + vec2(12., 17.);
+    motion41_drag(&mut r, a, p, true);
+    assert!(old == r.app.snapshot);
+    let n = r.app.undo.len();
+    motion41_drag(&mut r, a, p, false);
+    assert_eq!(r.app.undo.len(), n + 1);
+    let before: Value = serde_json::from_slice(&old)?;
+    let b = &r.app.doc["emitters"][0]["emission"]["behaviors"][3];
+    assert_eq!(
+        b["curve"],
+        before["emitters"][0]["emission"]["behaviors"][3]["curve"]
+    );
+    assert!(
+        b["tempo"]["progress"]["keyframes"][2]["value"]
+            .as_f64()
+            .unwrap()
+            < 0.5
+    );
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == old);
+    r.click("速度");
+    r.draw(vec![]);
+    let g = graph(&r);
+    motion41_drag(&mut r, g.center(), g.center() + vec2(0., 20.), false);
+    assert!(old != r.app.snapshot);
+    assert_eq!(r.app.tempo_probe().unwrap().due, 100);
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == old);
+    r.click("束宽");
+    r.draw(vec![]);
+    let g = graph(&r);
+    let point = g.left_bottom() + vec2(0., -g.height() / 4.);
+    motion41_drag(&mut r, point, point - vec2(0., 20.), false);
+    let b = &r.app.doc["emitters"][0]["emission"]["behaviors"][3];
+    assert!(
+        b["tempo"]["spread"]["keyframes"][0]["value"]
+            .as_f64()
+            .unwrap()
+            > 1.
+    );
+    Ok(())
+}
+
+#[test]
+fn tempo42_directly_drag_and_insert_a_beat_then_undo() -> Result<()> {
+    let mut r = motion41_session(EVEN)?;
+    let original = r.app.snapshot.clone();
+    let path = r.app.tempo_probe().unwrap().route;
+    let screen = r.app.editor.rect.unwrap();
+    let at = |i: usize| r.app.camera.project(screen, path[i].map(|x| x as f32)).0;
+    let (a, b, c) = (at(50), at(58), at(35));
+    let n = r.app.undo.len();
+    motion41_drag(&mut r, a, b, true);
+    assert!(original == r.app.snapshot);
+    motion41_drag(&mut r, a, b, false);
+    assert_eq!(r.app.undo.len(), n + 1);
+    let m =
+        &r.app.doc["emitters"][0]["emission"]["behaviors"][3]["tempo"]["progress"]["keyframes"][1];
+    assert_eq!(m["tick"], 50);
+    assert!((m["value"].as_f64().unwrap() - 0.58).abs() < 0.005);
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == original);
+    for _ in 0..2 {
+        r.draw(vec![Event::PointerMoved(c), down(c, true)]);
+        r.draw(vec![down(c, false)]);
+    }
+    let m =
+        &r.app.doc["emitters"][0]["emission"]["behaviors"][3]["tempo"]["progress"]["keyframes"][1];
+    assert_eq!(m["tick"], 35);
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == original);
+    Ok(())
+}
+
+#[test]
+fn tempo42_group_relay_preserves_geometry_and_is_a_single_edit() -> Result<()> {
+    let mut r = motion41_session(EVEN)?;
+    let baseline = r.app.snapshot.clone();
+    let n = r.app.undo.len();
+    r.click("多路径同步");
+    for _ in 0..6 {
+        r.draw(vec![]);
+    }
+    r.click("接力");
+    r.click("应用同步");
+    assert_eq!(r.app.undo.len(), n + 1);
+    for i in 0..=1 {
+        let guide = &r.app.doc["emitters"][i]["emission"]["behaviors"][3];
+        assert_eq!(guide["tempo"]["arrival"], 80 + 10 * i);
+    }
+    let edit = r.app.snapshot.clone();
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == baseline);
+    r.app.history(false);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == edit);
+    r.click("停驻");
+    let guide = &r.app.doc["emitters"][0]["emission"]["behaviors"][3];
+    assert_eq!(guide["tempo"]["progress"]["keyframes"][1]["value"], 0.5);
+    assert_eq!(guide["tempo"]["arrival"], 80);
+    Ok(())
+}
+
+#[test]
+fn tempo42_welcome_opens_the_confluence_on_the_first_shared_beat() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    r.click("灯河 · 合星");
+    r.draw(vec![]);
+    assert_eq!(r.app.doc["id"], "tempo");
+    assert!(r.app.tempo_open());
+    assert_eq!(r.app.tick, 80);
+    assert!(!r.app.dirty());
+    Ok(())
+}
+
+#[test]
+fn formation43_handles_chart_and_inspection() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    r.click("灯河 · 星冕");
+    r.draw(vec![]);
+    assert_eq!(r.app.doc["id"], "crown");
+    assert!(r.app.formation_open());
+    assert_eq!(r.app.tick, 84);
+    let original = r.app.snapshot.clone();
+    let chart = r
+        .ctx
+        .data(|d| d.get_temp::<egui::Rect>(egui::Id::new("formation-beats")))
+        .unwrap();
+    let p = egui::pos2(chart.left() + chart.width() * 100. / 183., chart.center().y);
+    r.draw(vec![Event::PointerMoved(p), down(p, true)]);
+    r.draw(vec![down(p, false)]);
+    r.draw(vec![]);
+    assert_eq!(r.app.tick, 100);
+    r.click("定位峰速");
+    r.draw(vec![]);
+    assert!(r.app.channels.pinned.is_some());
+    assert!(original == r.app.snapshot && !r.app.dirty());
+    r.app.jump(84);
+    r.draw(vec![]);
+    for (i, key, delta) in [
+        (1, "radius", vec2(21., -5.)),
+        (2, "tilt", vec2(0., -21.)),
+        (3, "expand", vec2(-22., 0.)),
+        (0, "target", vec2(-16., -14.)),
+    ] {
+        let points = r
+            .ctx
+            .data(|d| d.get_temp::<Vec<Pos2>>(egui::Id::new("formation43-grips")))
+            .unwrap();
+        assert_eq!(points.len(), 4);
+        let from = points[i];
+        let n = r.app.undo.len();
+        motion41_drag(&mut r, from, from + delta, true);
+        assert!(r.app.snapshot == original);
+        assert_eq!(r.app.undo.len(), n);
+        let get = |doc: &Value| {
+            let b = &doc["emitters"][0]["emission"]["behaviors"][3];
+            if i == 0 {
+                b[key].clone()
+            } else {
+                b["formation"][key].clone()
+            }
+        };
+        let before = get(&r.app.doc);
+        motion41_drag(&mut r, from, from + delta, false);
+        assert_ne!(before, get(&r.app.doc), "{key}");
+        assert_eq!(r.app.undo.len(), n + 1);
+        r.app.history(true);
+        r.draw(vec![]);
+        assert!(original == r.app.snapshot);
+    }
+    Ok(())
+}
+
+#[test]
+fn formation43_two_streams_one_undo_and_spacing_assist() -> Result<()> {
+    let mut r = motion41_session(TEMPO)?;
+    let baseline = r.app.snapshot.clone();
+    let n = r.app.undo.len();
+    r.click("编队");
+    r.click("编队练习");
+    r.click("交错双环");
+    let applied = r.app.snapshot.clone();
+    assert_ne!(baseline, applied);
+    assert_eq!(r.app.undo.len(), n + 1);
+    for i in 0..=1 {
+        assert!(r.app.doc["emitters"][i]["emission"]["behaviors"][3]["formation"].is_object());
+    }
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == baseline);
+    r.app.history(false);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == applied);
+    let mut d: Value = serde_json::from_slice(LUNE)?;
+    d["emitters"][0]["emission"]["behaviors"][3]["formation"]["radius"] = json!(0.2);
+    let mut r = motion41_session(&serde_json::to_vec(&d)?)?;
+    let before = r.app.snapshot.clone();
+    r.click("按间距放大");
+    let radius = r.app.doc["emitters"][0]["emission"]["behaviors"][3]["formation"]["radius"]
+        .as_f64()
+        .unwrap();
+    assert!((1.65..1.67).contains(&radius));
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == before);
+    Ok(())
+}
+
+#[test]
+fn formation43_reopen_custom_work_and_pick_small_controls() -> Result<()> {
+    let mut d: Value = serde_json::from_slice(CROWN)?;
+    d["id"] = json!("my_formation");
+    let f = &mut d["emitters"][0]["emission"]["behaviors"][3]["formation"];
+    f["delay"] = json!(3);
+    f["expand"] = json!(9);
+    f["radius"] = json!(0.01);
+    let r = motion41_session(&serde_json::to_vec(&d)?)?;
+    assert!(r.app.formation_open());
+    assert_eq!(r.app.tick, 92);
+    assert!(!r.app.dirty() && r.app.doc == d);
+    let points = r
+        .ctx
+        .data(|d| d.get_temp::<Vec<Pos2>>(egui::Id::new("formation43-grips")))
+        .unwrap();
+    for i in 1..points.len() {
+        for q in &points[..i] {
+            assert!(points[i].distance(*q) > 30.);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn sequence44_handles_keys_and_snapshot() -> Result<()> {
+    for (src, tick, index) in [(ASTER, 90, 0), (BOW, 105, 3), (PEARL, 183, 1)] {
+        let r = motion41_session(src)?;
+        assert!(r.app.formation_open());
+        assert_eq!((r.app.tick, r.app.sequence_index()), (tick, Some(index)));
+        assert!(!r.app.dirty());
+    }
+    let mut r = motion41_session(ASTER)?;
+    let original = r.app.snapshot.clone();
+    let b = |d: &Value| d["emitters"][0]["emission"]["behaviors"][3].clone();
+    let init = b(&r.app.doc);
+    let points = |r: &Session, id: &str| {
+        r.ctx
+            .data(|d| d.get_temp::<Vec<Pos2>>(egui::Id::new(id)))
+            .unwrap()
+    };
+    for (kind, i, key, delta) in [
+        ("formation43-grips", 1, "radius", vec2(22., -9.)),
+        ("formation43-grips", 2, "tilt", vec2(0., -23.)),
+        ("formation43-grips", 0, "offset", vec2(-19., -16.)),
+        ("formation43-grips", 3, "at", vec2(-8., 0.)),
+        ("sequence44-points", 0, "at", vec2(-37., 0.)),
+    ] {
+        let from = points(&r, kind)[i];
+        let n = r.app.undo.len();
+        motion41_drag(&mut r, from, from + delta, true);
+        assert!(original == r.app.snapshot, "cancel {key}");
+        assert_eq!(r.app.undo.len(), n);
+        motion41_drag(&mut r, from, from + delta, false);
+        let now = b(&r.app.doc);
+        assert_eq!(now["target"], init["target"]);
+        assert_eq!(now["formation"]["radius"], init["formation"]["radius"]);
+        let keys = |f: &Value| f["formation"]["track"]["keys"].clone();
+        let get = |f: &Value| {
+            if matches!(key, "radius" | "tilt") {
+                keys(f)[0]["pose"][key].clone()
+            } else {
+                keys(f)[0][key].clone()
+            }
+        };
+        assert_ne!(get(&init), get(&now), "{kind} {key} {from:?}");
+        assert_eq!(keys(&init)[1], keys(&now)[1]);
+        assert_eq!(r.app.undo.len(), n + 1);
+        r.app.history(true);
+        r.app.jump(90);
+        r.draw(vec![]);
+        assert!(original == r.app.snapshot);
+    }
+    let p = points(&r, "sequence44-points")[1];
+    r.draw(vec![Event::PointerMoved(p), down(p, true)]);
+    r.draw(vec![down(p, false)]);
+    r.draw(vec![]);
+    assert_eq!((r.app.sequence_index(), r.app.tick), (Some(1), 92));
+    assert!(original == r.app.snapshot);
+    r.click("复制造型");
+    r.draw(vec![]);
+    assert_eq!(r.app.sequence_index(), Some(2));
+    assert_eq!(b(&r.app.doc)["formation"]["track"]["keys"][2]["at"], 16);
+    assert_eq!(r.app.tick, 96);
+    r.click("删帧");
+    r.draw(vec![]);
+    assert!(original == r.app.snapshot);
+    Ok(())
+}
+#[test]
+fn sequence44_from_base_and_undo() -> Result<()> {
+    let mut r = motion41_session(CROWN)?;
+    let original = r.app.snapshot.clone();
+    r.click("＋ 连续造型");
+    r.draw(vec![]);
+    assert_eq!(r.app.sequence_index(), Some(0));
+    r.click("手动");
+    r.draw(vec![]);
+    r.click("配对");
+    r.draw(vec![]);
+    assert_eq!(
+        r.app.doc["emitters"][0]["emission"]["behaviors"][3]["formation"]["track"]["keys"][0]["pins"],
+        json!([[0, 0]])
+    );
+    for _ in 0..3 {
+        r.app.history(true);
+        r.draw(vec![]);
+    }
+    assert!(original == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn stay45_welcome_opens_a_live_handoff() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    r.click("灯河 · 长明");
+    r.draw(vec![]);
+    assert_eq!(r.app.doc["id"], "ever");
+    assert_eq!(r.app.tick, 97);
+    assert!(r.app.formation_open() && !r.app.dirty());
+    Ok(())
+}
+#[test]
+fn stay45_timeline_grip_and_weight_gestures() -> Result<()> {
+    for (src, tick, index) in [(EVER, 97, 0), (SIX, 98, 0), (GLEAM, 180, 1)] {
+        let r = motion41_session(src)?;
+        assert_eq!((r.app.tick, r.app.sequence_index()), (tick, Some(index)));
+        assert!(r.app.formation_open() && r.app.channels.formation.sequence.hold.open);
+        assert!(!r.app.dirty());
+    }
+    let mut r = motion41_session(EVER)?;
+    let old = r.app.snapshot.clone();
+    let pos = |r: &Session, id: &str| {
+        r.ctx
+            .data(|d| d.get_temp::<Vec<Pos2>>(egui::Id::new(id)))
+            .unwrap()
+    };
+    let hold = |r: &Session| {
+        r.app.doc["emitters"][0]["emission"]["behaviors"][3]["formation"]["track"]["keys"][0]["stay"].clone()
+    };
+    for action in ["时间轴", "手柄", "框选", "笔刷"] {
+        r.app.jump(97);
+        r.draw(vec![]);
+        let (from, delta) = match action {
+            "时间轴" => (
+                r.ctx
+                    .data(|d| d.get_temp::<Pos2>(egui::Id::new("hold45-end")))
+                    .unwrap(),
+                vec2(-39., 0.),
+            ),
+            "手柄" => (pos(&r, "formation43-grips")[4], vec2(-12., 0.)),
+            label => {
+                r.click(label);
+                r.draw(vec![]);
+                let p = pos(&r, "hold45-slots")[3];
+                (p - vec2(9., 9.), vec2(18., 18.))
+            }
+        };
+        let n = r.app.undo.len();
+        motion41_drag(&mut r, from, from + delta, true);
+        assert!(old == r.app.snapshot, "cancel {action}");
+        assert_eq!(r.app.undo.len(), n);
+        motion41_drag(&mut r, from, from + delta, false);
+        assert!(old != r.app.snapshot, "{action} {from:?} {}", r.app.message);
+        assert_eq!(r.app.undo.len(), n + 1);
+        let h = hold(&r);
+        match action {
+            "时间轴" | "手柄" => assert!(h["ticks"].as_u64().unwrap() < 9),
+            _ => assert!(h["weights"].as_array().unwrap().iter().any(|w| w[1] == 100)),
+        }
+        r.app.history(true);
+        r.draw(vec![]);
+        assert!(old == r.app.snapshot);
+    }
+    Ok(())
+}
+#[test]
+fn stay45_create_from_a_key_and_remove() -> Result<()> {
+    let mut r = motion41_session(ASTER)?;
+    let old = r.app.snapshot.clone();
+    r.click("＋ 造型驻留");
+    r.draw(vec![]);
+    assert!(r.app.channels.formation.sequence.hold.open);
+    let report = r.app.effect.stay_report("disc_1", 80, 0).unwrap();
+    assert_eq!((report.start, report.end), (90, 91));
+    r.click("轮廓");
+    r.draw(vec![]);
+    r.click("移除驻留");
+    r.draw(vec![]);
+    assert!(old == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn departure46_open_add_and_remove() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    r.click("灯河 · 星落");
+    r.draw(vec![]);
+    assert_eq!(
+        (r.app.doc["id"].as_str(), r.app.tick),
+        (Some("meteor"), 103)
+    );
+    for (src, tick, key) in [(METEOR, 103, 0), (VESPER, 106, 0), (ZEPHYR, 168, 1)] {
+        let r = motion41_session(src)?;
+        assert_eq!((r.app.tick, r.app.sequence_index()), (tick, Some(key)));
+        assert!(r.app.channels.formation.sequence.hold.departure && !r.app.dirty());
+    }
+    let mut r = motion41_session(EVER)?;
+    let old = r.app.snapshot.clone();
+    r.click("离场");
+    r.draw(vec![]);
+    assert!(r.app.snapshot == old);
+    r.click("＋ 离场接力");
+    r.draw(vec![]);
+    assert_eq!(
+        r.app
+            .effect
+            .departure_report("disc_1", 80, 0)
+            .unwrap()
+            .silent,
+        0
+    );
+    for tab in ["外观", "调配", "局部", "运动", "回旋", "移除离场"] {
+        r.click(tab);
+        r.draw(vec![]);
+    }
+    assert!(old == r.app.snapshot);
+    Ok(())
+}
+#[test]
+fn departure46_timeline_3d_and_local_gestures() -> Result<()> {
+    let pos = |r: &Session, id: &str| {
+        r.ctx
+            .data(|d| d.get_temp::<Vec<Pos2>>(egui::Id::new(id)))
+            .unwrap()
+    };
+    for action in [
+        "离场时长",
+        "沿途偏移",
+        "弯曲",
+        "拖动花尖",
+        "框选离场",
+        "延迟笔刷",
+    ] {
+        let mut r = motion41_session(if action == "离场时长" {
+            VESPER
+        } else {
+            METEOR
+        })?;
+        let old = r.app.snapshot.clone();
+        let (from, delta, field) = match action {
+            "离场时长" => (
+                r.ctx
+                    .data(|d| d.get_temp::<Pos2>(egui::Id::new("exit46-end")))
+                    .unwrap(),
+                vec2(-36., 0.),
+                "ticks",
+            ),
+            "沿途偏移" => (pos(&r, "formation43-grips")[0], vec2(-25., 13.), "drift"),
+            "弯曲" => (pos(&r, "formation43-grips")[1], vec2(17., -18.), "bend"),
+            _ => {
+                r.click("局部");
+                r.draw(vec![]);
+                r.click(action);
+                r.draw(vec![]);
+                if action == "拖动花尖" {
+                    (pos(&r, "formation43-grips")[0], vec2(18., -15.), "marks")
+                } else {
+                    (
+                        pos(&r, "hold45-slots")[3] - vec2(9., 9.),
+                        vec2(18., 18.),
+                        "marks",
+                    )
+                }
+            }
+        };
+        let x = |r: &Session| {
+            r.app.doc["emitters"][0]["emission"]["behaviors"][3]["formation"]["track"]["keys"][0]["stay"]["exit"][field].clone()
+        };
+        let before = x(&r);
+        let count = r.app.undo.len();
+        motion41_drag(&mut r, from, from + delta, true);
+        assert!(r.app.snapshot == old, "cancel {action}");
+        assert_eq!(r.app.undo.len(), count);
+        motion41_drag(&mut r, from, from + delta, false);
+        assert_ne!(before, x(&r), "{action} {from:?} {}", r.app.message);
+        assert_eq!(r.app.undo.len(), count + 1);
+        let changed = r.app.snapshot.clone();
+        r.app.history(true);
+        r.draw(vec![]);
+        assert!(old == r.app.snapshot);
+        r.app.history(false);
+        r.draw(vec![]);
+        assert!(changed == r.app.snapshot);
+    }
+    Ok(())
+}
+
+#[test]
+fn departure46_upgrade_from_previous_works_keeps_unrelated_art() -> Result<()> {
+    for (old, new, lesson) in [
+        (EVER, METEOR, "星落离场"),
+        (SIX, VESPER, "余芒离场"),
+        (GLEAM, ZEPHYR, "风种离场"),
+    ] {
+        let mut r = motion41_session(old)?;
+        let before = r.app.snapshot.clone();
+        r.click("编队练习");
+        r.draw(vec![]);
+        r.click(lesson);
+        r.draw(vec![]);
+        let mut wanted: Value = serde_json::from_slice(new)?;
+        for k in ["id", "label"] {
+            wanted[k] = r.app.doc[k].clone();
+        }
+        assert!(wanted == r.app.doc, "{lesson}");
+        assert!(r.app.channels.formation.sequence.hold.departure);
+        assert_eq!(
+            r.app.tick,
+            match lesson {
+                "星落离场" => 103,
+                "余芒离场" => 106,
+                _ => 168,
+            }
+        );
+        r.app.history(true);
+        r.draw(vec![]);
+        assert!(r.app.snapshot == before, "{lesson} undo");
+    }
+    Ok(())
+}
+
+#[test]
+fn event47_switch_and_upgrade_works() -> Result<()> {
+    for (old, new, lesson, tick) in [
+        (METEOR, RAIN, "星雨事件", 109),
+        (VESPER, TWINKLE, "点星事件", 111),
+        (ZEPHYR, SCENT, "留香事件", 116),
+    ] {
+        let mut r = motion41_session(old)?;
+        let baseline = r.app.snapshot.clone();
+        r.click("编队练习");
+        r.draw(vec![]);
+        r.click(lesson);
+        r.draw(vec![]);
+        let mut wanted: Value = serde_json::from_slice(new)?;
+        for k in ["id", "label"] {
+            wanted[k] = r.app.doc[k].clone();
+        }
+        assert!(wanted == r.app.doc, "{lesson}");
+        r.app.history(true);
+        r.draw(vec![]);
+        assert!(baseline == r.app.snapshot);
+        let s = motion41_session(new)?;
+        assert!(s.app.events_open() && !s.app.dirty());
+        assert_eq!(s.app.tick, tick);
+        assert!(s.app.active_batch().unwrap().1.count > 0);
+    }
+    Ok(())
+}
+#[test]
+fn event47_edit_viewport_and_delay_undo() -> Result<()> {
+    for (j, key) in [
+        "speed", "spread", "gravity", "delay", "size", "center", "radius",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut doc: Value = serde_json::from_slice(if j == 4 { TWINKLE } else { RAIN })?;
+        if j > 4 {
+            doc["emitters"][0]["emission"]["events"]["rules"][0] =
+                json!({"on":"enter","center":[0.,3.2,0.],"radius":1.45});
+        }
+        let mut r = motion41_session(&serde_json::to_vec(&doc)?)?;
+        let old = r.app.snapshot.clone();
+        let n = r.app.undo.len();
+        let from = if j == 3 {
+            r.ctx
+                .data(|d| d.get_temp::<Pos2>(egui::Id::new("event47-bar")))
+                .unwrap()
+        } else {
+            r.ctx
+                .data(|d| d.get_temp::<Vec<Pos2>>(egui::Id::new("event47-grips")))
+                .unwrap()[if j < 3 { j } else { j.saturating_sub(5) }]
+        };
+        let x =
+            |r: &Session| r.app.doc["emitters"][0]["emission"]["events"]["rules"][0][*key].clone();
+        let old_value = x(&r);
+        let to = from + vec2(23., -16.);
+        motion41_drag(&mut r, from, to, true);
+        assert!(old == r.app.snapshot, "{key} cancel");
+        assert_eq!(n, r.app.undo.len());
+        motion41_drag(&mut r, from, to, false);
+        assert_ne!(old_value, x(&r), "{key} {from:?} {}", r.app.message);
+        assert_eq!(r.app.undo.len(), n + 1);
+        let changed = r.app.snapshot.clone();
+        r.app.history(true);
+        r.draw(vec![]);
+        assert!(r.app.snapshot == old);
+        r.app.history(false);
+        r.draw(vec![]);
+        assert!(r.app.snapshot == changed);
+    }
+    Ok(())
+}
+#[test]
+fn event47_rules_and_home() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = Studio::start(&ctx)?;
+    app.workflow(None)?;
+    let mut r = Session {
+        ctx,
+        app,
+        time: 0.,
+        log: vec![],
+    };
+    r.click("灯河 · 游鳞");
+    r.draw(vec![]);
+    assert!(r.app.events_open() && !r.app.dirty() && r.app.doc["id"] == "shoal");
+    let mut r = motion41_session(RAIN)?;
+    r.draw(vec![]);
+    assert!(r.app.events_open() && !r.app.dirty());
+    let old = r.app.snapshot.clone();
+    for label in [
+        "发射器",
+        "预算",
+        "触发",
+        "只用此位",
+        "恢复全部位置",
+        "＋ 接续子粒子",
+    ] {
+        r.click(label);
+        r.draw(vec![]);
+    }
+    assert!(
+        r.app
+            .effect
+            .particle_events("disc_1")
+            .iter()
+            .any(|b| b.depth == 2 && b.count > 0)
+    );
+    r.click("删除规则");
+    r.draw(vec![]);
+    assert!(old == r.app.snapshot);
+    let mut s = motion41_session(METEOR)?;
+    let old = s.app.snapshot.clone();
+    s.click("事件");
+    s.draw(vec![]);
+    assert!(s.app.events_open() && old == s.app.snapshot);
+    s.click("＋ 规则");
+    s.draw(vec![]);
+    assert!(s.app.doc["emitters"][0]["emission"]["events"]["rules"].is_array());
+    s.click("删除规则");
+    s.draw(vec![]);
+    assert!(s.app.snapshot == old);
+    Ok(())
+}
+
+#[test]
+fn pattern48_grips_cancel_undo_redo() -> Result<()> {
+    for (j, key) in ["offset", "scale", "rotation"].iter().enumerate() {
+        let mut r = motion41_session(RIPPLE)?;
+        let old = r.app.snapshot.clone();
+        let n = r.app.undo.len();
+
+        let from = r
+            .ctx
+            .data(|d| d.get_temp::<Vec<Pos2>>(egui::Id::new("event47-grips")))
+            .unwrap()[j];
+        let x = |r: &Session| {
+            r.app.doc["emitters"][0]["emission"]["events"]["rules"][0]["pattern"][*key].clone()
+        };
+        let old_value = x(&r);
+        let to = from + vec2(23., -16.);
+        motion41_drag(&mut r, from, to, true);
+        assert!(old == r.app.snapshot, "{key} cancel");
+        assert_eq!(n, r.app.undo.len());
+        motion41_drag(&mut r, from, to, false);
+        assert_ne!(old_value, x(&r), "{key} {from:?} {}", r.app.message);
+        assert_eq!(r.app.undo.len(), n + 1);
+        let changed = r.app.snapshot.clone();
+        r.app.history(true);
+        r.draw(vec![]);
+        assert!(r.app.snapshot == old);
+        r.app.history(false);
+        r.draw(vec![]);
+        assert!(r.app.snapshot == changed);
+    }
+    Ok(())
+}
+
+fn anchor48(r: &Session) -> Pos2 {
+    let b = r.app.active_batch().unwrap().1;
+    r.app
+        .camera
+        .project(
+            r.app.editor.rect.unwrap(),
+            b.anchors[0].position.map(|x| x as f32),
+        )
+        .0
+}
+
+#[test]
+fn pattern48_open_source_with_double_click_and_return() -> Result<()> {
+    let mut r = motion41_session(RIPPLE)?;
+    let old = r.app.snapshot.clone();
+    let pos = anchor48(&r);
+    let camera = r.app.camera;
+    let tick = r.app.tick;
+    r.draw(vec![Event::PointerMoved(pos)]);
+    for _ in 0..2 {
+        r.draw(vec![down(pos, true)]);
+        r.draw(vec![down(pos, false)]);
+    }
+    assert!(r.app.parent.is_some(), "{}", r.app.message);
+    assert_eq!(r.app.doc["id"], "tidelet");
+    assert_eq!(r.app.tick, 2);
+    r.app.doc["emitters"][0]["source"]["settings"]["count"]["const"] = json!(18);
+    r.app.finish_edit();
+    r.app.return_choice = Some(true);
+    r.draw(vec![]);
+    assert!(r.app.parent.is_none(), "{}", r.app.message);
+    assert_eq!(r.app.tick, tick);
+    assert_eq!(r.app.camera.target, camera.target);
+    assert_eq!(r.app.effect.child_samples("disc_1", 109).len(), 18);
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(old == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn pattern48_library_drag_to_trigger_and_focus() -> Result<()> {
+    let mut r = motion41_session(RAIN)?;
+    let old = r.app.snapshot.clone();
+    r.click("子图案");
+    r.draw(vec![]);
+    r.draw(vec![]);
+    let from = r
+        .ctx
+        .data(|d| d.get_temp::<Rect>(egui::Id::new(("assembly", "弦月轻弧"))))
+        .unwrap()
+        .center();
+    let to = anchor48(&r);
+    r.draw(vec![Event::PointerMoved(from)]);
+    r.draw(vec![down(from, true)]);
+    r.draw(vec![Event::PointerMoved(from + vec2(-20., 2.))]);
+    r.draw(vec![Event::PointerMoved(to)]);
+    r.draw(vec![down(to, false)]);
+    r.draw(vec![]);
+    assert_eq!(
+        r.app.doc["emitters"][0]["emission"]["events"]["rules"][0]["pattern"]["source"]["id"],
+        "moonlet",
+        "{}",
+        r.app.message
+    );
+    r.click("几何中心");
+    assert_eq!(r.app.active_batch().unwrap().1.anchors.len(), 1);
+    r.click("只看本实例");
+    assert_eq!(r.app.channels.events.solo, 2);
+    r.app.history(true);
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(old == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn pattern48_stretch_preserves_range_then_undo() -> Result<()> {
+    let mut r = motion41_session(RIPPLE)?;
+    let old = r.app.snapshot.clone();
+    let p = r
+        .ctx
+        .data(|d| d.get_temp::<Pos2>(egui::Id::new("pattern48-edge")))
+        .unwrap();
+    motion41_drag(&mut r, p, p + vec2(10., 0.), false);
+    let rule = &r.app.doc["emitters"][0]["emission"]["events"]["rules"][0];
+    assert!(rule["ticks"].as_u64().unwrap() > 5, "{}", r.app.message);
+    assert_eq!(rule["pattern"]["to"], 4);
+    assert_eq!(rule["delay"], 1);
+    r.app.history(true);
+    assert!(old == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn pattern48_project_write_updates_instances_and_protects_conflicts() -> Result<()> {
+    use mcfx::project::Project;
+    let dir = test_directory("pattern48-link")?;
+    fs::create_dir_all(dir.join("src/demo"))?;
+    fs::write(
+        dir.join("project.json"),
+        r#"{"id":"demo","namespace":"demo","datapack":"src/demo","minecraft_version":"1.21.8"}"#,
+    )?;
+    fs::write(
+        dir.join("src/demo/pack.mcmeta"),
+        r#"{"pack":{"pack_format":81}}"#,
+    )?;
+    let mut p = Project::open(&dir)?;
+    let mut v: Value = serde_json::from_slice(RIPPLE)?;
+    let c = &mut v["emitters"][0]["emission"]["events"]["rules"][0]["pattern"];
+    c["linked"] = json!(true);
+    p.save("tidelet", &source_bytes(&c["source"])?, None)?;
+    p.save("starlet", &source_bytes(&v)?, None)?;
+    let mut r = motion41_session(&p.read("starlet")?)?;
+    r.app.workspace.project = Some(p);
+    r.click("编辑源图案");
+    assert_eq!(r.app.doc["id"], "tidelet");
+    r.app.doc["emitters"][0]["source"]["settings"]["count"]["const"] = json!(16);
+    r.app.finish_edit();
+    r.app.return_choice = Some(true);
+    r.draw(vec![]);
+    assert!(r.app.parent.is_none(), "{}", r.app.message);
+    let p = r.app.workspace.project.as_ref().unwrap();
+    let from_disk = Effect::parse(&p.read("starlet")?)?;
+    assert_eq!(from_disk.child_samples("disc_1", 109).len(), 16);
+    assert_eq!(r.app.effect.child_samples("disc_1", 109).len(), 16);
+    r.click("编辑源图案");
+    r.app.doc["label"] = json!("本地变更");
+    r.app.finish_edit();
+    let mut other = r.app.doc.clone();
+    other["label"] = json!("外部变更");
+    let path = dir.join("content/mcfx/tidelet.mcfx.json");
+    fs::write(&path, source_bytes(&other)?)?;
+    r.app.return_choice = Some(true);
+    r.draw(vec![]);
+    assert!(r.app.parent.is_some());
+    assert_eq!(fs::read(&path)?, source_bytes(&other)?);
+    r.app.return_choice = Some(false);
+    r.draw(vec![]);
+    assert!(r.app.parent.is_none());
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn instances49_inspection_is_non_destructive_and_optional() -> Result<()> {
+    for source in [SHOAL, KOI, NECTAR] {
+        let mut r = motion41_session(source)?;
+        let old: Value = serde_json::from_slice(source)?;
+        assert!(r.app.doc == old);
+        r.click("选中实例");
+        r.click("整组");
+        r.draw(vec![]);
+        assert!(r.app.doc == old);
+    }
+    let mut r = motion41_session(RIPPLE)?;
+    let before = r.app.snapshot.clone();
+    r.click("实例");
+    r.click("启用动态实例");
+    r.draw(vec![]);
+    let b = r.app.active_batch().unwrap().1;
+    assert_eq!(b.instances.len(), 1);
+    assert_eq!(b.instances[0].poses.len(), b.ticks as usize);
+    r.click("沿朝向");
+    r.draw(vec![]);
+    assert_eq!(
+        r.app.doc["emitters"][0]["emission"]["events"]["rules"][0]["pattern"]["motion"]["attach"],
+        "heading"
+    );
+    r.app.history(true);
+    r.app.history(true);
+    assert_eq!(r.app.snapshot, before);
+    Ok(())
+}
+
+#[test]
+fn instances49_marquee_relative_drag_single_undo_and_source_clock() -> Result<()> {
+    let mut r = motion41_session(SHOAL)?;
+    let old = r.app.snapshot.clone();
+    let rect = r.app.editor.rect.unwrap();
+    let tick = r.app.tick;
+    let b = r.app.active_batch().unwrap().1;
+    let positions = b
+        .instances
+        .iter()
+        .map(|u| {
+            r.app
+                .camera
+                .project(rect, u.pose(tick).position.map(|x| x as f32))
+                .0
+        })
+        .collect::<Vec<_>>();
+    let bounds = Rect::from_points(&positions).expand(22.);
+    let (from, to) = (bounds.left_top(), bounds.right_bottom());
+    let alt = egui::Modifiers::ALT;
+    r.modified(vec![Event::PointerMoved(from), down(from, true)], alt);
+    r.modified(vec![Event::PointerMoved(to)], alt);
+    r.modified(vec![down(to, false)], alt);
+    r.draw(vec![]);
+    assert_eq!(
+        r.app.channels.events.selected.len(),
+        3,
+        "{rect:?} {bounds:?}"
+    );
+    let grips = r
+        .ctx
+        .data(|d| d.get_temp::<Vec<Pos2>>(egui::Id::new("event47-grips")))
+        .unwrap();
+    assert_eq!(grips.len(), 4);
+    let p = grips[1];
+    let q = p + vec2(26., -4.);
+    motion41_drag(&mut r, p, q, true);
+    assert!(r.app.snapshot == old);
+    motion41_drag(&mut r, p, q, false);
+    let edits =
+        r.app.doc["emitters"][0]["emission"]["events"]["rules"][0]["pattern"]["motion"]["edits"]
+            .as_array()
+            .unwrap();
+    assert_eq!(edits.len(), 3);
+    assert!(
+        edits
+            .iter()
+            .all(|v| v["phase"].as_f64().is_some_and(|x| x > 0.))
+    );
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == old);
+    let at = positions[2];
+    let expected = r.app.active_batch().unwrap().1.instances[2]
+        .pose(tick)
+        .source_tick;
+    r.draw(vec![Event::PointerMoved(at)]);
+    for _ in 0..2 {
+        r.draw(vec![down(at, true)]);
+        r.draw(vec![down(at, false)]);
+    }
+    assert!(r.app.parent.is_some(), "{}", r.app.message);
+    assert_eq!(r.app.doc["id"], "minnow");
+    assert_eq!(r.app.tick, expected);
+    r.app.return_choice = Some(false);
+    r.draw(vec![]);
+    assert!(r.app.snapshot == old);
+    assert_eq!(r.app.tick, tick);
+    Ok(())
+}
+
+#[test]
+fn fin50_local_brush_preview_cancel_and_commit() -> Result<()> {
+    let mut r = motion41_session(JIN)?;
+    assert_eq!(r.app.channels.events.part, 5);
+    let old = r.app.snapshot.clone();
+    let recipe =
+        |a: &Studio| a.doc["emitters"][0]["emission"]["events"]["rules"][0]["pattern"].clone();
+    let old_pattern = recipe(&r.app);
+    r.click("轮廓笔");
+    r.draw(vec![]);
+    let rect = r.app.editor.rect.unwrap();
+    let mark = r
+        .app
+        .effect
+        .child_samples("disc_1", r.app.tick)
+        .iter()
+        .find(|p| p.mark.is_some_and(|m| m.weight < 0.8) && !p.protected)
+        .unwrap();
+    let point = r
+        .app
+        .camera
+        .project(rect, mark.position.map(|v| v as f32))
+        .0;
+    let layer = mark.mark.unwrap().layer;
+    let n = r.app.undo.len();
+    motion41_drag(&mut r, point, point, true);
+    assert!(old == r.app.snapshot);
+    assert_eq!(n, r.app.undo.len());
+    motion41_drag(&mut r, point, point, false);
+    assert_eq!(r.app.undo.len(), n + 1);
+    let new = recipe(&r.app);
+    assert_eq!(new["look"]["layers"][layer]["weight"], 1.);
+    assert!(old_pattern["source"] == new["source"]);
+    assert!(old_pattern["motion"] == new["motion"]);
+    r.app.history(true);
+    r.draw(vec![]);
+    assert!(old == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn fin50_camera_follows_the_selected_instance_and_restores_the_editor() -> Result<()> {
+    for src in [JIN, BAI, WAKE, JIN_P, BAI_P, WAKE_P] {
+        let mut r = motion41_session(src)?;
+        let old = r.app.snapshot.clone();
+        let tick = r.app.tick;
+        let zoom = r.app.camera.zoom;
+        let u = &r.app.active_batch().unwrap().1.instances[0];
+        let span = u.start..u.start + u.poses.len() as u32;
+        r.app.start_render(&r.ctx);
+        r.app.running = false;
+        r.click("跟拍循环");
+        let render = r.app.render.as_ref().unwrap();
+        let (index, _) = r.app.active_batch().unwrap();
+        let id = r.app.doc["emitters"][r.app.selected]["id"]
+            .as_str()
+            .unwrap();
+        let area = Rect::from_min_size(Pos2::ZERO, vec2(1024., 540.));
+        for t in span.clone() {
+            let camera = render.preview_camera(r.app.camera, t);
+            for dot in r
+                .app
+                .effect
+                .child_samples(id, t)
+                .iter()
+                .filter(|p| p.batch == index && p.origin == 0)
+            {
+                let pt = camera.project(area, dot.position.map(|v| v as f32)).0;
+                assert!(area.contains(pt), "{id} tick {t} outside {pt:?}");
+            }
+        }
+        r.app.seek(0);
+        r.draw(vec![]);
+        assert_eq!(r.app.tick, span.start);
+        r.app.seek(183);
+        r.draw(vec![]);
+        assert_eq!(r.app.tick, span.end - 1);
+        r.draw(vec![Event::Key {
+            key: egui::Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Default::default(),
+        }]);
+        assert!(r.app.render.is_none());
+        assert_eq!(r.app.tick, tick);
+        assert_eq!(r.app.camera.zoom, zoom);
+        assert!(r.app.snapshot == old);
+    }
+    Ok(())
+}
+
+#[test]
+fn fin50_applying_to_previous_art_rebuilds_the_blank_canvas_result() -> Result<()> {
+    for (src, goal, lesson) in [
+        (SHOAL, JIN, "锦游智能"),
+        (KOI, BAI, "白描智能"),
+        (NECTAR, WAKE, "蝶醒智能"),
+        (SHOAL, JIN_P, "锦游外观"),
+        (KOI, BAI_P, "白描外观"),
+        (NECTAR, WAKE_P, "蝶醒外观"),
+    ] {
+        let mut r = motion41_session(src)?;
+        let before = r.app.snapshot.clone();
+        r.click("编队");
+        r.click("编队练习");
+        r.click(lesson);
+        let mut expected: Value = serde_json::from_slice(goal)?;
+        for k in ["label", "id"] {
+            expected[k] = r.app.doc[k].clone();
+        }
+        assert!(
+            r.app.doc == expected,
+            "{lesson} 旧作与从空白画布重做的结果不同"
+        );
+        r.app.history(true);
+        assert!(before == r.app.snapshot);
+    }
+    Ok(())
+}
+
+#[test]
+fn rig51_viewport_draw_drag_brush_cancel_and_undo() -> Result<()> {
+    let mut r = motion41_session(DRAGON)?;
+    for name in ["单点起稿", "点线", "落点", "连线"] {
+        r.click(name);
+    }
+    r.draw(vec![]);
+    let idx = r.app.selected;
+    let id = r.app.doc["emitters"][idx]["id"].as_str().unwrap();
+    let map = r.app.effect.layer_map(id, r.app.tick).unwrap();
+    let center = r
+        .app
+        .camera
+        .project(
+            r.app.editor.rect.unwrap(),
+            map.point([0.; 3]).map(|x| x as f32),
+        )
+        .0;
+    let to = center + vec2(92., 20.);
+    let end = to + vec2(25., -62.);
+    let settings = |app: &Studio| app.doc["emitters"][idx]["source"]["settings"].clone();
+    for pos in [to, end] {
+        r.draw(vec![Event::PointerMoved(pos)]);
+        r.draw(vec![down(pos, true)]);
+        r.draw(vec![down(pos, false)]);
+    }
+    assert_eq!(settings(&r.app)["points"].as_array().unwrap().len(), 3);
+    assert_eq!(settings(&r.app)["edges"].as_array().unwrap().len(), 2);
+    let before = r.app.snapshot.clone();
+    let count = r.app.undo.len();
+    motion41_drag(&mut r, to, to + vec2(-30., 50.), true);
+    assert!(before == r.app.snapshot);
+    motion41_drag(&mut r, to, to + vec2(-30., 50.), false);
+    assert!(before != r.app.snapshot);
+    assert_eq!(r.app.undo.len(), count + 1);
+    r.app.history(true);
+    assert!(before == r.app.snapshot);
+    r.click("关节");
+    r.click("接子骨");
+    let before = r.app.snapshot.clone();
+    let count = r.app.undo.len();
+    r.click("刷绑定");
+    motion41_drag(&mut r, center, to, false);
+    let points = settings(&r.app)["points"].clone();
+    assert_eq!(points[0]["joint"], 1);
+    assert_eq!(points[1]["joint"], 1);
+    assert_eq!(points[2]["joint"], 0);
+    assert_eq!(r.app.undo.len(), count + 1);
+    r.app.history(true);
+    assert!(before == r.app.snapshot);
+    Ok(())
+}
+#[test]
+fn rig51_tabs_do_not_change_the_design_on_inspection() -> Result<()> {
+    let mut r = motion41_session(DRAGON)?;
+    let before = r.app.snapshot.clone();
+    for n in ["点线", "关节", "动作", "多视角", "关节", "点线"] {
+        r.click(n);
+        r.draw(vec![]);
+    }
+    assert!(before == r.app.snapshot);
+    Ok(())
+}
+#[test]
+fn choreo52_direct_path_goal_cancel_and_undo() -> Result<()> {
+    let mut r = motion41_session(COIL)?;
+    let before = r.app.snapshot.clone();
+    for (name, key) in [("路径", "path"), ("约束", "goals")] {
+        r.click(name);
+        r.draw(vec![]);
+        let id = r.app.doc["emitters"][0]["id"].as_str().unwrap();
+        let map = r.app.effect.layer_map(id, r.app.tick).unwrap();
+        let coord =
+            || r.app.doc["emitters"][0]["source"]["settings"]["performance"][key][0]["at"].clone();
+        let center = r
+            .app
+            .camera
+            .project(
+                r.app.editor.rect.unwrap(),
+                map.point(serde_json::from_value(coord())?)
+                    .map(|v| v as f32),
+            )
+            .0;
+        let count = r.app.undo.len();
+        let end = center + vec2(24., -31.);
+        motion41_drag(&mut r, center, end, true);
+        assert!(before == r.app.snapshot);
+        motion41_drag(&mut r, center, end, false);
+        assert!(before != r.app.snapshot, "{name}");
+        assert_eq!(count + 1, r.app.undo.len());
+        r.app.history(true);
+        assert!(before == r.app.snapshot);
+        r.app.history(false);
+        assert!(before != r.app.snapshot);
+        r.app.history(true);
+    }
+    Ok(())
+}
+#[test]
+fn choreo52_lane_move_trim_and_escape() -> Result<()> {
+    let mut r = motion41_session(COIL)?;
+    r.click("动作轨");
+    r.draw(vec![]);
+    let lane = r.app.rig.lane_rect();
+    let before = r.app.snapshot.clone();
+    let item =
+        |a: &Studio| a.doc["emitters"][0]["source"]["settings"]["performance"]["clips"][1].clone();
+    let prev = item(&r.app);
+    for (tick, changer) in [(58., "both"), (33., "start"), (107., "end")] {
+        let pos = egui::pos2(lane.left() + lane.width() * tick / 260., lane.top() + 35.);
+        let dest = pos + vec2(15., 0.);
+        let n = r.app.undo.len();
+        motion41_drag(&mut r, pos, dest, true);
+        assert!(before == r.app.snapshot);
+        motion41_drag(&mut r, pos, dest, false);
+        let now = item(&r.app);
+        assert_eq!(prev["start"] != now["start"], changer != "end", "{changer}");
+        assert_eq!(prev["end"] != now["end"], changer != "start", "{changer}");
+        assert_eq!(r.app.undo.len(), n + 1);
+        r.app.history(true);
+        assert!(before == r.app.snapshot);
+    }
+    Ok(())
+}
+#[test]
+fn pose53_gizmo_keys_and_escape() -> Result<()> {
+    let mut r = motion41_session(CRANE)?;
+    r.app.jump(58);
+    r.click("姿态");
+    r.draw(vec![]);
+    let before = r.app.snapshot.clone();
+    let layer = &r.app.doc["emitters"][0];
+    let rig: mcfx::effect::skeleton::Skeleton =
+        serde_json::from_value(layer["source"]["settings"].clone())?;
+    let m = r
+        .app
+        .effect
+        .layer_map(layer["id"].as_str().unwrap(), 58)
+        .unwrap();
+    let center = r
+        .app
+        .camera
+        .project(
+            r.app.editor.rect.unwrap(),
+            m.point(rig.frame(58).pivots[0]).map(|x| x as f32),
+        )
+        .0;
+    let start = center + vec2(52., 0.);
+    let to = center + vec2(34., -37.);
+    for cancel in [true, false] {
+        motion41_drag(&mut r, start, to, cancel);
+        assert_eq!(r.app.snapshot == before, cancel, "旋转环拖动");
+    }
+    r.app.history(true);
+    assert!(before == r.app.snapshot);
+    r.draw(vec![]);
+    let panel = r.app.rig.pose_board();
+    let p = panel.min + vec2(114. + (panel.width() - 124.) * 46. / 239., 31.);
+    for cancel in [true, false] {
+        motion41_drag(&mut r, p, p + vec2(25., 0.), cancel);
+        assert_eq!(r.app.snapshot == before, cancel, "姿态轨拖动");
+    }
+    r.app.history(true);
+    assert!(before == r.app.snapshot);
+    r.click("记录全身");
+    let tracks = &r.app.doc["emitters"][0]["source"]["settings"]["animation"]["take"]["tracks"];
+    assert!(tracks.as_array().unwrap().iter().all(|tr| {
+        tr.as_array()
+            .unwrap()
+            .iter()
+            .any(|k| k["tick"] == r.app.tick)
+    }));
+    Ok(())
+}
+#[test]
+fn pose53_inspection_preserves_new_and_old_rigs() -> Result<()> {
+    for source in [CRANE, GLANCE, COIL] {
+        let mut r = motion41_session(source)?;
+        let before = r.app.snapshot.clone();
+        for label in ["姿态", "动态 IK", "动作库", "运动分析", "姿态"] {
+            r.click(label);
+            r.draw(vec![]);
+            assert!(r.app.snapshot == before, "仅查看 {label} 改变作品")
+        }
+    }
+    Ok(())
+}
+#[test]
+fn pose53_dynamic_target_direct_edit_and_bake() -> Result<()> {
+    let mut r = motion41_session(GLANCE)?;
+    r.app.jump(121);
+    r.click("动态 IK");
+    r.draw(vec![]);
+    let before = r.app.snapshot.clone();
+    let e = &r.app.doc["emitters"][0];
+    let s: mcfx::effect::skeleton::Skeleton =
+        serde_json::from_value(e["source"]["settings"].clone())?;
+    let v = mcfx::effect::skeleton::animation::sample(
+        &s.animation.as_ref().unwrap().take.targets[0].keys,
+        121.,
+        false,
+    );
+    let world = r
+        .app
+        .effect
+        .layer_map(e["id"].as_str().unwrap(), 121)
+        .unwrap()
+        .point(v);
+    let start = r
+        .app
+        .camera
+        .project(r.app.editor.rect.unwrap(), world.map(|x| x as f32))
+        .0;
+    motion41_drag(&mut r, start, start + vec2(14., 21.), false);
+    assert!(before != r.app.snapshot, "注视点未移动");
+    r.app.history(true);
+    r.click("烘焙为 FK");
+    assert!(r.app.doc["emitters"][0]["source"]["settings"]["performance"].is_null());
+    r.app.history(true);
+    assert!(before == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn pose53_drag_motion_asset_transition_detach_and_undo() -> Result<()> {
+    let dir = test_directory("pose53-library")?;
+    let source: Value = serde_json::from_slice(CRANE)?;
+    let rig: mcfx::effect::skeleton::Skeleton =
+        serde_json::from_value(source["emitters"][0]["source"]["settings"].clone())?;
+    let asset = mcfx::project::PoseAsset {
+        format: "mcfx-motion-v1".into(),
+        id: "takeoff".into(),
+        label: "云汀 · 起飞".into(),
+        motion: rig.motion(240)?,
+    };
+    asset.save(&dir, None)?;
+    let mut r = motion41_session(EGRET)?;
+    r.app.root = dir.clone();
+    r.click("动作库");
+    r.click("插入关联引用");
+    r.draw(vec![]);
+    let before = r.app.snapshot.clone();
+    let panel = r.app.rig.pose_board();
+    let from = r
+        .ctx
+        .data(|d| d.get_temp::<Rect>(egui::Id::new(("assembly", "插入动作 takeoff"))))
+        .unwrap()
+        .center();
+    let to = panel.min + vec2(114. + (panel.width() - 124.) * 38. / 239., 35.);
+    r.draw(vec![Event::PointerMoved(from)]);
+    r.draw(vec![down(from, true)]);
+    for p in [from.lerp(to, 0.15), from.lerp(to, 0.6), to, to] {
+        r.draw(vec![Event::PointerMoved(p)]);
+    }
+    r.draw(vec![down(to, false)]);
+    r.draw(vec![]);
+    fn inserted(r: &Session) -> &Value {
+        &r.app.doc["emitters"][0]["source"]["settings"]["animation"]["clips"][0]
+    }
+    assert_eq!(inserted(&r)["start"], 38, "{}", r.app.message);
+    assert_eq!(inserted(&r)["source"], "takeoff");
+    assert_eq!(r.app.tick, 38);
+    r.click("自动过渡");
+    assert!((1..=16).contains(&inserted(&r)["fade_in"].as_u64().unwrap()));
+    assert_eq!(inserted(&r)["fade_out"], 0);
+    r.click("解除关联");
+    assert!(inserted(&r)["source"].is_null());
+    r.app.history(true);
+    assert_eq!(inserted(&r)["source"], "takeoff");
+    r.app.history(true);
+    r.app.history(true);
+    assert!(r.app.snapshot == before);
+    r.app.history(false);
+    assert_eq!(inserted(&r)["start"], 38);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn gui_only_from_blank_retarget54() -> Result<()> {
+    for (id, title, shape, src, pass) in [
+        ("luan", "云汀 · 青鸾", "青鸾骨架", "惊鸿起飞", "C 接触保护"),
+        (
+            "suling",
+            "云汀 · 素翎",
+            "素翎骨架",
+            "惊鸿起飞",
+            "C 接触保护",
+        ),
+        (
+            "whelp_a",
+            "云海 · 幼龙 · 基础",
+            "幼龙骨架",
+            "回眸动作",
+            "A 基础映射",
+        ),
+        (
+            "whelp_b",
+            "云海 · 幼龙 · 比例",
+            "幼龙骨架",
+            "回眸动作",
+            "B 比例适配",
+        ),
+        ("whelp", "云海 · 幼龙", "幼龙骨架", "回眸动作", "C 接触保护"),
+    ] {
+        exercise(id, title, &["骨架", "适配", shape, src, pass])?;
+    }
+    Ok(())
+}
+
+#[test]
+fn retarget54_drag_paint_and_switch_passes() -> Result<()> {
+    let mut r = motion41_session(LUAN)?;
+    r.click("适配");
+    let before = r.app.doc.clone();
+    let (src, dst, _) = r.app.retarget_handles();
+    assert_eq!((src.len(), dst.len()), (17, 21));
+    motion41_drag(&mut r, src[3], dst[4], true);
+    r.click("C 接触保护");
+    assert_eq!(r.app.doc, before);
+    motion41_drag(&mut r, src[3], dst[4], false);
+    assert_eq!(r.app.doc, before);
+    r.click("B 比例适配");
+    let tracks = &r.app.doc["emitters"][0]["source"]["settings"]["animation"]["take"];
+    assert!(tracks["targets"].as_array().unwrap().is_empty());
+    assert_ne!(
+        tracks["tracks"][4],
+        before["emitters"][0]["source"]["settings"]["animation"]["take"]["tracks"][4]
+    );
+    r.click("自动匹配");
+    r.click("C 接触保护");
+    assert_eq!(r.app.doc, before);
+    r.click("绘制权重");
+    r.click("权重画笔");
+    r.draw(vec![]);
+    let (_, _, dots) = r.app.retarget_handles();
+    let a = dots[2];
+    let b = dots[3];
+    motion41_drag(&mut r, a, b, true);
+    assert_eq!(r.app.doc, before);
+    motion41_drag(&mut r, a, b, false);
+    assert_ne!(r.app.doc, before);
+    r.app.history(true);
+    assert_eq!(r.app.doc, before);
+    Ok(())
+}
+
+#[test]
+fn retarget54_project_motion_and_saved_map_are_editable_snapshots() -> Result<()> {
+    use mcfx::{
+        effect::skeleton::Skeleton,
+        project::{MapAsset, PoseAsset, RigAsset},
+    };
+    let dir = test_directory("retarget54-library")?;
+    let shape = |bytes: &[u8]| -> Result<Skeleton> {
+        let mut doc: Value = serde_json::from_slice(bytes)?;
+        Ok(serde_json::from_value(
+            doc["emitters"][0]["source"]["settings"].take(),
+        )?)
+    };
+    let crane = shape(CRANE)?;
+    let mut take = crane.motion(240)?;
+    take.reference = None;
+    PoseAsset {
+        format: "mcfx-motion-v1".into(),
+        id: "legacy".into(),
+        label: "旧起飞".into(),
+        motion: take,
+    }
+    .save(&dir, None)?;
+    RigAsset::capture("crane", "仙鹤", &crane).save_new(&dir)?;
+    let mut r = motion41_session(LUAN)?;
+    r.app.root = dir.clone();
+    let src = r.app.doc.clone();
+    r.click("适配");
+    r.click("载入动作");
+    r.click("B 比例适配");
+    assert_ne!(src, r.app.doc);
+    r.click("C 接触保护");
+    assert_eq!(src, r.app.doc);
+    r.click("骨架资产");
+    r.type_text("骨架资产 ID", "new_skin");
+    r.click("新存骨架与外观");
+    r.click("新存映射");
+    r.click("恢复映射");
+    assert_eq!(RigAsset::open(&dir, "new_skin")?.rig.count(), 91);
+    assert_eq!(
+        MapAsset::open(&dir, "new_skin")?.mapping.coverage(),
+        (21, 17, 2)
+    );
+    r.click("适配分析");
+    r.click("逐刻检查");
+    assert_eq!(src, r.app.doc);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn gui_only_from_blank_plume55() -> Result<()> {
+    for (id, title, shape, action, strokes) in [
+        (
+            "liuyu",
+            "云汀 · 流羽",
+            "青鸾骨架",
+            "惊鸿起飞",
+            &["双翼流金", "翼尖光迹", "振翅碎金", "尾翎余辉", "心口呼吸"][..],
+        ),
+        (
+            "yihen",
+            "云汀 · 一痕",
+            "素翎骨架",
+            "惊鸿起飞",
+            &["翼尖光迹"],
+        ),
+        ("orb_a", "云海 · 衔光 · 原版", "幼龙骨架", "回眸动作", &[]),
+        (
+            "orb_b",
+            "云海 · 衔光 · 固定",
+            "幼龙骨架",
+            "回眸动作",
+            &["口衔光珠", "龙须微光", "脊背游光", "固定配额"],
+        ),
+        (
+            "orb",
+            "云海 · 衔光",
+            "幼龙骨架",
+            "回眸动作",
+            &["口衔光珠", "龙须微光", "脊背游光"],
+        ),
+    ] {
+        let mut steps = vec!["骨架", "适配", shape, action, "C 接触保护", "随动特效"];
+        steps.extend_from_slice(strokes);
+        exercise(id, title, &steps)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn plume55_handle_cancel_undo_switch_and_reopen() -> Result<()> {
+    let mut r = motion41_session(ORB)?;
+    r.app.jump(60);
+    r.draw(vec![]);
+    let original = r.app.snapshot.clone();
+    assert_eq!(r.app.rig.page, 12);
+    let sample = r.app.effect.accents("skeleton_1", 60).unwrap().signals[0].sample;
+    let from = r
+        .app
+        .camera
+        .project(
+            r.app.editor.rect.unwrap(),
+            sample.position.map(|x| x as f32),
+        )
+        .0;
+    let to = from + vec2(21., -12.);
+    motion41_drag(&mut r, from, to, true);
+    assert!(original == r.app.snapshot);
+    motion41_drag(&mut r, from, to, false);
+    let changed = r.app.snapshot.clone();
+    assert!(original != changed, "{}", r.app.message);
+    let shifted = r.app.effect.accents("skeleton_1", 60).unwrap().signals[0].sample;
+    assert_ne!(shifted.position, sample.position);
+    r.app.history(true);
+    assert!(original == r.app.snapshot);
+    r.app.history(false);
+    assert!(changed == r.app.snapshot);
+    r.app.load(&changed)?;
+    r.app.jump(121);
+    r.click("多视角");
+    r.click("随动特效");
+    assert!(changed == r.app.snapshot);
+    Ok(())
+}
+#[test]
+fn plume55_drop_onto_joint_then_mirror_and_delete() -> Result<()> {
+    let mut r = motion41_session(LUAN)?;
+    r.click("随动特效");
+    r.app.jump(107);
+    r.draw(vec![]);
+    let p = r
+        .ctx
+        .data(|d| d.get_temp::<Rect>(egui::Id::new(("assembly", "碎光"))))
+        .unwrap()
+        .center();
+    let get = |doc: &Value| -> mcfx::effect::skeleton::Skeleton {
+        serde_json::from_value(doc["emitters"][0]["source"]["settings"].clone()).unwrap()
+    };
+    let f = get(&r.app.doc).frame(107);
+    let map = r.app.effect.layer_map("skeleton_1", 107).unwrap();
+    let target = r
+        .app
+        .camera
+        .project(
+            r.app.editor.rect.unwrap(),
+            map.point(f.pivots[8]).map(|x| x as f32),
+        )
+        .0;
+    let original = r.app.snapshot.clone();
+    r.draw(vec![Event::PointerMoved(p)]);
+    r.draw(vec![down(p, true)]);
+    for pos in [p.lerp(target, 0.18), p.lerp(target, 0.72), target, target] {
+        r.draw(vec![Event::PointerMoved(pos)]);
+    }
+    r.draw(vec![down(target, false)]);
+    r.draw(vec![]);
+    let tracks = get(&r.app.doc).plume.context("未挂载")?.tracks;
+    assert_eq!(tracks[0].route, [8]);
+    assert_eq!(
+        tracks[0].mode,
+        mcfx::effect::skeleton::plume::Follow::Release
+    );
+    r.click("镜像挂点");
+    assert_eq!(get(&r.app.doc).plume.unwrap().tracks[1].route, [15]);
+    r.click("删轨");
+    r.click("删轨");
+    assert!(original == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn gui_only_from_blank_feather56() -> Result<()> {
+    for (id, title, rig, motion, steps) in [
+        (
+            "luoyu",
+            "云汀 · 落羽",
+            "青鸾骨架",
+            "惊鸿起飞",
+            &["双翼流金", "三羽飘落", "翼尖光迹", "尾翎余辉", "心口呼吸"][..],
+        ),
+        (
+            "yiling",
+            "云汀 · 一翎",
+            "素翎骨架",
+            "惊鸿起飞",
+            &["单羽飘落"],
+        ),
+        (
+            "tuzhu_a",
+            "云海 · 吐珠 · 衔光",
+            "幼龙骨架",
+            "回眸动作",
+            &["口衔光珠", "龙须微光", "脊背游光"],
+        ),
+        (
+            "tuzhu_b",
+            "云海 · 吐珠 · 固定",
+            "幼龙骨架",
+            "回眸动作",
+            &["琉璃吐珠", "龙须微光", "脊背游光", "固定配额"],
+        ),
+        (
+            "tuzhu",
+            "云海 · 吐珠",
+            "幼龙骨架",
+            "回眸动作",
+            &["琉璃吐珠", "龙须微光", "脊背游光"],
+        ),
+    ] {
+        let mut path = vec!["骨架", "适配", rig, motion, "C 接触保护", "随动特效"];
+        path.extend_from_slice(steps);
+        exercise(id, title, &path)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn feather56_drag_and_enter_detached_source_restores_parent() -> Result<()> {
+    let mut r = motion41_session(LUOYU)?;
+    r.app.jump(120);
+    r.draw(vec![]);
+    let original = r.app.snapshot.clone();
+    let pose = r.app.effect.accents("skeleton_1", 120).unwrap().signals[2]
+        .pose
+        .unwrap();
+    let from = r
+        .app
+        .camera
+        .project(r.app.editor.rect.unwrap(), pose.center.map(|x| x as f32))
+        .0;
+    let to = from + vec2(-18., 12.);
+    motion41_drag(&mut r, from, to, true);
+    assert!(r.app.snapshot == original);
+    motion41_drag(&mut r, from, to, false);
+    assert!(r.app.snapshot != original, "{}", r.app.message);
+    r.app.history(true);
+    assert!(r.app.snapshot == original);
+    r.app.enter_mount(2)?;
+    assert_eq!(r.app.doc["id"], "goldwing");
+    assert_eq!(r.app.tick, pose.source_tick);
+    r.app.doc["label"] = json!("独立金羽");
+    r.app.finish_edit();
+    r.app.return_choice = Some(true);
+    r.draw(vec![]);
+    assert!(r.app.parent.is_none(), "{}", r.app.message);
+    assert_eq!(r.app.tick, 120);
+    let tracks = &r.app.doc["emitters"][0]["source"]["settings"]["plume"]["tracks"];
+    assert_eq!(
+        tracks[2]["instance"]["pattern"]["source"]["label"],
+        "独立金羽"
+    );
+    assert_ne!(
+        tracks[3]["instance"]["pattern"]["source"]["label"],
+        "独立金羽"
+    );
+    r.app.history(true);
+    assert!(r.app.snapshot == original);
+    Ok(())
+}
+
+#[test]
+fn feather56_timeline_drags_only_the_release_fence() -> Result<()> {
+    let mut v: Value = serde_json::from_slice(TUZHU)?;
+    let tr = &mut v["emitters"][0]["source"]["settings"]["plume"]["tracks"][0];
+    tr["drive"] = json!("marker");
+    tr["markers"] = json!([160]);
+    let mut r = motion41_session(&source_bytes(&v)?)?;
+    r.app.jump(99);
+    r.draw(vec![]);
+    let original = r.app.snapshot.clone();
+    let from = r
+        .ctx
+        .data(|d| d.get_temp::<Pos2>(egui::Id::new(("release-marker", 0usize))))
+        .unwrap();
+    motion41_drag(&mut r, from, from + vec2(50., 0.), false);
+    let tr = &r.app.doc["emitters"][0]["source"]["settings"]["plume"]["tracks"][0];
+    assert!(tr["instance"]["depart"].as_u64().unwrap() > 114);
+    assert_eq!(tr["drive"], "marker");
+    assert_eq!(
+        r.app.effect.accents("skeleton_1", 161).unwrap().signals[0]
+            .pose
+            .unwrap()
+            .released,
+        Some(160)
+    );
+    r.app.history(true);
+    assert!(r.app.snapshot == original);
+    Ok(())
+}
+
+#[test]
+fn feather56_linked_source_returns_to_all_owners_and_detects_external_changes() -> Result<()> {
+    use mcfx::project::Project;
+    let dir = test_directory("feather56-link")?;
+    fs::create_dir_all(dir.join("src/demo"))?;
+    fs::write(
+        dir.join("project.json"),
+        r#"{"id":"demo","namespace":"demo","datapack":"src/demo","minecraft_version":"1.21.8"}"#,
+    )?;
+    fs::write(
+        dir.join("src/demo/pack.mcmeta"),
+        r#"{"pack":{"pack_format":81}}"#,
+    )?;
+    let mut p = Project::open(&dir)?;
+    let mut v: Value = serde_json::from_slice(LUOYU)?;
+    let tracks = &mut v["emitters"][0]["source"]["settings"]["plume"]["tracks"];
+    for j in 2..5 {
+        tracks[j]["instance"]["pattern"]["linked"] = json!(true);
+    }
+    p.save(
+        "goldwing",
+        &source_bytes(&tracks[2]["instance"]["pattern"]["source"])?,
+        None,
+    )?;
+    p.save("luoyu", &source_bytes(&v)?, None)?;
+    let mut r = motion41_session(&p.read("luoyu")?)?;
+    r.app.workspace.project = Some(p);
+    r.app.jump(120);
+    r.app.enter_mount(2)?;
+    r.app.doc["label"] = json!("全组新羽");
+    r.app.finish_edit();
+    r.app.return_choice = Some(true);
+    r.draw(vec![]);
+    assert!(r.app.parent.is_none(), "{}", r.app.message);
+    let disk: Value =
+        serde_json::from_slice(&r.app.workspace.project.as_ref().unwrap().read("luoyu")?)?;
+    for doc in [&disk, &r.app.doc] {
+        for j in 2..5 {
+            assert_eq!(
+                doc["emitters"][0]["source"]["settings"]["plume"]["tracks"][j]["instance"]["pattern"]
+                    ["source"]["label"],
+                "全组新羽"
+            );
+        }
+    }
+    assert_eq!(r.app.tick, 120);
+    r.app.enter_mount(2)?;
+    r.app.doc["label"] = json!("本地羽");
+    r.app.finish_edit();
+    let mut other = r.app.doc.clone();
+    other["label"] = json!("外部羽");
+    let path = dir.join("content/mcfx/goldwing.mcfx.json");
+    fs::write(&path, source_bytes(&other)?)?;
+    r.app.return_choice = Some(true);
+    r.draw(vec![]);
+    assert!(r.app.parent.is_some());
+    assert_eq!(fs::read(&path)?, source_bytes(&other)?);
+    r.app.return_choice = Some(false);
+    r.draw(vec![]);
+    assert_eq!(r.app.doc["id"], "luoyu");
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

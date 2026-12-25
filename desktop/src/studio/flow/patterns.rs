@@ -133,7 +133,7 @@ impl Flow {
             .project
             .as_ref()
             .map(|p| p.effects.clone())
-            .unwrap_or_else(|| BUILTINS.iter().map(|(id, _)| id.to_string()).collect());
+            .unwrap_or_else(|| BUILTINS.iter().map(|(id, _, _)| id.to_string()).collect());
         ids.extend(self.lib.keys().cloned());
         ids.sort();
         ids.dedup();

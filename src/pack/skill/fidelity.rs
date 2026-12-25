@@ -89,7 +89,13 @@ scoreboard players add #ask {b} {ask}")?;
                             writeln!(body, "scoreboard players add #protected {b} 1")?;
                         }
                         for &j in batch {
-                            body += &particle(&p[j]);
+                            if matches!(k.action, Action::Warning(_)) {
+                                let id = guide_key(i, &p[j]);
+                                function(files, ns, &id, &particle(&p[j]).replace(" ~", " ^"));
+                                writeln!(body, "function {ns}:{id}")?;
+                            } else {
+                                body += &particle(&p[j]);
+                            }
                         }
                     }
                     let id = format!("skill/paint/{}", &hash(body.as_bytes())[..20]);

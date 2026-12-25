@@ -1,0 +1,116 @@
+{
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "ink",
+      "label": "弦月轻弧",
+      "modifiers": [],
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.95,
+              0.61
+            ]
+          },
+          "scale": {
+            "const": 0.84
+          }
+        },
+        "count": {
+          "const": 1
+        },
+        "delta": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "particle": "minecraft:dust",
+        "point_color": "ignore",
+        "speed": {
+          "const": 0.0
+        },
+        "visibility": "normal"
+      },
+      "schedule": {
+        "end_tick": 1,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "bezier",
+        "settings": {
+          "control1": {
+            "const": [
+              -1.2,
+              -0.67,
+              0.0
+            ]
+          },
+          "control2": {
+            "const": [
+              0.7,
+              -0.45,
+              0.0
+            ]
+          },
+          "count": {
+            "const": 6
+          },
+          "end": {
+            "const": [
+              1.55,
+              0.56,
+              0.0
+            ]
+          },
+          "start": {
+            "const": [
+              -1.65,
+              0.8,
+              0.0
+            ]
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "scale": {
+          "const": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "moonlet",
+  "label": "弦月轻弧",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "seed": 7,
+  "timeline": {
+    "duration_ticks": 1,
+    "loop": false
+  }
+}

@@ -1,7 +1,7 @@
 use super::{
     Camera, DIM, MINT, Studio, accent,
     material::{self, Atlas},
-    particles::Simulation,
+    particles::{Filter, Simulation},
 };
 use anyhow::Result;
 use eframe::egui::{self, Align, Color32, Frame, Layout, RichText};
@@ -10,6 +10,67 @@ use std::{
     time::{Duration, Instant},
 };
 
+struct Chase {
+    start: u32,
+    path: Vec<crate::view::V>,
+    zoom: f32,
+}
+impl Chase {
+    fn for_editor(app: &Studio) -> Option<Self> {
+        if !app.events_open() {
+            return None;
+        }
+        let (batch, b) = app.active_batch()?;
+        let origin = app
+            .channels
+            .events
+            .anchor
+            .min(b.instances.len().saturating_sub(1));
+        let u = b.instances.get(origin).filter(|u| !u.poses.is_empty())?;
+        let id = app.doc["emitters"][app.selected]["id"].as_str()?;
+        // Bound the complete shot instead of resizing the lens on every
+        // wing beat. Camera::project uses a 25-unit perspective distance.
+        let mut radius = 0.1_f64;
+        for (age, pose) in u.poses.iter().enumerate() {
+            for p in app.effect.child_samples(id, u.start + age as u32) {
+                if (p.batch, p.origin) != (batch, origin) {
+                    continue;
+                }
+                let d = p
+                    .position
+                    .iter()
+                    .zip(pose.position)
+                    .map(|(a, b)| (a - b).powi(2))
+                    .sum::<f64>()
+                    .sqrt();
+                radius = radius.max(d + 0.12 * p.dust.scale);
+            }
+        }
+        let r = radius as f32;
+        let zoom = (3.4 * (1. - r / 25.).max(0.4) / r).min(8.);
+        Some(Self {
+            start: u.start,
+            path: u
+                .poses
+                .iter()
+                .map(|p| p.position.map(|v| v as f32))
+                .collect(),
+            zoom,
+        })
+    }
+}
+impl Render {
+    pub(super) fn preview_camera(&self, mut camera: Camera, tick: u32) -> Camera {
+        if self.following
+            && let Some(chase) = &self.chase
+        {
+            let i = (tick.saturating_sub(chase.start) as usize).min(chase.path.len() - 1);
+            camera.target = chase.path[i];
+            camera.zoom *= chase.zoom / self.edit_camera.zoom.max(0.001);
+        }
+        camera
+    }
+}
 pub(super) struct Render {
     edit_tick: u32,
     edit_elapsed: u64,
@@ -17,8 +78,25 @@ pub(super) struct Render {
     span: u32,
     millis: u64,
     simulation: Simulation,
+    filter: Filter,
+    chase: Option<Chase>,
+    following: bool,
     original: Option<(mcfx::effect::Effect, Simulation)>,
     textures: Materials,
+}
+#[cfg(test)]
+impl Render {
+    pub(super) fn inspect(&mut self, mode: &str) {
+        self.following = self.chase.is_some();
+        self.filter.child = true;
+        self.filter.debug = mode == "debug";
+        self.filter.mode = match mode {
+            "now" => 1,
+            "after" => 2,
+            "outline" => 3,
+            _ => 0,
+        };
+    }
 }
 pub(super) struct Materials {
     pub(super) atlas: Atlas,
@@ -105,6 +183,9 @@ impl Studio {
             edit_elapsed: self.elapsed,
             edit_camera: self.camera,
             simulation: Simulation::default(),
+            filter: Filter::default(),
+            following: false,
+            chase: Chase::for_editor(self),
             original: None,
             span: self.effect.preview_duration(),
             millis: 50,
@@ -154,7 +235,17 @@ impl Studio {
                 let elapsed = self.time.elapsed().as_millis() as u64 / render.millis;
                 if elapsed > 0 {
                     self.time += Duration::from_millis(elapsed * render.millis);
-                    self.advance(elapsed as u32, span, looping);
+                    if render.following
+                        && let Some(Chase { start, path, .. }) = &render.chase
+                    {
+                        self.seek(
+                            start
+                                + (self.tick.saturating_sub(*start) + elapsed as u32)
+                                    % path.len() as u32,
+                        );
+                    } else {
+                        self.advance(elapsed as u32, span, looping);
+                    }
                 }
                 ctx.request_repaint_after(Duration::from_millis(16));
             }
@@ -198,6 +289,56 @@ impl Studio {
                     });
                 });
             });
+        if render.original.is_none() {
+            egui::TopBottomPanel::top("readability")
+                .frame(edge)
+                .show(ctx, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("可读性").color(MINT));
+                        for (i, label) in ["完整", "当刻", "余辉", "轮廓"].iter().enumerate()
+                        {
+                            ui.selectable_value(&mut render.filter.mode, i, *label);
+                        }
+                        ui.separator();
+                        ui.checkbox(&mut render.filter.child, "只看二次发射");
+                        if let Some(Chase { start, path, .. }) = &render.chase
+                            && super::assembly::hit(
+                                ui.toggle_value(&mut render.following, "跟拍循环")
+                                    .on_hover_text(
+                                        "放大并跟随进入 F6 时选择的实例，只循环这段运动",
+                                    ),
+                                "跟拍循环",
+                            )
+                            && render.following
+                        {
+                            if self.tick < *start || self.tick >= *start + path.len() as u32 {
+                                self.seek(*start);
+                            }
+                            render.filter.child = true;
+                        }
+                        ui.checkbox(&mut render.filter.debug, "重叠提示")
+                            .on_hover_text(
+                                "按 4 × 4 屏幕网格估算新旧颗粒的重合。红圈标出叠在余辉上的当刻点。",
+                            );
+                        ui.separator();
+                        for (factor, label) in [(1.7, "近景"), (1., "中景"), (0.55, "远景")] {
+                            if ui.button(label).clicked() {
+                                self.camera.zoom = render.edit_camera.zoom * factor;
+                            }
+                        }
+                    });
+                });
+        }
+        let (lo, hi) = render
+            .chase
+            .as_ref()
+            .filter(|_| render.following)
+            .map_or((0, span - 1), |Chase { start, path, .. }| {
+                (*start, *start + path.len() as u32 - 1)
+            });
+        if self.tick < lo || self.tick > hi {
+            self.seek(self.tick.clamp(lo, hi));
+        }
         egui::TopBottomPanel::bottom("render_controls")
             .frame(edge)
             .exact_height(64.)
@@ -207,7 +348,13 @@ impl Studio {
                         self.toggle(span, looping);
                     }
                     if ui.button("重播").clicked() {
-                        self.seek(0);
+                        self.seek(
+                            render
+                                .chase
+                                .as_ref()
+                                .filter(|_| render.following)
+                                .map_or(0, |x| x.start),
+                        );
                         self.running = true;
                     }
                     for (name, speed) in [("¼×", 200), ("½×", 100), ("1×", 50)] {
@@ -222,15 +369,17 @@ impl Studio {
                     let mut t = self.tick;
                     ui.spacing_mut().slider_width = (ui.available_width() - 204.).max(100.);
                     if ui
-                        .add(egui::Slider::new(&mut t, 0..=span - 1).show_value(false))
+                        .add(egui::Slider::new(&mut t, lo..=hi).show_value(false))
                         .changed()
                     {
                         self.jump(t);
                     }
-                    ui.monospace(format!("{:>4} / {} t", self.tick, span - 1));
+                    ui.monospace(format!("{:>4} / {} t", self.tick, hi));
                     ui.colored_label(
                         DIM,
-                        if looping {
+                        if render.following {
+                            "跟拍"
+                        } else if looping {
                             "循环"
                         } else if self.tick >= duration {
                             "消散"
@@ -337,9 +486,17 @@ impl Studio {
                     self.running = false;
                     (e.to_string(), Color32::GOLD)
                 } else {
-                    render
-                        .simulation
-                        .paint(ui, rect, self.camera, &render.textures.atlas);
+                    let camera = render.preview_camera(self.camera, self.tick);
+                    render.simulation.filtered(
+                        ui,
+                        rect,
+                        camera,
+                        &render.textures.atlas,
+                        render.filter,
+                    );
+                    if render.filter.debug || render.filter.child || render.filter.mode != 0 {
+                        render.simulation.diagnose(ui, rect, camera, render.filter);
+                    }
                     if !render.textures.error.is_empty() {
                         (render.textures.error.clone(), Color32::GOLD)
                     } else if render.simulation.limited {

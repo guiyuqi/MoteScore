@@ -51,8 +51,8 @@ fn tools(write: bool) -> Vec<V> {
         ),
         definition(
             "trial_plan",
-            "Resolve a loadout against this project and inspect its dependencies, event and verdict timeline.",
-            json!({"document":{"type":"object"},"id":{"type":"string"}}),
+            "Inspect a loadout, events, verdicts, swept collisions and physics budget. Optionally check visual invariance on copies.",
+            json!({"document":{"type":"object"},"id":{"type":"string"},"visual_check":{"type":"boolean"}}),
             &[],
             false,
         ),
@@ -94,8 +94,15 @@ fn tools(write: bool) -> Vec<V> {
         definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style","accord","melee","trial"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style","behavior","accord","melee","trial"]}}),
             &["kind"],
+            false,
+        ),
+        definition(
+            "behavior_get",
+            "Read a reusable particle behavior, its saved references and its revision.",
+            read.clone(),
+            &["id"],
             false,
         ),
         definition(
@@ -198,7 +205,7 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
         "project_list" => {
-            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"writable":write})
+            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"behaviors":p.behaviors,"writable":write})
         }
         "particle_catalog" => {
             use mcfx::particle::{Kind, QUEUES, catalog};
@@ -233,12 +240,17 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
                 .collect();
             json!({"minecraft_version":"1.21.8","count":items.len(),"particles":items})
         }
+        "behavior_get" => {
+            let (asset, bytes) = p.read_behavior(id()?)?;
+            json!({"document":asset,"users":p.behavior_users(id()?)?,"revision":revision(&bytes)})
+        }
         "style_get" => {
             let bytes = p.style_bytes(id()?)?;
             json!({"document":mcfx::style::Style::parse(&bytes)?,"revision":revision(&bytes)})
         }
         "schema_get" => {
             let s = match args["kind"].as_str() {
+                Some("behavior") => include_str!("../schema/behavior-v1.schema.json"),
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
                 Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
                 Some("style") => include_str!("../schema/style-v1.schema.json"),
@@ -269,9 +281,12 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
             } else {
                 p.read_trial(id()?)?
             };
-            mcfx::trial::Trial::parse(&bytes)?
-                .resolve(Some(&p))?
-                .timeline()
+            let plan = mcfx::trial::Trial::parse(&bytes)?.resolve(Some(&p))?;
+            let mut timeline = plan.timeline();
+            if args["visual_check"] == true {
+                timeline["visual_check"] = plan.visual_check()?;
+            }
+            timeline
         }
         "melee_plan" => {
             let d = mcfx::melee::Melee::read(&serde_json::to_vec(&args["document"])?)?;
@@ -442,13 +457,17 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
             let old = if rev == "new" {
                 None
             } else {
-                let bytes = if name == "pattern_put" {
-                    p.read(key)?
+                let (bytes, current) = if name == "pattern_put" {
+                    let original = p.raw_effect(key)?;
+                    let current = revision(&p.resolve_behaviors(original.clone())?);
+                    (original, current)
                 } else {
-                    p.read_scene(key)?
+                    let scene = p.read_scene(key)?;
+                    let current = revision(&scene);
+                    (scene, current)
                 };
                 ensure!(
-                    revision(&bytes) == rev,
+                    current == rev,
                     "revision conflict, reload the saved document"
                 );
                 Some(bytes)
@@ -456,7 +475,7 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
             let bytes = if name == "pattern_put" {
                 let bytes = serde_json::to_vec(data)?;
                 p.save(key, &bytes, old.as_deref())?;
-                bytes
+                p.read(key)?
             } else {
                 let scene = Scene::parse(&serde_json::to_vec(data)?)?;
                 p.save_scene(&scene, old.as_deref())?

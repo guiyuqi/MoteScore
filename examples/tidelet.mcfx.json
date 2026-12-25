@@ -1,0 +1,157 @@
+{
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "ink",
+      "label": "扩散金环",
+      "modifiers": [],
+      "output": {
+        "config": {
+          "color": {
+            "keyframes": [
+              {
+                "easing": "linear",
+                "tick": 0,
+                "value": [
+                  1.0,
+                  0.98,
+                  0.78
+                ]
+              },
+              {
+                "easing": "linear",
+                "tick": 2,
+                "value": [
+                  1.0,
+                  0.71,
+                  0.22
+                ]
+              },
+              {
+                "easing": "linear",
+                "tick": 4,
+                "value": [
+                  1.0,
+                  0.39,
+                  0.09
+                ]
+              }
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "linear",
+                "tick": 0,
+                "value": 0.83
+              },
+              {
+                "easing": "linear",
+                "tick": 2,
+                "value": 0.59
+              },
+              {
+                "easing": "linear",
+                "tick": 4,
+                "value": 0.3
+              }
+            ]
+          }
+        },
+        "count": {
+          "const": 1
+        },
+        "delta": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "particle": "minecraft:dust",
+        "point_color": "ignore",
+        "speed": {
+          "const": 0.0
+        },
+        "visibility": "normal"
+      },
+      "schedule": {
+        "end_tick": 5,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 24
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "easing": "ease_out",
+                "tick": 0,
+                "value": 0.88
+              },
+              {
+                "easing": "linear",
+                "tick": 4,
+                "value": 3.38
+              }
+            ]
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "linear",
+              "tick": 0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "easing": "linear",
+              "tick": 4,
+              "value": [
+                0.0,
+                32.0,
+                0.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "const": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "tidelet",
+  "label": "扩散金环",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "seed": 7,
+  "timeline": {
+    "duration_ticks": 5,
+    "loop": false
+  }
+}

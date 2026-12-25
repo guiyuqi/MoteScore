@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>源动作与新骨架 · 星尘谱</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b121a;color:#f0f5f9;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1720px;margin:auto;padding:clamp(15px,3vw,48px)}
+header,nav,.row,figcaption{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header,figcaption,.row{justify-content:space-between}
+h1{font-size:clamp(23px,2.7vw,36px);margin:4px 0 16px;font-weight:600}
+small{letter-spacing:.14em;color:#7acbd4}
+a{color:#90d5fc}nav{margin:8px 0}
+button,select{font:inherit;color:inherit;background:#182736;border:1px solid #314353;border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover,select:hover{border-color:#67daca}button[aria-pressed=true]{border-color:#63daca;background:#123e40;color:#94fff0}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+figure{margin:0;min-width:0}figcaption{padding:8px 0;color:#9ed6ff}figure+figure figcaption{color:#79e4d1}
+.window{aspect-ratio:16/9;overflow:hidden;background:#111e2b;border:1px solid #344451;position:relative;border-radius:8px}
+img{display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair}
+#pair.wipe{display:block;position:relative;width:min(100%,max(620px,calc((100vh - 408px)*1.7778)));margin:0 auto 8px}
+.wipe figure+figure{position:absolute;top:0;left:0;right:0}.wipe figure+figure .window{clip-path:inset(0 0 0 var(--mask,50%))}
+.wipe figcaption span{display:none}.wipe figure+figure figcaption{justify-content:flex-end}.wipe figcaption{font-size:13px;height:40px}
+.wipe:after{content:"";position:absolute;top:40px;bottom:0;left:var(--mask,50%);width:2px;background:#ecebd3;pointer-events:none}
+#timeline{display:flex;gap:10px;align-items:center;position:sticky;bottom:0;background:#0b121afa;padding:16px 0;border-bottom:1px solid #273c4b}
+input{flex:1;min-width:40px;accent-color:#61d9ca}
+output{min-width:5em;text-align:center;font-variant-numeric:tabular-nums;color:#ffce84}
+#slider{display:flex;gap:12px;color:#adc5d8}
+p,span{color:#a8bdcf}#note{color:#e5f3ff;font-size:16px}
+[hidden]{display:none!important}
+@media(max-width:800px){#pair{grid-template-columns:1fr}button,select{font-size:13px;padding:6px 9px}figcaption{font-size:13px}.wipe figcaption span{display:none}.wipe figure+figure figcaption{justify-content:flex-end}.wipe figure+figure figcaption b{visibility:visible}}
+</style>
+<main>
+<header><div><small>MOTESCORE　/　OBSERVER　　0.53 + 0.54</small><h1>源动作与新骨架</h1></div>
+<nav><a href="../dist/studies/pose/gallery/index.html">0.53 全部观测</a>　<a href="../dist/studies/retarget/gallery/index.html">0.54 全部观测</a></nav></header>
+<nav id="work" aria-label="作品"></nav>
+<div class="row"><nav id="views" aria-label="机位"></nav>
+<nav><select id="zoom" aria-label="放大倍率"><option value="1">原幅</option><option value="2">放大 2 倍</option><option value="4">放大 4 倍</option></select><button id="wipe" aria-pressed="false">滑动对照</button></nav></div>
+<div id="pair">
+<figure><figcaption><b></b><span></span></figcaption><div class="window"><img draggable="false" alt=""></div></figure>
+<figure><figcaption><b></b><span></span></figcaption><div class="window"><img draggable="false" alt=""></div></figure>
+</div>
+<label id="slider" hidden>原作<input id="cut" type="range" min="0" max="100" value="50" aria-label="对照分界">新作</label>
+<div id="timeline"><button id="prev" aria-label="上一采样刻">‹</button><input id="tick" type="range" min="0" max="26" aria-label="同步采样刻"><button id="next" aria-label="下一采样刻">›</button><output></output></div>
+<p id="note"></p><p>左右键逐张查看。选择放大倍率后移动指针，两幅画面同步放大。滑动对照时左边是原作，右边是新作。</p>
+<p>两版均在 Java 1.21.8 使用 Observer 采集，机位、照明与采样刻一致。采样间隔不等，彩尘消散存在随机差异。这里展示历史实测帧，实时播放数据见上方两份观测记录。</p>
+</main>
+<script>
+const $=s=>document.querySelector(s)
+const shots=[[0,15,31,40,49,58,70,78,90,96,100,103,107,111,115,120,126,136,144,151,165,180,201,220,235,239,272],[0,30,60,86,90,95,100,103,109,111,114,117,120,121,125,129,132,135,140,145,150,156,184,216,235,259,289]]
+const studies=[
+ ['crane','luan','惊鸿','青鸾',91,0,17,'翼腕从一节分为两节。观察 90 刻的足部和 136 刻的翼尖、三束长尾。'],
+ ['egret','suling','一羽','素翎',26,0,12,'26 个点要同时表现双翼和尾翎。切到俯视，比较展翅的轮廓。'],
+ ['glance','whelp_a','回眸','幼龙 A · 基础',97,1,13,'13 节脊柱缩短至 8 节。A 取占比最大的源关节转角。'],
+ ['glance','whelp_b','回眸','幼龙 B · 比例',97,1,13,'B 按骨长分配转角。切到俯视，查看同一段弯道上的脊柱弧线。'],
+ ['glance','whelp','回眸','幼龙 C · 保护',97,1,13,'C 保留动态注视与尾部 IK。在 103 至 145 刻之间对比两条龙的转头动作。']
+]
+const cameras=['front','side','detail','top'],labels=['正面','侧面','近景','俯视']
+let work=0,view=0
+function buttons(root,names,select){
+ names.forEach((name,i)=>{
+  const node=document.createElement('button')
+  node.textContent=name
+  node.setAttribute('aria-pressed',i===0)
+  node.onclick=()=>{
+   for(const other of root.children)other.setAttribute('aria-pressed',node===other)
+   select(i);render()
+  }
+  root.append(node)
+ })
+}
+const seek=$('#tick'),images=[...document.images]
+function render(){
+ const s=studies[work],t=shots[s[5]][Number(seek.value)]
+ $('output').textContent=t+' 刻'
+ images.forEach((img,i)=>{
+  const figure=img.closest('figure')
+  const title=(i?'0.54　':'0.53　')+s[i+2]
+  figure.querySelector('b').textContent=title
+  figure.querySelector('span').textContent=s[4]+' 点 / 刻　'+(s[4]*(s[5]?260:240)).toLocaleString()+' 包'
+  img.alt=title+'　'+labels[view]+'　第 '+t+' 刻'
+  img.src=(i?'../dist/studies/retarget/gallery/':'../dist/studies/pose/gallery/')+'frames/'+s[i]+'/'+cameras[view]+'/'+String(t).padStart(4,'0')+'.png'
+ })
+ $('#note').textContent=s[7]
+}
+buttons($('#work'),studies.map(s=>s[2]+' / '+s[3]),i=>{if(studies[i][5]!==studies[work][5])seek.value=studies[i][6];work=i})
+buttons($('#views'),labels,i=>{view=i})
+seek.value=studies[0][6]
+seek.oninput=render
+function move(n){seek.value=Number(seek.value)+n;render()}
+$('#prev').onclick=()=>move(-1)
+$('#next').onclick=()=>move(1)
+document.onkeydown=e=>{
+ if(e.target.matches('input,select')||!['ArrowLeft','ArrowRight'].includes(e.key))return
+ e.preventDefault();move(e.key==='ArrowRight'?1:-1)
+}
+$('#wipe').onclick=()=>{
+ const on=$('#pair').classList.toggle('wipe')
+ $('#wipe').setAttribute('aria-pressed',on)
+ $('#slider').hidden=!on
+}
+$('#cut').oninput=e=>$('#pair').style.setProperty('--mask',e.target.value+'%')
+$('#zoom').onchange=e=>images.forEach(img=>img.style.transform='scale('+e.target.value+')')
+for(const img of images)img.parentElement.onpointermove=e=>{
+ const r=e.currentTarget.getBoundingClientRect()
+ const at=(e.clientX-r.left)/r.width*100+'% '+(e.clientY-r.top)/r.height*100+'%'
+ images.forEach(im=>im.style.transformOrigin=at)
+}
+render()
+</script>
+</html>

@@ -7,6 +7,12 @@ use crate::flight::{Motion, chain::Tree};
 use crate::skill::{Action, Plan, Signal};
 use flight::chain;
 
+pub(super) fn guide_key(i: usize, site: &crate::effect::Site<'_>) -> String {
+    format!(
+        "guide/{i}/{}",
+        &hash(format!("{} {}", site.emitter, particle(site)).as_bytes())[..20]
+    )
+}
 const FIELDS: [(&str, &str); 10] = [
     ("cast", "ref"),
     ("caster", "src"),
@@ -104,6 +110,9 @@ execute as @e[tag={ns}.cast,tag=!{ns}.pause] at @s run function {ns}:skill/clock
             wrapper = Some(fidelity::stages(self, &mut files, ns, q, &dispatch)?);
             dispatch =
                 format!("kill @e[tag={ns}.expire]\ntag @e[tag={ns}.ready] remove {ns}.ready\n");
+        }
+        if !lanes.is_empty() {
+            dispatch.push_str(&flight::ccd::history(ns));
         }
         if !tr.targets.is_empty() {
             writeln!(dispatch, "kill @e[type=minecraft:marker,tag={ns}.sample]")?;
@@ -406,11 +415,11 @@ scoreboard players operation #victim {b} = @s {ns}.victim",num(*radius))?;
                     writeln!(begin,"execute if score #mode {b} matches 1 run function {hook}")?;
                 }
             }
-            Action::Visual{..} if self.doc.quality.is_some()=>{
+            Action::Visual{..}|Action::Warning(_) if self.doc.quality.is_some()=>{
                 paint=fidelity::queue(self,ns,i);
                 finish=format!("tag @s add {ns}.expire\n");
             }
-            Action::Visual{..}=>{
+            Action::Visual{..}|Action::Warning(_)=>{
                 if k.style_count()>1{
                     writeln!(paint,"scoreboard players operation #look {b} = #seed {b}\nscoreboard players remove #look {b} {}\nscoreboard players set #cycle {b} {}\nscoreboard players operation #look {b} %= #cycle {b}",self.doc.seed,k.style_count())?;
                 }
@@ -427,7 +436,7 @@ scoreboard players operation #victim {b} = @s {ns}.victim",num(*radius))?;
 scoreboard players remove #free {b} {count}
 scoreboard players add #used {b} {count}
 scoreboard players add #ask {b} {req}\n");
-                    for site in points{body.push_str(&particle(site));}
+                    for site in points{let mut cmd=particle(site);if matches!(k.action,Action::Warning(_)){cmd=cmd.replace(" ~"," ^");}body.push_str(&cmd);}
                     let name=format!("skill/paint/{}",&hash(body.as_bytes())[..20]);
                     function(files,ns,&name,&body);
                     writeln!(paint,"execute if score @s {ns}.t matches {t}{gate} run function {ns}:{name}")?;

@@ -1,0 +1,673 @@
+{
+  "format": "mc-particle-trial",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "eturno",
+  "label": "实战基础特效合集ⅩⅣ · 避锋 / 转身 · 跟随朝向 / 0.27 顺序共享",
+  "commands": 32,
+  "requests": 40,
+  "hold": 1,
+  "policy": "ordered",
+  "slots": [
+    {
+      "id": "shcut",
+      "mode": "copy",
+      "snapshot": {
+        "format": "mc-particle-skill",
+        "schema_version": 1,
+        "minecraft_version": "1.21.8",
+        "id": "shcut",
+        "label": "掠影 · 横斩",
+        "power": 100,
+        "seed": 17,
+        "budget": 960,
+        "training": {
+          "instances": 1,
+          "rounds": 1,
+          "interval": 44,
+          "spacing": 4.0,
+          "interrupt": null,
+          "targets": [
+            {
+              "from": [
+                0.0,
+                0.0,
+                2.75
+              ],
+              "to": [
+                0.0,
+                0.0,
+                2.75
+              ],
+              "travel": 1
+            }
+          ]
+        },
+        "assets": {
+          "sharc": {
+            "kind": "pattern",
+            "id": "sharc",
+            "mode": "copy",
+            "snapshot": {
+              "document": {
+                "emitters": [
+                  {
+                    "id": "stroke",
+                    "label": "横斩",
+                    "output": {
+                      "config": {
+                        "color": {
+                          "const": [
+                            1.0,
+                            1.0,
+                            1.0
+                          ]
+                        },
+                        "scale": {
+                          "const": 0.84
+                        },
+                        "to_color": {
+                          "const": [
+                            0.62,
+                            0.8,
+                            1.0
+                          ]
+                        }
+                      },
+                      "particle": "minecraft:dust_color_transition"
+                    },
+                    "role": "main",
+                    "schedule": {
+                      "end_tick": 6,
+                      "interval_ticks": 1,
+                      "start_tick": 0,
+                      "type": "repeating"
+                    },
+                    "source": {
+                      "kind": "trajectory",
+                      "settings": {
+                        "angle": 86.0,
+                        "bulge": 0.24,
+                        "cap": 80,
+                        "colors": [
+                          [
+                            0.53,
+                            0.85,
+                            1.0
+                          ],
+                          [
+                            1.0,
+                            1.0,
+                            1.0
+                          ],
+                          [
+                            0.95,
+                            1.0,
+                            1.0
+                          ]
+                        ],
+                        "density": [
+                          1.0,
+                          1.0,
+                          1.0
+                        ],
+                        "edge": [
+                          0.56,
+                          0.8,
+                          1.0
+                        ],
+                        "edge_density": 0.58,
+                        "edge_size": 0.65,
+                        "follow": false,
+                        "form": "arc",
+                        "keys": [],
+                        "length": 5.0,
+                        "points": [
+                          [
+                            -2.4,
+                            0.0,
+                            0.0
+                          ],
+                          [
+                            -0.75,
+                            0.8,
+                            1.1
+                          ],
+                          [
+                            0.7,
+                            -0.35,
+                            1.6
+                          ],
+                          [
+                            2.3,
+                            0.35,
+                            2.0
+                          ]
+                        ],
+                        "radius": 2.55,
+                        "reverse": false,
+                        "rise": 1.04,
+                        "rows": 3,
+                        "sizes": [
+                          0.65,
+                          1.0,
+                          0.65
+                        ],
+                        "spacing": 0.14,
+                        "start": -43.0,
+                        "sweep": 6,
+                        "tail": 0,
+                        "tilt": 0.0,
+                        "turns": 1.5,
+                        "width": [
+                          0.02,
+                          0.26,
+                          0.02
+                        ]
+                      },
+                      "type": "generator"
+                    },
+                    "transform": {
+                      "translation": {
+                        "const": [
+                          0.0,
+                          1.04,
+                          0.0
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "fleck0",
+                    "label": "触点碎星",
+                    "output": {
+                      "count": {
+                        "const": 14
+                      },
+                      "delta": {
+                        "const": [
+                          0.23,
+                          0.23,
+                          0.23
+                        ]
+                      },
+                      "particle": "minecraft:crit",
+                      "speed": {
+                        "const": 0.16
+                      }
+                    },
+                    "role": "spark",
+                    "schedule": {
+                      "at_tick": 3,
+                      "type": "once"
+                    },
+                    "source": {
+                      "points": [
+                        {
+                          "position": [
+                            0.0,
+                            1.05,
+                            2.8
+                          ]
+                        }
+                      ],
+                      "type": "points"
+                    }
+                  },
+                  {
+                    "id": "fleck1",
+                    "label": "命中余光",
+                    "output": {
+                      "count": {
+                        "const": 3
+                      },
+                      "delta": {
+                        "const": [
+                          0.15,
+                          0.15,
+                          0.15
+                        ]
+                      },
+                      "particle": "minecraft:enchanted_hit",
+                      "speed": {
+                        "const": 0.02
+                      }
+                    },
+                    "role": "impact",
+                    "schedule": {
+                      "at_tick": 4,
+                      "type": "once"
+                    },
+                    "source": {
+                      "points": [
+                        {
+                          "position": [
+                            0.0,
+                            1.05,
+                            2.8
+                          ]
+                        }
+                      ],
+                      "type": "points"
+                    }
+                  }
+                ],
+                "format": "mc-particle-effect",
+                "id": "sharc",
+                "label": "掠影 · 横斩",
+                "minecraft_version": "1.21.8",
+                "schema_version": 1,
+                "seed": 26,
+                "timeline": {
+                  "duration_ticks": 12,
+                  "loop": false
+                }
+              }
+            }
+          },
+          "wake": {
+            "kind": "pattern",
+            "id": "wake",
+            "mode": "copy",
+            "snapshot": {
+              "document": {
+                "emitters": [
+                  {
+                    "id": "step",
+                    "label": "双线",
+                    "output": {
+                      "config": {
+                        "color": {
+                          "const": [
+                            0.25,
+                            0.84,
+                            1.0
+                          ]
+                        },
+                        "scale": {
+                          "const": 0.78
+                        },
+                        "to_color": {
+                          "const": [
+                            0.09,
+                            0.19,
+                            0.42
+                          ]
+                        }
+                      },
+                      "particle": "minecraft:dust_color_transition"
+                    },
+                    "schedule": {
+                      "end_tick": 22,
+                      "interval_ticks": 1,
+                      "start_tick": 0,
+                      "type": "repeating"
+                    },
+                    "source": {
+                      "points": [
+                        {
+                          "position": [
+                            -0.19,
+                            0.16,
+                            0.0
+                          ]
+                        },
+                        {
+                          "position": [
+                            0.19,
+                            0.16,
+                            0.0
+                          ]
+                        }
+                      ],
+                      "type": "points"
+                    }
+                  }
+                ],
+                "format": "mc-particle-effect",
+                "id": "wake",
+                "label": "步痕",
+                "minecraft_version": "1.21.8",
+                "schema_version": 1,
+                "timeline": {
+                  "duration_ticks": 22,
+                  "loop": false
+                }
+              }
+            }
+          }
+        },
+        "tracks": [
+          {
+            "id": "cut",
+            "label": "横斩",
+            "enabled": true,
+            "after": null,
+            "on": "start",
+            "delay": 12,
+            "min_power": 0,
+            "looks": [
+              {
+                "format": "mc-particle-style",
+                "schema_version": 1,
+                "minecraft_version": "1.21.8",
+                "id": "ivory",
+                "label": "月白",
+                "inks": [
+                  {
+                    "active": true,
+                    "particle": "minecraft:dust_color_transition",
+                    "color": [
+                      1.0,
+                      1.0,
+                      0.98
+                    ],
+                    "end": [
+                      0.62,
+                      0.8,
+                      1.0
+                    ],
+                    "scale": 1.0,
+                    "speed": 1.0,
+                    "alpha": 1.0,
+                    "resource": ""
+                  },
+                  {
+                    "active": true,
+                    "particle": "minecraft:dust",
+                    "color": [
+                      0.62,
+                      0.8,
+                      1.0
+                    ],
+                    "end": [
+                      0.62,
+                      0.8,
+                      1.0
+                    ],
+                    "scale": 0.87,
+                    "speed": 1.0,
+                    "alpha": 1.0,
+                    "resource": ""
+                  },
+                  {
+                    "active": true,
+                    "particle": "minecraft:crit",
+                    "color": [
+                      1.0,
+                      1.0,
+                      0.98
+                    ],
+                    "end": [
+                      0.62,
+                      0.8,
+                      1.0
+                    ],
+                    "scale": 1.0,
+                    "speed": 1.0,
+                    "alpha": 1.0,
+                    "resource": ""
+                  },
+                  {
+                    "active": true,
+                    "particle": "minecraft:dust_color_transition",
+                    "color": [
+                      1.0,
+                      1.0,
+                      0.98
+                    ],
+                    "end": [
+                      0.62,
+                      0.8,
+                      1.0
+                    ],
+                    "scale": 0.8,
+                    "speed": 1.0,
+                    "alpha": 1.0,
+                    "resource": ""
+                  },
+                  {
+                    "active": true,
+                    "particle": "minecraft:enchanted_hit",
+                    "color": [
+                      1.0,
+                      1.0,
+                      0.98
+                    ],
+                    "end": [
+                      0.62,
+                      0.8,
+                      1.0
+                    ],
+                    "scale": 1.0,
+                    "speed": 1.0,
+                    "alpha": 1.0,
+                    "resource": ""
+                  }
+                ]
+              }
+            ],
+            "action": {
+              "type": "visual",
+              "asset": "sharc",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "edge",
+            "label": "剑刃判定",
+            "enabled": true,
+            "after": "cut",
+            "on": "start",
+            "delay": 3,
+            "min_power": 0,
+            "action": {
+              "type": "zone",
+              "region": {
+                "shape": "sector",
+                "radius": 3.0,
+                "angle": 86
+              },
+              "height": 1.5,
+              "offset_y": 0.0,
+              "duration": 1,
+              "interval": 1,
+              "cooldown": 0,
+              "callback": "",
+              "feedback": false
+            }
+          },
+          {
+            "id": "wake",
+            "label": "残影",
+            "enabled": true,
+            "after": null,
+            "on": "start",
+            "delay": 0,
+            "min_power": 0,
+            "action": {
+              "type": "visual",
+              "asset": "wake",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "trigger": "external",
+      "cooldown": 12,
+      "interval": 60,
+      "range": 16,
+      "require_target": true,
+      "priority": 2
+    }
+  ],
+  "casts": [],
+  "field": {
+    "actors": [
+      {
+        "name": "剑士",
+        "team": 1,
+        "path": {
+          "from": [
+            0.0,
+            0.0,
+            -6.0
+          ],
+          "to": [
+            0.0,
+            0.0,
+            -6.0
+          ],
+          "travel": 1
+        },
+        "yaw": 95,
+        "keys": [
+          {
+            "tick": 5,
+            "pos": [
+              0.0,
+              0.0,
+              -6.0
+            ],
+            "yaw": 95.0,
+            "ease": "hold"
+          },
+          {
+            "tick": 15,
+            "pos": [
+              0.0,
+              0.0,
+              -5.9
+            ],
+            "yaw": 0.0,
+            "ease": "smooth"
+          }
+        ],
+        "exit": null,
+        "gear": []
+      },
+      {
+        "name": "首领",
+        "team": 2,
+        "path": {
+          "from": [
+            0.0,
+            0.0,
+            -3.5
+          ],
+          "to": [
+            0.0,
+            0.0,
+            -3.5
+          ],
+          "travel": 1
+        },
+        "yaw": 0,
+        "exit": null,
+        "gear": []
+      },
+      {
+        "name": "原朝向",
+        "team": 2,
+        "path": {
+          "from": [
+            -2.4,
+            0.0,
+            -6.0
+          ],
+          "to": [
+            -2.4,
+            0.0,
+            -6.0
+          ],
+          "travel": 1
+        },
+        "yaw": 0,
+        "exit": null,
+        "gear": []
+      }
+    ],
+    "states": [
+      {
+        "name": "霜印",
+        "ttl": 24,
+        "cap": 3
+      },
+      {
+        "name": "破甲",
+        "ttl": 24,
+        "cap": 3
+      },
+      {
+        "name": "易伤",
+        "ttl": 24,
+        "cap": 3
+      },
+      {
+        "name": "禁锢",
+        "ttl": 24,
+        "cap": 3
+      }
+    ],
+    "rules": {},
+    "inputs": [
+      {
+        "tick": 0,
+        "actor": 0,
+        "skill": "shcut",
+        "target": 1
+      }
+    ],
+    "space": {
+      "obstacles": [],
+      "bindings": {
+        "shcut": {
+          "cut": {
+            "source": "caster",
+            "turn": "caster",
+            "offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "lock": null,
+            "ground": false
+          },
+          "edge": {
+            "source": "caster",
+            "turn": "caster",
+            "offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "lock": null,
+            "ground": false
+          },
+          "wake": {
+            "source": "caster",
+            "turn": "caster",
+            "offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "lock": null,
+            "ground": false
+          }
+        }
+      }
+    }
+  }
+}

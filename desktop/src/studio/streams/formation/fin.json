@@ -1,0 +1,328 @@
+[
+  {
+    "scale": 1.53,
+    "look": {
+      "inks": [
+        {
+          "role": "main",
+          "color": [
+            0.949,
+            0.5843,
+            0.1412
+          ],
+          "mix": 1.0,
+          "grain": 1.0
+        },
+        {
+          "role": "edge",
+          "color": [
+            0.0,
+            0.9373,
+            1.0
+          ],
+          "mix": 1.0,
+          "grain": 1.08
+        },
+        {
+          "role": "spark",
+          "color": [
+            1.0,
+            0.9882,
+            0.8078
+          ],
+          "mix": 1.0,
+          "grain": 1.18
+        },
+        {
+          "role": "after",
+          "color": [
+            1.0,
+            0.349,
+            0.1569
+          ],
+          "mix": 1.0,
+          "grain": 0.8
+        }
+      ],
+      "layers": [
+        {
+          "source": "mark_0",
+          "role": "spark",
+          "weight": 1
+        },
+        {
+          "source": "mark_1",
+          "role": "main",
+          "weight": 0.35
+        },
+        {
+          "source": "mark_2",
+          "role": "main",
+          "weight": 0.35
+        },
+        {
+          "source": "mark_3",
+          "role": "main",
+          "weight": 0.55
+        },
+        {
+          "source": "mark_4",
+          "role": "edge",
+          "weight": 0.72
+        },
+        {
+          "source": "mark_5",
+          "role": "edge",
+          "weight": 0.72
+        },
+        {
+          "source": "mark_6",
+          "role": "after",
+          "weight": 0.14
+        },
+        {
+          "source": "mark_7",
+          "role": "main",
+          "weight": 0.52
+        },
+        {
+          "source": "mark_8",
+          "role": "edge",
+          "weight": 1
+        },
+        {
+          "source": "mark_9",
+          "role": "edge",
+          "weight": 1
+        }
+      ],
+      "grain": 0.72,
+      "max_gap": 3,
+      "travel": 0.42
+    },
+    "finish": {
+      "grain": 0.79,
+      "tint": [
+        0.58,
+        0.72,
+        0.94
+      ]
+    },
+    "background": [
+      "disc_1",
+      "disc_2",
+      "points_1"
+    ]
+  },
+  {
+    "scale": 1.98,
+    "look": {
+      "inks": [
+        {
+          "role": "main",
+          "color": [
+            0.6902,
+            0.8706,
+            0.949
+          ],
+          "mix": 1.0,
+          "grain": 1.0
+        },
+        {
+          "role": "edge",
+          "color": [
+            0.9255,
+            0.9882,
+            1.0
+          ],
+          "mix": 1.0,
+          "grain": 1.08
+        },
+        {
+          "role": "spark",
+          "color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "mix": 1.0,
+          "grain": 1.18
+        },
+        {
+          "role": "after",
+          "color": [
+            0.4196,
+            0.6039,
+            0.7294
+          ],
+          "mix": 1.0,
+          "grain": 0.8
+        }
+      ],
+      "layers": [
+        {
+          "source": "mark_0",
+          "role": "spark",
+          "weight": 1
+        },
+        {
+          "source": "mark_1",
+          "role": "main",
+          "weight": 0.35
+        },
+        {
+          "source": "mark_2",
+          "role": "main",
+          "weight": 0.35
+        },
+        {
+          "source": "mark_3",
+          "role": "main",
+          "weight": 0.55
+        },
+        {
+          "source": "mark_4",
+          "role": "edge",
+          "weight": 0.72
+        },
+        {
+          "source": "mark_5",
+          "role": "edge",
+          "weight": 0.72
+        },
+        {
+          "source": "mark_6",
+          "role": "after",
+          "weight": 0.14
+        },
+        {
+          "source": "mark_7",
+          "role": "main",
+          "weight": 0.52
+        },
+        {
+          "source": "mark_8",
+          "role": "edge",
+          "weight": 1
+        },
+        {
+          "source": "mark_9",
+          "role": "edge",
+          "weight": 1
+        }
+      ],
+      "grain": 0.61,
+      "max_gap": 3,
+      "travel": 0.46
+    },
+    "finish": {
+      "grain": 0.63,
+      "tint": [
+        0.44,
+        0.61,
+        0.84
+      ]
+    },
+    "background": [
+      "disc_1",
+      "points_1"
+    ]
+  },
+  {
+    "scale": 1.62,
+    "look": {
+      "inks": [
+        {
+          "role": "main",
+          "color": [
+            0.3529,
+            0.6118,
+            1.0
+          ],
+          "mix": 1.0,
+          "grain": 1.0
+        },
+        {
+          "role": "edge",
+          "color": [
+            0.4549,
+            0.9843,
+            0.9961
+          ],
+          "mix": 1.0,
+          "grain": 1.08
+        },
+        {
+          "role": "spark",
+          "color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "mix": 1.0,
+          "grain": 1.18
+        },
+        {
+          "role": "after",
+          "color": [
+            0.6745,
+            0.4667,
+            0.9255
+          ],
+          "mix": 1.0,
+          "grain": 0.8
+        }
+      ],
+      "layers": [
+        {
+          "source": "mark_0",
+          "role": "spark",
+          "weight": 1
+        },
+        {
+          "source": "mark_1",
+          "role": "main",
+          "weight": 0.3
+        },
+        {
+          "source": "mark_2",
+          "role": "edge",
+          "weight": 0.8
+        },
+        {
+          "source": "mark_3",
+          "role": "spark",
+          "weight": 1
+        },
+        {
+          "source": "mark_4",
+          "role": "main",
+          "weight": 0.3
+        },
+        {
+          "source": "mark_5",
+          "role": "edge",
+          "weight": 0.8
+        }
+      ],
+      "grain": 0.68,
+      "max_gap": 3,
+      "travel": 0.32
+    },
+    "finish": {
+      "grain": 0.76,
+      "tint": [
+        0.82,
+        0.59,
+        0.8
+      ]
+    },
+    "background": [
+      "surface_1",
+      "surface_2",
+      "surface_3",
+      "surface_stream_1",
+      "surface_stream_2"
+    ]
+  }
+]

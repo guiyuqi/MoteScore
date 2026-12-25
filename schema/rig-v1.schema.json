@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mc-particle-engine:rig-v1",
+  "title": "MoteScore · Skeleton template and skin",
+  "type": "object", "additionalProperties": false,
+  "required": ["format","id","label","rig"],
+  "properties": {
+    "format":{"const":"mcfx-rig-v1"},
+    "id":{"$ref":"urn:mc-particle-engine:effect-v1#/$defs/id"},
+    "label":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},
+    "rig":{"$ref":"urn:mc-particle-engine:effect-v1#/$defs/skeleton"}
+  }
+}

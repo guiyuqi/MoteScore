@@ -130,7 +130,57 @@ pub struct TickSample {
     pub mean_ms: f64,
 }
 #[derive(Deserialize)]
+pub struct Gap {
+    pub tick: usize,
+    pub stage: String,
+    pub phase: String,
+    pub intervals: BTreeMap<String, f64>,
+    #[serde(rename = "catchUp")]
+    pub catch_up: usize,
+    pub frames: usize,
+}
+#[derive(Deserialize)]
+pub struct SaveWindow {
+    pub status: String,
+    pub seconds: Option<f64>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LongFrame {
+    pub tick: usize,
+    pub ms: f64,
+    pub parts: BTreeMap<String, f64>,
+    pub stage: String,
+    pub cpu_ms: f64,
+    pub watchdog_ms: f64,
+    pub host_ms: Option<f64>,
+}
+#[derive(Deserialize)]
+pub struct FrameStats {
+    pub p95: f64,
+    pub p99: f64,
+    pub p999: f64,
+    pub low: f64,
+    pub worst: f64,
+    pub over: [usize; 3],
+    pub incidents: Vec<LongFrame>,
+}
+#[derive(Deserialize)]
+pub struct ClockRound {
+    #[serde(rename = "clientFrames")]
+    pub client_frames: Option<FrameStats>,
+    pub window: Option<SaveWindow>,
+    #[serde(rename = "maxSaveMs")]
+    pub max_save_ms: Option<f64>,
+    pub longest: BTreeMap<String, f64>,
+    pub stalls: Vec<Gap>,
+    pub server: bool,
+    pub network: bool,
+}
+#[derive(Deserialize)]
 pub struct Row {
+    #[serde(default)]
+    pub clocks: Vec<ClockRound>,
     pub view: String,
     pub key: String,
     pub id: String,
@@ -196,7 +246,7 @@ impl Profile {
                 && (1..=32).contains(&p.shots.len())
                 && p.shots.iter().all(|&t| t < p.length)
                 && p.shots.windows(2).all(|w| w[0] < w[1])
-                && (1..=2).contains(&p.packs.len())
+                && (1..=3).contains(&p.packs.len())
                 && (1..=VIEWS.len()).contains(&p.views.len())
                 && report.rows.len() == p.views.len() * p.packs.len(),
             "Observer 版本、时长或批次数量不符"
@@ -206,7 +256,7 @@ impl Profile {
                 VIEWS.iter().any(|(name, _)| name == v) && !p.views[..j].contains(v),
                 "机位无效"
             );
-            for (pack, key) in p.packs.iter().zip(["A", "B"]) {
+            for (pack, key) in p.packs.iter().zip(["A", "B", "C"]) {
                 let row = report
                     .rows
                     .iter_mut()
@@ -219,6 +269,27 @@ impl Profile {
                         && (p.runs > 0) == row.perf.is_some(),
                     "场景摘要或轮次不符"
                 );
+                ensure!(
+                    row.clocks.is_empty() || row.clocks.len() == p.runs as usize,
+                    "时钟轮次不符"
+                );
+                for round in &row.clocks {
+                    ensure!(
+                        round
+                            .client_frames
+                            .as_ref()
+                            .is_none_or(|stats| stats.over[0] == stats.incidents.len()
+                                && stats
+                                    .incidents
+                                    .iter()
+                                    .all(|s| s.tick < p.length && s.ms > 50.))
+                            && round.longest.contains_key("elapsedMs")
+                            && round.stalls.iter().all(|g| g.tick > 0
+                                && g.tick < p.length
+                                && g.intervals.get("elapsedMs").is_some_and(|v| *v > 0.)),
+                        "时钟样本缺失或越界"
+                    );
+                }
                 for b in row.battle.iter().chain(&row.battle_live) {
                     ensure!(
                         if let Some(hits) = b.contacts {
@@ -538,7 +609,7 @@ impl Request {
     pub fn capture(&self, inputs: &[PathBuf], out: &Path) -> Result<Profile> {
         ensure!(
             self.workspace.starts_with('/')
-                && (1..=2).contains(&inputs.len())
+                && (1..=3).contains(&inputs.len())
                 && !self.views.is_empty()
                 && self.views.iter().all(|v| VIEWS.iter().any(|(k, _)| k == v))
                 && self.aim.is_finite()
@@ -549,15 +620,25 @@ impl Request {
         let mut cmd = workspace_command(&self.workspace);
         cmd.args(["mc-tools/mc.py", "server", "lab", "profile"]);
         let mut hashes = Vec::new();
-        for path in inputs {
+        let mut middle = None;
+        for (i, path) in inputs.iter().enumerate() {
             ensure!(fs::metadata(path)?.len() <= 256 << 20, "采样包过大");
             hashes.push(crate::pack::hash(&fs::read(path)?));
             let path = std::path::absolute(path)?;
             #[cfg(windows)]
             let path = convert(path.to_str().context("ZIP 路径无效")?, "-u")?;
-            cmd.arg(path);
+            if inputs.len() == 3 && i == 1 {
+                middle = Some(path);
+            } else {
+                cmd.arg(path);
+            }
+        }
+        if let Some(path) = middle {
+            cmd.arg("--middle").arg(path);
         }
         cmd.args([
+            "--quiet-builds",
+            "--avoid-save",
             "--views",
             &self.views.join(","),
             "--aim",
@@ -726,7 +807,7 @@ impl Profile {
             .report
             .rows
             .iter()
-            .filter(|r| r.id == pack.id && r.key == ["A", "B"][index])
+            .filter(|r| r.id == pack.id && r.key == ["A", "B", "C"][index])
         {
             for n in 0..=p.runs {
                 let phase = if n == 0 {
@@ -871,7 +952,7 @@ impl Profile {
             .report
             .rows
             .iter()
-            .filter(|v| v.key == ["A", "B"][idx] && v.id == p.doc.id)
+            .filter(|v| v.key == ["A", "B", "C"][idx] && v.id == p.doc.id)
         {
             for n in 0..=spec.runs {
                 let phase = if n == 0 {
@@ -1006,7 +1087,7 @@ impl Profile {
             .report
             .rows
             .iter()
-            .filter(|v| v.key == ["A", "B"][idx] && v.id == p.doc.id)
+            .filter(|v| v.key == ["A", "B", "C"][idx] && v.id == p.doc.id)
         {
             for n in 0..=spec.runs {
                 let phase = if n == 0 {
@@ -1075,6 +1156,21 @@ impl Profile {
                                     if count > 0 { "缺少" } else { "多出" },
                                     count.unsigned_abs()
                                 ),
+                            );
+                        }
+                    }
+                }
+                if let Some(w) = r.playback.stats.get("warnings") {
+                    for (key, property) in [
+                        ("wedge", "visible"),
+                        ("wsent", "sent"),
+                        ("wclip", "clipped"),
+                        ("wspill", "missed"),
+                    ] {
+                        if b[key] != w[property] {
+                            audit.diff(
+                                None,
+                                format!("{name} · 预警 {key} 应为 {} 实测 {}", w[property], b[key]),
                             );
                         }
                     }
@@ -1151,7 +1247,7 @@ impl Profile {
             .report
             .rows
             .iter()
-            .filter(|r| r.id == id && r.key == ["A", "B"][index])
+            .filter(|r| r.id == id && r.key == ["A", "B", "C"][index])
         {
             for n in 0..=self.report.plan.runs {
                 let phase = if n == 0 {
@@ -1197,5 +1293,74 @@ impl Profile {
             }
         }
         Ok(audit)
+    }
+}
+
+#[derive(Deserialize, Debug)]
+pub struct Terrain {
+    pub format: String,
+    pub minecraft_version: String,
+    pub world: String,
+    pub count: usize,
+    pub boxes: Vec<crate::trial::space::Obstacle>,
+    pub region: BTreeMap<String, i32>,
+}
+impl Terrain {
+    pub fn parse(bytes: &[u8]) -> Result<Self> {
+        ensure!(bytes.len() <= 128 * 1024, "场地文件超过 128 KiB");
+        let d: Self = serde_json::from_slice(bytes)?;
+        ensure!(
+            d.format == "mcfx-terrain"
+                && d.minecraft_version == "1.21.8"
+                && d.boxes.len() <= 128
+                && d.boxes.iter().all(|b| b.valid() && b.solid),
+            "需要 1.21.8 的有效场地快照"
+        );
+        let mut volume = 0;
+        for (i, b) in d.boxes.iter().enumerate() {
+            ensure!(
+                d.boxes[..i]
+                    .iter()
+                    .all(|a| (0..3).any(|j| a.min[j] >= b.max[j] || b.min[j] >= a.max[j])),
+                "场地快照含重叠方块"
+            );
+            volume += (0..3)
+                .map(|j| (b.max[j] - b.min[j]) as usize)
+                .product::<usize>();
+        }
+        ensure!(volume == d.count && volume <= 131072, "场地方块数不一致");
+        Ok(d)
+    }
+    pub fn capture(workspace: &str, coords: [i32; 6]) -> Result<Self> {
+        Self::scan(workspace, coords, false)
+    }
+    pub fn scan(workspace: &str, coords: [i32; 6], local_world: bool) -> Result<Self> {
+        ensure!(
+            workspace.starts_with('/'),
+            "请在本机工作区填写 Linux 绝对路径"
+        );
+        let mut cmd = workspace_command(workspace);
+        cmd.args(["mc-tools/mc.py", "server", "lab", "terrain", "--region"])
+            .args(coords.map(|v| v.to_string()));
+        if local_world {
+            cmd.arg("--local-world");
+        }
+        let res = cmd.output()?;
+        ensure!(
+            res.status.success(),
+            "采集失败   {}",
+            String::from_utf8_lossy(&res.stderr)
+                .lines()
+                .next_back()
+                .unwrap_or("请检查 Observer 模组和机位附近的区块")
+        );
+        let map = Self::parse(&res.stdout)?;
+        for (key, n) in ["x", "y", "z", "radius", "below", "above"]
+            .into_iter()
+            .zip(coords)
+        {
+            ensure!(map.region.get(key) == Some(&n), "采集范围与请求不符");
+        }
+        Ok(map)
     }
 }

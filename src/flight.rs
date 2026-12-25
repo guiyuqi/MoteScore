@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+pub mod ccd;
 pub mod chain;
 pub type V = [f64; 3];
 pub const NAMES: [&str; 6] = ["灵矢", "追魂", "炎弹", "贯星", "回风", "断光"];
@@ -139,6 +140,8 @@ pub struct Shot {
     pub turn: f64,
     pub curve: [V; 2],
     pub radius: f64,
+    #[serde(default, skip_serializing_if = "ccd::Detection::standard")]
+    pub detection: ccd::Detection,
     pub trail: Trail,
     pub spacing: f64,
     pub color: V,
@@ -176,11 +179,12 @@ pub struct Flight {
 #[derive(Clone, Debug)]
 pub(crate) struct Step {
     pub d: V,
-    pub trail: bool,
+    pub q: i32,
 }
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Move {
     pub steps: Vec<Step>,
+    pub trails: Vec<(V, i32)>,
     pub tail: Vec<V>,
 }
 #[derive(Clone, Debug, Serialize)]
@@ -194,6 +198,8 @@ pub struct Contact {
 }
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Frame {
+    #[serde(skip)]
+    pub sweeps: Vec<ccd::Sweep>,
     pub probes: u32,
     pub block_tests: u32,
     pub candidates: u32,
@@ -268,6 +274,7 @@ impl Shot {
             turn: 6.,
             curve: [[-3., 2., 4.], [3., 0., 7.]],
             radius: 0.55,
+            detection: Default::default(),
             trail: Trail::World,
             spacing: 0.28,
             color: [
@@ -437,7 +444,7 @@ impl Shot {
         let mut moves = vec![];
         let mut distance = 0.;
         let mut next = self.spacing;
-        let quantum = (self.radius * 0.8).min(0.22);
+        use ccd::Q;
         let bounded = !matches!(self.motion, Motion::Return | Motion::Bezier | Motion::Orbit);
         for t in 0..self.ticks {
             let v = self.delta(t);
@@ -449,24 +456,24 @@ impl Shot {
             };
             let dir = if len == 0. { [0.; 3] } else { mul(v, 1. / len) };
             let mut m = Move::default();
-            let mut along = 0.;
-            while along + 1e-8 < travel {
-                let emit = self.trail == Trail::World
-                    && next <= distance + (along + quantum).min(travel) + 1e-8;
-                let end = if emit {
-                    (next - distance).min(travel)
-                } else {
-                    (along + quantum).min(travel)
-                };
+            // Physics always runs on the same chord. Separate world-space
+            // stamps retain their residual distance across ticks.
+            let steps = (travel * 8.).ceil().max(1.) as i32;
+            ensure!(steps <= 480, "单刻飞行过远，请缩短射线");
+            for i in 1..=steps {
+                let q = (i * Q + steps / 2) / steps;
                 m.steps.push(Step {
-                    d: mul(dir, end - along).map(round6),
-                    trail: emit,
+                    d: mul(dir, travel * i as f64 / steps as f64).map(round6),
+                    q,
                 });
-                if emit {
-                    next += self.spacing;
-                }
-                along = end;
-                ensure!(m.steps.len() <= 480, "单刻检测过多，请增大间距或缩短射线");
+            }
+            while self.trail == Trail::World && next <= distance + travel + 1e-8 {
+                let v = (next - distance).min(travel);
+                m.trails.push((
+                    mul(dir, v).map(round6),
+                    (v / travel * Q as f64 + 1e-8).floor() as i32,
+                ));
+                next += self.spacing;
             }
             distance += travel;
             if self.trail == Trail::Local {
@@ -649,16 +656,26 @@ impl Flight {
         self.evaluate(&self.plans()?, &chain::Tree::build(self)?)
     }
     pub(crate) fn evaluate(&self, plans: &[Plan], tree: &chain::Tree) -> Result<Playback> {
-        self.evaluate_until(plans, tree, &[])
+        self.evaluate_until(plans, tree, &[], None)
     }
-    pub(crate) fn with_exits(&self, exits: &[u32]) -> Result<Playback> {
-        self.evaluate_until(&self.plans()?, &chain::Tree::build(self)?, exits)
+    pub(crate) fn with_exits(
+        &self,
+        exits: &[u32],
+        launch: crate::trial::space::Launch,
+    ) -> Result<Playback> {
+        self.evaluate_until(
+            &self.plans()?,
+            &chain::Tree::build(self)?,
+            exits,
+            Some(launch),
+        )
     }
     fn evaluate_until(
         &self,
         plans: &[Plan],
         tree: &chain::Tree,
         exits: &[u32],
+        launch: Option<crate::trial::space::Launch<'_>>,
     ) -> Result<Playback> {
         let period = self.period();
         let mut rows = vec![Frame::default(); period as usize];
@@ -705,6 +722,13 @@ impl Flight {
                 if age == 0 {
                     draw(Event::Launch, pos, None);
                 }
+                let sample = |i: usize, d: &Target| match &launch {
+                    Some(l) => add(
+                        sub(l.stage.feet(i, l.tick + age as u32), l.from),
+                        [0., 1., 0.],
+                    ),
+                    None => d.at(age as u32),
+                };
                 let dynamic = s.motion == Motion::Homing;
                 if dynamic {
                     let Some(d) = s
@@ -715,7 +739,7 @@ impl Flight {
                         draw(Event::Lost, pos, None);
                         break;
                     };
-                    let diff = sub(add(s.offset, d.at(age as u32)), pos);
+                    let diff = sub(add(s.offset, sample(0, d)), pos);
                     if norm(diff) > 64. {
                         draw(Event::Lost, pos, None);
                         break;
@@ -723,49 +747,134 @@ impl Flight {
                     turn_toward(diff, &mut yaw, &mut pitch, s.turn);
                 }
                 let vector = |d| if dynamic { rotate(d, yaw, pitch) } else { d };
+                let start = pos;
+                let delta = vector(m.steps.last().unwrap().d);
+                heading.set(delta);
+                let end = add(start, delta);
+                let mut sweep = ccd::Sweep {
+                    slot: slot + 1,
+                    from: start,
+                    to: end,
+                    radius: s.radius,
+                    detection: s.detection,
+                    steps: 0,
+                    blocks: 0,
+                    wall: None,
+                    stop: ccd::Q,
+                    pairs: vec![],
+                };
                 for step in &m.steps {
-                    heading.set(vector(step.d));
-                    pos = add(pos, vector(step.d));
-                    path.push(pos);
-                    row.probes += 1;
+                    let p = add(start, vector(step.d));
+                    sweep.steps += 1;
                     if s.blocks {
-                        row.block_tests += 1;
-                        let y = pos[1] - s.offset[1];
-                        if y < -0.000001 || s.wall_at(pos) {
-                            draw(Event::Block, pos, None);
-                            break 'flight;
+                        sweep.blocks += 1;
+                        let blocked = match &launch {
+                            Some(l) => l
+                                .stage
+                                .field
+                                .space
+                                .solid(l.stage.world(add(l.from, p)))
+                                .is_some(),
+                            None => p[1] - s.offset[1] < -0.000001 || s.wall_at(p),
+                        };
+                        if blocked {
+                            sweep.wall = Some(step.q);
+                            break;
                         }
                     }
-                    // Match the pack's sort=nearest. Keep the original target
-                    // index for repeat-hit cooldown and stable ties.
-                    let mut candidates = [(0usize, 0.0); 8];
-                    let mut found = 0;
-                    for (i, target) in s.targets.iter().enumerate() {
-                        if exits.get(i).is_some_and(|t| age as u32 >= *t) {
-                            continue;
-                        }
-                        let d = norm(sub(pos, add(s.offset, target.at(age as u32))));
-                        if d <= s.radius {
-                            candidates[found] = (i, d);
-                            found += 1;
-                        }
+                }
+                row.probes += sweep.steps;
+                row.block_tests += sweep.blocks;
+                for (i, target) in s.targets.iter().enumerate() {
+                    if exits.get(i).is_some_and(|t| age as u32 >= *t) {
+                        continue;
                     }
-                    candidates[..found].sort_by(|a, b| a.1.total_cmp(&b.1));
-                    for &(i, _) in &candidates[..found] {
-                        row.candidates += 1;
-                        if last[i].is_some_and(|v| s.cooldown == 0 || age as u32 - v < s.cooldown) {
-                            continue;
-                        }
-                        last[i] = Some(age as u32);
-                        count += 1;
-                        draw(Event::Hit, pos, Some(i + 1));
-                        if count >= s.max_hits {
-                            break 'flight;
-                        }
+                    let now = add(s.offset, sample(i, target));
+                    let (shape, blink) = launch.as_ref().map_or((ccd::Hurt::Point, false), |l| {
+                        let a = &l.stage.field.actors[l.stage.targets[i]];
+                        (a.hurt, a.blinks(l.stage.input.tick + l.tick + age as u32))
+                    });
+                    let prior = if age == 0 || blink {
+                        now
+                    } else {
+                        add(
+                            s.offset,
+                            match &launch {
+                                Some(l) => add(
+                                    sub(l.stage.feet(i, l.tick + age as u32 - 1), l.from),
+                                    [0., 1., 0.],
+                                ),
+                                None => target.at(age as u32 - 1),
+                            },
+                        )
+                    };
+                    let entry = ccd::entry(start, end, prior, now, shape, s.radius, s.detection);
+                    sweep.pairs.push(ccd::Pair {
+                        target: i + 1,
+                        actor: launch.as_ref().map(|l| l.stage.targets[i]),
+                        now,
+                        prior,
+                        shape,
+                        blink,
+                        entry,
+                        result: "miss",
+                    });
+                }
+                sweep.pairs.sort_by_key(|p| p.entry.unwrap_or(ccd::Q + 1));
+                let mut stopped = false;
+                for pair in &mut sweep.pairs {
+                    let Some(q) = pair.entry else { continue };
+                    if sweep.wall.is_some_and(|w| q >= w) {
+                        pair.result = "blocked";
+                        continue;
                     }
-                    if step.trail {
-                        draw(Event::Trail, pos, None);
+                    if stopped {
+                        pair.result = "limit";
+                        continue;
                     }
+                    row.candidates += 1;
+                    let i = pair.target - 1;
+                    if last[i].is_some_and(|v| s.cooldown == 0 || age as u32 - v < s.cooldown) {
+                        pair.result = "cooldown";
+                        continue;
+                    }
+                    pair.result = "hit";
+                    last[i] = Some(age as u32);
+                    count += 1;
+                    pos = ccd::at(start, end, q);
+                    draw(Event::Hit, pos, Some(i + 1));
+                    if count >= s.max_hits {
+                        sweep.stop = q;
+                        stopped = true
+                    }
+                }
+                if !stopped {
+                    sweep.stop = sweep.wall.unwrap_or(ccd::Q);
+                    pos = if sweep.wall.is_some() {
+                        add(start, vector(m.steps[sweep.steps as usize - 1].d))
+                    } else {
+                        end
+                    };
+                    if sweep.wall.is_some() {
+                        draw(Event::Block, pos, None);
+                        stopped = true;
+                    }
+                }
+                for &(d, q) in &m.trails {
+                    if !stopped || q < sweep.stop {
+                        draw(Event::Trail, add(start, vector(d)), None)
+                    }
+                }
+                path.extend(
+                    m.steps
+                        .iter()
+                        .filter(|p| p.q < sweep.stop)
+                        .map(|p| add(start, vector(p.d))),
+                );
+                path.push(pos);
+                row.sweeps.push(sweep);
+                if stopped {
+                    break 'flight;
                 }
                 if age + 1 == plan.moves.len() {
                     draw(Event::End, pos, None);

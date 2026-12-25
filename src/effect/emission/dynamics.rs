@@ -18,10 +18,10 @@ enum Kind {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::effect) struct Field {
-    id: String,
+    pub(super) id: String,
     #[serde(rename = "label")]
     _label: Option<String>,
-    enabled: bool,
+    pub(super) enabled: bool,
     kind: Kind,
     center: Curve<Vec3>,
     radius: Curve,
@@ -78,7 +78,7 @@ impl Field {
         }
         result
     }
-    fn acceleration(&self, p: Vec3, t: u32) -> Vec3 {
+    pub(super) fn acceleration(&self, p: Vec3, t: u32) -> Vec3 {
         let power = self.strength.at(t);
         if power == 0. {
             return [0.; 3];
@@ -138,8 +138,8 @@ pub(super) struct Life {
     enabled: bool,
     shorten: f64,
     size_variation: f64,
-    color: Curve<Vec3>,
-    size: Curve,
+    pub(super) color: Curve<Vec3>,
+    pub(super) size: Curve,
     speed: Curve,
     gravity: Curve,
     drag: Curve,
@@ -186,19 +186,22 @@ pub(super) struct Dynamic {
     // Sorted by birth then launch index, just like exported sites. Building
     // a load chart requires only these scales, never simulated positions.
     pub scales: Vec<Vec<f64>>,
-    batches: Vec<OnceLock<Vec<Trace>>>,
+    pub(super) batches: Vec<OnceLock<Vec<Trace>>>,
+    pub(super) report: OnceLock<formation::Report>,
 }
-struct Trace {
-    shot: Shot,
-    path: Vec<Vec3>,
+pub(super) struct Trace {
+    pub(super) shot: Shot,
+    pub(super) path: Vec<Vec3>,
+    pub(super) slot: Option<Box<formation::Slot>>,
 }
 #[derive(Clone, Copy)]
 pub(super) struct Traits {
     pub ticks: u32,
-    variation: f64,
+    pub(super) variation: f64,
+    pub(super) seed: u64,
 }
 impl Traits {
-    fn percent(self, age: u32) -> f64 {
+    pub(super) fn percent(self, age: u32) -> f64 {
         100. * f64::from(age) / f64::from(self.ticks.saturating_sub(1).max(1))
     }
 }
@@ -211,7 +214,11 @@ impl Stream {
             ticks -= (random() * (1. + (l.shorten * f64::from(ticks - 1)).round())) as u32;
             variation += (2. * random() - 1.) * l.size_variation;
         }
-        Traits { ticks, variation }
+        Traits {
+            ticks,
+            variation,
+            seed: self.shot_seed(t, k),
+        }
     }
 }
 impl EmitterIR {
@@ -224,6 +231,9 @@ impl EmitterIR {
         let Some(s) = self.stream.as_mut() else {
             return Ok(());
         };
+        if s.settings.surface.is_some() && s.plan.is_none() {
+            return Ok(());
+        }
         let l = s.settings.life();
         let fields: Vec<_> = fields
             .iter()
@@ -231,7 +241,13 @@ impl EmitterIR {
             .filter(|(_, f)| f.enabled && s.settings.fields.contains(&f.id))
             .map(|(i, _)| i)
             .collect();
-        if s.settings.mode == Mode::Native || (fields.is_empty() && l.is_none()) {
+        if s.settings.mode == Mode::Native
+            || (fields.is_empty()
+                && l.is_none()
+                && s.plan.is_none()
+                && s.settings.behaviors.is_empty()
+                && !s.settings.events.as_ref().is_some_and(events::Book::active))
+        {
             return Ok(());
         }
         let mut scales = vec![vec![]; duration as usize];
@@ -250,13 +266,14 @@ impl EmitterIR {
                         || self.appearance.scale.at(at),
                         |l| (l.size.sample(a.percent(age)) * a.variation).clamp(0.01, 4.),
                     );
-                    scales[at as usize].push(size);
+                    scales[at as usize].push(behavior::size(&s.settings.behaviors, age, a, size));
                 }
             }
         }
         s.dynamic = Some(Dynamic {
             fields,
             scales,
+            report: Default::default(),
             batches: (0..duration).map(|_| OnceLock::new()).collect(),
         });
         Ok(())
@@ -273,6 +290,8 @@ impl Effect {
         };
         let mut path = Vec::with_capacity(len as usize);
         let mut pos = shot.origin;
+        let mut baseline = pos;
+        let mut motion = behavior::Motion::new(t);
         let mut velocity = shot.velocity;
         let mut force_velocity = [0.; 3];
         let mut force_offset = [0.; 3];
@@ -286,6 +305,7 @@ impl Effect {
             for &i in &cache.fields {
                 accel = plus(accel, self.fields[i].acceleration(pos, t + age));
             }
+            let previous = pos;
             if let Some(l) = s.settings.life() {
                 let a = shot.traits.percent(age);
                 let spin = l.spin_deg.sample(a).to_radians();
@@ -309,8 +329,38 @@ impl Effect {
                 force_velocity = scale(plus(force_velocity, accel), 1. - s.settings.drag);
                 pos = plus(shot.trail(&s.settings, age + 1), force_offset);
             }
+            if !s.settings.behaviors.is_empty() {
+                let next = pos;
+                pos = motion.step(
+                    &s.settings.behaviors,
+                    shot,
+                    age,
+                    previous,
+                    minus(next, baseline),
+                );
+                baseline = next;
+            }
         }
         path
+    }
+    pub(super) fn cached_traces<'a>(
+        &self,
+        e: &EmitterIR,
+        s: &'a Stream,
+        birth: u32,
+    ) -> Option<&'a [Trace]> {
+        let batch = s.dynamic.as_ref()?.batches.get(birth as usize)?;
+        Some(batch.get_or_init(|| {
+            let mut out = Vec::with_capacity(s.amount(birth));
+            self.shots(e, s, birth, usize::MAX, |shot| {
+                out.push(Trace {
+                    slot: None,
+                    path: self.trace(s, &shot, birth),
+                    shot,
+                })
+            });
+            out
+        }))
     }
     pub(super) fn simulated<'a>(
         &'a self,
@@ -329,18 +379,9 @@ impl Effect {
             if s.amount(birth) == 0 {
                 continue;
             }
-            let traces = cache.batches[birth as usize].get_or_init(|| {
-                let mut out = Vec::with_capacity(s.amount(birth));
-                self.shots(e, s, birth, usize::MAX, |shot| {
-                    out.push(Trace {
-                        path: self.trace(s, &shot, birth),
-                        shot,
-                    })
-                });
-                out
-            });
+            let traces = self.cached_traces(e, s, birth).unwrap();
             let age = t - birth;
-            for tr in traces {
+            for (ordinal, tr) in traces.iter().enumerate() {
                 let shot = &tr.shot;
                 if native > 0 && age == 0 {
                     sites.push(Site {
@@ -356,16 +397,24 @@ impl Effect {
                 let Some(&pos) = tr.path.get(age as usize) else {
                     continue;
                 };
+                let held = e.relay.live(t, birth, ordinal);
                 let color = s.settings.life().map_or_else(
                     || shot.color.unwrap_or(dust.color),
                     |l| l.color.sample(shot.traits.percent(age)),
                 );
                 sites.push(Site {
                     emitter: &e.id,
-                    index: shot.index,
+                    index: shot.index
+                        | if held.is_some_and(|p| p.protected) {
+                            crate::effect::PROTECTED_INDEX
+                        } else {
+                            0
+                        },
                     position: minus(pos, offset),
                     dust: ParticleIR {
-                        color,
+                        color: held.and_then(|p| p.color).unwrap_or_else(|| {
+                            behavior::color(&s.settings.behaviors, age, shot.traits, color)
+                        }),
                         scale: *sizes.next().unwrap(),
                         ..dust
                     },

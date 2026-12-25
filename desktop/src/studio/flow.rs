@@ -44,48 +44,145 @@ mod viewport;
 const SKY: &[u8] = include_bytes!("../../../examples/skyfall.scene.json");
 pub(super) const FALL: &[u8] = include_bytes!("../../../examples/fall.mcfx.json");
 const ASTRAL: &[u8] = include_bytes!("../../../examples/astral.scene.json");
-const BUILTINS: [(&str, &[u8]); 23] = [
-    ("bloom", BLOOM),
-    ("glyph", GLYPH),
-    ("rise", RISE),
-    ("abyss", ABYSS),
-    ("fall", FALL),
-    ("burst", BURST),
-    ("orrery", ORRERY),
-    ("wisp", WISP),
-    ("crystal", CRYSTAL),
-    ("sigil", SIGIL),
-    ("arc", ARC),
-    ("orbit", ORBIT),
-    ("nova", NOVA),
-    ("example_ring", RING),
+const BUILTINS: &[(&str, &str, &[u8])] = &[
+    ("bloom", "绽星 · 法阵展开", BLOOM),
+    ("glyph", "羽书 · 符文逐绘", GLYPH),
+    ("rise", "升华 · 天穹之印", RISE),
+    ("abyss", "归墟 · 星海坍缩", ABYSS),
+    ("fall", "坠星 · 破空", FALL),
+    ("burst", "白昼 · 星爆", BURST),
+    ("orrery", "星仪 · 双环共振", ORRERY),
+    ("wisp", "巡星", WISP),
+    ("crystal", "星棱", CRYSTAL),
+    ("sigil", "星晷", SIGIL),
+    ("arc", "星弧", ARC),
+    ("orbit", "星轨", ORBIT),
+    ("nova", "星涌", NOVA),
+    ("example_ring", "单环", RING),
     (
         "txarc",
+        "淬锋 · 刀光",
         include_bytes!("../../../examples/temper/txarc.mcfx.json"),
     ),
-    ("dial", include_bytes!("../../../examples/dial.mcfx.json")),
-    ("plume", include_bytes!("../../../examples/plume.mcfx.json")),
-    ("facet", include_bytes!("../../../examples/facet.mcfx.json")),
+    (
+        "dial",
+        "星律 · 八方星盘",
+        include_bytes!("../../../examples/dial.mcfx.json"),
+    ),
+    (
+        "plume",
+        "星律 · 流光瓣",
+        include_bytes!("../../../examples/plume.mcfx.json"),
+    ),
+    (
+        "facet",
+        "星律 · 星核",
+        include_bytes!("../../../examples/facet.mcfx.json"),
+    ),
     (
         "warning",
+        "落点预警",
         include_bytes!("../../../examples/warning.mcfx.json"),
     ),
     (
         "sharc",
+        "掠影 · 弧",
         include_bytes!("../../../examples/shade/sharc.mcfx.json"),
     ),
     (
         "shlift",
+        "掠影 · 挑",
         include_bytes!("../../../examples/shade/shlift.mcfx.json"),
     ),
     (
         "shring",
+        "掠影 · 环",
         include_bytes!("../../../examples/shade/shring.mcfx.json"),
     ),
     (
         "shpair",
+        "掠影 · 双",
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
+    ("luoyu", "云汀 · 落羽", LUOYU),
+    ("yiling", "云汀 · 一翎", YILING),
+    ("tuzhu", "云海 · 吐珠", TUZHU),
+    ("tuzhu_a", "云海 · 吐珠 · 衔光", TUZHU_A),
+    ("tuzhu_b", "云海 · 吐珠 · 固定", TUZHU_B),
+    ("liuyu", "云汀 · 流羽", LIUYU),
+    ("yihen", "云汀 · 一痕", YIHEN),
+    ("orb", "云海 · 衔光", ORB),
+    ("orb_a", "云海 · 衔光 · 原版", ORB_A),
+    ("orb_b", "云海 · 衔光 · 固定", ORB_B),
+    ("luan", "云汀 · 青鸾", LUAN),
+    ("suling", "云汀 · 素翎", SULING),
+    ("whelp", "云海 · 幼龙", WHELP),
+    ("whelp_a", "云海 · 幼龙 · 基础", WHELP_A),
+    ("whelp_b", "云海 · 幼龙 · 比例", WHELP_B),
+    ("crane", "云汀 · 惊鸿", CRANE),
+    ("egret", "云汀 · 一羽", EGRET),
+    ("glance", "云海 · 回眸", GLANCE),
+    ("glanceb", "云海 · 回眸 · 姿态", GLANCEB),
+    ("coil", "云海 · 盘龙", COIL),
+    ("brush", "云海 · 行墨", BRUSH),
+    ("tide", "灯河 · 洄游", TIDE),
+    ("tide_r", "灯河 · 洄游 · 整移", TIDE_R),
+    ("dragon", "云海 · 游龙", DRAGON),
+    ("inkline", "云海 · 一笔", INKLINE),
+    ("carp", "灯河 · 灵鲤", CARP),
+    ("carp_n", "灯河 · 灵鲤 · 骨架", CARP_N),
+    ("jin", "灯河 · 锦游", JIN),
+    ("bai", "灯河 · 白描", BAI),
+    ("wake", "花信 · 蝶醒", WAKE),
+    ("jin_p", "灯河 · 锦游 · 外观", JIN_P),
+    ("bai_p", "灯河 · 白描 · 外观", BAI_P),
+    ("wake_p", "花信 · 蝶醒 · 外观", WAKE_P),
+    ("shoal", "灯河 · 游鳞", SHOAL),
+    ("koi", "灯河 · 一尾", KOI),
+    ("nectar", "花信 · 逐香", NECTAR),
+    ("starlet", "灯河 · 星漪", RIPPLE),
+    ("eddy", "灯河 · 微澜", EDDY),
+    ("aroma", "花信 · 香痕", AROMA),
+    ("rain", "灯河 · 星雨", RAIN),
+    ("twinkle", "灯河 · 点星", TWINKLE),
+    ("scent", "花信 · 留香", SCENT),
+    ("meteor", "灯河 · 星落", METEOR),
+    ("vesper", "灯河 · 余芒", VESPER),
+    ("zephyr", "花信 · 风种", ZEPHYR),
+    ("ever", "灯河 · 长明", EVER),
+    ("six", "灯河 · 六芒", SIX),
+    ("gleam", "花信 · 凝光", GLEAM),
+    ("aster", "灯河 · 星绽", ASTER),
+    ("bow", "灯河 · 月弦", BOW),
+    ("pearl", "花信 · 露华", PEARL),
+    ("crown", "灯河 · 星冕", CROWN),
+    ("lune", "灯河 · 月弧", LUNE),
+    ("dew", "花信 · 凝露", DEW),
+    ("tempo", "灯河 · 合星", TEMPO),
+    ("even", "灯河 · 引星 · 等距版", EVEN),
+    ("line", "灯河 · 一线", LINE),
+    ("chime", "花信 · 归萤 · 同步版", CHIME),
+    ("river", "灯河 · 引星", RIVER),
+    ("reed", "灯河 · 疏星", REED),
+    ("home", "花信 · 归萤", HOMEWARD),
+    ("drift", "灯河 · 直升", DRIFT),
+    ("firefly", "花信 · 流萤", FIREFLY),
+    ("ember", "花信 · 萤火", EMBER),
+    ("stars", "蝶梦 · 星屑", STARS),
+    ("gilt", "折扇 · 飞金", GILT),
+    ("fleck", "折扇 · 疏金", FLECK),
+    ("scales", "蝶梦 · 鳞光", SCALES),
+    ("fan", "折扇 · 游金", FAN),
+    ("silk", "折扇 · 素金", SILK),
+    ("halo", "蝶梦 · 回环", HALO),
+    ("glow", "蝶梦 · 流光", GLOW),
+    ("glint", "蝶梦 · 微光", GLINT),
+    ("pollen", "花信 · 朝露", POLLEN),
+    ("wing", "蝶梦 · 振羽", WING),
+    ("airwing", "蝶梦 · 轻羽", AIRWING),
+    ("flora", "花信 · 重绽", FLORA),
+    ("petal", "花信 · 一瓣春风", PETAL),
+    ("petal_s", "花信 · 留白", PETAL_S),
 ];
 const AMBER: Color32 = Color32::from_rgb(255, 193, 109);
 const PAPER: Color32 = Color32::from_rgb(225, 235, 247);
@@ -106,7 +203,7 @@ fn builtin(id: &str) -> Result<Source> {
         .iter()
         .find(|v| v.0 == id)
         .context("内置效果不存在")?;
-    Source::new(id, s.1.to_vec(), Policy::default())
+    Source::new(id, s.2.to_vec(), Policy::default())
 }
 fn camera() -> Camera {
     Camera {
@@ -1252,6 +1349,11 @@ impl Studio {
     pub(super) fn draw_flow(&mut self, ctx: &egui::Context) {
         let mut flow = self.workflow.take().unwrap();
         flow.draw(ctx, self.invert_x);
+        if std::mem::take(&mut flow.batch.blank) && flow.pending.is_none() {
+            self.request(Pending::Document(assembly::blank()));
+            ctx.request_repaint();
+            return;
+        }
         if std::mem::take(&mut flow.batch.edit_source) && flow.pending.is_none() {
             self.workflow = Some(flow);
             if let Err(e) = self.enter_pattern() {
@@ -1309,6 +1411,45 @@ impl Studio {
         }
         self.workflow(None)?;
         let flow = self.workflow.as_mut().unwrap();
+        if tab.starts_with("slip") {
+            let mut ed = trial::Editor::new(
+                mcfx::trial::Trial::slip(
+                    if tab == "slip" { 1 } else { 3 },
+                    mcfx::accord::Policy::Fair,
+                ),
+                None,
+                &flow.root,
+            )?;
+            ed.t = t;
+            flow.trial = Some(ed);
+            return Ok(());
+        }
+        if tab.starts_with("bounds") {
+            let mut ed = trial::Editor::new(
+                mcfx::trial::Trial::bounds(
+                    if tab == "bounds" { 1 } else { 3 },
+                    mcfx::accord::Policy::Fair,
+                ),
+                None,
+                &flow.root,
+            )?;
+            ed.t = t;
+            flow.trial = Some(ed);
+            return Ok(());
+        }
+        if tab.starts_with("evade") {
+            let mut ed = trial::Editor::new(
+                mcfx::trial::Trial::evade(
+                    if tab == "evade" { 2 } else { 4 },
+                    mcfx::accord::Policy::Fair,
+                ),
+                None,
+                &flow.root,
+            )?;
+            ed.t = t;
+            flow.trial = Some(ed);
+            return Ok(());
+        }
         if tab.starts_with("clash") {
             let mut e = trial::Editor::new(
                 mcfx::trial::Trial::clash(

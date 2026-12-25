@@ -1,0 +1,728 @@
+{
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "mark_0",
+      "label": "左前翅",
+      "modifiers": [],
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.72,
+              0.86
+            ]
+          },
+          "scale": {
+            "const": 0.86
+          }
+        },
+        "count": {
+          "const": 1
+        },
+        "delta": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "particle": "minecraft:dust",
+        "point_color": "ignore",
+        "speed": {
+          "const": 0.0
+        },
+        "visibility": "normal"
+      },
+      "schedule": {
+        "end_tick": 8,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "scale": {
+          "const": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "easing": "smooth",
+              "value": [
+                -0.8056,
+                0.46,
+                0.0
+              ]
+            },
+            {
+              "tick": 2,
+              "easing": "smooth",
+              "value": [
+                -0.5624,
+                0.53,
+                0.418
+              ]
+            },
+            {
+              "tick": 4,
+              "easing": "smooth",
+              "value": [
+                -0.3192,
+                0.46,
+                0.0
+              ]
+            },
+            {
+              "tick": 6,
+              "easing": "smooth",
+              "value": [
+                -0.5624,
+                0.39,
+                -0.418
+              ]
+            },
+            {
+              "tick": 7,
+              "easing": "smooth",
+              "value": [
+                -0.7344,
+                0.4105,
+                -0.2956
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "id": "mark_1",
+      "label": "左翅根",
+      "modifiers": [],
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.98,
+              0.86
+            ]
+          },
+          "scale": {
+            "const": 0.5
+          }
+        },
+        "count": {
+          "const": 1
+        },
+        "delta": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "particle": "minecraft:dust",
+        "point_color": "ignore",
+        "speed": {
+          "const": 0.0
+        },
+        "visibility": "normal"
+      },
+      "schedule": {
+        "end_tick": 8,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "scale": {
+          "const": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "easing": "smooth",
+              "value": [
+                -0.2014,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 2,
+              "easing": "smooth",
+              "value": [
+                -0.1406,
+                0.07,
+                0.1045
+              ]
+            },
+            {
+              "tick": 4,
+              "easing": "smooth",
+              "value": [
+                -0.0798,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 6,
+              "easing": "smooth",
+              "value": [
+                -0.1406,
+                -0.07,
+                -0.1045
+              ]
+            },
+            {
+              "tick": 7,
+              "easing": "smooth",
+              "value": [
+                -0.1836,
+                -0.0495,
+                -0.0739
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "id": "mark_2",
+      "label": "左后翅",
+      "modifiers": [],
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.32,
+              0.56
+            ]
+          },
+          "scale": {
+            "const": 0.7
+          }
+        },
+        "count": {
+          "const": 1
+        },
+        "delta": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "particle": "minecraft:dust",
+        "point_color": "ignore",
+        "speed": {
+          "const": 0.0
+        },
+        "visibility": "normal"
+      },
+      "schedule": {
+        "end_tick": 8,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "scale": {
+          "const": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "easing": "smooth",
+              "value": [
+                -0.5724,
+                -0.18,
+                0.0
+              ]
+            },
+            {
+              "tick": 2,
+              "easing": "smooth",
+              "value": [
+                -0.3996,
+                -0.11,
+                0.297
+              ]
+            },
+            {
+              "tick": 4,
+              "easing": "smooth",
+              "value": [
+                -0.2268,
+                -0.18,
+                0.0
+              ]
+            },
+            {
+              "tick": 6,
+              "easing": "smooth",
+              "value": [
+                -0.3996,
+                -0.25,
+                -0.297
+              ]
+            },
+            {
+              "tick": 7,
+              "easing": "smooth",
+              "value": [
+                -0.5218,
+                -0.2295,
+                -0.21
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "id": "mark_3",
+      "label": "右前翅",
+      "modifiers": [],
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.72,
+              0.86
+            ]
+          },
+          "scale": {
+            "const": 0.86
+          }
+        },
+        "count": {
+          "const": 1
+        },
+        "delta": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "particle": "minecraft:dust",
+        "point_color": "ignore",
+        "speed": {
+          "const": 0.0
+        },
+        "visibility": "normal"
+      },
+      "schedule": {
+        "end_tick": 8,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "scale": {
+          "const": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "easing": "smooth",
+              "value": [
+                0.8056,
+                0.46,
+                0.0
+              ]
+            },
+            {
+              "tick": 2,
+              "easing": "smooth",
+              "value": [
+                0.5624,
+                0.53,
+                0.418
+              ]
+            },
+            {
+              "tick": 4,
+              "easing": "smooth",
+              "value": [
+                0.3192,
+                0.46,
+                0.0
+              ]
+            },
+            {
+              "tick": 6,
+              "easing": "smooth",
+              "value": [
+                0.5624,
+                0.39,
+                -0.418
+              ]
+            },
+            {
+              "tick": 7,
+              "easing": "smooth",
+              "value": [
+                0.7344,
+                0.4105,
+                -0.2956
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "id": "mark_4",
+      "label": "右翅根",
+      "modifiers": [],
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.98,
+              0.86
+            ]
+          },
+          "scale": {
+            "const": 0.5
+          }
+        },
+        "count": {
+          "const": 1
+        },
+        "delta": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "particle": "minecraft:dust",
+        "point_color": "ignore",
+        "speed": {
+          "const": 0.0
+        },
+        "visibility": "normal"
+      },
+      "schedule": {
+        "end_tick": 8,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "scale": {
+          "const": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "easing": "smooth",
+              "value": [
+                0.2014,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 2,
+              "easing": "smooth",
+              "value": [
+                0.1406,
+                0.07,
+                0.1045
+              ]
+            },
+            {
+              "tick": 4,
+              "easing": "smooth",
+              "value": [
+                0.0798,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 6,
+              "easing": "smooth",
+              "value": [
+                0.1406,
+                -0.07,
+                -0.1045
+              ]
+            },
+            {
+              "tick": 7,
+              "easing": "smooth",
+              "value": [
+                0.1836,
+                -0.0495,
+                -0.0739
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "id": "mark_5",
+      "label": "右后翅",
+      "modifiers": [],
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.32,
+              0.56
+            ]
+          },
+          "scale": {
+            "const": 0.7
+          }
+        },
+        "count": {
+          "const": 1
+        },
+        "delta": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "particle": "minecraft:dust",
+        "point_color": "ignore",
+        "speed": {
+          "const": 0.0
+        },
+        "visibility": "normal"
+      },
+      "schedule": {
+        "end_tick": 8,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "scale": {
+          "const": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "easing": "smooth",
+              "value": [
+                0.5724,
+                -0.18,
+                0.0
+              ]
+            },
+            {
+              "tick": 2,
+              "easing": "smooth",
+              "value": [
+                0.3996,
+                -0.11,
+                0.297
+              ]
+            },
+            {
+              "tick": 4,
+              "easing": "smooth",
+              "value": [
+                0.2268,
+                -0.18,
+                0.0
+              ]
+            },
+            {
+              "tick": 6,
+              "easing": "smooth",
+              "value": [
+                0.3996,
+                -0.25,
+                -0.297
+              ]
+            },
+            {
+              "tick": 7,
+              "easing": "smooth",
+              "value": [
+                0.5218,
+                -0.2295,
+                -0.21
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "moth",
+  "label": "振翅粉蝶",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "seed": 7,
+  "timeline": {
+    "duration_ticks": 8,
+    "loop": false
+  }
+}

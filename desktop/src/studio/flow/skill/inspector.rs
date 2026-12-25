@@ -16,6 +16,24 @@ impl StudioSkill {
         let Some(track) = self.doc.tracks.get(self.slot) else {
             return;
         };
+        if let Cue::Warning(w) = &track.action {
+            let id = w.area.clone();
+            match self.doc.remove_warning(&id) {
+                Ok(_) => self.select(self.doc.index(&id)),
+                Err(e) => self.error = Some(e.to_string()),
+            }
+            return;
+        }
+        if self.doc.warning_for(&track.id).is_some()
+            || self
+                .doc
+                .tracks
+                .iter()
+                .any(|k| k.fit.as_ref() == Some(&track.id))
+        {
+            self.error = Some("该区域还被预警或装饰引用，请先解除联动。".into());
+            return;
+        }
         if let Some(k) = self
             .doc
             .tracks
@@ -115,6 +133,50 @@ impl StudioSkill {
             ui.label("先从素材页添加一个片段。");
             return;
         };
+        let linked = self.doc.warning_for(&current.id);
+        let zones: Vec<_> = self
+            .doc
+            .tracks
+            .iter()
+            .filter(|t| matches!(t.action, Cue::Zone(_)))
+            .map(|t| (t.id.clone(), t.label.clone()))
+            .collect();
+        if matches!(current.action, Cue::Zone(_)) {
+            if let Some(j) = linked {
+                if ui.link("预警结束时结算 · 编辑预警 ›").clicked() {
+                    self.select(j);
+                    return;
+                }
+            } else {
+                let lead = if current.delay == 0 {
+                    16
+                } else {
+                    current.delay.min(160)
+                };
+                if ui
+                    .button(format!("生成联动预警 · {lead} t"))
+                    .on_hover_text("有延迟时沿用原结算时间，立即结算时增加 16 刻准备时间。")
+                    .clicked()
+                {
+                    let id = current.id.clone();
+                    match self.doc.warn(&id, lead) {
+                        Ok(key) => self.select(self.doc.index(&key)),
+                        Err(e) => self.error = Some(e.to_string()),
+                    }
+                    return;
+                }
+            }
+        }
+        if let Cue::Warning(w) = &current.action {
+            if ui.link(format!("编辑作用区域 · {} ›", w.area)).clicked() {
+                self.select(self.doc.index(&w.area));
+                return;
+            }
+            if ui.small_button("解除联动并保留结算时间").clicked() {
+                self.delete();
+                return;
+            }
+        }
         let parents: Vec<_> = self
             .doc
             .tracks
@@ -145,56 +207,58 @@ impl StudioSkill {
             );
         });
         ui.add_space(8.);
-        ui.colored_label(DIM, "计时起点");
-        let title = k
-            .after
-            .as_ref()
-            .and_then(|id| parents.iter().find(|p| p.0 == *id))
-            .map_or("施法开始", |p| p.1.as_str());
-        egui::ComboBox::from_id_salt(("time_from", i))
-            .selected_text(title)
-            .width(ui.available_width())
-            .show_ui(ui, |ui| {
-                if ui
-                    .selectable_value(&mut k.after, None, "施法开始")
-                    .clicked()
-                {
-                    k.on = Signal::Start;
-                }
-                for (id, name, signals) in &parents {
+        ui.add_enabled_ui(linked.is_none(), |ui| {
+            ui.colored_label(DIM, "计时起点");
+            let title = k
+                .after
+                .as_ref()
+                .and_then(|id| parents.iter().find(|p| p.0 == *id))
+                .map_or("施法开始", |p| p.1.as_str());
+            egui::ComboBox::from_id_salt(("time_from", i))
+                .selected_text(title)
+                .width(ui.available_width())
+                .show_ui(ui, |ui| {
                     if ui
-                        .selectable_value(
-                            &mut k.after,
-                            Some(id.clone()),
-                            format!("{name}  ·  {id}"),
-                        )
-                        .changed()
+                        .selectable_value(&mut k.after, None, "施法开始")
+                        .clicked()
                     {
-                        k.on = if signals.contains(&Signal::Hit) {
-                            Signal::Hit
-                        } else {
-                            Signal::End
-                        };
+                        k.on = Signal::Start;
                     }
-                }
-            });
-        if let Some(id) = &k.after
-            && let Some(parent) = parents.iter().find(|p| p.0 == *id)
-        {
-            ui.horizontal_wrapped(|ui| {
-                for &signal in parent.2 {
-                    ui.selectable_value(&mut k.on, signal, signal.title());
-                }
-            });
-        }
-        ui.horizontal(|ui| {
-            ui.label("延时");
-            ui.add(DragValue::new(&mut k.delay).range(0..=320).suffix(" t"));
-            if let Some(o) = selected {
-                ui.colored_label(MINT, format!("本轮第 {} 刻触发", o.start));
-            } else {
-                ui.colored_label(AMBER, "本轮未触发");
+                    for (id, name, signals) in &parents {
+                        if ui
+                            .selectable_value(
+                                &mut k.after,
+                                Some(id.clone()),
+                                format!("{name}  ·  {id}"),
+                            )
+                            .changed()
+                        {
+                            k.on = if signals.contains(&Signal::Hit) {
+                                Signal::Hit
+                            } else {
+                                Signal::End
+                            };
+                        }
+                    }
+                });
+            if let Some(id) = &k.after
+                && let Some(parent) = parents.iter().find(|p| p.0 == *id)
+            {
+                ui.horizontal_wrapped(|ui| {
+                    for &signal in parent.2 {
+                        ui.selectable_value(&mut k.on, signal, signal.title());
+                    }
+                });
             }
+            ui.horizontal(|ui| {
+                ui.label("延时");
+                ui.add(DragValue::new(&mut k.delay).range(0..=320).suffix(" t"));
+                if let Some(o) = selected {
+                    ui.colored_label(MINT, format!("本轮第 {} 刻触发", o.start));
+                } else {
+                    ui.colored_label(AMBER, "本轮未触发");
+                }
+            });
         });
         ui.separator();
         if matches!(k.action, Cue::Visual { .. })
@@ -208,6 +272,22 @@ impl StudioSkill {
         match &mut k.action {
             Cue::Visual { scale, offset, .. } => {
                 use mcfx::skill::temper::Style;
+                if !zones.is_empty() {
+                    egui::ComboBox::from_label("区域缩放")
+                        .selected_text(k.fit.as_deref().unwrap_or("独立"))
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut k.fit, None, "独立");
+                            for (id, label) in &zones {
+                                ui.selectable_value(
+                                    &mut k.fit,
+                                    Some(id.clone()),
+                                    format!("{label} · {id}"),
+                                );
+                            }
+                        })
+                        .response
+                        .on_hover_text("用单位图案，倍率乘以区域半径或长边。位置沿用本轨的事件。");
+                }
                 ui.label("淬锋预设");
                 ui.horizontal_wrapped(|ui| {
                     if ui
@@ -247,6 +327,7 @@ impl StudioSkill {
                 });
                 ui.colored_label(DIM, "命中、撞墙、到期与丢失将启动对应分支。");
             }
+            Cue::Warning(w) => warning_editor(ui, w, &mut k.contour),
             Cue::Zone(z) => {
                 debug::zone_editor(ui, z);
                 hook = Some(&mut z.callback);
@@ -307,7 +388,7 @@ impl StudioSkill {
                 self.tab = 1;
             }
         }
-        ui.horizontal(|ui| {
+        ui.add_enabled_ui(!matches!(k.action, Cue::Warning(_)), |ui| {
             ui.label("最低强度");
             ui.add(DragValue::new(&mut k.min_power).range(0..=1000));
         });
@@ -324,7 +405,13 @@ impl StudioSkill {
                 self.doc.tracks.swap(i, i + 1);
                 self.select(i + 1);
             }
-            if ui.button("复制").clicked() {
+            if ui
+                .add_enabled(
+                    !matches!(self.doc.tracks[i].action, Cue::Warning(_)) && linked.is_none(),
+                    Button::new("复制"),
+                )
+                .clicked()
+            {
                 let mut c = self.doc.tracks[i].clone();
                 self.add_track(&c.label, c.action.clone());
                 c.id = self.doc.tracks[self.slot].id.clone();

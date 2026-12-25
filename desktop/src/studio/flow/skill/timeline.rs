@@ -4,6 +4,7 @@ fn color(a: &Cue) -> Color32 {
     match a {
         Cue::Projectile { .. } => hue(5),
         Cue::Visual { .. } => MINT,
+        Cue::Warning(_) => Color32::from_rgb(255, 130, 61),
         Cue::Power { .. } => hue(3),
         Cue::Area { .. } | Cue::Zone(_) => AMBER,
         Cue::Callback { .. } => hue(4),
@@ -286,6 +287,7 @@ impl StudioSkill {
                             jump = Some(occ.start);
                         }
                         if drag.drag_started()
+                            && self.plan.doc.warning_for(&k.id).is_none()
                             && let Some(p) = ui.input(|v| v.pointer.press_origin())
                         {
                             self.grab = Some((i, k.delay, p.x));

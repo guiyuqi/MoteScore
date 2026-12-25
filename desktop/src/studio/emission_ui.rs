@@ -130,6 +130,17 @@ impl Studio {
             &mut self.library.open,
         );
         ui.add_space(3.);
+        let l = &mut self.doc["emitters"][self.selected];
+        if l["source"]["kind"] == "surface_stream" {
+            if l["emission"]["surface"]["own_color"] == true && Track::Color.edit(ui, l, self.tick)
+            {
+                self.running = false;
+            }
+            if Track::Size.edit(ui, l, self.tick) {
+                self.running = false;
+            }
+        }
+        self.surface_inspector(ui);
         if !self.emitter_active() {
             ui.label("使用此图层的采样点发射粒子。原有形状、动画和分组都能保留。");
             if accent(ui, "启用图案发射") {
@@ -141,7 +152,13 @@ impl Studio {
         let t = self.tick;
         let l = node.get(&self.doc);
         let id = l["id"].as_str().unwrap();
-        let total = self.effect.layer_count(id);
+        let total = self
+            .material_index(self.selected)
+            .map(|root| self.doc["emitters"][root]["id"].as_str().unwrap())
+            .map_or_else(
+                || self.effect.layer_count(id),
+                |id| self.effect.layer_count(id),
+            );
         let (native, trail) = self.effect.emission_load(id, t).unwrap_or_default();
         if !node.visible(&self.doc) {
             ui.colored_label(Color32::GOLD, "图层或所属组已隐藏，启用后可在视口编辑。");
@@ -156,7 +173,9 @@ impl Studio {
         let once = l["schedule"]["type"] == "once";
         let l = node.edit(&mut self.doc);
         ui.horizontal(|ui| {
-            check(ui, &mut l["emission"]["draw_source"], "保留原图案");
+            if l["source"]["kind"] != "surface_stream" {
+                check(ui, &mut l["emission"]["draw_source"], "保留原图案");
+            }
             check(ui, &mut l["emission"]["reroll"], "每次重采样");
         });
         if self.editor.area {

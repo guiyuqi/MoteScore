@@ -4,11 +4,217 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.31.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.56.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-`dev` 上的 Studio 和编译器已更新到 0.31.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.56.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+
+[艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 云汀 · 落羽与云海 · 吐珠
+
+从首页打开「云汀 · 落羽」，暂停到第 120 刻，选中「金羽 · 起」。拖动底轨的金色菱形改脱离时刻，拖蓝点改抛出方向。双击羽毛进入源图案，改一笔再返回。想从简单的动作开始，可以打开「云汀 · 一翎」。
+
+工程中可共用带动画的图案，也能将整组挂点、运动联动和外观存为预设。「云海 · 吐珠」保留「衔光」原版、固定配额和智能调配三版。第 114 刻光珠离口，试着从近景比较第 145 刻的光珠与龙首。
+
+[从空白制作五份作品](examples/FEATHER.md) · [四机位对照](dist/studies/feather/gallery/index.html) · [落羽短片](dist/studies/feather/gallery/feather.mp4) · [Windows 开发版](dist/MCFX-Studio-0.56.0-windows-x64.zip)
+
+![金羽的飞行轨迹和脱离时刻](docs/images/feather.png)
+
+## 云汀 · 流羽与云海 · 衔光
+
+在示例与教程中打开「云汀 · 流羽」，暂停并跳到第 107 刻。进入「骨架 → 随动特效」，选中底部的「翼尖光迹」，把视口中的金色挂点拖到羽尖。播放时，金色沿羽缘流动。展翅加速时，碎光会带着翼尖的速度飞出去。简约版「一痕」只给翼尖留两道笔触。
+
+「云海 · 衔光」以「幼龙」的接触保护版为起点。逐张对照第 121 刻的原版、固定配额和智能调配三张图，注意光珠转向时的位置和龙须后方的空隙。三版的发射峰值都是每刻 97 点。
+
+[从空白画布制作五份作品](examples/PLUME.md) · [四机位实机对照](dist/studies/plume/gallery/index.html) · [流羽短片](dist/studies/plume/plume.mp4) · [Windows 开发版](dist/MCFX-Studio-0.55.0-windows-x64.zip)
+
+![流羽的挂点、局部速度和随动轨](docs/images/plume.png)
+
+## 云汀 · 青鸾与云海 · 幼龙
+
+从首页打开「云汀 · 青鸾」，暂停后进入「骨架 → 适配」。左侧是「惊鸿」的 17 关节起飞动作，右侧是 21 关节的青鸾。拖线配对，再按「C 接触保护」保留起飞前的着地动作。想看同一动作在 26 点下的效果，打开「云汀 · 素翎」。幼龙的三个对照版本展示 13 节脊柱到 8 节的转角分配、动态注视与尾部 IK。
+
+[从空白制作五份作品](examples/RETARGET.md) · [新旧骨架同步对照](examples/retarget_reference.html) · [四机位实机画廊](dist/studies/retarget/gallery/index.html) · [青鸾短片](dist/studies/retarget/retarget.mp4) · [Windows 开发版](dist/MCFX-Studio-0.54.0-windows-x64.zip)
+
+![青鸾与惊鸿的动作适配工作台](docs/images/retarget.png)
+
+## 云汀 · 惊鸿
+
+首页打开「云汀 · 惊鸿」，按空格暂停，在「骨架 → 姿态」把播放头移到 107 刻。选翼根，启用镜像，拖旋转环就能调整起飞姿势。切到「动态 IK」可查看仙鹤在展翅时如何保持双足着地。工程动作库可以在「惊鸿」和「一羽」之间分享整段动作。
+
+[从空白工程制作四个新作](examples/POSE.md) · [四机位实机画廊](dist/studies/pose/gallery/index.html) · [惊鸿短片](dist/studies/pose/pose.mp4) · [Windows 开发版](dist/MCFX-Studio-0.53.0-windows-x64.zip)
+
+![惊鸿的姿态编辑界面](docs/images/pose.png)
+
+## 云海 · 盘龙
+
+从首页点「云海 · 盘龙」，暂停后选择「骨架 → 路径」，拖动蓝色控制点。切换到「动作轨」拖动或裁剪回望片段。按 F6 观察无手柄预览。「云海 · 行墨」用 24 点演同一条路径。「灯河 · 洄游」展示鱼身逐节经过弯道的效果。
+
+[从空白重做与动作编排](examples/CHOREO.md) · [四机位实测](dist/studies/choreo/gallery/index.html) · [盘龙短片](dist/studies/choreo/choreo.mp4) · [0.51.1 客户端诊断](docs/FRAMES.md) · [查看帧时间](dist/studies/frames/index.html)
+
+![盘龙路径与动作轨](docs/images/choreo.png)
+
+## 云海 · 游龙
+
+从首页点「云海 · 游龙」，暂停并切到「骨架 → 点线」，试着拖动鼻尖。再到「动作」调整游动波周期，或者从单点起稿制作自己的造型。「云海 · 一笔」保留同一套动作，每刻只发 24 点。「灯河 · 灵鲤」把锦游的子图案改为可摆尾的四关节造型。
+
+[造型操作与四条复现路径](examples/RIG.md) · [四机位实测对照](dist/studies/rig/gallery/index.html) · [游龙实机短片](dist/studies/rig/rig.mp4) · [0.50.1 播放诊断](docs/CLOCK.md)
+
+![点线与骨架动作](docs/images/rig.png)
+
+## 灯河 · 锦游
+
+从首页打开「灯河 · 锦游」，在第 105 刻按 F6。打开「跟拍循环」，轮流看「当刻」「余辉」和「轮廓」。按 Esc 回到外观页，放大造型并缩小颗粒，给鱼头或尾尖刷保护权重。喜欢留白可以试「灯河 · 白描」，花瓣与蝶翼的冷暖配色见「花信 · 蝶醒」。
+
+[制作手册与三组对照](examples/FIN.md) · [锦游](examples/jin.mcfx.json) · [白描](examples/bai.mcfx.json) · [蝶醒](examples/wake.mcfx.json)
+
+![锦游的外观分层、保护权重和逐刻调配](docs/images/fin.png)
+
+## 灯河 · 游鳞
+
+从首页打开「灯河 · 游鳞」，暂停在第 105 刻。按住 Alt 框选两尾鱼，横拖「播放相位」使它们错开摆尾。双击其中的金圈，源图案会停在这一尾鱼正播放的那一帧。回到作品，播放到第 110 刻，看三条路线合成一圈水纹。
+
+[从空白重做与实机对照](examples/SHOAL.md) · [游鳞](examples/shoal.mcfx.json) · [一尾](examples/koi.mcfx.json) · [逐香](examples/nectar.mcfx.json) · [实例参数](docs/EFFECT-SCHEMA.md)
+
+![游鳞在第 105 刻的动态附着、局部轴与相位手柄](docs/images/shoal.png)
+
+## 灯河 · 星漪
+
+首页点「灯河 · 星漪」，第 109 刻能看到六颗星合成的一圈金光。拖「图案旋转」把环斜过来，双击金圈进入源图案，改好后点「应用并返回作品」。在事件页拖色条改变延迟，拖右端白点改变时长。
+
+[从空白重做与实机对照](examples/RIPPLE.md) · [星漪](examples/starlet.mcfx.json) · [微澜](examples/eddy.mcfx.json) · [香痕](examples/aroma.mcfx.json)
+
+![星漪的第 109 刻，视口可拖动图案的中心、大小和角度，下方显示每刻调配](docs/images/ripple.png)
+
+## 灯河 · 星雨
+
+首页打开「灯河 · 星雨」，把时间轴从第 106 刻拖到 111 刻。六个花尖各散开四缕金色雨丝。按住 Alt 点一个金圈，拖动方向手柄改变初速，拖张角控制散开的宽度。右边「预算」能看到这些点从哪里来。
+
+「灯河 · 点星」把每次下落收束成一刻的闪光。「花信 · 留香」让风种在途中分出两缕慢慢上浮的花粉。三件作品都从原有装饰层调配，184 刻中每一刻的发射量都与上一版一致。
+
+[从空白重做与实机对照](examples/RAIN.md) · [星雨](examples/rain.mcfx.json) · [点星](examples/twinkle.mcfx.json) · [留香](examples/scent.mcfx.json)
+
+![星雨事件页展示触发位置、二次发射和逐刻调配](docs/images/rain.png)
+
+## 灯河 · 星落
+
+首页打开「灯河 · 星落」，先看第 103 刻。第 80 刻汇合的金色灯流已经过了驻留期，12 个金点正向下一个花形移动，到第 106 刻只留下六个花尖。拖动视口中的「弯曲」改变路线，拖动目标帧的中心改变落点。在「余芒」里拖紫点调节自由离场时长，在「风种」里用延迟笔刷错开起飞时刻。
+
+[从空白重做与实机对照](examples/METEOR.md) · [星落](examples/meteor.mcfx.json) · [余芒](examples/vesper.mcfx.json) · [风种](examples/zephyr.mcfx.json)
+
+![星落的离场轨迹、装饰层余额和接力时间条](docs/images/meteor.png)
+
+## 灯河 · 长明
+
+从首页打开「灯河 · 长明」，在第 97 刻切换「发射 → 行为 → 编队」中的灯岸与月色。金色花瓣有 9 个活跃原点、9 个接力点，蓝色轮廓接力 2 点，星芒从 64 点降到 53 点。拖动下方金色方块改变驻留时间，框选花尖提高优先级，按 F6 观察余辉。
+
+[从空白重做与实机对照](examples/EVER.md) · [长明](examples/ever.mcfx.json) · [六芒](examples/six.mcfx.json) · [凝光](examples/gleam.mcfx.json)
+
+![长明的驻留条、接力点与装饰层余额](docs/images/ever.png)
+
+## 灯河 · 星绽
+
+在首页点「灯河 · 星绽」。先在作品时间轴看第 80 刻汇聚、第 84 刻双环和第 90 刻六瓣星花。下方青色柱子显示选择的这一批里有多少粒子能赶上造型。双击菱形之间的空白加帧，拖动视口手柄改变这一帧的造型，按 F6 看独立渲染。
+
+[从空白重做三件作品](examples/ASTER.md) · [星绽](examples/aster.mcfx.json) · [月弦](examples/bow.mcfx.json) · [露华](examples/pearl.mcfx.json)
+
+![星绽的造型帧、空间手柄和可达人数](docs/images/aster.png)
+
+## 灯河 · 星冕
+
+首页打开「灯河 · 星冕」。点下方第 80 刻的柱子看灯流交汇，再拖到第 84 刻看双环展开。在「发射 → 行为 → 编队」拖动视口里的半径、倾角或展开时间，打开密度查看落点。切换到「直接成形」体验同一批粒子提前分开的效果。
+
+[从空白跟做与实机对照](examples/CROWN.md) · [星冕](examples/crown.mcfx.json) · [月弧](examples/lune.mcfx.json) · [凝露](examples/dew.mcfx.json)
+
+![星冕的双环、到达分布和寿命提示](docs/images/crown.png)
+
+## 灯河 · 合星
+
+在首页打开「灯河 · 合星」，暂停在第 80 刻。拖动视口里的金环，观察下方路程曲线和右侧的轨迹速度图。点「多路径同步」让长短不同的灯流在同一刻抵达。旧作品在「发射 → 行为 → 节奏」里选「等弧长」即可试用。
+
+[创作与实机对照](examples/TEMPO.md) · [合星](examples/tempo.mcfx.json) · [一线](examples/line.mcfx.json) · [引星等距版](examples/even.mcfx.json) · [归萤同步版](examples/chime.mcfx.json)
+
+![合星的视口节拍、路程曲线与逐粒速度分析](docs/images/tempo.png)
+
+## 灯河 · 引星
+
+在「曲面作品」打开「灯河 · 引星」，暂停在第 80 刻。拖动弯道的控制点，看金色与蓝色的光流如何交错。按住 Alt 点选一颗亮点，可以沿年龄标尺回看它离开灯岸、转弯、汇入星心的全过程。切换到「资产」，在同一个工程里让多个发射器共用动作。
+
+[从空白跟做](examples/RIVER.md) · [引星](examples/river.mcfx.json) · [疏星](examples/reed.mcfx.json) · [直升对照](examples/drift.mcfx.json) · [归萤](examples/home.mcfx.json) · [运动与行为格式](docs/EFFECT-SCHEMA.md)
+
+![引星的运动路径、行为时间轴和强度曲线](docs/images/river.png)
+
+## 花信 · 流萤
+
+首页打开「曲面作品 → 花信 · 流萤」，按空格播放。右键点「萤点」旁的小灯独奏，观察花瓣尖端的光点。再选「掠光 → 行为」，交换阻力和漂浮的顺序。左栏的两组发射共用一套花瓣，七片花瓣各预留 5 点后，峰值保持在每刻 410 条命令。
+
+[从空白跟做](examples/FIREFLY.md) · [流萤](examples/firefly.mcfx.json) · [萤火](examples/ember.mcfx.json) · [星屑](examples/stars.mcfx.json) · [结构与预算](docs/EFFECT-SCHEMA.md)
+
+![流萤的发射器、粒子轨迹与预算](docs/images/firefly.png)
+
+## 折扇 · 飞金
+
+首页点「曲面作品 → 折扇 · 飞金」，在第 105 刻拖动发射方向，或用「发射密度笔」给扇缘留一段空白。光带扫过时，金屑先贴着曲面走，随后带着挥扇的速度飞出。把「速度继承」改为 0，回放 96 至 114 刻观察差别。
+
+[从空白跟做](examples/GILT.md) · [飞金](examples/gilt.mcfx.json) · [疏金](examples/fleck.mcfx.json) · [鳞光](examples/scales.mcfx.json) · [曲面局部发射参数](docs/EFFECT-SCHEMA.md)
+
+![飞金的三维初速、方向、锥角与曲面发射设置](docs/images/gilt.png)
+
+「星图工坊」默认装入锦游，素材库仍然完整。打开已有作品后选择「工程 → 只构建当前」。本次打开的工程会缓存已编译的图案和场景，修改素材或预算后自动重算。完整构建仅建议用于全量验证。普通工程继续按原有设置构建。
+
+## 折扇 · 游金
+
+首页点「折扇 · 游金」，打开「绘色 → 检查 → 检查连续性」。金线横跨八面，开合时跟随折痕，光带穿过七道接缝。选「色层」可以改整条纹路，分叉、接力和汇聚共用时间轴。点「开始 → 曲面作品」可以对照更轻的「折扇 · 素金」，也可以在「蝶梦 · 回环」第 80 刻观察金环越过起点。
+
+[从空白跟做](examples/FAN.md) · [游金](examples/fan.mcfx.json) · [素金](examples/silk.mcfx.json) · [回环](examples/halo.mcfx.json) · [跨面绘色](docs/images/fan.png) · [连续环行](docs/images/halo.png)
+
+## 蝶梦 · 流光
+
+点首页「曲面作品 → 蝶梦 · 流光」，在第 72 刻点「绘色 → 色层」。选中翅脉，用「修线」在一边的翅面上拖一下，再按空格观察两侧同步的光带。也可以从「空白造型」画出自己的图案。曲面上的颜色、遮罩和线条会一起形变，右侧显示覆盖点数、采样缺口和当前预算。
+
+[从空白跟做](examples/GLOW.md) · [流光](examples/glow.mcfx.json) · [微光](examples/glint.mcfx.json) · [花信 · 朝露](examples/pollen.mcfx.json) · [绘色面板](docs/images/ink.png)
+
+![翅面描线与流光关键帧](docs/images/glow.png)
+
+## 蝶梦 · 振羽
+
+在首页打开「空白造型」。加一张上翅，点「左右镜像 → 固定根部 → 展翼 → 振翅 → 飘散」。在笔刷页调节局部权重，或点「形变总谱」同时编辑多张曲面。只想看成片可点首页「曲面作品 → 蝶梦 · 振羽 → 从头播放」。
+
+[从空白跟做](examples/WINGS.md) · [振羽](examples/wing.mcfx.json) · [轻羽](examples/airwing.mcfx.json) · [花信 · 重绽](examples/flora.mcfx.json) · [权重画笔](docs/images/weights.png) · [形变总谱](docs/images/morph.png)
+
+![蝶梦在 Studio 中的组合造型视口](docs/images/wings.png)
+
+## 花信 · 一瓣春风
+
+点首页「曲面作品 → 花信 · 一瓣春风 → 从头播放」，看散点收成花苞、内外两轮花瓣错开舒展、随风飘走。停在第 89 刻，选「视口造型 → 柔拉」，拖动花瓣中部的控制点。移动播放头再拖一次，底部自动多出一个形变帧。
+
+[制作步骤与 Observer 对照](examples/PETAL.md) · [完整图案](examples/petal.mcfx.json) · [留白版](examples/petal_s.mcfx.json) · [曲面数据结构](docs/EFFECT-SCHEMA.md)
+
+![花信的形变时间轴和控制网](docs/images/petal.png)
+
+## 实战基础特效合集ⅩⅥ · 穿隙
+
+从首页「穿隙 · 连续碰撞」打开「横穿」。第 19 刻，目标从箭路左侧冲到右侧。打开「角色战场 → 碰撞」查看这一刻内的交点，或切换到「闪移」比较冲刺与瞬移。进入「验证与发布」运行十组视觉参数回归。[五种演示、制作步骤与精度说明](examples/SLIP.md)。
+
+![穿隙的碰撞调试器](docs/images/slip.png)
+
+## 实战基础特效合集ⅩⅤ · 示界
+
+从首页「示界 · 预警联动」试试「追踪锁圈」。拖动白点修改半径，或把锁定从第 10 刻调到第 15 刻。切到「视觉一致性」查看谁还在圈里。「隔墙冲击」演示贴地、遮挡和高差标记，「八路交叠」可比较三种分配方式。[五种演示与制作步骤](examples/BOUNDS.md)涵盖预警生成、时间轴与实机采集。
+
+![隔墙冲击的视觉一致性检查](docs/images/bounds-debug.png)
+
+## 实战基础特效合集ⅩⅣ · 避锋
+
+从首页「避锋 · 空间交互」选择「错身 / 公平调度」。在「角色战场 → 走位」把第 15 刻的菱形往后拖，看看剑士还能不能转身命中。打开「掩体」定位飞剑的撞墙点。直接拖入 [实验场快照](examples/evade/lab.terrain.json) 可以试另一种布局。也可通过本机 Observer 从游戏采集地形。
+
+![剑士冲刺、回斩与角色运动轨道](docs/images/evade.png)
+
+[五组演示和操作](examples/EVADE.md) · [多实例遮挡调试](docs/images/evade-debug.png) · [游戏内接入](docs/GAME-RUNTIME.md)
+
+「围猎」八路同时施法，七次命中，一次被掩体挡住。公平调度将单刻粒子请求峰值从 272 降至 159。四种环境下的「凝霜」均记录到相同的 18 条通知和 2 次区域判定。
 
 ## 实战基础特效合集ⅩⅢ · 交刃
 

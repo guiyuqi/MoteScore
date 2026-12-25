@@ -1,15 +1,38 @@
-param([Parameter(Mandatory = $true)][string]$Directory)
+param([Parameter(Mandatory = $true)][string]$Directory, [switch]$WindowOnly)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Directory).ProviderPath
 $cli = Join-Path $root 'mcfx.exe'
 $studio = Join-Path $root 'mcfx-studio.exe'
-foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'warning') {
+if (!$WindowOnly) {
+foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'luoyu', 'yiling', 'tuzhu', 'tuzhu_a', 'tuzhu_b', 'liuyu', 'yihen', 'orb', 'orb_a', 'orb_b', 'luan', 'suling', 'whelp', 'whelp_a', 'whelp_b', 'crane', 'egret', 'glanceb', 'glance', 'coil', 'warning', 'petal', 'petal_s', 'wing', 'airwing', 'flora', 'glow', 'glint', 'pollen', 'fan', 'silk', 'halo', 'gilt', 'fleck', 'scales', 'firefly', 'ember', 'stars', 'river', 'reed', 'home', 'drift') {
     $source = Join-Path $root "examples\$name.mcfx.json"
     & $cli frame $source 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
     Write-Output "$name loaded"
 }
 
+# Exercise every tick with the Windows compiler, including the two controls.
+$plumeCosts = @{
+    luoyu = @(91,18167)
+    yiling = @(26,5737)
+    tuzhu_a = @(97,18017)
+    tuzhu_b = @(97,25220)
+    tuzhu = @(97,18229)
+    liuyu = @(91,17526)
+    yihen = @(26,5760)
+    orb_a = @(97,25220)
+    orb_b = @(97,25220)
+    orb   = @(97,18017)
+}
+foreach ($name in $plumeCosts.Keys) {
+    $cost = & $cli analyze (Join-Path $root "examples\$name.mcfx.json") | ConvertFrom-Json
+    $expected = $plumeCosts[$name]
+    if ($LASTEXITCODE -ne 0 -or $cost.single.peak_sites -ne $expected[0] -or
+        $cost.single.particle_commands -ne $expected[1] -or $cost.single.requested_particles -ne $expected[1]) {
+        throw "Plume budget mismatch: $name"
+    }
+}
+Write-Output 'Verified all 10 rig-mounted particle budgets'
 $profilePath = Join-Path $root 'examples\profiles\abyss.budget.json'
 $case = & $cli analyze (Join-Path $root 'examples\abyss.mcfx.json') --budget $profilePath --instances 4 --spacing auto | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $case.spacing -ne 40 -or $case.after.peak_sites -ne 1009) { throw 'Budget forecast mismatch' }
@@ -83,7 +106,7 @@ try {
         $zip = Join-Path $root "samples\volley\$name-1.21.8.zip"
         $p = & $cli flight $path --namespace "fx$name" --out $zip --check | ConvertFrom-Json
         if ($LASTEXITCODE -ne 0 -or $p.dropped_sites -or !$p.battle.flight) { throw "Flight mismatch: $name" }
-        if ($name -eq 'volley' -and ($p.events.hit -ne 7 -or $p.events.block -ne 2 -or $p.probes -ne 465)) { throw 'Volley mismatch' }
+        if ($name -eq 'volley' -and ($p.events.hit -ne 7 -or $p.events.block -ne 2 -or $p.probes -ne 570 -or $p.particle_commands -ne 461)) { throw 'Volley mismatch' }
         if ($name -eq 'range16' -and ($p.launches -ne 640 -or $p.duration_ticks -ne 1200)) { throw 'Flight stress mismatch' }
     }
     Write-Output 'Verified all 11 Volley packs'
@@ -224,6 +247,7 @@ $report = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'publication\report.j
 $pack = & $cli publish --project $demo --scene twins_smart --revision $report.revision --out $zip --check | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or !$pack.checked -or $pack.load.particle_commands -ne 299168 -or $pack.load.estimated_heap_mib -ne 530 -or $pack.scenes[0].patterns.Count -ne 6) { throw 'Published game ZIP mismatch' }
 Write-Output 'Selected scene, dependencies and retained heap verified'
+}
 
 
 Add-Type -TypeDefinition @'
@@ -239,6 +263,34 @@ public static class StudioGeometry {
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
     [DllImport("user32.dll", EntryPoint="GetMonitorInfoW")] static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr window);
+    // MainWindowHandle can be winit's 14 x 14 thread-event window.
+    private delegate bool Visitor(IntPtr hwnd, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Visitor visitor, IntPtr data);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool IsHungAppWindow(IntPtr hwnd);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd,System.Text.StringBuilder text,int count);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern bool PostMessage(IntPtr hwnd,uint message,IntPtr w,IntPtr l);
+    public static IntPtr Find(uint process) {
+        IntPtr found=IntPtr.Zero;
+        EnumWindows((hwnd,unused)=>{
+            uint owner;
+            Rect r;
+            GetWindowThreadProcessId(hwnd, out owner);
+            if (owner != process || !IsWindowVisible(hwnd) || !GetWindowRect(hwnd,out r)
+                || r.right-r.left < 480 || r.bottom-r.top < 320) return true;
+            var title=new System.Text.StringBuilder(128);
+            GetWindowText(hwnd,title,title.Capacity);
+            if (title.ToString() != "MCFX Studio") return true;
+            found=hwnd;
+            return false;
+        },IntPtr.Zero);
+        return found;
+    }
+    public static bool Responding(IntPtr hwnd) { return !IsHungAppWindow(hwnd); }
+    public static bool Close(uint process, IntPtr hwnd) {
+        return hwnd != IntPtr.Zero && Find(process) == hwnd && PostMessage(hwnd,0x0010,IntPtr.Zero,IntPtr.Zero);
+    }
     public static bool Centered(IntPtr window) {
         IntPtr prior = SetThreadDpiAwarenessContext(new IntPtr(-4));
         try {
@@ -266,15 +318,16 @@ do {
     $p.Refresh()
     if ($p.HasExited) { throw "Studio exited during startup ($($p.ExitCode))" }
     if ($timer.Elapsed.TotalSeconds -gt 30) { throw 'Studio window timeout' }
-} until ($p.MainWindowHandle -ne 0 -and $p.MainWindowTitle -eq 'MCFX Studio')
+    $window = [StudioGeometry]::Find($p.Id)
+} until ($window -ne [IntPtr]::Zero)
 Start-Sleep -Seconds 4
 $p.Refresh()
-if ($p.HasExited -or $p.MainWindowTitle -ne 'MCFX Studio' -or !$p.Responding) {
+if ($p.HasExited -or [StudioGeometry]::Find($p.Id) -ne $window -or ![StudioGeometry]::Responding($window)) {
     throw 'Studio window stopped responding'
 }
 Write-Output "MCFX Studio responding (PID $($p.Id))"
-$centered = [StudioGeometry]::Centered($p.MainWindowHandle)
-if (!$p.CloseMainWindow() -or !$p.WaitForExit(10000) -or $p.ExitCode -ne 0) {
+$centered = [StudioGeometry]::Centered($window)
+if (![StudioGeometry]::Close($p.Id,$window) -or !$p.WaitForExit(10000) -or $p.ExitCode -ne 0) {
     throw 'Studio did not exit cleanly'
 }
 if (!$centered) { throw 'Studio is outside the monitor work area or not centered' }

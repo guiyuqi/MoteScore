@@ -8,6 +8,7 @@ mod guard;
 mod key_selection;
 mod load_chart;
 mod performance;
+mod release_ui;
 use mcfx::quality::{Policy, sidecar};
 mod sheet;
 use groups::{Arrangement, Node};
@@ -18,7 +19,15 @@ mod timeline;
 use animation::{Animation, Track};
 use guard::Pending;
 use ribbon::Tab;
+mod assembly;
+mod bones;
+mod brush;
+#[cfg(test)]
+mod creation;
+mod folds;
+mod forms;
 mod import;
+mod ink_ui;
 mod layers;
 mod material;
 mod motion_ui;
@@ -26,7 +35,9 @@ mod palette;
 mod particles;
 mod project_ui;
 mod render;
+mod sculpt;
 mod sketch;
+mod streams;
 mod svg;
 mod trajectory;
 mod viewport;
@@ -43,6 +54,85 @@ use std::{
     time::{Duration, Instant},
 };
 
+const LUOYU: &[u8] = include_bytes!("../../examples/luoyu.mcfx.json");
+const YILING: &[u8] = include_bytes!("../../examples/yiling.mcfx.json");
+const TUZHU: &[u8] = include_bytes!("../../examples/tuzhu.mcfx.json");
+const TUZHU_A: &[u8] = include_bytes!("../../examples/tuzhu_a.mcfx.json");
+const TUZHU_B: &[u8] = include_bytes!("../../examples/tuzhu_b.mcfx.json");
+const LIUYU: &[u8] = include_bytes!("../../examples/liuyu.mcfx.json");
+const YIHEN: &[u8] = include_bytes!("../../examples/yihen.mcfx.json");
+const ORB: &[u8] = include_bytes!("../../examples/orb.mcfx.json");
+const ORB_A: &[u8] = include_bytes!("../../examples/orb_a.mcfx.json");
+const ORB_B: &[u8] = include_bytes!("../../examples/orb_b.mcfx.json");
+const LUAN: &[u8] = include_bytes!("../../examples/luan.mcfx.json");
+const SULING: &[u8] = include_bytes!("../../examples/suling.mcfx.json");
+const WHELP: &[u8] = include_bytes!("../../examples/whelp.mcfx.json");
+const WHELP_A: &[u8] = include_bytes!("../../examples/whelp_a.mcfx.json");
+const WHELP_B: &[u8] = include_bytes!("../../examples/whelp_b.mcfx.json");
+const CRANE: &[u8] = include_bytes!("../../examples/crane.mcfx.json");
+const EGRET: &[u8] = include_bytes!("../../examples/egret.mcfx.json");
+const GLANCE: &[u8] = include_bytes!("../../examples/glance.mcfx.json");
+const GLANCEB: &[u8] = include_bytes!("../../examples/glanceb.mcfx.json");
+const COIL: &[u8] = include_bytes!("../../examples/coil.mcfx.json");
+const BRUSH: &[u8] = include_bytes!("../../examples/brush.mcfx.json");
+const TIDE: &[u8] = include_bytes!("../../examples/tide.mcfx.json");
+const TIDE_R: &[u8] = include_bytes!("../../examples/tide_r.mcfx.json");
+const DRAGON: &[u8] = include_bytes!("../../examples/dragon.mcfx.json");
+const INKLINE: &[u8] = include_bytes!("../../examples/inkline.mcfx.json");
+const CARP: &[u8] = include_bytes!("../../examples/carp.mcfx.json");
+const CARP_N: &[u8] = include_bytes!("../../examples/carp_n.mcfx.json");
+const JIN_P: &[u8] = include_bytes!("../../examples/jin_p.mcfx.json");
+const BAI_P: &[u8] = include_bytes!("../../examples/bai_p.mcfx.json");
+const WAKE_P: &[u8] = include_bytes!("../../examples/wake_p.mcfx.json");
+const JIN: &[u8] = include_bytes!("../../examples/jin.mcfx.json");
+const BAI: &[u8] = include_bytes!("../../examples/bai.mcfx.json");
+const WAKE: &[u8] = include_bytes!("../../examples/wake.mcfx.json");
+const SHOAL: &[u8] = include_bytes!("../../examples/shoal.mcfx.json");
+const KOI: &[u8] = include_bytes!("../../examples/koi.mcfx.json");
+const NECTAR: &[u8] = include_bytes!("../../examples/nectar.mcfx.json");
+const RIPPLE: &[u8] = include_bytes!("../../examples/starlet.mcfx.json");
+const EDDY: &[u8] = include_bytes!("../../examples/eddy.mcfx.json");
+const AROMA: &[u8] = include_bytes!("../../examples/aroma.mcfx.json");
+const RAIN: &[u8] = include_bytes!("../../examples/rain.mcfx.json");
+const TWINKLE: &[u8] = include_bytes!("../../examples/twinkle.mcfx.json");
+const SCENT: &[u8] = include_bytes!("../../examples/scent.mcfx.json");
+const METEOR: &[u8] = include_bytes!("../../examples/meteor.mcfx.json");
+const VESPER: &[u8] = include_bytes!("../../examples/vesper.mcfx.json");
+const ZEPHYR: &[u8] = include_bytes!("../../examples/zephyr.mcfx.json");
+const EVER: &[u8] = include_bytes!("../../examples/ever.mcfx.json");
+const SIX: &[u8] = include_bytes!("../../examples/six.mcfx.json");
+const GLEAM: &[u8] = include_bytes!("../../examples/gleam.mcfx.json");
+const ASTER: &[u8] = include_bytes!("../../examples/aster.mcfx.json");
+const BOW: &[u8] = include_bytes!("../../examples/bow.mcfx.json");
+const PEARL: &[u8] = include_bytes!("../../examples/pearl.mcfx.json");
+const CROWN: &[u8] = include_bytes!("../../examples/crown.mcfx.json");
+const LUNE: &[u8] = include_bytes!("../../examples/lune.mcfx.json");
+const DEW: &[u8] = include_bytes!("../../examples/dew.mcfx.json");
+const TEMPO: &[u8] = include_bytes!("../../examples/tempo.mcfx.json");
+const EVEN: &[u8] = include_bytes!("../../examples/even.mcfx.json");
+const LINE: &[u8] = include_bytes!("../../examples/line.mcfx.json");
+const CHIME: &[u8] = include_bytes!("../../examples/chime.mcfx.json");
+const RIVER: &[u8] = include_bytes!("../../examples/river.mcfx.json");
+const REED: &[u8] = include_bytes!("../../examples/reed.mcfx.json");
+const HOMEWARD: &[u8] = include_bytes!("../../examples/home.mcfx.json");
+const DRIFT: &[u8] = include_bytes!("../../examples/drift.mcfx.json");
+const FIREFLY: &[u8] = include_bytes!("../../examples/firefly.mcfx.json");
+const EMBER: &[u8] = include_bytes!("../../examples/ember.mcfx.json");
+const STARS: &[u8] = include_bytes!("../../examples/stars.mcfx.json");
+const GILT: &[u8] = include_bytes!("../../examples/gilt.mcfx.json");
+const FLECK: &[u8] = include_bytes!("../../examples/fleck.mcfx.json");
+const SCALES: &[u8] = include_bytes!("../../examples/scales.mcfx.json");
+const FAN: &[u8] = include_bytes!("../../examples/fan.mcfx.json");
+const SILK: &[u8] = include_bytes!("../../examples/silk.mcfx.json");
+const HALO: &[u8] = include_bytes!("../../examples/halo.mcfx.json");
+const GLOW: &[u8] = include_bytes!("../../examples/glow.mcfx.json");
+const GLINT: &[u8] = include_bytes!("../../examples/glint.mcfx.json");
+const POLLEN: &[u8] = include_bytes!("../../examples/pollen.mcfx.json");
+const WING: &[u8] = include_bytes!("../../examples/wing.mcfx.json");
+const AIRWING: &[u8] = include_bytes!("../../examples/airwing.mcfx.json");
+const FLORA: &[u8] = include_bytes!("../../examples/flora.mcfx.json");
+const PETAL: &[u8] = include_bytes!("../../examples/petal.mcfx.json");
+const PETAL_S: &[u8] = include_bytes!("../../examples/petal_s.mcfx.json");
 const ABYSS: &[u8] = include_bytes!("../../examples/abyss.mcfx.json");
 const RISE: &[u8] = include_bytes!("../../examples/rise.mcfx.json");
 const BURST: &[u8] = include_bytes!("../../examples/burst.mcfx.json");
@@ -208,8 +298,13 @@ fn save_copy(dir: &Path, doc: &Value, policy: &Policy) -> Result<PathBuf> {
 }
 
 pub struct Studio {
+    rig: bones::Tools,
+    assembly: assembly::Panel,
+    ink: ink_ui::Tools,
+    channels: streams::Panel,
     workflow: Option<flow::Flow>,
     parent: Option<Box<Studio>>,
+    mount_source: Option<usize>,
     return_choice: Option<bool>,
     confirm_return: bool,
     library: palette::Library,
@@ -289,8 +384,13 @@ impl Studio {
         let root = std::env::current_exe()?.parent().unwrap().join("MCFX");
         let doc = serde_json::from_slice(WISP)?;
         Ok(Self {
+            rig: Default::default(),
+            assembly: Default::default(),
+            ink: Default::default(),
+            channels: Default::default(),
             workflow: None,
             parent: None,
+            mount_source: None,
             return_choice: None,
             confirm_return: false,
             library: palette::Library::load(&root),
@@ -366,7 +466,165 @@ impl Studio {
         self.tools = Default::default();
         self.tab = Tab::Home;
         self.lesson = None;
-        self.namespace = if doc["id"] == "abyss_lod" {
+        self.namespace = if doc["id"] == "luoyu" {
+            "fxluoyu"
+        } else if doc["id"] == "yiling" {
+            "fxyiling"
+        } else if doc["id"] == "tuzhu" {
+            "fxtuzhu"
+        } else if doc["id"] == "tuzhu_a" {
+            "fxtuzhu_a"
+        } else if doc["id"] == "tuzhu_b" {
+            "fxtuzhu_b"
+        } else if doc["id"] == "liuyu" {
+            "fxliuyu"
+        } else if doc["id"] == "yihen" {
+            "fxyihen"
+        } else if doc["id"] == "orb" {
+            "fxorb"
+        } else if doc["id"] == "orb_a" {
+            "fxorb_a"
+        } else if doc["id"] == "orb_b" {
+            "fxorb_b"
+        } else if doc["id"] == "luan" {
+            "fxluan"
+        } else if doc["id"] == "suling" {
+            "fxsuling"
+        } else if doc["id"] == "whelp" {
+            "fxwhelp"
+        } else if doc["id"] == "whelp_a" {
+            "fxwhelp_a"
+        } else if doc["id"] == "whelp_b" {
+            "fxwhelp_b"
+        } else if doc["id"] == "crane" {
+            "fxcrane"
+        } else if doc["id"] == "egret" {
+            "fxegret"
+        } else if doc["id"] == "glance" {
+            "fxglance"
+        } else if doc["id"] == "glanceb" {
+            "fxglanceb"
+        } else if doc["id"] == "coil" {
+            "fxcoil"
+        } else if doc["id"] == "brush" {
+            "fxbrush"
+        } else if doc["id"] == "tide" {
+            "fxtide"
+        } else if doc["id"] == "tide_r" {
+            "fxtide_r"
+        } else if doc["id"] == "dragon" {
+            "fxdragon"
+        } else if doc["id"] == "inkline" {
+            "fxinkline"
+        } else if doc["id"] == "carp" {
+            "fxcarp"
+        } else if doc["id"] == "carp_n" {
+            "fxcarp_n"
+        } else if doc["id"] == "jin_p" {
+            "fxjin_p"
+        } else if doc["id"] == "bai_p" {
+            "fxbai_p"
+        } else if doc["id"] == "wake_p" {
+            "fxwake_p"
+        } else if doc["id"] == "jin" {
+            "fxjin"
+        } else if doc["id"] == "bai" {
+            "fxbai"
+        } else if doc["id"] == "wake" {
+            "fxwake"
+        } else if doc["id"] == "shoal" {
+            "fxshoal"
+        } else if doc["id"] == "koi" {
+            "fxkoi"
+        } else if doc["id"] == "nectar" {
+            "fxnectar"
+        } else if doc["id"] == "starlet" {
+            "fxstarlet"
+        } else if doc["id"] == "eddy" {
+            "fxeddy"
+        } else if doc["id"] == "aroma" {
+            "fxaroma"
+        } else if doc["id"] == "rain" {
+            "fxrain"
+        } else if doc["id"] == "twinkle" {
+            "fxtwinkle"
+        } else if doc["id"] == "scent" {
+            "fxscent"
+        } else if doc["id"] == "meteor" {
+            "fxmeteor"
+        } else if doc["id"] == "vesper" {
+            "fxvesper"
+        } else if doc["id"] == "zephyr" {
+            "fxzephyr"
+        } else if doc["id"] == "ever" {
+            "fxever"
+        } else if doc["id"] == "six" {
+            "fxsix"
+        } else if doc["id"] == "gleam" {
+            "fxgleam"
+        } else if doc["id"] == "aster" {
+            "fxaster"
+        } else if doc["id"] == "bow" {
+            "fxbow"
+        } else if doc["id"] == "pearl" {
+            "fxpearl"
+        } else if doc["id"] == "crown" {
+            "fxcrown"
+        } else if doc["id"] == "lune" {
+            "fxlune"
+        } else if doc["id"] == "dew" {
+            "fxdew"
+        } else if doc["id"] == "tempo" {
+            "fxtempo"
+        } else if doc["id"] == "even" {
+            "fxeven"
+        } else if doc["id"] == "line" {
+            "fxline"
+        } else if doc["id"] == "chime" {
+            "fxchime"
+        } else if doc["id"] == "river" {
+            "fxriver"
+        } else if doc["id"] == "reed" {
+            "fxreed"
+        } else if doc["id"] == "home" {
+            "fxhome"
+        } else if doc["id"] == "drift" {
+            "fxdrift"
+        } else if doc["id"] == "firefly" {
+            "fxfirefly"
+        } else if doc["id"] == "ember" {
+            "fxember"
+        } else if doc["id"] == "stars" {
+            "fxstars"
+        } else if doc["id"] == "gilt" {
+            "fxgilt"
+        } else if doc["id"] == "fleck" {
+            "fxfleck"
+        } else if doc["id"] == "scales" {
+            "fxscales"
+        } else if doc["id"] == "fan" {
+            "fxfan"
+        } else if doc["id"] == "silk" {
+            "fxsilk"
+        } else if doc["id"] == "halo" {
+            "fxhalo"
+        } else if doc["id"] == "glow" {
+            "fxglow"
+        } else if doc["id"] == "glint" {
+            "fxglint"
+        } else if doc["id"] == "pollen" {
+            "fxpollen"
+        } else if doc["id"] == "wing" {
+            "fxwing"
+        } else if doc["id"] == "airwing" {
+            "fxairwing"
+        } else if doc["id"] == "flora" {
+            "fxflora"
+        } else if doc["id"] == "petal" {
+            "fxpetal"
+        } else if doc["id"] == "petal_s" {
+            "fxpetal_s"
+        } else if doc["id"] == "abyss_lod" {
             "fxabyssq"
         } else if doc["id"] == "abyss" {
             "fxabyss"
@@ -401,9 +659,13 @@ impl Studio {
         self.workspace.id = doc["id"].as_str().unwrap().to_string();
         self.workspace.opened = None;
         self.motion_tab = doc.get("motion").is_some();
+        self.rig = Default::default();
         self.doc = doc;
         self.point = 0;
         self.editor = Default::default();
+        self.assembly = Default::default();
+        self.ink = Default::default();
+        self.channels = Default::default();
         self.sketch = None;
         self.elapsed = 0;
         self.effect = effect;
@@ -412,7 +674,23 @@ impl Studio {
         self.selected = 0;
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
-        if !groups::groups(&self.doc).is_empty()
+        if self.doc["emitters"][0]["id"] == "empty_canvas"
+            || self.doc["emitters"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|l| l.get("copies").is_some() || l.get("seam").is_some())
+        {
+            self.assemble();
+            if self.doc["emitters"][0]["id"] != "empty_canvas" {
+                self.assembly.id = self.workspace.id.clone();
+                self.assembly.name = self.doc["label"].as_str().unwrap_or_default().to_string();
+            }
+            self.seek(
+                (if self.doc["id"] == "flora" { 105 } else { 62 })
+                    .min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),
+            );
+        } else if !groups::groups(&self.doc).is_empty()
             || self.doc.get("transform").is_some()
             || self.doc.get("clips").is_some()
         {
@@ -425,6 +703,40 @@ impl Studio {
         } else if self.doc["id"] == "bloom" || self.doc["id"] == "glyph" {
             self.show_animation(Track::Reveal);
             self.running = true;
+        } else if self.doc["emitters"][0]["source"]["kind"] == "skeleton" {
+            self.choose_tab(Tab::Bones);
+            self.rig.page =
+                if self.doc["emitters"][0]["source"]["settings"]["animation"].is_object() {
+                    8
+                } else if self.doc["emitters"][0]["source"]["settings"]["performance"].is_object() {
+                    6
+                } else {
+                    2
+                };
+            self.rig.rest = false;
+            self.open_adaptation();
+            if self.doc["emitters"][0]["source"]["settings"]["plume"].is_object()
+                || self.doc["id"] == "orb_a"
+            {
+                self.rig.page = 12;
+                self.select_accent();
+            }
+            self.seek(
+                42.min((self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32) - 1),
+            );
+            self.running = true;
+        } else if self.doc["emitters"][0]["source"]["kind"] == "surface" {
+            self.tab = Tab::Draw;
+            self.motion_tab = false;
+            self.anim.track = Track::Reveal;
+            self.editor.select_shape();
+            self.running = false;
+            if matches!(self.doc["id"].as_str(), Some("petal" | "petal_s")) {
+                self.seek(
+                    89.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),
+                );
+                self.point = 10;
+            }
         } else if self.doc["emitters"][0]["source"]["kind"] == "trajectory" {
             self.tab = Tab::Draw;
             self.path_view = 1;
@@ -436,6 +748,137 @@ impl Studio {
             .is_some()
         {
             self.anim.track = Track::Radius;
+        }
+        if let Some(index) = self.doc["emitters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|l| {
+                l["source"]["kind"] == "surface"
+                    && l["source"]["settings"]["paint"]
+                        .as_array()
+                        .is_some_and(|p| !p.is_empty())
+            })
+        {
+            self.selected = index;
+            self.choose_tab(Tab::Ink);
+            self.ink.show_animation();
+            if matches!(self.doc["id"].as_str(), Some("halo" | "scales" | "stars")) {
+                self.ink.show_ring();
+            }
+            self.seek(
+                (if self.doc["id"] == "pollen" { 105 } else { 72 })
+                    .min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),
+            );
+        }
+        if self.doc["routes"].as_array().is_some_and(|r| !r.is_empty()) {
+            self.choose_tab(Tab::Ink);
+            self.ink.show_routes();
+            self.seek(76.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
+        }
+        if self.resume_events() || self.resume_formation() {
+            return Ok(());
+        }
+        if matches!(
+            self.doc["id"].as_str(),
+            Some(
+                "meteor"
+                    | "vesper"
+                    | "zephyr"
+                    | "ever"
+                    | "six"
+                    | "gleam"
+                    | "aster"
+                    | "bow"
+                    | "crown"
+                    | "lune"
+                    | "dew"
+                    | "pearl"
+                    | "tempo"
+                    | "even"
+                    | "line"
+                    | "chime"
+                    | "river"
+                    | "reed"
+                    | "home"
+                    | "drift"
+            )
+        ) && let Some((i, l)) = self.doc["emitters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .find(|(_, l)| {
+                l["emission"]["enabled"] == true
+                    && (!matches!(
+                        self.doc["id"].as_str(),
+                        Some("home" | "chime" | "dew" | "pearl" | "gleam" | "zephyr")
+                    ) || l["emission"]["behaviors"]
+                        .as_array()
+                        .is_some_and(|a| a.iter().any(|b| b["kind"] == "guide")))
+            })
+        {
+            let k = l["emission"]["behaviors"]
+                .as_array()
+                .and_then(|a| a.iter().position(|b| b["kind"] == "guide"))
+                .unwrap_or(0);
+            self.open_source(i);
+            self.channels.page = 1;
+            self.channels.behavior = k;
+            self.seek(
+                (if self.doc["id"] == "meteor" {
+                    103
+                } else if self.doc["id"] == "vesper" {
+                    106
+                } else if self.doc["id"] == "zephyr" {
+                    168
+                } else if self.doc["id"] == "ever" {
+                    97
+                } else if self.doc["id"] == "six" {
+                    98
+                } else if self.doc["id"] == "gleam" {
+                    180
+                } else if self.doc["id"] == "aster" {
+                    90
+                } else if self.doc["id"] == "pearl" {
+                    183
+                } else if matches!(
+                    self.doc["id"].as_str(),
+                    Some("home" | "chime" | "dew" | "bow")
+                ) {
+                    105
+                } else if self.doc["id"] == "crown" {
+                    84
+                } else {
+                    80
+                })
+                .min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),
+            );
+            if self.doc["emitters"][i]["emission"]["behaviors"][k]["tempo"].is_object() {
+                self.open_tempo();
+                self.message =
+                    "拖动金色节拍点  ·  双击路径插入节拍  ·  Alt 点选实轨  ·  F6 独立渲染".into();
+            } else {
+                self.message = "Alt 点选一颗粒子  ·  拖动路径或行为条  ·  F6 独立渲染".into();
+            }
+            return Ok(());
+        }
+        if let Some(i) = self.doc["emitters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|l| l["emission"]["surface"].is_object() && l["emission"]["enabled"] == true)
+        {
+            if matches!(
+                self.doc["id"].as_str(),
+                Some("gilt" | "fleck" | "scales" | "firefly" | "ember" | "stars")
+            ) {
+                self.seek(
+                    105.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),
+                );
+            }
+            self.open_source(i);
+            return Ok(());
         }
         self.message = if (self.doc["id"] == "abyss" || self.doc["id"] == "abyss_lod")
             && self.emitter_active()
@@ -457,6 +900,8 @@ impl Studio {
             self.running = false;
             self.editor.observe = true;
             "白昼 · 星爆   /   选择「渲染」播放完整效果，几何预览只显示发射位置和方向"
+        } else if self.sculpting() {
+            "拖动控制点自动写入形变帧   ·   双击时间轴加帧   ·   从头播放查看全过程"
         } else if self.arrange.sheet {
             "Ctrl 点行名多选   ·   拖菱形调帧，拖横条平移动画   ·   双击行名查看曲线"
         } else if self.tab == Tab::Animate {
@@ -468,7 +913,129 @@ impl Studio {
         Ok(())
     }
     fn reset_camera(&mut self) {
-        self.camera = if self.doc["id"] == "abyss" || self.doc["id"] == "abyss_lod" {
+        self.camera = if matches!(
+            self.doc["id"].as_str(),
+            Some(
+                "luoyu"
+                    | "yiling"
+                    | "tuzhu"
+                    | "tuzhu_a"
+                    | "tuzhu_b"
+                    | "liuyu"
+                    | "yihen"
+                    | "orb"
+                    | "orb_a"
+                    | "orb_b"
+                    | "luan"
+                    | "suling"
+                    | "whelp"
+                    | "whelp_a"
+                    | "whelp_b"
+                    | "crane"
+                    | "egret"
+                    | "glance"
+                    | "glanceb"
+                    | "coil"
+                    | "brush"
+                    | "dragon"
+                    | "inkline"
+            )
+        ) {
+            Camera {
+                target: [0., 3.15, 0.],
+                yaw: 0.18,
+                pitch: 0.12,
+                zoom: 0.92,
+            }
+        } else if matches!(
+            self.doc["id"].as_str(),
+            Some(
+                "wing"
+                    | "airwing"
+                    | "tide"
+                    | "tide_r"
+                    | "carp"
+                    | "carp_n"
+                    | "canvas"
+                    | "jin_p"
+                    | "bai_p"
+                    | "jin"
+                    | "bai"
+                    | "shoal"
+                    | "koi"
+                    | "starlet"
+                    | "eddy"
+                    | "rain"
+                    | "twinkle"
+                    | "meteor"
+                    | "vesper"
+                    | "ever"
+                    | "six"
+                    | "aster"
+                    | "bow"
+                    | "crown"
+                    | "lune"
+                    | "tempo"
+                    | "even"
+                    | "line"
+                    | "river"
+                    | "reed"
+                    | "drift"
+                    | "glow"
+                    | "glint"
+                    | "halo"
+                    | "fan"
+                    | "silk"
+                    | "gilt"
+                    | "fleck"
+                    | "scales"
+                    | "stars"
+            )
+        ) {
+            Camera {
+                yaw: 0.035,
+                pitch: 0.11,
+                zoom: 0.88,
+                target: [0., 3.25, 0.],
+            }
+        } else if matches!(
+            self.doc["id"].as_str(),
+            Some("pearl" | "gleam" | "zephyr" | "scent" | "aroma" | "wake" | "wake_p" | "nectar")
+        ) {
+            Camera {
+                yaw: 0.05,
+                pitch: -0.21,
+                zoom: 1.24,
+                target: [0., 3.63, 0.45],
+            }
+        } else if matches!(
+            self.doc["id"].as_str(),
+            Some(
+                "petal"
+                    | "petal_s"
+                    | "flora"
+                    | "pollen"
+                    | "ember"
+                    | "firefly"
+                    | "home"
+                    | "chime"
+                    | "dew"
+            )
+        ) {
+            Camera {
+                yaw: 0.04,
+                pitch: 0.47,
+                zoom: if matches!(
+                    self.doc["id"].as_str(),
+                    Some("firefly" | "ember" | "home" | "chime" | "dew")
+                ) {
+                    0.68
+                } else {
+                    0.87
+                },
+                target: [0., 3.33, 0.],
+            }
+        } else if self.doc["id"] == "abyss" || self.doc["id"] == "abyss_lod" {
             Camera {
                 yaw: 0.25,
                 pitch: 0.69,
@@ -626,7 +1193,13 @@ impl Studio {
         if self.tab != Tab::Animate || !self.arrange.sheet {
             self.arrange.multi.clear();
         }
-        if self.tools.load && self.tools.layers {
+        if self.tab == Tab::Bones {
+            self.rig_inspect(ui);
+        } else if self.tab == Tab::Ink {
+            self.ink_panel(ui, duration);
+        } else if self.tab == Tab::Draw && self.assembly.open && !self.motion_tab {
+            self.assembly_panel(ui, duration);
+        } else if self.tools.load && self.tools.layers {
             self.layer_inspector(ui);
         } else if self.tab == Tab::Budget {
             self.budget_inspector(ui);
@@ -634,6 +1207,12 @@ impl Studio {
             self.life_inspector(ui);
         } else if self.tab == Tab::Field {
             self.field_inspector(ui);
+        } else if self.events_open() {
+            self.events_inspector(ui);
+        } else if self.formation_open() {
+            self.formation_inspector(ui);
+        } else if self.tempo_open() {
+            self.tempo_inspector(ui);
         } else if self.tab == Tab::Emit {
             self.emission_inspector(ui);
         } else if self.motion_tab {
@@ -662,8 +1241,11 @@ impl Studio {
             } else {
                 let r = &mut layers[self.selected];
                 let path = r["source"]["kind"] == "trajectory";
+                let surface = r["source"]["kind"] == "surface";
+                let mut seek = None;
                 let mut appearance = |ui: &mut Ui, r: &mut Value, running: &mut bool| {
                     trajectory::role(ui, r);
+                    streams::events::looks::layer(ui, r);
                     palette::params(ui, r, &mut self.library.open);
                     for tr in [Track::Color, Track::Size] {
                         if tr.edit(ui, r, self.tick) {
@@ -672,7 +1254,7 @@ impl Studio {
                     }
                     ui.separator();
                 };
-                if !path {
+                if !path && !surface {
                     appearance(ui, r, &mut self.running);
                 }
                 layers::shape(ui, r, &mut self.point, self.tick);
@@ -697,7 +1279,21 @@ impl Studio {
                         self.running = false;
                     }
                 }
-                if path {
+                if surface {
+                    if old_selection != self.selected {
+                        self.tab = Tab::Draw;
+                        self.editor.select_shape();
+                    }
+                    seek = sculpt::Panel {
+                        editor: &mut self.editor,
+                        point: &mut self.point,
+                        effect: &self.effect,
+                        tick: self.tick,
+                        running: &mut self.running,
+                    }
+                    .draw(ui, r);
+                }
+                if path || surface {
                     ui.collapsing("粒子材质与样式槽", |ui| {
                         appearance(ui, r, &mut self.running)
                     });
@@ -705,7 +1301,12 @@ impl Studio {
                 if Track::Radius.edit(ui, r, self.tick) {
                     self.running = false;
                 }
-                if matches!(r["source"]["kind"].as_str(), Some("random_cloud" | "burst")) {
+                let seeded = matches!(r["source"]["kind"].as_str(), Some("random_cloud" | "burst"));
+                if let Some((t, play)) = seek {
+                    self.seek(t);
+                    self.running = play;
+                }
+                if seeded {
                     let mut seed = self.doc["seed"].as_u64().unwrap_or(0) as u32;
                     if ui
                         .add(
@@ -838,6 +1439,17 @@ impl Studio {
         self.time = Instant::now();
     }
     fn advance(&mut self, ticks: u32, duration: u32, looping: bool) {
+        if let Some((_, b)) = self.isolated_batch()
+            && let Some(tr) = self.motion_trace()
+        {
+            let end = b + tr.path.len() as u32 - 1;
+            self.tick = (self.tick.max(b).saturating_add(ticks)).min(end);
+            self.elapsed = u64::from(self.tick);
+            if self.tick == end {
+                self.running = false
+            }
+            return;
+        }
         let step = if looping {
             ticks
         } else {
@@ -880,6 +1492,13 @@ impl Studio {
                     {
                         self.saved = bytes;
                         self.perf.saved = self.perf.policy.clone();
+                    }
+                    if res.is_ok()
+                        && let Some(project) = &mut self.workspace.project
+                        && project.on_demand()
+                        && let Ok(updated) = project.fresh()
+                    {
+                        *project = updated;
                     }
                     self.message = res.unwrap_or_else(|e| format!("导出失败  {e:#}"));
                     self.exporting = None;
@@ -927,6 +1546,7 @@ impl Studio {
             && !self.tools.navigating()
             && self.sketch.is_none()
         {
+            self.stream_shortcuts(ctx);
             if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
                 self.toggle(duration, looping);
             }
@@ -935,6 +1555,14 @@ impl Studio {
             }
             if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
                 self.jump((self.tick + 1).min(duration - 1));
+            }
+            if self.sculpting()
+                && ctx.input(|i| {
+                    i.modifiers.is_none()
+                        && (i.key_pressed(egui::Key::K) || i.key_pressed(egui::Key::Delete))
+                })
+            {
+                self.surface_key(ctx.input(|i| i.key_pressed(egui::Key::Delete)));
             }
             if self.tab == Tab::Animate
                 && ctx.input(|i| i.modifiers.is_none() && i.key_pressed(egui::Key::K))
@@ -1075,11 +1703,27 @@ impl Studio {
                         ui.separator();
                         ui.colored_label(DIM, "每实例 · 每 tick");
                     });
+                } else if self.tab == Tab::Bones {
+                    ui.colored_label(MINT, "骨架与动作    /    局部空间");
+                } else if self.tab == Tab::Ink {
+                    ui.colored_label(MINT, "曲面绘色    /    颜色与流光");
                 } else if matches!(self.tab, Tab::Emit | Tab::Field | Tab::Life) {
                     ui.horizontal(|ui| {
                         let (name, hint) = match self.tab {
                             Tab::Field => ("场景力场", "中心、范围与受力图层"),
                             Tab::Life => ("生命周期", "按每颗粒子的年龄求值"),
+                            Tab::Emit
+                                if self.formation_open() && self.sequence_index().is_some() =>
+                            {
+                                if self.channels.formation.sequence.hold.open {
+                                    ("造型驻留", "轮廓与预算")
+                                } else {
+                                    ("造型过渡", "对应与寿命")
+                                }
+                            }
+                            Tab::Emit if self.events_open() => ("事件属性", "调整触发和子粒子"),
+                            Tab::Emit if self.formation_open() => ("到达编排", "动作与密度"),
+                            Tab::Emit if self.tempo_open() => ("运动分析", "引导路径与实际轨迹"),
                             _ => ("发射源", "选择已有图案或点集"),
                         };
                         ui.colored_label(MINT, name);
@@ -1128,6 +1772,16 @@ impl Studio {
                     .show(ui, |ui| self.inspect(ui));
             });
         self.timeline(ctx);
+        self.stream_panel(ctx);
+        if self.tab == Tab::Emit
+            && let Ok(Some(prev)) = self.validate_edit()
+        {
+            if ctx.input(|i| i.pointer.primary_down()) {
+                self.drag_start.get_or_insert(prev);
+            } else {
+                self.remember(prev);
+            }
+        }
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(BG))
             .show(ctx, |ui| {
@@ -1169,6 +1823,20 @@ impl Studio {
             self.clip_dialog(ctx);
         }
         self.parameters_window(ctx);
+        if let Some(i) = self.take_mount_request() {
+            if let Err(e) = self.enter_mount(i) {
+                self.message = format!("无法打开挂点图案 {e:#}");
+            }
+            ctx.request_repaint();
+            return;
+        }
+        if std::mem::take(&mut self.channels.events.enter) && self.events_open() {
+            if let Err(e) = self.enter_child() {
+                self.message = format!("无法进入子图案  {e:#}");
+            }
+            ctx.request_repaint();
+            return;
+        }
         if self.parent.is_some() {
             self.finish_return(ctx);
         } else {
@@ -1519,7 +2187,189 @@ mod tests {
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(85);
-            if tab == "trajectory" {
+            if matches!(
+                tab.as_str(),
+                "luoyu"
+                    | "yiling"
+                    | "tuzhu"
+                    | "tuzhu_a"
+                    | "tuzhu_b"
+                    | "liuyu"
+                    | "yihen"
+                    | "orb"
+                    | "orb_a"
+                    | "orb_b"
+                    | "luan"
+                    | "suling"
+                    | "whelp"
+                    | "whelp_a"
+                    | "whelp_b"
+                    | "crane"
+                    | "egret"
+                    | "glance"
+                    | "glanceb"
+                    | "coil"
+                    | "brush"
+                    | "dragon"
+                    | "inkline"
+                    | "tide"
+                    | "tide_r"
+                    | "carp"
+                    | "carp_n"
+                    | "jin_p"
+                    | "bai_p"
+                    | "jin"
+                    | "bai"
+                    | "shoal"
+                    | "koi"
+                    | "starlet"
+                    | "eddy"
+                    | "aroma"
+                    | "wake"
+                    | "wake_p"
+                    | "nectar"
+                    | "rain"
+                    | "twinkle"
+                    | "scent"
+                    | "meteor"
+                    | "vesper"
+                    | "zephyr"
+                    | "ever"
+                    | "six"
+                    | "gleam"
+                    | "aster"
+                    | "bow"
+                    | "crown"
+                    | "lune"
+                    | "dew"
+                    | "pearl"
+                    | "tempo"
+                    | "even"
+                    | "line"
+                    | "chime"
+                    | "river"
+                    | "reed"
+                    | "home"
+                    | "drift"
+                    | "gilt"
+                    | "fleck"
+                    | "scales"
+                    | "firefly"
+                    | "ember"
+                    | "stars"
+            ) {
+                app.load(match tab.as_str() {
+                    "luoyu" => LUOYU,
+                    "yiling" => YILING,
+                    "tuzhu" => TUZHU,
+                    "tuzhu_a" => TUZHU_A,
+                    "tuzhu_b" => TUZHU_B,
+                    "liuyu" => LIUYU,
+                    "yihen" => YIHEN,
+                    "orb" => ORB,
+                    "orb_a" => ORB_A,
+                    "orb_b" => ORB_B,
+                    "luan" => LUAN,
+                    "suling" => SULING,
+                    "whelp" => WHELP,
+                    "whelp_a" => WHELP_A,
+                    "whelp_b" => WHELP_B,
+                    "crane" => CRANE,
+                    "egret" => EGRET,
+                    "glance" => GLANCE,
+                    "glanceb" => GLANCEB,
+                    "coil" => COIL,
+                    "brush" => BRUSH,
+                    "tide" => TIDE,
+                    "tide_r" => TIDE_R,
+                    "dragon" => DRAGON,
+                    "inkline" => INKLINE,
+                    "carp" => CARP,
+                    "carp_n" => CARP_N,
+                    "jin_p" => JIN_P,
+                    "bai_p" => BAI_P,
+                    "wake_p" => WAKE_P,
+                    "jin" => JIN,
+                    "bai" => BAI,
+                    "wake" => WAKE,
+                    "shoal" => SHOAL,
+                    "koi" => KOI,
+                    "nectar" => NECTAR,
+                    "starlet" => RIPPLE,
+                    "eddy" => EDDY,
+                    "aroma" => AROMA,
+                    "rain" => RAIN,
+                    "twinkle" => TWINKLE,
+                    "scent" => SCENT,
+                    "meteor" => METEOR,
+                    "vesper" => VESPER,
+                    "zephyr" => ZEPHYR,
+                    "ever" => EVER,
+                    "six" => SIX,
+                    "gleam" => GLEAM,
+                    "aster" => ASTER,
+                    "bow" => BOW,
+                    "pearl" => PEARL,
+                    "crown" => CROWN,
+                    "lune" => LUNE,
+                    "dew" => DEW,
+                    "tempo" => TEMPO,
+                    "even" => EVEN,
+                    "line" => LINE,
+                    "chime" => CHIME,
+                    "river" => RIVER,
+                    "reed" => REED,
+                    "home" => HOMEWARD,
+                    "drift" => DRIFT,
+                    "firefly" => FIREFLY,
+                    "ember" => EMBER,
+                    "stars" => STARS,
+                    "gilt" => GILT,
+                    "fleck" => FLECK,
+                    _ => SCALES,
+                })?;
+                app.jump(tick);
+                if matches!(
+                    tab.as_str(),
+                    "luan" | "suling" | "whelp" | "whelp_a" | "whelp_b"
+                ) {
+                    app.rig.page = 11;
+                }
+                if let Ok(mode) = std::env::var("MCFX_READABILITY") {
+                    app.start_render(&ctx);
+                    if let Some(r) = &mut app.render {
+                        r.inspect(&mode);
+                    }
+                    app.running = false;
+                }
+            } else if matches!(tab.as_str(), "fan" | "halo" | "silk") {
+                app.load(match tab.as_str() {
+                    "halo" => HALO,
+                    "silk" => SILK,
+                    _ => FAN,
+                })?;
+                app.jump(tick);
+            } else if matches!(tab.as_str(), "ink" | "glow") {
+                app.load(GLOW)?;
+                app.jump(tick);
+                if tab == "ink" {
+                    app.ink = Default::default();
+                }
+            } else if matches!(tab.as_str(), "wings" | "weights" | "morph") {
+                app.load(WING)?;
+                app.jump(tick);
+                if tab == "weights" {
+                    app.assembly.page = 1;
+                    app.editor.sculpt.paint = Some(Default::default());
+                }
+                if tab == "morph" {
+                    app.arrange.sheet = true;
+                    app.show_animation(Track::Morph);
+                }
+            } else if tab == "petal" {
+                app.load(PETAL)?;
+                app.jump(tick);
+            } else if tab == "trajectory" {
                 app.load(include_bytes!("../../examples/shade/sharc.mcfx.json"))?;
                 app.tab = Tab::Draw;
                 app.selected = 0;

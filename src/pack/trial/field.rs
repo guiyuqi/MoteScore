@@ -40,12 +40,34 @@ pub(super) fn install(
     capture: bool,
 ) -> Result<()> {
     let b = format!("{h}.b");
+    space::shared(f, h, field, capture)?;
+    let guides = p.score.doc.skills.values().any(|sk| {
+        sk.tracks
+            .iter()
+            .any(|k| matches!(k.action, Action::Warning(_)))
+    });
+    if guides {
+        guide::shared(f, h)?;
+    }
     let mut load = format!("scoreboard players add #serial {b} 0\n");
-    for key in ["team", "who", "pick", "req"] {
+    for key in ["team", "who", "pick", "req", "hh", "hw"] {
         writeln!(load, "scoreboard objectives add {h}.{key} dummy")?;
     }
     if !capture {
-        for key in ["grant", "spend", "expire", "interrupt", "cast", "hit"] {
+        writeln!(
+            load,
+            "scoreboard players set #physics_limit {b} {}",
+            field.space.allowance()
+        )?;
+        for key in [
+            "grant",
+            "spend",
+            "expire",
+            "interrupt",
+            "cast",
+            "hit",
+            "physics_over",
+        ] {
             f.insert(
                 format!("data/{h}/tags/function/on_{key}.json"),
                 pretty(json!({"values":[]})),
@@ -149,6 +171,15 @@ execute store result score #wanted {b} run function {s}:identify\n"
                 r.need, r.stacks
             )?;
         }
+        if r.sight {
+            before(
+                &mut select,
+                "execute store result score #chosen",
+                &format!(
+                    "function {h}:space/sight\nexecute if score #solid {b} matches 1.. run return 0\n"
+                ),
+            )?;
+        }
         function(f, h, &format!("select/{id}"), &select);
         let mut gate=format!("execute unless entity @s run return fail
 execute if score #lock {b} matches 1 run return fail
@@ -176,6 +207,43 @@ execute at @s as @e[tag={h}.target,tag=!{h}.self,tag=!{h}.gone,sort=nearest,dist
 tag @s remove {h}.self
 scoreboard players set #answer {b} 3
 execute if score #pick {b} matches 1.. unless score #wanted {b} matches 1.. run return fail\n",a.range);
+        if capture {
+            // Entity iteration does not specify the order of equidistant
+            // actors. Rehearsal ties use the stable role order. Range, sight,
+            // departure and team are still evaluated at cast time.
+            let mut ties = String::new();
+            let mut regular = String::new();
+            for (n, input) in field
+                .inputs
+                .iter()
+                .enumerate()
+                .filter(|(_, v)| v.skill == *id && v.target.is_none())
+            {
+                let ordered = field.candidates(input, r);
+                if !ordered
+                    .windows(2)
+                    .any(|w| field.distance(input, w[0]) == field.distance(input, w[1]))
+                {
+                    continue;
+                }
+                let token = n * 10000;
+                write!(regular, " unless score #token {b} matches {token}")?;
+                for j in ordered {
+                    writeln!(
+                        ties,
+                        "execute if score #token {b} matches {token} at @s as @e[tag={h}.a{j},tag={h}.target,tag=!{h}.gone,distance=..{},limit=1] run function {h}:select/{id}",
+                        a.range
+                    )?;
+                }
+            }
+            if !ties.is_empty() {
+                let needle = format!("execute at @s as @e[tag={h}.target,tag=!{h}.self");
+                gate = gate.replace(
+                    &needle,
+                    &format!("{ties}execute{regular} at @s as @e[tag={h}.target,tag=!{h}.self"),
+                );
+            }
+        }
         if a.require_target || r.need > 0 {
             writeln!(
                 gate,
@@ -294,9 +362,17 @@ execute store result score #chosen {b} run function {h}:identify\n"
                 }
             }
             match &program.doc.tracks[i].action {
+                Action::Warning(_) => guide::install(f, h, &s, &program, i, r.cover)?,
                 Action::Zone(_) => {
                     let test = body(f, &s, &format!("zone/{i}/test"))?;
                     test.insert_str(0, &(source("cast") + &side));
+                    if r.cover {
+                        let call = format!(
+                            "execute if score #inside {s}.b matches 1 run scoreboard players set #reason {s}.b 3"
+                        );
+                        ensure!(test.contains(&call), "缺少区域范围判定");
+                        *test=test.replace(&call,&format!("execute if score #inside {s}.b matches 1 run function {h}:space/sight\nexecute if score #inside {s}.b matches 1 if score #solid {b} matches 1.. run scoreboard players set #inside {s}.b 0\n{call}"));
+                    }
                     let line =
                         format!("execute unless score #reason {s}.b matches 3 run return 0\n");
                     let log = if capture {
@@ -320,6 +396,52 @@ function {h}:trace/s\n",
                 }
                 Action::Projectile { .. } => {
                     let n = program.lanes[&i] + 1;
+                    if field.space.bindings.get(id).is_some_and(|map| {
+                        program.doc.tracks.iter().any(|k| {
+                            k.after.as_ref() == Some(&program.doc.tracks[i].id)
+                                && map.get(&k.id).is_some_and(|v| {
+                                    v.source == crate::trial::space::Source::Projectile
+                                })
+                        })
+                    }) {
+                        space::projectile_head(f, &s, n)?;
+                    }
+                    // Live worlds can have more (or fewer) actors than a rehearsal.
+                    // Count the actual solver entries after the team filter.
+                    if !capture {
+                        body(f, &s, &format!("ccd/pair/{n}"))?.insert_str(
+                            0,
+                            &(source("owner")
+                                + &side
+                                + &format!("scoreboard players add #physics {b} 16\n")),
+                        );
+                    }
+                    let probe = body(f, &s, &format!("probe/{n}"))?;
+                    if !capture {
+                        let weight = if !r.pass && program.flight.shots[n - 1].blocks {
+                            2
+                        } else {
+                            1
+                        };
+                        probe.insert_str(
+                            0,
+                            &format!("scoreboard players add #physics {b} {weight}\n"),
+                        );
+                    }
+                    if program.flight.shots[n - 1].blocks {
+                        let check = format!(
+                            "execute if entity @s[tag={s}.real] unless block ~ ~ ~ #{s}:pass run function {s}:ccd/terrain\nexecute if score #solid {s}.b matches 1.. run return run function {s}:wall/{n}"
+                        );
+                        ensure!(probe.contains(&check), "缺少方块测试入口");
+                        let replace = if r.pass {
+                            String::new()
+                        } else {
+                            format!(
+                                "function {h}:space/point\nexecute if score #solid {b} matches 1.. run return run function {s}:wall/{n}"
+                            )
+                        };
+                        *probe = probe.replace(&check, &replace);
+                    }
                     body(f, &s, &format!("contact/{n}"))?.insert_str(0, &(source("owner") + &side));
                     for (code, key) in ["end", "hit", "block", "lost"].iter().enumerate() {
                         let mut insert = source("owner") + &trace(code + 1);
@@ -341,6 +463,14 @@ function {h}:trace/s",
                 }
                 _ => {}
             }
+            if let Some(k) = field
+                .space
+                .bindings
+                .get(id)
+                .and_then(|m| m.get(&program.doc.tracks[i].id))
+            {
+                space::bind(f, h, &s, i, *k)?;
+            }
         }
     }
     let mut ctx = format!(
@@ -358,12 +488,21 @@ function {h}:trace/s",
     function(f, h, "interrupt", &interrupt);
     function(f, h, "leave", &leave);
     body(f, h, "load")?.push_str(&load);
-    let dispatch = body(f, h, "dispatch")?.clone();
+    let mut dispatch = body(f, h, "dispatch")?.clone();
+    if !capture {
+        dispatch.insert_str(0, &format!("scoreboard players set #physics {b} 0\n"));
+    }
     function(f, h, "engine", &dispatch);
     let extra = if capture {
         format!("scoreboard players add #stamp {b} 1000000\n")
     } else {
-        String::new()
+        format!(
+            "scoreboard players operation #physics_peak {b} > #physics {b}
+execute if score #physics {b} > #physics_limit {b} run scoreboard players add #physics_over {b} 1
+execute if score #physics {b} > #physics_limit {b} run scoreboard players set #lock {b} 1
+execute if score #lock {b} matches 1 run function #{h}:on_physics_over
+scoreboard players set #lock {b} 0\n"
+        )
     };
     function(
         f,
@@ -375,7 +514,13 @@ function {h}:trace/s",
     );
     // In a rotated formation draw strokes along the local axes of each
     // note. Neutral rehearsal headings need no coordinate conversion.
-    if !capture || field.actors.iter().any(|a| a.yaw != 0) {
+    if !capture
+        || !field.space.bindings.is_empty()
+        || field
+            .actors
+            .iter()
+            .any(|a| a.yaw != 0 || !a.keys.is_empty() || a.face != Default::default())
+    {
         for (key, lines) in f.iter_mut() {
             if key.contains("/function/skill/paint/") {
                 *lines = lines
@@ -411,8 +556,18 @@ scoreboard objectives add {h}.t dummy"
 scoreboard players set @s {h}.id 1
 scoreboard players set @s {h}.t 0\n"
     );
-    for key in "clock starts done events rejected hits combos marks walls lost cut max peak maxreq total work peakops missing records".split_whitespace(){
+    space::props(&mut init, h, field)?;
+    for key in "samples clock starts done events rejected hits combos marks walls lost cut max peak maxreq total work peakops missing records".split_whitespace(){
         writeln!(init,"scoreboard players set #{key} {b} 0")?;
+    }
+    if p.score.doc.skills.values().any(|sk| {
+        sk.tracks
+            .iter()
+            .any(|k| matches!(k.action, Action::Warning(_)))
+    }) {
+        for key in ["wedge", "wsent", "wclip", "wprobes", "wspill"] {
+            writeln!(init, "scoreboard players set #{key} {b} 0")?;
+        }
     }
     for k in [32, 50, 64, 96, 256, 1000000] {
         writeln!(init, "scoreboard players set #k{k} {b} {k}")?;
@@ -458,7 +613,8 @@ scoreboard players set #ask {b} 0
 scoreboard players set #ops {b} 0\n"
     );
     for (j, a) in field.actors.iter().enumerate() {
-        let [x, y, z] = a.path.from.map(num);
+        let pose = field.pose(j, 0);
+        let [x, y, z] = pose.pos.map(num);
         writeln!(
             init,
             "execute positioned ~{x} ~{y} ~{z} summon minecraft:marker run function {h}:role/{j}"
@@ -470,8 +626,13 @@ scoreboard players set @s {h}.who {}
 tp @s ~ ~ ~ {} 0\n",
             a.team,
             j + 1,
-            a.yaw
+            num(pose.yaw)
         );
+        let (w, v) = a.hurt.units();
+        writeln!(
+            role,
+            "scoreboard players set @s {h}.hw {w}\nscoreboard players set @s {h}.hh {v}"
+        )?;
         if !a.gear.is_empty() {
             writeln!(role, "tag @s add {h}.limited")?;
             for id in &a.gear {
@@ -479,15 +640,26 @@ tp @s ~ ~ ~ {} 0\n",
             }
         }
         function(f, h, &format!("role/{j}"), &role);
-        if a.path.to != a.path.from {
-            for t in 1..=a.path.travel {
-                let [x, y, z] = a.path.at(t).map(num);
+        let mut prev = pose;
+        for t in 1..p.score.duration.min(a.exit.unwrap_or(u32::MAX)) {
+            if a.blinks(t) {
                 writeln!(
                     tick,
-                    "execute if score #now {b} matches {t} run tp @e[tag={h}.a{j}] ~{x} ~{y} ~{z} {} 0",
-                    a.yaw
+                    "execute if score #now {b} matches {t} run tag @e[tag={h}.a{j}] add {h}.blink\nexecute if score #now {b} matches {} run tag @e[tag={h}.a{j}] remove {h}.blink",
+                    t + 1
                 )?;
             }
+            let pose = field.pose(j, t);
+            if pose.pos == prev.pos && pose.yaw == prev.yaw {
+                continue;
+            }
+            let [x, y, z] = pose.pos.map(num);
+            writeln!(
+                tick,
+                "execute if score #now {b} matches {t} run tp @e[tag={h}.a{j}] ~{x} ~{y} ~{z} {} 0",
+                num(pose.yaw)
+            )?;
+            prev = pose;
         }
         if let Some(t) = a.exit {
             writeln!(
@@ -572,7 +744,9 @@ execute if score @s {h}.t matches {}.. run function {h}:cleanup",
         f,
         h,
         "cleanup",
-        &format!("kill @e[type=minecraft:marker,tag={h}.role]\nkill @s\n"),
+        &format!(
+            "kill @e[type=minecraft:marker,tag={h}.role]\nkill @e[type=minecraft:block_display,tag={h}.prop]\nkill @s\n"
+        ),
     );
     function(
         f,
@@ -588,6 +762,7 @@ execute if score @s {h}.t matches {}.. run function {h}:cleanup",
         &format!(
             "execute if entity @e[tag={h}.instance] run return fail
 kill @e[type=minecraft:marker,tag={h}.role]
+kill @e[type=minecraft:block_display,tag={h}.prop]
 execute summon minecraft:marker run function {h}:init
 return 1\n"
         ),
@@ -622,6 +797,9 @@ pub(super) fn rehearsal(mut f: Files, h: &str, p: &Plan, _field: &Field) -> Resu
         Sharing::Fair => "dynamic",
     };
     stats["battle"] = json!({"version":1,"mode":mode,"melee":true,"clash":true});
+    if stats.get("warnings").is_some() {
+        stats["battle"]["guides"] = json!(true);
+    }
     stats["instances"] = json!(log.peak.max(1));
     stats["environment"] = json!("practice");
     stats["revision"] = json!(p.revision);

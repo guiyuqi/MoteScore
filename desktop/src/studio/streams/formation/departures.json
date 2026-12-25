@@ -1,0 +1,320 @@
+[
+  {
+    "start": 4,
+    "keys": [
+      {
+        "at": 10,
+        "pose": {
+          "shape": "petal",
+          "radius": 2.34,
+          "phase": 90,
+          "tilt": 6,
+          "petals": 6
+        },
+        "mapping": "lifetime",
+        "stay": {
+          "ticks": 9,
+          "mode": "outline",
+          "points": 18,
+          "donor": "points_1",
+          "reserve": 32,
+          "limit": 18,
+          "spread": 1.0,
+          "spin": 10,
+          "breath": 0.055,
+          "bob": 0.055,
+          "light": 0.54,
+          "color": [
+            1,
+            0.52,
+            0.095
+          ],
+          "end_color": [
+            1,
+            0.89,
+            0.42
+          ],
+          "size": 0.5,
+          "end_size": 0.46,
+          "exit": {
+            "mode": "gravity",
+            "order": "petal",
+            "stagger": 0.22,
+            "inherit": 0.45,
+            "travel": 0.32,
+            "bend": [
+              0.11,
+              0.52,
+              0.32
+            ],
+            "end_points": 6,
+            "steps": 3,
+            "middle_color": [
+              1,
+              0.63,
+              0.14
+            ],
+            "end_color": [
+              1,
+              0.21,
+              0.035
+            ],
+            "middle_size": 0.53,
+            "end_size": 0.32,
+            "fade": 2
+          }
+        }
+      },
+      {
+        "at": 26,
+        "mapping": "order",
+        "ease": "linear",
+        "offset": [
+          0.6,
+          -1.02,
+          0
+        ],
+        "pose": {
+          "shape": "petal",
+          "radius": 2.85,
+          "phase": 67,
+          "tilt": 18,
+          "petals": 6
+        }
+      }
+    ]
+  },
+  {
+    "start": 4,
+    "keys": [
+      {
+        "at": 10,
+        "pose": {
+          "shape": "ring",
+          "radius": 0.72,
+          "tilt": -19,
+          "phase": 14
+        },
+        "mapping": "contour",
+        "stay": {
+          "ticks": 9,
+          "mode": "flow",
+          "points": 6,
+          "donor": "points_1",
+          "reserve": 32,
+          "limit": 12,
+          "cycles": -0.37,
+          "light": 0.54,
+          "color": [
+            0.16,
+            0.63,
+            1.0
+          ],
+          "end_color": [
+            0.6,
+            0.94,
+            1.0
+          ],
+          "size": 0.36,
+          "end_size": 0.31,
+          "exit": {
+            "mode": "target",
+            "order": "slot",
+            "stagger": 0.16,
+            "inherit": 0.26,
+            "bend": [
+              -0.2,
+              0.12,
+              -0.18
+            ],
+            "middle_color": [
+              0.54,
+              0.91,
+              1
+            ],
+            "end_color": [
+              0.11,
+              0.34,
+              1
+            ],
+            "middle_size": 0.39,
+            "end_size": 0.22,
+            "fade": 2
+          }
+        }
+      },
+      {
+        "at": 26,
+        "motion": "spiral",
+        "amount": -0.18,
+        "pose": {
+          "shape": "ring",
+          "radius": 0.28,
+          "tilt": 40,
+          "phase": -25
+        },
+        "offset": [
+          0.16,
+          -0.23,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "start": 4,
+    "keys": [
+      {
+        "at": 14,
+        "pose": {
+          "shape": "petal",
+          "radius": 2.12,
+          "phase": 90,
+          "tilt": 6,
+          "petals": 6
+        },
+        "mapping": "lifetime",
+        "stay": {
+          "ticks": 5,
+          "mode": "outline",
+          "points": 6,
+          "donor": "points_1",
+          "reserve": 24,
+          "limit": 6,
+          "spin": -13,
+          "light": 0.32,
+          "color": [
+            1,
+            0.63,
+            0.16
+          ],
+          "end_color": [
+            1,
+            0.88,
+            0.55
+          ],
+          "size": 0.59,
+          "end_size": 0.5,
+          "exit": {
+            "mode": "gravity",
+            "ticks": 11,
+            "order": "petal",
+            "stagger": 0.27,
+            "spin": -32,
+            "inherit": 0.22,
+            "travel": 2.06,
+            "bend": [
+              -0.17,
+              0.26,
+              0.28
+            ],
+            "drift": [
+              0.41,
+              0.0,
+              -0.2
+            ],
+            "middle_color": [
+              1,
+              0.71,
+              0.21
+            ],
+            "end_color": [
+              1,
+              0.37,
+              0.115
+            ],
+            "middle_size": 0.48,
+            "end_size": 0.31,
+            "fade": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "start": -7,
+    "keys": [
+      {
+        "at": -3,
+        "pose": {
+          "shape": "sphere",
+          "radius": 0.34,
+          "tilt": 60
+        },
+        "offset": [
+          0,
+          -0.28,
+          0
+        ],
+        "mapping": "shortest"
+      },
+      {
+        "at": 0,
+        "pose": {
+          "shape": "petal",
+          "radius": 1.27,
+          "tilt": 38,
+          "phase": 90,
+          "petals": 3
+        },
+        "mapping": "lifetime",
+        "stay": {
+          "ticks": 1,
+          "mode": "full",
+          "donor": "surface_2",
+          "reserve": 0,
+          "limit": 9,
+          "spread": 0.5,
+          "spin": 12,
+          "bob": 0.085,
+          "breath": 0.08,
+          "light": 0.48,
+          "color": [
+            1,
+            0.43,
+            0.22
+          ],
+          "end_color": [
+            1,
+            0.92,
+            0.62
+          ],
+          "size": 0.44,
+          "end_size": 0.47,
+          "exit": {
+            "mode": "wind",
+            "ticks": 15,
+            "order": "random",
+            "stagger": 0.2,
+            "inherit": 0.16,
+            "travel": 0.72,
+            "drift": [
+              2.08,
+              1.22,
+              -0.34
+            ],
+            "bend": [
+              -0.23,
+              0.4,
+              0.45
+            ],
+            "middle_color": [
+              1,
+              0.79,
+              0.27
+            ],
+            "end_color": [
+              1,
+              0.93,
+              0.75
+            ],
+            "middle_size": 0.51,
+            "end_size": 0.32,
+            "fade": 4,
+            "fit": true
+          }
+        }
+      }
+    ]
+  }
+]

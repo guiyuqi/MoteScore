@@ -49,7 +49,13 @@ impl Grip {
     pub fn write(self, doc: &mut Value, value: Triple, t: u32) {
         let l = &mut doc["emitters"][self.layer];
         match self.control {
-            Control::Aim(_) => l["emission"]["axis"] = json!(value),
+            Control::Aim(_) => {
+                if l["emission"]["surface"].is_object() {
+                    l["emission"]["direction"] = json!("axis");
+                    l["emission"]["surface"]["flip"] = json!(false);
+                }
+                l["emission"]["axis"] = json!(value);
+            }
             Control::Speed => Track::LaunchSpeed.put(l, t, json!(value[0]), false),
             Control::Cone { .. } => Track::Cone.put(l, t, json!(value[0]), false),
             Control::Radius(_) => Track::Radius.put(l, t, json!(value[0]), false),
@@ -134,7 +140,8 @@ pub(super) fn handles(app: &Studio, rect: Rect) -> Vec<Handle> {
     let Some((map, orientation)) = app.effect.emission_maps(id, t) else {
         return out;
     };
-    let center = v(map.point([0.; 3]));
+    let sample = app.effect.surface_handle(id, t);
+    let center = v(sample.map_or_else(|| map.point([0.; 3]), |s| s.0));
     let mut push = |control, base, world, value| {
         out.push(Handle {
             target: Target::Emitter(Grip {
@@ -176,7 +183,9 @@ pub(super) fn handles(app: &Studio, rect: Rect) -> Vec<Handle> {
         }
     } else {
         let k = camera.project(rect, center).1;
-        let dir = unit(v(orientation.vector(triple(&p["axis"]))));
+        let dir = unit(v(
+            sample.map_or_else(|| orientation.vector(triple(&p["axis"])), |s| s.1)
+        ));
         let projected = camera.view(dir).0;
         let perp = if projected.length() > 0.02 {
             vec2(-projected.y, projected.x).normalized()
@@ -302,7 +311,9 @@ pub(super) fn paint(
         let (color, text) = match grip.control {
             Control::Aim(_) => (
                 MINT,
-                if l["emission"]["direction"] == "axis" {
+                if l["emission"]["surface"].is_object() {
+                    "拖动定向".into()
+                } else if l["emission"]["direction"] == "axis" {
                     "方向".into()
                 } else {
                     "参考轴".into()

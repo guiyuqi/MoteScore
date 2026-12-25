@@ -683,6 +683,19 @@ impl StudioFlight {
             2 => {
                 let s = &mut self.doc.shots[self.slot];
                 ui.strong("实体接触");
+                use mcfx::flight::ccd::Detection;
+                egui::ComboBox::from_label("时间采样")
+                    .selected_text(s.detection.title())
+                    .show_ui(ui, |ui| {
+                        for d in [Detection::Sweep, Detection::Snapshot, Detection::Endpoint] {
+                            ui.selectable_value(&mut s.detection, d, d.title());
+                        }
+                    });
+                ui.small(match s.detection {
+                    Detection::Sweep => "连续检测箭与目标的相对运动，保持帧断开瞬移。",
+                    Detection::Snapshot => "固定目标在本刻末的位置，沿箭的整段轨迹检测。",
+                    Detection::Endpoint => "只在刻末检测实体，适合点名。高速交错可能漏判。",
+                });
                 slider(ui, "检测半径", &mut s.radius, 0.15, 2., " 格");
                 slider(ui, "最多命中", &mut s.max_hits, 1, 8, " 次");
                 if s.max_hits > 1 {

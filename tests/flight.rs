@@ -21,15 +21,15 @@ fn shipped_sources_are_the_editor_presets() -> Result<()> {
     let d = Flight::group(6, false);
     let run = d.simulate()?;
     assert_eq!(run.stats["events"], json!({"launch":6,"hit":7,"block":2}));
-    assert_eq!(run.stats["probes"], 465);
-    assert_eq!(run.stats["particle_commands"], 460);
+    assert_eq!(run.stats["probes"], 570);
+    assert_eq!(run.stats["particle_commands"], 461);
     let stress = Flight::group(16, true).simulate()?;
     assert_eq!(stress.stats["duration_ticks"], 1200);
     assert_eq!(
         stress.stats["events"],
         json!({"launch":640,"hit":760,"block":200})
     );
-    assert_eq!(stress.stats["peak_probes"], 244);
+    assert_eq!(stress.stats["peak_probes"], 336);
     Ok(())
 }
 

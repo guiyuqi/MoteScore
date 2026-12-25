@@ -23,6 +23,8 @@ mod playback;
 pub mod shade;
 pub mod temper;
 pub mod veil;
+pub mod warning;
+pub use warning::Warning;
 pub(crate) mod zone;
 pub use assets::{Binding, Kind, Mode, Payload};
 pub use playback::{ContextFrame, Occurrence, Run};
@@ -69,6 +71,7 @@ pub enum Action {
         asset: String,
         lane: usize,
     },
+    Warning(Warning),
     Zone(Zone),
     Area {
         radius: f64,
@@ -107,6 +110,7 @@ impl Action {
             Self::Projectile { .. } => "飞行",
             Self::Area { .. } => "球形区域",
             Self::Zone(_) => "区域判定",
+            Self::Warning(_) => "区域预警",
             Self::Callback { .. } => "回调",
             Self::Power { .. } => "参数",
         }
@@ -132,6 +136,8 @@ pub struct Track {
     pub paint_slot: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contour: Option<fidelity::Contour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fit: Option<String>,
     pub action: Action,
 }
 impl Track {
@@ -148,6 +154,7 @@ impl Track {
             looks: vec![],
             paint_slot: None,
             contour: None,
+            fit: None,
             action,
         }
     }
@@ -337,6 +344,7 @@ impl Skill {
                         && k.paint_slot.is_none_or(|n| (1..=16).contains(&n))),
                 "仅视觉轨道可设置最多四种工程样式和 1–16 路显示筛选"
             );
+            self.check_warning(k)?;
             let valid = crate::scene::runtime::valid_function;
             ensure!(
                 match &k.action {
@@ -344,6 +352,7 @@ impl Skill {
                         (0.05..=8.).contains(scale) && offset.iter().all(|v| v.abs() <= 64.),
                     Action::Projectile { lane, .. } => (1..=16).contains(lane),
                     Action::Zone(z) => z.valid(),
+                    Action::Warning(_) => true,
                     Action::Area { radius, callback } =>
                         (0.1..=24.).contains(radius) && (callback.is_empty() || valid(callback)),
                     Action::Callback { function } => function.is_empty() || valid(function),
@@ -424,7 +433,7 @@ impl Skill {
         for &i in &order {
             let k = &doc.tracks[i];
             let mut base = 0;
-            let mut enabled = k.enabled;
+            let mut enabled = k.enabled || matches!(k.action, Action::Warning(_));
             if let Some(parent) = &k.after {
                 let p = doc.index(parent);
                 enabled &= active[p];
@@ -446,6 +455,16 @@ impl Skill {
             active[i] = enabled;
             match &k.action {
                 Action::Zone(z) => duration[i] = z.duration,
+                Action::Warning(w) => {
+                    let z = doc.area(&w.area)?;
+                    duration[i] = w.lead + 1;
+                    let frames: Vec<_> = (0..=w.lead)
+                        .map(|t| if k.enabled { w.samples(z, t) } else { vec![] })
+                        .collect();
+                    sites += frames.iter().map(Vec::len).sum::<usize>();
+                    ensure!(sites <= 65536, "技能烘焙点数过多");
+                    visuals.insert(i, frames);
+                }
                 Action::Projectile { asset, lane } => {
                     let a = &doc.assets[asset];
                     ensure!(a.kind == Kind::Flight, "请选择飞行物素材");
@@ -471,6 +490,12 @@ impl Skill {
                         fidelity::adapt(&mut visual.source);
                     }
                     let mut frames = visual.sample()?;
+                    let scale = *scale
+                        * if let Some(id) = &k.fit {
+                            warning::extent(doc.area(id)?.region)
+                        } else {
+                            1.
+                        };
                     duration[i] = frames.len() as u32;
                     for p in frames.iter_mut().flatten() {
                         p.position = std::array::from_fn(|j| offset[j] + p.position[j] * scale);
@@ -567,7 +592,9 @@ impl Plan {
         let owned = id.map(str::to_owned);
         self.order.iter().copied().filter(move |i| {
             let t = &self.doc.tracks[*i];
-            t.enabled && t.after == owned && t.on == event
+            (t.enabled || matches!(t.action, Action::Warning(_)))
+                && t.after == owned
+                && t.on == event
         })
     }
 }

@@ -14,9 +14,20 @@ mod pattern;
 pub use array::LayerMap;
 use array::{Modifier, Placement};
 mod emission;
+pub mod finish;
+pub(crate) use emission::check_behavior;
+pub use emission::{Arrival, GuideMotion, GuideSummary, ParticleTrace};
+pub use emission::{events, formation};
 mod geometry;
+pub mod ink;
+mod kinematics;
+pub mod morph;
 mod motion;
+pub use kinematics::MotionSample;
+pub mod rig;
+pub mod skeleton;
 pub mod trajectory;
+pub mod weave;
 use geometry::{Geometry, Source};
 
 type Vec3 = [f64; 3];
@@ -49,6 +60,8 @@ struct Document {
     fields: Vec<emission::Field>,
     #[serde(default)]
     clips: Vec<Clip>,
+    #[serde(default)]
+    routes: Vec<weave::Route>,
     emitters: Vec<Emitter>,
 }
 #[derive(Deserialize)]
@@ -61,6 +74,10 @@ struct Timeline {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Emitter {
+    finish: Option<finish::Layer>,
+    #[serde(default)]
+    copies: Vec<rig::Instance>,
+    seam: Option<rig::Seam>,
     id: String,
     #[serde(rename = "label")]
     _label: Option<String>,
@@ -235,6 +252,10 @@ pub struct Effect {
     pub closed_path: bool,
 }
 struct EmitterIR {
+    accents: Option<skeleton::plume::Plan>,
+    finish: Option<finish::Layer>,
+    parent_surface: Option<String>,
+    linked: Vec<String>,
     id: String,
     group: Option<usize>,
     path: Option<trajectory::Path>,
@@ -245,6 +266,8 @@ struct EmitterIR {
     appearance: Dust,
     stream: Option<emission::Stream>,
     sampling: Sampling,
+    relay: emission::formation::RelayPlan,
+    secondary: events::Plan,
     profile: std::sync::OnceLock<Vec<LoadTick>>,
 }
 impl EmitterIR {
@@ -280,6 +303,13 @@ impl ParticleIR {
         }
     }
 }
+/// Protection takes precedence even on a released surface particle. Both
+/// flags leave the low material indices intact for density sampling.
+pub const PROTECTED_INDEX: u32 = 1 << 30;
+/// Released surface material otherwise has lower priority than the source.
+pub const RELEASE_INDEX: u32 = 1 << 31;
+/// Secondary event samples (including instanced Patterns).
+pub const CHILD_INDEX: u32 = RELEASE_INDEX | (1 << 28);
 #[derive(Clone, Serialize, Debug, PartialEq)]
 pub struct Site<'a> {
     pub emitter: &'a str,
@@ -383,6 +413,21 @@ impl Emitter {
         let stream = self.id.bytes().fold(seed as u64, |h, b| {
             (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
         });
+        let parent_surface = if let Source::Generator { kind, settings } = &self.source
+            && kind == "surface_stream"
+        {
+            let id = settings["parent"].as_str().context("发射器缺少来源曲面")?;
+            ensure!(
+                valid_id(id)
+                    && settings.as_object().is_some_and(|o| o.len() == 1)
+                    && self.copies.is_empty()
+                    && self.emission.is_some(),
+                "发射器需要单一来源曲面和发射设置"
+            );
+            Some(id.to_owned())
+        } else {
+            None
+        };
         let (source, path) = trajectory::extract(self.source, duration)?;
         ensure!(
             path.is_none() || matches!(out.point_color, PointColor::Ignore),
@@ -395,6 +440,20 @@ impl Emitter {
                 matches!(out.point_color, PointColor::Replace),
             )
             .context("source")?;
+        ensure!(
+            kind.tint()
+                || geometry
+                    .surface
+                    .as_ref()
+                    .is_none_or(|s| s.settings.paint.is_empty()),
+            "该粒子不支持绘色，请切换到支持颜色的粒子"
+        );
+        if geometry.skeleton.is_some() {
+            ensure!(
+                kind == Kind::Dust && dust.count == 1,
+                "骨架点线需要单点彩尘"
+            );
+        }
         if geometry.spray {
             ensure!(
                 dust.count > 0 && dust.delta.iter().all(|v| *v >= 0.),
@@ -421,9 +480,18 @@ impl Emitter {
             geometry.samples.len() * placement.copies() as usize <= 16384,
             "阵列展开后单层不能超过 16384 个发射点"
         );
+        if let Some(f) = self.finish {
+            f.validate()?;
+        }
         let mut ir = EmitterIR {
+            accents: None,
+            finish: self.finish,
+            parent_surface,
+            linked: self.copies.into_iter().map(|c| c.id).collect(),
             path,
             stream: None,
+            relay: Default::default(),
+            secondary: Default::default(),
             profile: Default::default(),
             group,
             placement,
@@ -447,7 +515,7 @@ impl Emitter {
 
 impl Effect {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
-        let doc: Document =
+        let mut doc: Document =
             serde_json::from_slice(bytes).context("invalid or unsupported Schema 1 document")?;
         ensure!(
             doc.format == "mc-particle-effect" && doc.schema_version == 1,
@@ -475,6 +543,61 @@ impl Effect {
             (1..=128).contains(&doc.emitters.len()),
             "expected 1..128 emitters"
         );
+        let mut mounted = std::collections::HashMap::new();
+        let mut rig_work = 80_000_000usize;
+        let mut rig_samples = 1_000_000usize;
+        for layer in &doc.emitters {
+            if let Source::Generator { kind, settings } = &layer.source
+                && kind == "skeleton"
+            {
+                let rig: skeleton::Skeleton = serde_json::from_value(settings.clone())?;
+                rig.validate(duration)?;
+                let n = rig.count();
+                if let Some(p) = &rig.plume {
+                    rig_work = rig_work
+                        .checked_sub(p.work(n, duration))
+                        .context("随动特效计算量过大，请减少轨道或时长")?;
+                }
+                let cost = duration as usize
+                    * (n * n
+                        + rig.joints.len() * (1 + rig.actions.len())
+                        + rig
+                            .performance
+                            .as_ref()
+                            .map_or(0, |p| p.cost(rig.joints.len())));
+                rig_work = rig_work
+                    .checked_sub(cost)
+                    .context("骨架投影计算量过大，请减少采样或时长")?;
+                rig_samples = rig_samples
+                    .checked_sub(duration as usize * (n + rig.joints.len()))
+                    .context("骨架采样超过一百万")?;
+                if let Some(p) = &rig.plume {
+                    for a in &p.tracks {
+                        if let Some(child) = a.instance.as_ref().and_then(|x| x.pattern.as_ref()) {
+                            ensure!(
+                                !child.linked || child.source["id"] != doc.id,
+                                "挂点不能关联所属作品"
+                            );
+                        }
+                    }
+                    let patterns = p.capture_patterns()?;
+                    mounted.insert(layer.id.clone(), (rig, patterns));
+                }
+            }
+            if let Source::Generator { kind, settings } = &layer.source
+                && kind == "surface"
+            {
+                ensure!(
+                    settings["paint"]
+                        .as_array()
+                        .is_none_or(|paint| paint.iter().all(|coat| coat.get("span").is_none())),
+                    "跨面区间由纹路计算，请在 routes 中编辑"
+                );
+            }
+        }
+        let mut joints = rig::resolve(bytes, &mut doc.emitters, duration)?;
+        events::clip::prepare(&mut doc)?;
+        weave::expand(&mut doc.emitters, &doc.routes, duration)?;
         composition::validate_clips(doc.clips)?;
         let parents = Parents::new(doc.transform, doc.pivot, doc.groups, duration)?;
         emission::validate_fields(&doc.fields, duration)?;
@@ -487,6 +610,25 @@ impl Effect {
         let mut remaining = 1_000_000usize;
         let mut ids = HashSet::new();
         let mut emitters = Vec::new();
+        let mut surfaces = std::collections::HashMap::new();
+        for layer in &doc.emitters {
+            if let Source::Generator { kind, settings } = &layer.source
+                && kind == "surface"
+            {
+                let g = layer
+                    .group
+                    .as_deref()
+                    .map(|id| parents.index(id))
+                    .transpose()?;
+                surfaces.insert(
+                    layer.id.clone(),
+                    (
+                        layer.enabled && parents.enabled(g),
+                        settings["paint"].as_array().map_or(0, Vec::len),
+                    ),
+                );
+            }
+        }
         for (i, e) in doc.emitters.into_iter().enumerate() {
             ensure!(
                 valid_id(&e.id) && ids.insert(e.id.clone()),
@@ -502,9 +644,27 @@ impl Effect {
             if let Some(s) = &e.emission {
                 s.validate_fields(&doc.fields)?;
             }
+            let follow = mounted.remove(&e.id);
             let mut emitter = e
                 .lower(duration, doc.seed, group)
                 .with_context(|| format!("emitters[{i}]"))?;
+            let enabled = if let Some(id) = &emitter.parent_surface {
+                let &(visible, slots) = surfaces
+                    .get(id)
+                    .with_context(|| format!("找不到来源曲面 {id}"))?;
+                emitter.check_parent(slots)?;
+                enabled && visible
+            } else {
+                enabled
+            };
+            if let Some(joint) = joints.remove(&emitter.id) {
+                emitter
+                    .geometry
+                    .surface
+                    .as_mut()
+                    .context("缺少接缝曲面")?
+                    .joint = Some(joint);
+            }
             if enabled {
                 emitter
                     .prepare_dynamics(&doc.fields, duration, &mut remaining)
@@ -514,10 +674,22 @@ impl Effect {
                         .trace(&parents, &offsets, duration, &mut remaining)
                         .with_context(|| format!("emitters[{i}]"))?;
                 }
+                if let Some((rig, patterns)) = follow {
+                    emitter.accents = Some(skeleton::plume::plan(
+                        &rig,
+                        &patterns,
+                        &emitter,
+                        &parents,
+                        &offsets,
+                        duration,
+                        &mut remaining,
+                    )?);
+                }
                 emitters.push(emitter);
             }
         }
         ensure!(!emitters.is_empty(), "no enabled emitters");
+        emission::plan_surfaces(&mut emitters, &doc.fields, duration, &mut remaining)?;
         // Account for coincidences between schedules without expanding particle positions.
         let mut loads = vec![0usize; duration as usize];
         for e in &emitters {
@@ -528,7 +700,7 @@ impl Effect {
             events: loads.iter().filter(|&&n| n > 0).count(),
             total: loads.iter().sum(),
         };
-        Ok(Self {
+        let mut effect = Self {
             counts,
             output: None,
             types: Default::default(),
@@ -546,7 +718,11 @@ impl Effect {
             closed_path,
             offsets,
             emitters,
-        })
+        };
+        effect.prepare_formations()?;
+        effect.prepare_stays(&mut loads)?;
+        effect.prepare_events(&mut loads)?;
+        Ok(effect)
     }
     /// Maximum possible lifetime for a birth at each tick. Rendering can skip
     /// inactive ticks and expired batches before expanding any site coordinates.
@@ -653,6 +829,30 @@ impl Effect {
             b.ticks
         }))
     }
+    /// One frame of a Studio row without allocating a combined timeline on every redraw.
+    pub fn family_tick(&self, id: &str, t: u32) -> Option<LoadTick> {
+        let mut row = *self.layer_profile(id)?.get(t as usize)?;
+        let e = self.emitters.iter().find(|e| e.id == id)?;
+        for child in &e.linked {
+            if let Some(value) = self.layer_profile(child).and_then(|a| a.get(t as usize)) {
+                row.add(*value);
+            }
+        }
+        Some(row)
+    }
+    /// One Studio row owns a source and all of its resolved copies. Sum the
+    /// per-queue floating point profiles before rounding the live population.
+    pub fn family_profile(&self, id: &str) -> Option<std::borrow::Cow<'_, [LoadTick]>> {
+        let mut ticks = std::borrow::Cow::Borrowed(self.layer_profile(id)?);
+        let e = self.emitters.iter().find(|e| e.id == id)?;
+        for copy in &e.linked {
+            let linked = self.layer_profile(copy)?;
+            for (a, b) in ticks.to_mut().iter_mut().zip(linked) {
+                a.add(*b);
+            }
+        }
+        Some(ticks)
+    }
     /// The editor can sample the radius even on a tick without an emission.
     pub fn radius_at(&self, emitter: &str, tick: u32) -> Option<f64> {
         self.emitters
@@ -660,16 +860,22 @@ impl Effect {
             .find(|r| r.id == emitter && tick < self.duration)
             .and_then(|r| r.geometry.radius.as_ref().map(|c| c.at(tick)))
     }
+    /// First copy diagnostics use the identical solved samples as the pack.
+    pub fn accents(&self, id: &str, t: u32) -> Option<&skeleton::plume::Report> {
+        self.emitters
+            .iter()
+            .find(|r| r.id == id)?
+            .accents
+            .as_ref()?
+            .reports
+            .get(t as usize)
+    }
     /// The first copy is the control geometry edited by the viewport.
     pub fn layer_map(&self, id: &str, tick: u32) -> Option<LayerMap> {
-        self.emitters.iter().find(|e| e.id == id).map(|e| {
-            let parent = self.parents.at(e.group, tick);
-            e.placement
-                .at(tick, parent)
-                .map(0)
-                .0
-                .shift(self.offset(tick))
-        })
+        self.emitters
+            .iter()
+            .find(|e| e.id == id)
+            .map(|e| kinematics::world(e, &self.parents, &self.offsets, 0, tick).0)
     }
     /// Highest one-tick demand by emitter, without generating point positions.
     pub fn busiest(&self, tick: u32) -> Option<(&str, u64)> {
@@ -708,6 +914,9 @@ impl Effect {
     }
     pub fn layer_count(&self, id: &str) -> usize {
         self.emitters.iter().find(|e| e.id == id).map_or(0, |e| {
+            if let Some(p) = &e.accents {
+                return p.rows.iter().map(Vec::len).max().unwrap_or(0);
+            }
             e.path.as_ref().map_or_else(
                 || e.geometry.samples.len() * e.placement.copies() as usize,
                 |p| p.frames.values().map(Vec::len).max().unwrap_or(0),
@@ -746,7 +955,26 @@ impl Effect {
         let offset = self.offset(tick);
         let mut sites = Vec::new();
         for r in &self.emitters {
+            let from = sites.len();
             self.stream_sites(r, tick, &mut sites, limit)?;
+            r.relay.append(&r.id, tick, offset, &mut sites, limit)?;
+            if let Some(f) = r.finish {
+                for s in &mut sites[from..] {
+                    s.dust = f.paint(s.dust);
+                }
+            }
+            r.secondary.append(&r.id, tick, offset, &mut sites, limit)?;
+            if let Some(plan) = &r.accents {
+                let row = &plan.rows[tick as usize];
+                ensure!(sites.len() + row.len() <= limit, "随动特效超过本刻发射上限");
+                sites.extend(row.iter().map(|d| Site {
+                    emitter: &r.id,
+                    index: d.index,
+                    position: kinematics::delta(d.position, offset),
+                    dust: r.finish.map_or(d.dust, |f| f.paint(d.dust)),
+                }));
+                continue;
+            }
             if let Some(path) = &r.path {
                 if let Some(frame) = path.frames.get(&tick) {
                     ensure!(sites.len() + frame.len() <= limit, "本刻总发射点超过上限");
@@ -754,7 +982,7 @@ impl Effect {
                         emitter: &r.id,
                         index: i as u32,
                         position: p.position,
-                        dust: p.dust,
+                        dust: r.finish.map_or(p.dust, |f| f.paint(p.dust)),
                     }));
                 }
                 continue;
@@ -768,7 +996,7 @@ impl Effect {
                 continue;
             }
             ensure!(
-                sites.len() + selection.total <= limit,
+                sites.len() + selection.total - r.relay.given(tick) <= limit,
                 "tick {tick} 的总发射点数超过 {limit}，请减少份数或采样点"
             );
             let transform = r.placement.at(tick, self.parents.at(r.group, tick));
@@ -777,6 +1005,8 @@ impl Effect {
                 scale: r.appearance.scale.at(tick),
                 ..r.dust
             };
+            let mut skip = r.relay.skip(tick, selection.total);
+            let from = sites.len();
             for copy in 0..r.placement.copies() {
                 let (map, rotation) = transform.map(copy);
                 let mut dust = appearance;
@@ -784,6 +1014,9 @@ impl Effect {
                     dust.delta = rotation.point(dust.delta);
                 }
                 for slot in selection.indices(copy as usize) {
+                    if skip() {
+                        continue;
+                    }
                     let index = r.geometry.order.get(slot).copied().unwrap_or(slot);
                     let p = &r.geometry.samples[index];
                     if r.geometry.gravity.is_some() && !dust.kind.dust() && dust.count == 0 {
@@ -800,15 +1033,34 @@ impl Effect {
                         "{}: position out of range",
                         r.id
                     );
+                    let mut index_id = copy * len as u32 + index as u32;
+                    let mut dust = dust;
+                    if let Some(sk) = &r.geometry.skeleton {
+                        dust.scale = (dust.scale * sk.size[index]).clamp(0.01, 4.);
+                        if sk.frames[tick as usize].keep[index] {
+                            index_id |= PROTECTED_INDEX;
+                        }
+                    }
                     sites.push(Site {
                         emitter: &r.id,
-                        index: copy * len as u32 + index as u32,
+                        index: index_id,
                         position,
                         dust: ParticleIR {
-                            color: p.color.unwrap_or(dust.color),
+                            color: p.color.unwrap_or_else(|| {
+                                r.geometry
+                                    .surface
+                                    .as_ref()
+                                    .filter(|_| dust.kind.tint())
+                                    .map_or(dust.color, |s| s.color_at(tick, index, dust.color))
+                            }),
                             ..dust
                         },
                     });
+                }
+            }
+            if let Some(f) = r.finish {
+                for s in &mut sites[from..] {
+                    s.dust = f.paint(s.dust);
                 }
             }
         }

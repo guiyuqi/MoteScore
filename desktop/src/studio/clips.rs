@@ -18,6 +18,7 @@ impl Track {
             Self::Rate => "rate",
             Self::LaunchSpeed => "speed",
             Self::Cone => "cone_deg",
+            Self::Morph => "morph",
         }
     }
 }
@@ -51,6 +52,14 @@ fn window(track: Track, l: &Value, lo: u32, hi: u32) -> Vec<Value> {
     }
     times.sort_unstable();
     times.dedup();
+    if track == Track::Morph {
+        // Preserve nonlinear cuts tick-for-tick within the 128-key source limit.
+        if times.len() > 128 {
+            return vec![];
+        }
+        let s = super::sculpt::settings(l);
+        return times.into_iter().map(|t| json!(s.pose(t))).collect();
+    }
     let values = mcfx::effect::track_samples(track.binding(l), times.iter().copied()).unwrap();
     times
         .into_iter()
@@ -89,6 +98,10 @@ fn capture(node: &Value, label: &str, range: [u32; 2], only: Option<Track>) -> R
             continue;
         }
         let mut keys = window(tr, node, start, end);
+        ensure!(
+            !keys.is_empty(),
+            "裁切后的曲面超过 128 帧，请沿原关键帧截取"
+        );
         for k in &mut keys {
             k["tick"] = json!(tick(k) - start);
         }
@@ -115,6 +128,9 @@ fn retime(binding: &Value, len: u32, reverse: bool) -> Vec<Value> {
     // If compression merges ticks, resample the destination instead of silently
     // choosing one of several source keys. Both endpoints are exact.
     if keys.windows(2).any(|w| tick(&w[0]) == tick(&w[1])) {
+        if src[0].get("net").is_some() {
+            return vec![];
+        }
         let values =
             mcfx::effect::track_samples(binding, (0..len).map(|t| scale(t, span, last))).unwrap();
         keys = values
@@ -135,9 +151,15 @@ fn retime(binding: &Value, len: u32, reverse: bool) -> Vec<Value> {
             "ease_out" => "ease_in",
             a => a,
         };
-        result.push(json!({"tick":t,"value":k["value"],"easing":flipped}));
+        let mut frame = k.clone();
+        frame["tick"] = json!(t);
+        frame["easing"] = json!(flipped);
+        result.push(frame);
         if op == "step" && tick(k) > tick(&keys[i - 1]) + 1 {
-            result.push(json!({"tick":t+1,"value":keys[i-1]["value"],"easing":"step"}));
+            let mut frame = keys[i - 1].clone();
+            frame["tick"] = json!(t + 1);
+            frame["easing"] = json!("step");
+            result.push(frame);
         }
     }
     result
@@ -149,6 +171,7 @@ struct Placement {
     len: u32,
     repeats: u32,
     reverse: bool,
+    alternate: bool,
 }
 impl Placement {
     fn end(self) -> u32 {
@@ -182,10 +205,24 @@ fn stamp(node: &mut Value, clip: &Value, p: Placement, duration: u32) -> Result<
                 .first()
                 .map_or(p.start - 1, |k| tick(k).min(p.start - 1));
             out = window(tr, node, first, p.start - 1);
+            ensure!(!out.is_empty(), "保留的曲面帧数超过限制");
         }
         let keys = retime(&clip["tracks"][tr.field()], p.len, p.reverse);
+        let back = if p.alternate {
+            retime(&clip["tracks"][tr.field()], p.len, !p.reverse)
+        } else {
+            vec![]
+        };
+        ensure!(
+            !keys.is_empty() && (tr != Track::Morph || keys.len() * p.repeats as usize <= 128),
+            "曲面帧重叠或多于 128 帧，请减少重复次数或改变时长"
+        );
         for i in 0..p.repeats {
-            for key in &keys {
+            for key in if p.alternate && i % 2 == 1 {
+                &back
+            } else {
+                &keys
+            } {
                 let mut k = key.clone();
                 k["tick"] = json!(p.start + i * p.len + tick(key));
                 out.push(k);
@@ -196,7 +233,9 @@ fn stamp(node: &mut Value, clip: &Value, p: Placement, duration: u32) -> Result<
                 .keys(node)
                 .last()
                 .map_or(p.end() + 1, |k| tick(k).max(p.end() + 1));
-            out.extend(window(tr, node, p.end() + 1, last));
+            let tail = window(tr, node, p.end() + 1, last);
+            ensure!(!tail.is_empty(), "保留的曲面帧数超过限制");
+            out.extend(tail);
         }
         let binding = json!({"keyframes":out});
         bytes += serde_json::to_vec(&binding)?.len();
@@ -248,6 +287,7 @@ impl Studio {
                 len,
                 repeats: 1,
                 reverse: false,
+                alternate: false,
             },
             error: String::new(),
         });
@@ -467,6 +507,7 @@ impl Studio {
                             .range(1..=duration.div_ceil(2)),
                     );
                     ui.checkbox(&mut p.reverse, "倒放");
+                    ui.checkbox(&mut p.alternate, "往返");
                     if ui.button("铺满余下时间").clicked() {
                         p.len = ((duration - p.start) / p.repeats).max(2);
                     }
@@ -530,6 +571,7 @@ impl Studio {
                         len,
                         repeats: 1,
                         reverse: false,
+                        alternate: false,
                     };
                     d.label = format!("片段 {}", idx + 2);
                 }
@@ -568,6 +610,7 @@ mod tests {
                 len: 4,
                 repeats: 1,
                 reverse: false,
+                alternate: false,
             },
             20,
         )?;
@@ -606,6 +649,7 @@ mod tests {
                 len: 29,
                 repeats: 2,
                 reverse: true,
+                alternate: false,
             },
             74,
         )?;
@@ -640,6 +684,7 @@ mod tests {
             len: 36,
             repeats: 2,
             reverse: false,
+            alternate: false,
         };
         let undo = app.undo.len();
         assert!(app.apply_clip(i, p, 30).is_err());
@@ -679,6 +724,7 @@ mod tests {
             len: 49,
             repeats: 2,
             reverse: true,
+            alternate: false,
         };
         let undo = app.undo.len();
         assert!(app.apply_clip(2, p, 0).is_err()); // Group cannot receive dust color
@@ -718,6 +764,7 @@ mod tests {
             len: 35,
             repeats: 1,
             reverse: true,
+            alternate: false,
         };
         stamp(&mut target, &clip, p, 140)?;
         assert_eq!(target["source"], l["source"]);
@@ -738,4 +785,40 @@ mod tests {
         mcfx::effect::Effect::parse(&serde_json::to_vec(&source)?)?;
         Ok(())
     }
+}
+
+#[test]
+fn morph_clip_is_cropped_reversed_and_alternated_without_losing_net() -> Result<()> {
+    use super::{forms, sculpt};
+    let mut src = forms::piece("上翅", 184, 0);
+    forms::motion(&mut src, "振翅", 184);
+    let clip = capture(&src, "折返", [65, 84], Some(Track::Morph))?;
+    let mut dest = forms::piece("方片", 184, 1);
+    let p = Placement {
+        start: 10,
+        len: 20,
+        reverse: true,
+        alternate: true,
+        repeats: 2,
+    };
+    assert_eq!(stamp(&mut dest, &clip, p, 184)?, Track::Morph);
+    let a = sculpt::settings(&src);
+    let b = sculpt::settings(&dest);
+    for t in 0..20 {
+        for (x, y) in [(10 + t, 84 - t), (30 + t, 65 + t)] {
+            let expected = a.pose(y);
+            let actual = b.pose(x);
+            for (p, q) in actual
+                .net
+                .iter()
+                .flatten()
+                .zip(expected.net.iter().flatten())
+            {
+                assert!((p - q).abs() < 1e-9);
+            }
+        }
+    }
+    let mut bad = super::layers::layer("ring", 184);
+    assert!(stamp(&mut bad, &clip, p, 184).is_err());
+    Ok(())
 }

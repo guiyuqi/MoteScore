@@ -1,6 +1,44 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.31.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.41.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+
+## 0.41 工程行为
+
+在星图工坊调用 `project_list`，查看 `behaviors`。用 `behavior_get` 传入 `{"id":"current"}`，会返回共享动作、引用图案 `users` 和版本摘要。用 `asset_catalog` 查看 `行为/current` 与 `图案/river`、`图案/reed` 的双向关系。结构可查 `schema_get` 的 `behavior` 与 `pattern`，行为定义复用后者的 `$defs.behavior`。
+
+`pattern_get` 会加载共享动作并保留局部参数。编辑局部运动只改 `emission.behaviors`，保留 `behavior_link.base`。允许写入时用原修订号提交 `pattern_put`。其他人更改共享动作后，旧修订会失效。要修改共享动作本身，请在 Studio 工程的「发射 → 行为 → 资产」里查看引用并确认更新。
+
+## 0.38 拼接与整笔编辑
+
+示例工程的 `fan`、`silk` 和 `halo` 是独立图案。读取 `pattern_get` 后保留源面的 `seam`、文档级 `routes` 和各段的原始顺序。改整笔时编辑对应 `style`，改局部时只改 `parts` 中对应的路径和遮罩。`branch.parent` 指向纹路 ID。不要把求值后的局部色层和折算后的分支时钟写回源面。预览第 76 或 80 刻的峰值分别为 448、240、449。连续性检查入口位于 Studio 的「绘色 → 检查」。
+
+## 0.37 曲面绘色与流光
+
+用 `pattern_get` 读取示例工程的 `glow`、`glint`、`pollen`，通过 `schema_get` 的 `pattern` 检查颜色图层。源面上的 `source.settings.paint` 自下而上合成。编辑特定色层时保留其余图层、遮罩、曲面参考网与关联副本。向预览请求第 72 或 105 刻，核对图案包的峰值分别为 449、243、415。只有可见描线需要从面点数中预留采样。要维持预算，先试着加宽光带或调节描线分配。
+
+## 0.36 组合造型
+
+Schema 1 图案可以包含关联副本、共边和控制点权重。通过现有工程、分析、帧预览和发布接口读取时，给出未展开的源面和 copies，预览及负载由相同引擎展开。只在明确要独立编辑时解除关联。结构、时间范围和数量边界见 EFFECT-SCHEMA.md。样例 ID 为 wing、airwing、flora。
+
+## 0.35 形变曲面
+
+在示例工程用 `pattern_get` 读取 `petal` 或 `petal_s`。图层的 `source.kind` 为 `surface`。可通过 `schema_get` 的 `pattern` 查看控制网、采样方式与形变帧。移动花瓣时编辑 `settings.keys` 中对应 tick 的 net，保留 `reference` 以维持采样点身份。写回时遵守原有 revision 校验。相同点数的点云目标可用每帧的 offsets 表示。
+
+## 0.34 碰撞与视觉回归
+
+`trial_plan` 的 `collisions.frames` 仅列含飞行物的刻。每支箭给出起终点、半径、障碍时刻、停止时刻和候选目标。用 `entry / subticks` 读取该刻内的首次接触比例。受击对象的 `actor` 是战场角色的零基下标，`target` 是这一箭的一基靶号。预算峰值、逐刻估算和超限时刻在 `collisions.budget`。
+
+可选布尔参数 `visual_check` 会在临时副本上跑十组视觉回归。成功返回 `visual_check.variants` 和事件摘要，失败返回出错参数组。适合在保存作品前或发布前调用。大工程建议按需开启。
+
+## 检查预警与区域结算
+
+在「星图工坊」给 `trial_plan` 传入 `{"id":"bwallf"}`。查看 `warning_checks` 中每次触发的起点、锁定、预计结算、实际检查刻、位置误差、转角、命中和末帧覆盖。逐刻的 `warning_ticks` 按轨道汇总边界、屏蔽、实发和预算数据，`summary.warnings` 汇总全场。无预警时两个数组为空。这里的检查是本地模拟。实机数据请在 Studio 载入对应的 Observer 档案，或为 CLI 增加 `--profile`。
+
+修改时只需更改 `zone.region`。预警轨 `action.area` 引用区域 ID，区域轨的 `after` 指向预警，`on` 为 `end`，`delay` 为 0。绑定写在预警轨上。只调装饰时使用 `warning.scale` 或视觉轨上的 `fit`，后者引用区域 ID。
+
+## 读取走位和空间判定
+
+`trial_plan` 对共享战场还返回 `spatial`。在星图工坊试 `{"id":"ewallf"}`，定位第 15 刻撞墙的记录。传入完整文档时可编辑 `field.actors[].keys`、`field.actors[].face`、`field.space.obstacles`、`field.space.bindings` 和 `field.rules`。绑定先按技能 ID，再按轨道 ID 查找。时刻使用整数游戏刻，角色和障碍下标从 0 开始。结构以 `schema_get` 的 `trial` 为准。采集真实场地使用本机 Observer。
 
 ## 读取战场、角色与事件
 

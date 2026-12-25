@@ -1,4 +1,4 @@
-use super::{DIM, Studio, accent, source_bytes};
+use super::{DIM, MINT, Studio, accent, source_bytes};
 use crate::view::Pose;
 use anyhow::{Context, Result};
 use eframe::egui::{self, RichText};
@@ -108,7 +108,17 @@ impl Studio {
                 None
             },
         };
-        self.message = "已关联数据包。保存效果写入真源，构建全部更新已保存的效果。".into();
+        self.message = if self
+            .workspace
+            .project
+            .as_ref()
+            .is_some_and(Project::on_demand)
+        {
+            "示例按需加载。打开作品后选「只构建当前」，保留完整素材库。"
+        } else {
+            "已关联数据包。保存效果写入真源，构建全部更新已保存的效果。"
+        }
+        .into();
         if let Some(id) = pose_id
             && let Err(e) = self.workspace.load_pose(&id)
         {
@@ -117,7 +127,9 @@ impl Studio {
         Ok(())
     }
     pub(super) fn read_effect(&mut self, id: &str) -> Result<()> {
-        let data = self.workspace.project.as_ref().unwrap().read(id)?;
+        let project = self.workspace.project.as_ref().unwrap();
+        let original = project.raw_effect(id)?;
+        let data = project.resolve_behaviors(original.clone())?;
         let config = self.workspace.project.as_ref().unwrap().read_policy(id)?;
         let policy = config
             .as_deref()
@@ -126,7 +138,7 @@ impl Studio {
             .unwrap_or_default();
         self.load_configured(&data, policy)?;
         self.workspace.opened_policy = config;
-        self.workspace.opened = Some((id.to_string(), data));
+        self.workspace.opened = Some((id.to_string(), original));
         self.workspace.visible = false;
         Ok(())
     }
@@ -158,10 +170,40 @@ impl Studio {
         self.snapshot = serde_json::to_vec(&self.doc)?;
         self.saved.clone_from(&self.snapshot);
         self.message = format!(
-            "已保存 content/mcfx/{}.mcfx.json   ·   点击「构建全部」同步至游戏包",
-            w.id
+            "已保存 content/mcfx/{}.mcfx.json   ·   点击「{}」同步至游戏包",
+            w.id,
+            if w.project.as_ref().is_some_and(Project::on_demand) {
+                "只构建当前"
+            } else {
+                "构建全部"
+            }
         );
         Ok(())
+    }
+    pub(super) fn build_current(&mut self) {
+        let project = self.workspace.project.clone().unwrap();
+        let id = self.workspace.id.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.exporting = Some(rx);
+        std::thread::spawn(move || {
+            let result = (|| -> Result<String> {
+                let (before, _, _) = project.cache_stats();
+                let stats = project.build_example(Some(&id))?;
+                let (hits, _, _) = project.cache_stats();
+                project.build(true)?;
+                Ok(format!(
+                    "已核对 {id}  ·  {} 点/刻  ·  {}  ·  /function {}:mcfx/{id}/spawn",
+                    stats[&id]["stats"]["peak_sites"],
+                    if hits > before {
+                        "复用编译缓存"
+                    } else {
+                        "首次编译"
+                    },
+                    project.namespace
+                ))
+            })();
+            let _ = tx.send(result);
+        });
     }
     pub(super) fn build_effects(&mut self) {
         let p = self.workspace.project.clone().unwrap();
@@ -169,7 +211,11 @@ impl Studio {
         self.exporting = Some(rx);
         std::thread::spawn(move || {
             let result = (|| -> Result<String> {
-                p.build(false)?;
+                if p.on_demand() {
+                    p.build_example(None)?;
+                } else {
+                    p.build(false)?;
+                }
                 p.build(true)?;
                 Ok(format!(
                     "已构建并核对 {} 个效果、{} 个场景   ·   {}:mcfx/",
@@ -216,6 +262,18 @@ impl Studio {
                     ui.separator();
                     ui.heading(format!("{}   ·   {}", p.label, p.namespace));
                     ui.label("Java 1.21.8    /    content/mcfx");
+                    if p.on_demand() {
+                        let (hits, misses, size) = p.cache_stats();
+                        ui.colored_label(
+                            MINT,
+                            format!(
+                                "按需加载  ·  已装入 {}    缓存命中 {hits} / {}  ·  {:.1} MiB",
+                                p.preview.as_deref().unwrap_or("全部作品"),
+                                hits + misses,
+                                size as f64 / 1048576.
+                            ),
+                        );
+                    }
                     ui.label("打开已有条目后可更新，其他效果使用新 ID 保存。");
                     egui::ScrollArea::vertical()
                         .max_height(190.)

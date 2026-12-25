@@ -14,7 +14,7 @@ import build_cache
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT.parent
 CACHE = TOOLS / ".research"
-EXAMPLES = ("ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall")
+EXAMPLES = ("ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall", "petal", "petal_s", "wing", "airwing", "flora", "glow", "glint", "pollen", "luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "line", "even", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo")
 EXAMPLE = ROOT / "examples/ring.mcfx.json"
 ASTRAL_PATTERNS = ("dial", "plume", "facet")
 TWINS = {"twins": "fxtwins", "twins_shift": "fxshift", "twins_smart": "fxsmart"}
@@ -63,8 +63,56 @@ def archive_pack(pack):
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for p in sorted(pack.rglob("*")):
             if p.is_file():
-                z.write(p, p.relative_to(pack))
+                if pack.name in ("luoyu-1.21.8","yiling-1.21.8","tuzhu_a-1.21.8","tuzhu_b-1.21.8","tuzhu-1.21.8","liuyu-1.21.8","yihen-1.21.8","orb_a-1.21.8","orb_b-1.21.8","orb-1.21.8","luan-1.21.8","suling-1.21.8","whelp_a-1.21.8","whelp_b-1.21.8","whelp-1.21.8","crane-1.21.8","egret-1.21.8","glanceb-1.21.8","glance-1.21.8","coil-1.21.8","brush-1.21.8","tide_r-1.21.8","tide-1.21.8","dragon-1.21.8","inkline-1.21.8","carp_n-1.21.8","carp-1.21.8","petal-1.21.8", "petal_s-1.21.8","wing-1.21.8","airwing-1.21.8","flora-1.21.8","glow-1.21.8","glint-1.21.8","pollen-1.21.8","jin_p-1.21.8","bai_p-1.21.8","wake_p-1.21.8","jin-1.21.8","bai-1.21.8","wake-1.21.8","shoal-1.21.8","koi-1.21.8","nectar-1.21.8","starlet-1.21.8","eddy-1.21.8","aroma-1.21.8","rain-1.21.8","twinkle-1.21.8","scent-1.21.8","meteor-1.21.8","vesper-1.21.8","zephyr-1.21.8","ever-1.21.8","six-1.21.8","gleam-1.21.8","aster-1.21.8","bow-1.21.8","pearl-1.21.8","crown-1.21.8","lune-1.21.8","dew-1.21.8","tempo-1.21.8","even-1.21.8","line-1.21.8","chime-1.21.8","river-1.21.8","reed-1.21.8","home-1.21.8","drift-1.21.8","firefly-1.21.8","ember-1.21.8","stars-1.21.8","gilt-1.21.8","fleck-1.21.8","scales-1.21.8","fan-1.21.8","silk-1.21.8","halo-1.21.8"):
+                    # Keep the byte identity used by the Observer captures on rebuild.
+                    entry = zipfile.ZipInfo(p.relative_to(pack).as_posix())
+                    entry.create_system = 3
+                    z.writestr(entry, p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+                else:
+                    z.write(p, p.relative_to(pack))
     return archive
+
+
+def build_examples(exe, names, dist, force=False):
+    """One small receipt per example. Never trust a marker without rehashing the ZIP."""
+    marker_dir = CACHE / "mcfx-example-keys"
+    marker_dir.mkdir(exist_ok=True)
+    compiler = hashlib.sha256(exe.read_bytes()).digest()
+    for name in dict.fromkeys(names):
+        if name not in EXAMPLES:
+            sys.exit(f"未知作品 {name}，请选择 {' '.join(EXAMPLES)}")
+        src = EXAMPLE.with_name(f"{name}.mcfx.json")
+        data = src.read_bytes()
+        version = versions.normalize(json.loads(data)["minecraft_version"])
+        stem = f"{name}-{version}"
+        target = dist / f"{stem}.zip"
+        marker = marker_dir / f"{stem}.txt"
+        key = hashlib.sha256(b"mcfx-archive-v1" + compiler + stem.encode() + data).hexdigest()
+        if not force and marker.is_file() and target.is_file():
+            expected = key.encode() + b" " + hashlib.sha256(target.read_bytes()).hexdigest().encode()
+            if marker.read_bytes() == expected:
+                print(f"复用 {target}")
+                continue
+        with tempfile.TemporaryDirectory(dir=dist) as tmp:
+            pack = Path(tmp) / stem
+            cmd = [exe, "build", src, "--namespace", f"fx{name}", "--out", pack]
+            subprocess.run(cmd, check=True)
+            subprocess.run([*cmd, "--check"], check=True)
+            archive = archive_pack(pack)
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            if data != src.read_bytes():
+                sys.exit(f"作品在编译时发生变更，请重试 {name}")
+            archive.replace(target)
+            marker.write_bytes(f"{key} {digest}".encode())
+            print(target)
+
+
+def windows_guide(path):
+    """Make relative links portable for both the notes and the comparison page."""
+    text = path.read_text(encoding="utf-8").replace("../../servers/observer/README.md", "OBSERVER.md")
+    for group in ("choreo", "retarget", "pose", "plume", "feather"):
+        text = text.replace(f"../dist/studies/{group}/gallery/", f"../observation/{group}/")
+    return text.replace("../dist/studies/frames/", "../observation/frames/")
 
 
 def windows_bundle(args):
@@ -147,7 +195,141 @@ def windows_bundle(args):
         files[f"samples/clash/{name}.replay.json"] = dist/f"clash/{name}.replay.json"
     for name in CLASH_PACKS:
         files[f"samples/clash/{name}-1.21.8.zip"] = dist/f"clash/{name}-1.21.8.zip"
-    for name in ("qualitybench", "veil", "accord", "melee","trial","clash","clash-rules"):
+    files["examples/EVADE.md"] = EXAMPLE.with_name("EVADE.md")
+    files["examples/evade/lab.terrain.json"] = EXAMPLE.parent/"evade/lab.terrain.json"
+    files["samples/evade/estimates.json"] = dist/"evade/estimates.json"
+    for name in (*EVADE,"eref","ecalf"):
+        files[f"examples/evade/{name}.trial.json"] = EXAMPLE.parent/f"evade/{name}.trial.json"
+    for name in EVADE:
+        files[f"samples/evade/{name}.replay.json"] = dist/f"evade/{name}.replay.json"
+    for name in EVADE_PACKS:
+        files[f"samples/evade/{name}-1.21.8.zip"] = dist/f"evade/{name}-1.21.8.zip"
+    files["examples/BOUNDS.md"] = EXAMPLE.with_name("BOUNDS.md")
+    files["samples/bounds/estimates.json"] = dist/"bounds/estimates.json"
+    for name in (*BOUNDS,"bref","bcalf"):
+        files[f"examples/bounds/{name}.trial.json"] = EXAMPLE.parent/f"bounds/{name}.trial.json"
+    for name in BOUNDS:
+        files[f"samples/bounds/{name}.replay.json"] = dist/f"bounds/{name}.replay.json"
+    for name in BOUNDS_PACKS:
+        files[f"samples/bounds/{name}-1.21.8.zip"] = dist/f"bounds/{name}-1.21.8.zip"
+    files["examples/FEATHER.md"]=EXAMPLE.with_name("FEATHER.md")
+    files["workflow/feather.png"]=ROOT/"docs/images/feather.png"
+    feather_gallery=dist/"studies/feather/gallery"
+    for name in ("index.html","feather.mp4"):
+        files["observation/feather/"+name]=feather_gallery/name
+    for frame in (feather_gallery/"frames").glob("*/*/*.png"):
+        files[f"observation/feather/{frame.relative_to(feather_gallery).as_posix()}"]=frame
+    files["examples/PLUME.md"]=EXAMPLE.with_name("PLUME.md")
+    files["workflow/plume.png"]=ROOT/"docs/images/plume.png"
+    plume_gallery=dist/"studies/plume/gallery"
+    for name in ("index.html","plume.mp4"):
+        files["observation/plume/"+name]=plume_gallery/name
+    for frame in (plume_gallery/"frames").glob("*/*/*.png"):
+        files[f"observation/plume/{frame.relative_to(plume_gallery).as_posix()}"]=frame
+    files["examples/retarget_reference.html"]=EXAMPLE.with_name("retarget_reference.html")
+    files["examples/RETARGET.md"]=EXAMPLE.with_name("RETARGET.md")
+    files["workflow/retarget.png"]=ROOT/"docs/images/retarget.png"
+    retarget_gallery=dist/"studies/retarget/gallery"
+    for name in ("index.html","retarget.mp4"):
+        files["observation/retarget/"+name]=retarget_gallery/name
+    for frame in (retarget_gallery/"frames").glob("*/*/*.png"):
+        files[f"observation/retarget/{frame.relative_to(retarget_gallery).as_posix()}"]=frame
+    files["examples/POSE.md"]=EXAMPLE.with_name("POSE.md")
+    files["workflow/pose.png"]=ROOT/"docs/images/pose.png"
+    pose_gallery=dist/"studies/pose/gallery"
+    for name in ("index.html","pose.mp4"):
+        files["observation/pose/"+name]=pose_gallery/name
+    for frame in (pose_gallery/"frames").glob("*/*/*.png"):
+        files[f"observation/pose/{frame.relative_to(pose_gallery).as_posix()}"]=frame
+    files["examples/CHOREO.md"] = EXAMPLE.with_name("CHOREO.md")
+    files["workflow/choreo.png"] = ROOT / "docs/images/choreo.png"
+    files["previews/choreo.mp4"] = dist / "studies/choreo/choreo.mp4"
+    files["docs/FRAMES.md"] = ROOT / "docs/FRAMES.md"
+    for name in ("index.html","frames.csv","summary.json","steady/summary.json"):
+        files["observation/frames/"+name] = dist / "studies/frames" / name
+    choreo_gallery = dist / "studies/choreo/gallery"
+    for name in ("index.html","choreo.mp4"):
+        files["observation/choreo/"+name] = choreo_gallery / name
+    for frame in (choreo_gallery / "frames").glob("*/*/*.png"):
+        files[f"observation/choreo/{frame.relative_to(choreo_gallery).as_posix()}"] = frame
+    files["examples/RIG.md"] = EXAMPLE.with_name("RIG.md")
+    files["docs/CLOCK.md"] = ROOT / "docs/CLOCK.md"
+    files["workflow/rig.png"] = ROOT / "docs/images/rig.png"
+    files["previews/rig.mp4"] = dist / "studies/rig/rig.mp4"
+    files["docs/OBSERVER.md"] = ROOT.parent / "servers/observer/README.md"
+    for name in ("probe.html", "quiet.html", "load.html", "recovery.html", "positive.html", "diagnosis.csv", "diagnosis.json"):
+        files[f"observation/clock/{name}"] = dist / "studies/clock" / name
+    files["observation/clock/save.html"] = dist / "studies/clock/save/index.html"
+    rig_gallery = dist / "studies/rig/gallery"
+    files["observation/rig/index.html"] = rig_gallery / "index.html"
+    for frame in (rig_gallery / "frames").glob("*/*/*.png"):
+        files[f"observation/rig/{frame.relative_to(rig_gallery).as_posix()}"] = frame
+    files["observation/rig/rig.mp4"] = dist / "studies/rig/rig.mp4"
+    files["examples/FIN.md"] = EXAMPLE.with_name("FIN.md")
+    files["workflow/fin.png"] = ROOT / "docs/images/fin.png"
+    files["workflow/fin-focus.png"] = ROOT / "docs/images/fin-focus.png"
+    files["previews/fin.mp4"] = dist / "studies/fin/fin.mp4"
+    files["examples/SHOAL.md"] = EXAMPLE.with_name("SHOAL.md")
+    files["workflow/shoal.png"] = ROOT / "docs/images/shoal.png"
+    files["previews/shoal.mp4"] = dist / "studies/shoal/shoal.mp4"
+    files["examples/RIPPLE.md"] = EXAMPLE.with_name("RIPPLE.md")
+    for name in ("tidelet", "moonlet", "petalpair", "minnow", "moth"):
+        files[f"examples/{name}.mcfx.json"] = EXAMPLE.with_name(f"{name}.mcfx.json")
+    files["workflow/ripple.png"] = ROOT / "docs/images/ripple.png"
+    files["previews/ripple.mp4"] = dist / "studies/ripple/ripple.mp4"
+    files["examples/RAIN.md"] = EXAMPLE.with_name("RAIN.md")
+    files["workflow/rain.png"] = ROOT / "docs/images/rain.png"
+    files["previews/rain.mp4"] = dist / "studies/rain/rain.mp4"
+    files["examples/METEOR.md"] = EXAMPLE.with_name("METEOR.md")
+    files["workflow/meteor.png"] = ROOT / "docs/images/meteor.png"
+    files["previews/meteor.mp4"] = dist / "studies/meteor/meteor.mp4"
+    files["examples/EVER.md"] = EXAMPLE.with_name("EVER.md")
+    files["workflow/ever.png"] = ROOT / "docs/images/ever.png"
+    files["previews/ever.mp4"] = dist / "studies/ever/ever.mp4"
+    files["examples/ASTER.md"] = EXAMPLE.with_name("ASTER.md")
+    files["workflow/aster.png"] = ROOT / "docs/images/aster.png"
+    files["previews/aster.mp4"] = dist / "studies/aster/aster.mp4"
+    files["examples/CROWN.md"] = EXAMPLE.with_name("CROWN.md")
+    files["workflow/crown.png"] = ROOT / "docs/images/crown.png"
+    files["previews/crown.mp4"] = dist / "studies/crown/crown.mp4"
+    files["examples/TEMPO.md"] = EXAMPLE.with_name("TEMPO.md")
+    files["workflow/tempo.png"] = ROOT / "docs/images/tempo.png"
+    files["previews/tempo.mp4"] = dist / "studies/tempo/tempo.mp4"
+    files["examples/RIVER.md"] = EXAMPLE.with_name("RIVER.md")
+    files["workflow/river.png"] = ROOT / "docs/images/river.png"
+    files["previews/river.mp4"] = dist / "studies/river/river.mp4"
+    files["examples/FIREFLY.md"] = EXAMPLE.with_name("FIREFLY.md")
+    files["workflow/firefly.png"] = ROOT / "docs/images/firefly.png"
+    files["previews/firefly.mp4"] = dist / "studies/firefly/firefly.mp4"
+    files["examples/GILT.md"] = EXAMPLE.with_name("GILT.md")
+    files["workflow/gilt.png"] = ROOT / "docs/images/gilt.png"
+    files["previews/gilt.mp4"] = dist / "studies/gilt/gilt.mp4"
+    files["examples/FAN.md"] = EXAMPLE.with_name("FAN.md")
+    movie = dist / "studies/fan/fan.mp4"
+    if movie.is_file():
+        files["previews/fan.mp4"] = movie
+    files["examples/GLOW.md"] = EXAMPLE.with_name("GLOW.md")
+    film = dist / "studies/glow/glow.mp4"
+    if film.is_file():
+        files["previews/glow.mp4"] = film
+    files["examples/WINGS.md"] = EXAMPLE.with_name("WINGS.md")
+    movie=dist/"studies/wings/wings.mp4"
+    if movie.is_file():
+        files["previews/wings.mp4"]=movie
+    files["examples/PETAL.md"] = EXAMPLE.with_name("PETAL.md")
+    film = dist / "studies/petal/petal.mp4"
+    if film.is_file():
+        files["previews/petal.mp4"] = film
+    files["examples/SLIP.md"] = EXAMPLE.with_name("SLIP.md")
+    files["examples/slip/gate.terrain.json"] = EXAMPLE.parent/"slip/gate.terrain.json"
+    files["samples/slip/estimates.json"] = dist/"slip/estimates.json"
+    for name in (*SLIP,"sref","scalf"):
+        files[f"examples/slip/{name}.trial.json"] = EXAMPLE.parent/f"slip/{name}.trial.json"
+    for name in SLIP:
+        files[f"samples/slip/{name}.replay.json"] = dist/f"slip/{name}.replay.json"
+    for name in SLIP_PACKS:
+        files[f"samples/slip/{name}-1.21.8.zip"] = dist/f"slip/{name}-1.21.8.zip"
+    for name in ("qualitybench", "veil", "accord", "melee","trial","clash","clash-rules","evade","evade-debug","bounds","bounds-debug","slip","slip-debug","petal","wings","weights","morph","ink","glow","fan","halo"):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
     for path in sorted((EXAMPLE.parent / "veil").glob("*.json")):
         files[f"examples/veil/{path.name}"] = path
@@ -217,7 +399,7 @@ def windows_bundle(args):
     for panel in ("practice", "practice-check", "practice-guard", "practice-home"):
         files[f"workflow/{panel}.png"] = ROOT / f"docs/images/{panel}.png"
     files["examples/eclipse-comparison.json"] = dist / "eclipse-comparison.json"
-    for schema in ("effect", "scene", "budget", "battle", "flight", "skill", "style", "accord", "melee", "trial"):
+    for schema in ("effect", "rig", "map", "motion", "action", "behavior", "scene", "budget", "battle", "flight", "skill", "style", "accord", "melee", "trial"):
         filename = f"{schema}-v1.schema.json"
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
@@ -281,11 +463,22 @@ def windows_bundle(args):
         files["samples/" + pack.name] = pack
     demo = dist / "demo-project.zip"
     bundle = dist / f"MCFX-Studio-{version}-windows-x64.zip"
+    missing = [str(path) for path in (*files.values(), demo) if not path.is_file()]
+    if missing:
+        raise FileNotFoundError("Windows 发行包缺少以下文件\n" + "\n".join(missing))
     with tempfile.TemporaryDirectory(dir=dist) as tmp:
         staged = Path(tmp) / bundle.name
         with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for name, path in files.items():
-                z.write(path, name)
+                if name in ("docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/retarget_reference.html"):
+                    z.writestr(name, windows_guide(path))
+                elif name == "docs/CLOCK.md":
+                    notes = path.read_text(encoding="utf-8").replace("../../servers/observer/README.md","OBSERVER.md")
+                    notes = notes.replace("../dist/studies/clock/save/index.html","../observation/clock/save.html")
+                    notes = notes.replace("../dist/studies/clock/","../observation/clock/")
+                    z.writestr(name, notes.replace("../dist/studies/rig/gallery/index.html","../observation/rig/index.html"))
+                else:
+                    z.write(path, name)
             with zipfile.ZipFile(demo) as project:
                 for name in project.namelist():
                     z.writestr("demo-project/" + name, project.read(name))
@@ -326,8 +519,85 @@ def demo_project(exe):
         for tag, func in (("load", "init"), ("tick", "dispatch")):
             write(pack / f"data/minecraft/tags/function/{tag}.json",
                   {"values": [f"constellation:pose/{func}"]})
-        for name in (*ASTRAL_PATTERNS, "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
+        for name in (*ASTRAL_PATTERNS, "luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "minnow", "moth", "tidelet", "moonlet", "petalpair", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "even", "line", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo", "glow", "glint", "pollen", "wing", "airwing", "flora", "petal", "petal_s", "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
             shutil.copy2(EXAMPLE.with_name(f"{name}.mcfx.json"), sources)
+        # Resolve shared patterns in the project, keeping the standalone
+        # examples portable. Never let two different snapshots claim one ID.
+        for name in ("luoyu", "yiling", "tuzhu_b", "tuzhu"):
+            path = sources / f"{name}.mcfx.json"
+            effect = json.loads(path.read_bytes())
+            for track in effect["emitters"][0]["source"]["settings"]["plume"]["tracks"]:
+                if pattern := (track.get("instance") or {}).get("pattern"):
+                    child = pattern["source"]
+                    dest = sources / (child["id"] + ".mcfx.json")
+                    if dest.exists() and json.loads(dest.read_bytes()) != child:
+                        raise ValueError(f"conflicting mount source {dest}")
+                    write(dest, child)
+                    pattern["linked"] = True
+            write(path, effect)
+        shutil.copytree(EXAMPLE.with_name("rigs"),root/"content/mcfx-rigs")
+        for name, template in (("luoyu", "luan"), ("yiling", "suling"), ("tuzhu", "whelp")):
+            effect = json.loads((sources / f"{name}.mcfx.json").read_bytes())
+            rig = json.loads((EXAMPLE.parent / f"rigs/{template}.rig.json").read_bytes())["rig"]
+            rig["plume"] = effect["emitters"][0]["source"]["settings"]["plume"]
+            write(root / f"content/mcfx-rigs/{name}.mount.json",
+                  dict(format="mcfx-mount-v1", id=name, label=effect["label"], rig=rig,
+                       duration=effect["timeline"]["duration_ticks"]))
+        actions = root / "content/mcfx-actions"
+        actions.mkdir()
+        for effect, key, title in [("crane","takeoff","云汀 · 起飞"),("glance","turn","云海 · 回眸")]:
+            document=json.loads((sources/(effect+".mcfx.json")).read_bytes())
+            skeleton=document["emitters"][0]["source"]["settings"]
+            animation=skeleton["animation"]
+            motion=dict(ids=[b["id"] for b in animation["parts"]], parents=[b["parent"] for b in skeleton["joints"]],
+                        duration=document["timeline"]["duration_ticks"],take=animation["take"],
+                        reference=[dict(id=b["id"], name=b["name"], mirror=b.get("mirror"),
+                                        parent=j["parent"], pivot=j["pivot"],bias=j.get("bias",[0,0,0]))
+                                   for b,j in zip(animation["parts"],skeleton["joints"],strict=True)])
+            write(actions / (key+".motion.json"),dict(format="mcfx-motion-v1",id=key,label=title,motion=motion))
+        def clip(effect, key, label):
+            layers = effect["emitters"][0]["source"]["settings"]["actions"]
+            write(actions / (key + ".action.json"), dict(
+                format="mcfx-action-v1", id=key, label=label, actions=layers))
+        clip(json.loads((sources / "dragon.mcfx.json").read_bytes()), "cloud", "游龙 · 云中摆尾")
+        motion = json.loads((sources / "coil.mcfx.json").read_bytes())["emitters"][0]["source"]["settings"]["performance"]
+        write(actions / "circling.action.json",dict(format="mcfx-action-v1",id="circling",label="盘龙 · 六段动作",
+              actions=[dict(c["action"],start=c["start"],end=c["end"]) for c in motion["clips"]]))
+        for key in ("carp", "carp_n", "tide", "tide_r"):
+            host = json.loads((sources / f"{key}.mcfx.json").read_bytes())
+            layer = host["emitters"][0]
+            child = layer["emission"]["events"]["rules"][0]["pattern"]["source"]
+            if key.startswith("tide"):
+                child["id"] = "tide_b" if key=="tide_r" else "tide_c"
+                child["label"] = "洄游 · 整移骨架" if key=="tide_r" else "洄游 · 逐节骨架"
+                write(sources / (key + ".mcfx.json"),host)
+            write(sources / (child["id"] + ".mcfx.json"), child)
+            if key == "carp":
+                clip(child, "swim", "灵鲤 · 快摆")
+        # Exercise shared motion in the example project. Standalone works
+        # retain their independent snapshots for portable editing.
+        motions = root / "content/mcfx-behaviors"
+        motions.mkdir()
+        for key, label, ids, layer in (("pulse","灯河合拍",("tempo","line","even","crown","lune","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet","eddy","rain","twinkle","meteor","vesper","ever","six","aster","bow"),0),
+                                       ("echo","萤点同步",("chime","dew","pearl","gleam","zephyr","scent","aroma","wake","wake_p","nectar"),-1),
+                                       ("current", "暖金长河", ("river", "reed"), 0),
+                                       ("return", "萤点归心", ("home",), -1)):
+            for name in ids:
+                file = sources / (name + ".mcfx.json")
+                effect = json.loads(file.read_bytes())
+                stream = effect["emitters"][layer]["emission"]
+                for n, row in enumerate(stream["behaviors"],1):
+                    row["uid"] = f"op_{n}"
+                if name == ids[0]:
+                    base = stream["behaviors"]
+                    write(motions / (key + ".behavior.json"), dict(
+                        format="mcfx-behavior-v1", id=key, label=label, behaviors=base))
+                assert key in ("pulse","echo") or stream["behaviors"] == base
+                stream["behavior_link"] = dict(id=key, base=base)
+                if name in ("tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma"):
+                    for rule in stream["events"]["rules"]:
+                        rule["pattern"]["linked"] = True
+                write(file, effect)
         shutil.copy2(EXAMPLE.with_name("fall.mcfx.json"), sources)
         scenes = root / "content/mcfx-scenes"
         scenes.mkdir()
@@ -382,6 +652,22 @@ def demo_project(exe):
             shutil.copy2(EXAMPLE.parent/f"clash/{name}.trial.json",file)
             result=json.loads(subprocess.check_output([exe,"trial",file,"--project",root,"--timeline"]))
             assert result["timeline"]["battle"]["peak"]==(2 if name=="csplitf" else 8)
+        for name in ("edashf","ewallf","ehuntf"):
+            file=root/f"content/mcfx-trials/{name}.trial.json"
+            shutil.copy2(EXAMPLE.parent/f"evade/{name}.trial.json",file)
+            result=json.loads(subprocess.check_output([exe,"trial",file,"--project",root,"--timeline"]))
+            assert result["timeline"]["spatial"]
+        for name in ("bseekf","bwallf","braidf"):
+            file=root/f"content/mcfx-trials/{name}.trial.json"
+            shutil.copy2(EXAMPLE.parent/f"bounds/{name}.trial.json",file)
+            result=json.loads(subprocess.check_output([exe,"trial",file,"--project",root,"--timeline"]))
+            checks=result["timeline"]["warning_checks"]
+            assert checks and all(c["status"]=="同步" for c in checks)
+        for name in ("scrossf","sgapf","sraidf"):
+            file=root/f"content/mcfx-trials/{name}.trial.json"
+            shutil.copy2(EXAMPLE.parent/f"slip/{name}.trial.json",file)
+            result=json.loads(subprocess.check_output([exe,"trial",file,"--project",root,"--timeline"]))
+            assert result["timeline"]["collisions"]["budget"]["peak"] > 0
         lessons = EXAMPLE.parent / "hunt"
         for name in HUNT[:-1]:
             shutil.copy2(lessons / f"{name}.mcfx.json", sources)
@@ -395,6 +681,7 @@ def demo_project(exe):
         alternate.update(id="abyss_lod", label="归墟 · 预算对照")
         write(sources / "abyss_lod.mcfx.json", alternate)
         shutil.copy2(ABYSS_POLICY, sources / "abyss_lod.budget.json")
+        write(root / "mcfx-preview.json", {"format": "mcfx-preview-v1", "effect": "luoyu"})
         cmd = [exe, "project", "--project", root]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
@@ -455,6 +742,12 @@ def smoke(exe, temp, name, looping=True):
             commands.extend([f"scoreboard players set @e[scores={{fxring.id=1}}] fxring.t {tick}", step])
             score(1, (tick + 1) % 160, hits, label)
         commands.append("function fxring:kill {id:1}")
+    elif name in ("petal", "petal_s","wing","airwing","flora","glow","glint","pollen","fan","silk","halo","gilt","fleck","scales","firefly","ember","stars","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma","rain","twinkle","scent","meteor","vesper","zephyr","ever","six","gleam","aster","bow","pearl","crown","lune","dew","tempo","chime","line","even","river","reed","home","drift"):
+        for index, tick in enumerate((1 if name in ("tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet","eddy","rain","twinkle","meteor","vesper","ever","six","aster","bow","crown","lune","tempo","even","line","river","reed","drift") else 0, 28, 54, 90, 121), 1):
+            commands.extend([f"scoreboard players set @e[scores={{fxring.id=1}}] fxring.t {tick}", step])
+            score(1, tick+1, index, f"pose_{tick}")
+        last=doc["timeline"]["duration_ticks"]-1
+        commands.extend(["scoreboard players set @e[scores={fxring.id=1}] fxring.t "+str(last), step])
     elif name == "fall":
         commands.extend([step, "scoreboard players set @e[scores={fxring.id=1}] fxring.t 23"])
         score(1, 23, 1, "dive")
@@ -523,7 +816,11 @@ def smoke(exe, temp, name, looping=True):
         commands.append(step)
     expect("unless entity @e[type=minecraft:marker,tag=fxring.instance]", "cleanup")
     commands.extend([spawn, "tick step 1"])
-    score(4 if looping and name == "ring" else 2, 1, 0 if name in ("rise", "abyss") else 1, "tick_tag")
+    delayed = name in ("rise", "abyss", "tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet", "eddy", "rain", "twinkle", "meteor", "vesper", "ever", "six", "aster", "bow", "crown", "lune", "tempo", "even", "line", "river", "reed", "drift")
+    score(4 if looping and name == "ring" else 2, 1, 0 if delayed else 1, "tick_tag")
+    if name in ("tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet", "eddy", "rain", "twinkle", "meteor", "vesper", "ever", "six", "aster", "bow", "crown", "lune", "tempo", "even", "line", "river", "reed", "drift"):
+        commands.append("tick step 1")
+        score(2, 2, 1, "first_launch")
     commands = [cmd.replace("fxring", ns) for cmd in commands]
     run_assertions(pack, commands, expected, version)
 
@@ -680,24 +977,33 @@ TRIAL_PROBES = tuple(k+v for k in ("tcutf","ticef","tbreakf") for v in "12")
 CLASH = tuple(stem+v for stem in ("cprobe","cfrost","csplit","cbreak","craid") for v in "rof")
 CLASH_PACKS=(*CLASH,"cfref","cfref1","cfref2","csplitf-game","craidf-game")
 
-def clash_packs(exe,dest):
+EVADE = tuple(stem+v for stem in ("eturn","efeint","edash","ewall","ehunt") for v in "rof")
+EVADE_PACKS=(*EVADE,"eref","eref1","eref2","ecalf","ehuntf-game","ewallf-game","edashf-game")
+
+SLIP = tuple(stem+v for stem in ("sgraze","scross","sblink","sgap","sraid") for v in "rof")
+SLIP_PACKS=(*SLIP,"sref","sref1","sref2","scalf","sraidf-game","sgapf-game","scrossf-game","sblinkf-game")
+BOUNDS = tuple(stem+v for stem in ("bseal","bseek","bturn","bwall","braid") for v in "rof")
+BOUNDS_PACKS=(*BOUNDS,"bref","bref1","bref2","bcalf","braidf-game","bwallf-game","bseekf-game","bturnf-game")
+
+def clash_packs(exe,dest,series="clash"):
+    names,packs={"slip":(SLIP,SLIP_PACKS),"bounds":(BOUNDS,BOUNDS_PACKS),"evade":(EVADE,EVADE_PACKS),"clash":(CLASH,CLASH_PACKS)}[series]
     dest.mkdir(exist_ok=True)
     summary={}
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
-        for name in CLASH_PACKS:
+        for name in packs:
             mode={"1":"solo","2":"score","e":"game"}.get(name[-1],"practice")
             doc=name.removesuffix("-game").rstrip("12")
             pack=Path(tmp)/f"{name}-1.21.8.zip"
             ns="j"+doc if mode!="game" else "duel"
-            cmd=[exe,"trial",EXAMPLE.parent/"clash"/f"{doc}.trial.json","--mode",mode,
+            cmd=[exe,"trial",EXAMPLE.parent/series/f"{doc}.trial.json","--mode",mode,
                  "--namespace",ns,"--out",pack]
-            if name in CLASH:
+            if name in names:
                 tape=Path(tmp)/f"{name}.replay.json"
                 cmd.extend(["--record",tape])
             info=json.loads(subprocess.check_output(cmd))
             assert info["environment"]==mode
             subprocess.run([*cmd,"--check"],check=True,stdout=subprocess.DEVNULL)
-            if name in CLASH:
+            if name in names:
                 tape.replace(dest/tape.name)
             pack.replace(dest/pack.name)
             summary[name]=info
@@ -809,6 +1115,192 @@ def practice_packs(exe, dest):
     assert report["field16"]["missed_frames"] == 0 and report["field16_before"]["missed_frames"] == 38
     assert report["training"]["peak_instances"] == 7 and not report["training"]["guard_failed"]
     (dest / "comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def slip_smoke(exe, folder):
+    """Cast the shipped game API against real slab/stair states in a disposable world."""
+    pack = folder / "slip_live"
+    source = EXAMPLE.parent/"slip/sgapf.trial.json"
+    subprocess.run([exe,"trial",source,"--mode","game","--namespace","sp","--out",pack],
+                   check=True,stdout=subprocess.DEVNULL)
+    hooks=pack/"data/check/function"
+    hooks.mkdir(parents=True)
+    (pack/"data/sp/tags/function/on_physics_over.json").write_text('{"values":["check:over"]}')
+    (hooks/"over.mcfunction").write_text("scoreboard players add #reported sp.b 1\n")
+    (hooks/"step5.mcfunction").write_text("function sp:dispatch\n"*5)
+    commands=["tick freeze","forceload add -24 -24 24 24","fill -7 90 -7 7 90 7 stone",
+              'summon minecraft:marker 0.25 91 -6.0 {Tags:["sp.player"]}',
+              'summon minecraft:marker 0.625 91 1.5 {Tags:["sp.target"]}',
+              "scoreboard players set @e[tag=sp.player] sp.team 1",
+              "scoreboard players set @e[tag=sp.target] sp.team 2",
+              "scoreboard players set #physics_limit sp.b 1"]
+    checks=[]
+    def expect(test):
+        checks.append(f"MCFX_OK_slip_{len(checks)}")
+        commands.append(f"execute {test} run say {checks[-1]}.")
+    for block,box,hit,wall in [
+            ("stone_slab[type=bottom]",True,1,0),
+            ("stone_slab[type=top]",True,0,1),
+            ("stone_stairs[facing=south,half=bottom,shape=straight]",True,0,1),
+            ("air",False,0,0)]:
+        commands.extend([f"setblock 0 91 -2 {block}",
+                         f"scoreboard players set @e[tag=sp.target] sp.hw {19 if box else 0}",
+                         f"scoreboard players set @e[tag=sp.target] sp.hh {58 if box else 0}",
+                         "execute as @e[tag=sp.player,limit=1] at @s run function sp:cast/iceblade"])
+        expect("if score #answer sp.b matches 0")
+        commands.extend(["function check:step5"]*4)
+        commands.extend(["scoreboard players get #hits sp0.b","scoreboard players get #walls sp0.b"])
+        expect(f"if score #hits sp0.b matches {hit} if score #walls sp0.b matches {wall}")
+        commands.extend(["function check:step5"]*10)
+        expect("unless entity @e[tag=sp.active] unless entity @e[tag=sp0.pending]")
+    expect("if score #reported sp.b matches 1.. if score #reported sp.b = #physics_over sp.b if score #physics_peak sp.b matches 32")
+    run_assertions(pack,commands,checks,"1.21.8")
+
+
+
+def bounds_smoke(exe,folder):
+    """Exercise live blocks, the exact voxel edge and a moving target in game mode."""
+    pack=folder/"bounds_live"
+    def demo(name):
+        return json.loads((EXAMPLE.parent/f"bounds/{name}.trial.json").read_text())
+    doc=demo("bwallf")
+    other=demo("bseekf")
+    chase=other["slots"][0]
+    chase["id"]=chase["snapshot"]["id"]="chase"
+    doc["slots"].append(chase)
+    doc["field"]["space"]["bindings"]["chase"]=other["field"]["space"]["bindings"]["shcut"]
+    source=folder/"bounds.trial.json"
+    source.write_text(json.dumps(doc,ensure_ascii=False))
+    subprocess.run([exe,"trial",source,"--mode","game","--namespace","bd","--out",pack],
+                   check=True,stdout=subprocess.DEVNULL)
+    hooks=pack/"data/check/function"
+    hooks.mkdir(parents=True)
+    (pack/"data/bd/tags/function/on_hit.json").write_text('{"values":["check:hit"]}')
+    (hooks/"hit.mcfunction").write_text("scoreboard players add #struck bd.b 1\n")
+    actor="@e[tag=bd.player,limit=1]"
+    wall="fill 0 91 -1 3 93 -1 "
+    commands=["tick freeze","forceload add -24 -24 24 24","fill -7 90 -7 7 90 7 stone",
+              "fill -4 91 1 -3 91 3 stone",wall+"stone",
+              'summon minecraft:marker 0.25 91 -3.25 {Tags:["bd.player"]}',
+              'summon minecraft:marker 1.75 91 1.5 {Tags:["bd.target","back"]}',
+              'summon minecraft:marker -1.75 91 1.5 {Tags:["bd.target","open"]}',
+              "scoreboard players set @e[tag=bd.player] bd.team 1",
+              "scoreboard players set @e[tag=bd.target] bd.team 2"]
+    commands.extend(f"scoreboard players set #{key} bd.b 0" for key in ("struck","wedge","wsent","wclip","wspill"))
+    checks=[]
+    def expect(test):
+        checks.append(f"MCFX_OK_bounds_{len(checks)}")
+        commands.append(f"execute {test} run say {checks[-1]}.")
+    def cast(skill):
+        commands.append(f"execute as {actor} at @s run function bd:cast/{skill}")
+        expect("if score #answer bd.b matches 0")
+    def advance(n):
+        while n:
+            m=min(n,2)
+            (hooks/f"step{m}.mcfunction").write_text("function bd:dispatch\n"*m)
+            commands.append(f"function check:step{m}")
+            n-=m
+    cast("shcut")
+    advance(1)
+    expect("if score #wedge bd.b matches 22 if score #wclip bd.b matches 10")
+    advance(15)
+    expect("if score #struck bd.b matches 1 if score #wedge bd.b matches 198 if score #wclip bd.b matches 105")
+    expect("if score #wsent bd.b matches 273 if score #wspill bd.b matches 0")
+    commands.append(wall+"air")
+    advance(2)
+    cast("shcut")
+    advance(16)
+    expect("if score #struck bd.b matches 3")
+    commands.extend(["kill @e[tag=open]","tp @e[tag=back] -2.6 91 0.0"])
+    cast("chase")
+    advance(8)
+    commands.append("tp @e[tag=back] 0.0 91 0.0")
+    advance(3)
+    expect("if entity @e[tag=bd1.note0,x=0,y=91,z=0,distance=..0.02]")
+    commands.append("tp @e[tag=back] 3.8 91 0.0")
+    advance(4)
+    expect("if entity @e[tag=bd1.note0,x=0,y=91,z=0,distance=..0.02]")
+    advance(3)
+    expect("if score #struck bd.b matches 3 if score #zout bd1.b matches 1")
+    advance(46)
+    expect("if score #struck bd.b matches 3 unless entity @e[tag=bd.active] unless entity @e[tag=bd0.worigin]")
+    run_assertions(pack,commands,checks,"1.21.8")
+
+
+def evade_smoke(exe,folder):
+    """Move a real caster between startup and impact, then interpose real blocks."""
+    pack=folder/"evade_live"
+    def demo(k):
+        return json.loads((EXAMPLE.parent/f"evade/{k}.trial.json").read_text())
+    source=demo("edashf")
+    source["slots"].extend(demo("ewallf")["slots"])
+    field=source["field"]
+    field["rules"]={"shcut":{"sight":True,"cover":True}}
+    tracks=source["slots"][1]["snapshot"]["tracks"]
+    halo=len(tracks)
+    tracks.append(dict(next(t for t in tracks if t["id"]=="focus"),id="halo",after="arrow",delay=1))
+    field["space"]["bindings"]["iceblade"]={"arrow":{"source":"caster"},"halo":{"source":"projectile"}}
+    field["space"]["bindings"]["shcut"]["edge"]["ground"]=True
+    doc=folder/"map.trial.json"
+    doc.write_text(json.dumps(source,ensure_ascii=False))
+    subprocess.run([exe,"trial",doc,"--mode","game","--namespace","ev","--out",pack],
+                   check=True,stdout=subprocess.DEVNULL)
+    hooks=pack/"data/check/function"
+    hooks.mkdir(parents=True)
+    (pack/"data/ev/tags/function/on_hit.json").write_text('{"values":["check:hit"]}')
+    (hooks/"hit.mcfunction").write_text("scoreboard players add #struck ev.b 1\n")
+    cmd=["tick freeze","forceload add -32 -32 32 32","fill -5 90 -6 5 90 8 stone",
+         'summon minecraft:marker 0 91 0 {Tags:["ev.player"]}',
+         'summon minecraft:marker 0 91 2.5 {Tags:["ev.target"]}',
+         "scoreboard players set @e[tag=ev.player] ev.team 1",
+         "scoreboard players set @e[tag=ev.target] ev.team 2",
+         "scoreboard players set #struck ev.b 0"]
+    checks=[]
+    def expect(expr):
+        checks.append(f"MCFX_OK_evade_{len(checks)}")
+        cmd.append(f"execute {expr} run say {checks[-1]}.")
+    def step(n):
+        while n:
+            m=min(n,4)
+            (hooks/f"step{m}.mcfunction").write_text("function ev:dispatch\n"*m)
+            cmd.append(f"function check:step{m}")
+            n-=m
+    actor="@e[tag=ev.player,limit=1]"
+    def call(skill):
+        cmd.append(f"execute as {actor} at @s run function ev:cast/{skill}")
+    wall="fill -2 91 1 2 94 1 "
+    cmd.append(wall+"stone")
+    call("shcut")
+    expect("if score #answer ev.b matches 3 unless entity @e[tag=ev.active]")
+    cmd.append(wall+"air")
+    call("shcut")
+    expect("if score #answer ev.b matches 0")
+    step(8)
+    cmd.append(wall+"stone")
+    step(9)
+    expect("if score #struck ev.b matches 0 if score #zout ev0.b matches 1")
+    step(30)
+    cmd.extend([wall+"air",f"tp {actor} 0 91 -4 90 0"])
+    call("shcut")
+    step(12)
+    cmd.append(f"tp {actor} 0.0 93 0.0 0 0")
+    step(4)
+    expect("if score #struck ev.b matches 1 if score #zhit ev0.b matches 1")
+    expect("if entity @e[tag=ev.player,x=0,y=93,z=0,distance=..0.1]")
+    step(30)
+    cmd.extend([f"tp {actor} 0 91 0 0 0","tp @e[tag=ev.target] 0 91 7",
+                "fill -3 91 3 3 93 3 stone"])
+    call("iceblade")
+    step(19)
+    expect("if score #walls ev1.b matches 1 if score #struck ev.b matches 1")
+    expect(f"at @e[tag=ev1.head,limit=1] if entity @e[tag=ev1.note{halo},distance=..0.02]")
+    step(55)
+    expect("unless entity @e[tag=ev.active] unless entity @e[tag=ev.prop] unless entity @e[tag=ev.role]")
+    cmd.append("fill -3 91 3 3 93 3 air")
+    call("iceblade")
+    step(32)
+    expect("if score #struck ev.b matches 3")
+    run_assertions(pack,cmd,checks,"1.21.8")
 
 
 def clash_smoke(exe,folder):
@@ -1238,7 +1730,7 @@ def chain_smoke(exe, folder):
     cmd.append("function fxchain:resume {id:1}")
     step(51)
     for key, n in dict(starts=6, done=6, events=6, hits=4, walls=1, expired=1, children=17, ended=17,
-                       blocked=0, skipped=1, born=7, chpeak=12, impacts=3, chlost=0, total=931, probes=313).items():
+                       blocked=0, skipped=1, born=7, chpeak=12, impacts=3, chlost=0, total=931, probes=383).items():
         score(key, n)
     expect("unless entity @e[tag=fxchain.owned] unless entity @e[scores={test=1..}]", "mock_clean")
     cmd.extend([spawn, spawn])
@@ -1301,7 +1793,7 @@ def flight_smoke(exe, folder):
     expect("if entity @e[tag=fxvolley.instance,scores={fxvolley.t=1}] unless entity @e[tag=fxvolley.unit,scores={fxvolley.t=2..}]", "pause")
     cmd += ["function fxvolley:resume {id:1}"]
     step(29)
-    for name,expected in dict(hits=7,walls=2,starts=6,done=6,lost=0,expired=0,total=460,probes=465,dropped=0).items():
+    for name,expected in dict(hits=7,walls=2,starts=6,done=6,lost=0,expired=0,total=461,probes=570,dropped=0).items():
         cmd.append(f"scoreboard players get #{name} fxvolley.b")
         expect(f"if score #{name} fxvolley.b matches {expected}",name)
     expect("unless score #wall test matches 1.. unless entity @e[scores={test=1..}]", "safe")
@@ -1723,7 +2215,7 @@ def run():
     if mode == "run" and args[:1] == ["studio"]:
         cargo("run", "--release", "--", *args[1:], desktop=True)
         return
-    if mode == "run" and args != ["examples"]:
+    if mode == "run" and args[:1] != ["examples"]:
         cargo("run", "--quiet", "--release", "--", *args)
         return
     if mode == "test":
@@ -1757,16 +2249,14 @@ def run():
         # archives and reports, leaving existing user folders untouched.
         dist = ROOT / "dist"
         dist.mkdir(exist_ok=True)
+        names = [n for n in args[1:] if n != "--rebuild"]
+        if any(n not in EXAMPLES for n in names):
+            sys.exit(f"mc.py engine examples [--rebuild] [{' '.join(EXAMPLES)}]")
+        build_examples(exe, names or EXAMPLES, dist, force="--rebuild" in args)
+        if names:
+            return
         with tempfile.TemporaryDirectory(dir=dist) as tmp:
             stage = Path(tmp)
-            for name in EXAMPLES:
-                src = EXAMPLE.with_name(f"{name}.mcfx.json")
-                version = versions.normalize(json.loads(src.read_text(encoding="utf-8"))["minecraft_version"])
-                pack = stage / f"{name}-{version}"
-                cmd = [exe, "build", src, "--namespace", f"fx{name}", "--out", pack]
-                subprocess.run(cmd, check=True)
-                subprocess.run([*cmd, "--check"], check=True)
-                archive_pack(pack)
             budget_pack(exe, stage)
             budget_report(exe, stage)
             for auto in (False, True):
@@ -1799,6 +2289,9 @@ def run():
         melee_packs(exe, ROOT / "dist/melee")
         trial_packs(exe, ROOT / "dist/trial")
         clash_packs(exe, ROOT / "dist/clash")
+        clash_packs(exe, ROOT / "dist/evade","evade")
+        clash_packs(exe,ROOT / "dist/bounds","bounds")
+        clash_packs(exe,ROOT / "dist/slip","slip")
         demo_project(exe)
         return
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -1820,6 +2313,9 @@ def run():
         melee_smoke(exe, Path(tmp))
         trial_smoke(exe, Path(tmp))
         clash_smoke(exe, Path(tmp))
+        evade_smoke(exe, Path(tmp))
+        bounds_smoke(exe, Path(tmp))
+        slip_smoke(exe, Path(tmp))
         project_smoke(exe, Path(tmp))
 
 

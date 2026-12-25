@@ -31,6 +31,12 @@ pub(super) fn dot(a: Vec3, b: Vec3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 impl LayerMap {
+    pub(super) fn basis(axes: [Vec3; 3]) -> Self {
+        Self {
+            axes,
+            origin: [0.; 3],
+        }
+    }
     pub(super) fn identity() -> Self {
         Self {
             origin: [0.; 3],
@@ -115,6 +121,10 @@ impl Placement {
     }
 }
 impl LayerMap {
+    pub(super) fn resized(mut self, k: f64) -> Self {
+        self.axes = self.axes.map(|v| v.map(|x| x * k));
+        self
+    }
     pub fn rotation(angles: Vec3) -> Self {
         let [(sx, cx), (sy, cy), (sz, cz)] = angles.map(|a| libm::sincos(a.to_radians()));
         let rotate = |[x, y, z]: Vec3| {

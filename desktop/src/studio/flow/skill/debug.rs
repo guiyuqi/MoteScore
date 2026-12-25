@@ -17,7 +17,7 @@ pub(super) struct DebugView {
     end: bool,
 }
 
-pub(super) fn zone_editor(ui: &mut Ui, z: &mut Zone) {
+pub(in crate::studio::flow) fn zone_editor(ui: &mut Ui, z: &mut Zone) {
     let mut shape = match z.region {
         Region::Circle { .. } => 0,
         Region::Sector { .. } => 1,

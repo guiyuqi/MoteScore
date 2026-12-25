@@ -8,6 +8,8 @@ use crate::{
 };
 
 mod field;
+mod guide;
+mod space;
 fn body<'a>(files: &'a mut Files, s: &str, key: &str) -> Result<&'a mut String> {
     let path = format!("data/{s}/function/{key}.mcfunction");
     files
@@ -310,8 +312,11 @@ impl Plan {
                 if !path.starts_with(&format!("data/{s}/")) {
                     continue;
                 }
-                let mut value =
-                    text.replace(&format!("tag={s}.hurt,"), &format!("tag={h}.target,"));
+                let mut value = text
+                    .replace(&format!("tag={s}.hurt,"), &format!("tag={h}.target,"))
+                    .replace(&format!("@s {s}.hw"), &format!("@s {h}.hw"))
+                    .replace(&format!("@s {s}.hh"), &format!("@s {h}.hh"))
+                    .replace(&format!("tag={s}.blink"), &format!("tag={h}.blink"));
                 if path.ends_with(".mcfunction") {
                     // The release roots admit only live casts. Remove training-only
                     // branches before following edges into the function graph.
@@ -543,6 +548,7 @@ scoreboard players operation #p{priority} {b} %= #n {b}"
             if capture {
                 return field::rehearsal(f, h, self, arena);
             }
+            stats["physics"] = json!({"budget":arena.space.allowance(),"current":"#physics","peak":"#physics_peak","overruns":"#physics_over","hook":format!("#{h}:on_physics_over")});
         }
         let outputs: BTreeMap<_, _> = f.iter().map(|(k, v)| (k, hash(v.as_bytes()))).collect();
         f.insert(MANIFEST.into(),pretty(json!({"generator":GENERATOR,"compiler_version":env!("CARGO_PKG_VERSION"),"backend":"skill-library","namespace":h,"id":self.doc.id,"minecraft_version":"1.21.8","pack_format":81,"stats":stats,"outputs":outputs})));

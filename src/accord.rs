@@ -132,6 +132,8 @@ pub struct Cost {
     pub missing: u32,
     pub detail_cuts: u32,
     pub tracks: BTreeMap<String, u32>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub guides: BTreeMap<String, skill::warning::Coverage>,
 }
 #[derive(Clone, Default, Serialize)]
 pub struct Tick {
@@ -298,7 +300,14 @@ impl Accord {
             size += serde_json::to_vec(&plan.doc)?.len();
             ensure!(size <= 32 << 20, "联合工程展开后超过 32 MiB");
             if k.yaw != 0 {
-                for frame in plan.visuals.values_mut().flatten() {
+                for frame in plan
+                    .visuals
+                    .iter_mut()
+                    .filter(|(i, _)| {
+                        !matches!(plan.doc.tracks[**i].action, skill::Action::Warning(_))
+                    })
+                    .flat_map(|(_, v)| v)
+                {
                     for p in frame {
                         p.position = rotate(p.position, k.yaw);
                         p.dust.delta = rotate(p.dust.delta, k.yaw);
@@ -441,7 +450,7 @@ impl Plan {
         let peak = |f: fn(&Frame) -> u32| rows.iter().map(f).max().unwrap_or_default();
         let high = |f: fn(&Tick) -> u32| ticks.iter().map(f).max().unwrap_or_default();
         let count = |k: &str| members.iter().map(|m| m[k].as_u64().unwrap()).sum::<u64>();
-        let stats = json!({"id":self.doc.id,"label":self.doc.label,"revision":self.revision,"policy":self.doc.policy,
+        let mut stats = json!({"id":self.doc.id,"label":self.doc.label,"revision":self.revision,"policy":self.doc.policy,
             "strategy":self.strategy(),"duration_ticks":self.duration,"casts":count("casts"),"area_tests":count("area_tests"),"area_hits":count("area_hits"),"hits":count("hits"),
             "particle_commands":total(|r|r.commands),"requested_particles":total(|r|r.requested),
             "peak_sites":peak(|r|r.commands),"peak_requested":peak(|r|r.requested),
@@ -450,6 +459,22 @@ impl Plan {
             "first_missing":ticks.iter().position(|r|r.missing>0),"dropped_sites":total(|r|r.dropped),
             "conflicts":ticks.iter().filter(|r|r.demand>self.doc.commands||r.wanted>self.doc.requests).count(),
             "members":members});
+        if ticks
+            .iter()
+            .any(|t| t.lanes.iter().any(|c| !c.guides.is_empty()))
+        {
+            let sum = |f: fn(&skill::warning::Coverage) -> u32| {
+                ticks
+                    .iter()
+                    .flat_map(|t| &t.lanes)
+                    .flat_map(|c| c.guides.values())
+                    .map(f)
+                    .sum::<u32>()
+            };
+            stats["warnings"] = json!({"boundary":sum(|c|c.boundary),"masked":sum(|c|c.masked),"visible":sum(|c|c.visible),
+                "protected":sum(|c|c.protected),"minimum":sum(|c|c.minimum),"missed":sum(|c|c.missed),"probes":sum(|c|c.probes),"sent":sum(|c|c.sent),"clipped":sum(|c|c.clipped),"projected":sum(|c|c.projected),
+                "peak_probes":high(|t|t.lanes.iter().flat_map(|c|c.guides.values()).map(|v|v.probes).sum())});
+        }
         Run {
             playback: Playback { rows, stats, paths },
             ticks,
@@ -470,6 +495,10 @@ impl Plan {
             ..Default::default()
         };
         let mut batches = vec![];
+        // A screened-out point still reserves its share of the pass. Do not
+        // spend its refund on a different track on a later quality pass.
+        let mut hidden = 0;
+        let mut fuel = skill::warning::PROBES;
         let shared = self.doc.policy != Policy::Independent;
         for (i, l) in self.lanes.iter().enumerate() {
             let Some(age) = l.age(t) else {
@@ -477,6 +506,9 @@ impl Plan {
                 continue;
             };
             let source = &l.run.playback.rows[age];
+            frame
+                .sweeps
+                .extend(source.sweeps.iter().map(|s| s.shifted(l.origin)));
             let base = &l.run.quality[age];
             let visual = base.levels.iter().sum::<u32>();
             let fixed = source.commands - visual;
@@ -502,6 +534,19 @@ impl Plan {
             for tr in fidelity::ordered(&l.plan.doc) {
                 for j in l.jobs[age].iter().filter(|j| j.track == tr) {
                     let points = l.plan.doc.tracks[tr].styled(j.slot, &l.plan.visuals[&tr][j.age]);
+                    if !j.marks.is_empty() {
+                        let cov = c
+                            .guides
+                            .entry(l.plan.doc.tracks[tr].id.clone())
+                            .or_default();
+                        for mark in &j.marks {
+                            if mark.core {
+                                cov.boundary += 1;
+                                cov.masked += u32::from(mark.hidden);
+                            }
+                        }
+                        cov.minimum += l.plan.grades[&tr][j.age][0].len() as u32;
+                    }
                     jobs.push((j, points, false));
                 }
             }
@@ -572,13 +617,41 @@ impl Plan {
                         frame.requested += ask;
                         for &j in part {
                             let mut p = points[j].clone();
-                            p.position = add(add(p.position, job.pos), l.origin);
+                            let id = &l.plan.doc.tracks[job.track].id;
+                            let pos = if let Some(mark) = job.marks.get(j) {
+                                let cov = c.guides.get_mut(id).unwrap();
+                                let over = mark.probes > fuel;
+                                cov.probes += fuel.min(mark.probes);
+                                fuel = fuel.saturating_sub(mark.probes);
+                                cov.missed += u32::from(over);
+                                if !over && level == 0 {
+                                    cov.protected += 1;
+                                }
+                                if mark.hidden || over {
+                                    cov.clipped += 1;
+                                    hidden += 1;
+                                    c.commands -= 1;
+                                    c.requests -= 1;
+                                    c.levels[level] -= 1;
+                                    *c.tracks.get_mut(id).unwrap() -= 1;
+                                    continue;
+                                }
+                                cov.sent += 1;
+                                cov.projected += u32::from(mark.shift.abs() > 1e-6);
+                                cov.visible += u32::from(mark.core);
+                                mark.pos
+                            } else {
+                                job.world(p.position)
+                            };
+                            p.position = add(pos, l.origin);
                             frame.sites.push(p);
                         }
                     }
                 }
             }
         }
+        frame.commands -= hidden;
+        frame.requested -= hidden;
         (frame, tick)
     }
 }

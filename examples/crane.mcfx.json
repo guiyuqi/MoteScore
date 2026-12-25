@@ -1,0 +1,4049 @@
+{
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "skeleton_1",
+      "label": "白金仙鹤 1",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "animation": {
+            "clips": [],
+            "parts": [
+              {
+                "bend": null,
+                "id": "body",
+                "limits": null,
+                "mirror": null,
+                "name": "胸腔"
+              },
+              {
+                "bend": null,
+                "id": "neck",
+                "limits": null,
+                "mirror": null,
+                "name": "颈根"
+              },
+              {
+                "bend": null,
+                "id": "arch",
+                "limits": null,
+                "mirror": null,
+                "name": "颈中"
+              },
+              {
+                "bend": null,
+                "id": "head",
+                "limits": null,
+                "mirror": null,
+                "name": "头部"
+              },
+              {
+                "bend": null,
+                "id": "tail",
+                "limits": null,
+                "mirror": null,
+                "name": "尾羽"
+              },
+              {
+                "bend": null,
+                "id": "l_wing",
+                "limits": null,
+                "mirror": 11,
+                "name": "左翼根"
+              },
+              {
+                "bend": null,
+                "id": "l_elbow",
+                "limits": null,
+                "mirror": 12,
+                "name": "左翼肘"
+              },
+              {
+                "bend": null,
+                "id": "l_wrist",
+                "limits": null,
+                "mirror": 13,
+                "name": "左翼腕"
+              },
+              {
+                "bend": null,
+                "id": "l_hip",
+                "limits": null,
+                "mirror": 14,
+                "name": "左腿"
+              },
+              {
+                "bend": null,
+                "id": "l_knee",
+                "limits": null,
+                "mirror": 15,
+                "name": "左膝"
+              },
+              {
+                "bend": null,
+                "id": "l_foot",
+                "limits": null,
+                "mirror": 16,
+                "name": "左足"
+              },
+              {
+                "bend": null,
+                "id": "r_wing",
+                "limits": null,
+                "mirror": 5,
+                "name": "右翼根"
+              },
+              {
+                "bend": null,
+                "id": "r_elbow",
+                "limits": null,
+                "mirror": 6,
+                "name": "右翼肘"
+              },
+              {
+                "bend": null,
+                "id": "r_wrist",
+                "limits": null,
+                "mirror": 7,
+                "name": "右翼腕"
+              },
+              {
+                "bend": null,
+                "id": "r_hip",
+                "limits": null,
+                "mirror": 8,
+                "name": "右腿"
+              },
+              {
+                "bend": null,
+                "id": "r_knee",
+                "limits": null,
+                "mirror": 9,
+                "name": "右膝"
+              },
+              {
+                "bend": null,
+                "id": "r_foot",
+                "limits": null,
+                "mirror": 10,
+                "name": "右足"
+              }
+            ],
+            "take": {
+              "basis": [],
+              "offset": [
+                {
+                  "ease": "smooth",
+                  "tick": 0,
+                  "turns": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "value": [
+                    -1.55,
+                    -0.22,
+                    0.0
+                  ]
+                },
+                {
+                  "ease": "smooth",
+                  "tick": 50,
+                  "turns": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "value": [
+                    -1.55,
+                    -0.22,
+                    0.0
+                  ]
+                },
+                {
+                  "ease": "smooth",
+                  "tick": 78,
+                  "turns": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "value": [
+                    -1.53,
+                    -0.36,
+                    0.0
+                  ]
+                },
+                {
+                  "ease": "smooth",
+                  "tick": 90,
+                  "turns": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "value": [
+                    -1.45,
+                    -0.66,
+                    0.0
+                  ]
+                },
+                {
+                  "ease": "smooth",
+                  "tick": 105,
+                  "turns": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "value": [
+                    -1.29,
+                    -0.1,
+                    0.0
+                  ]
+                },
+                {
+                  "ease": "smooth",
+                  "tick": 126,
+                  "turns": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "value": [
+                    -0.87,
+                    0.48,
+                    -0.27
+                  ]
+                },
+                {
+                  "ease": "smooth",
+                  "tick": 166,
+                  "turns": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "value": [
+                    -0.1,
+                    0.89,
+                    -0.64
+                  ]
+                },
+                {
+                  "ease": "smooth",
+                  "tick": 203,
+                  "turns": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "value": [
+                    0.82,
+                    1.16,
+                    -0.21
+                  ]
+                },
+                {
+                  "ease": "smooth",
+                  "tick": 239,
+                  "turns": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "value": [
+                    1.85,
+                    1.44,
+                    0.5
+                  ]
+                }
+              ],
+              "scale": [],
+              "targets": [
+                {
+                  "axis": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "base": 8,
+                  "end": 104,
+                  "fade": 0,
+                  "keys": [
+                    {
+                      "ease": "smooth",
+                      "tick": 0,
+                      "turns": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "value": [
+                        -1.7286912493628788,
+                        -2.16,
+                        0.12194030261211228
+                      ]
+                    }
+                  ],
+                  "kind": "lock",
+                  "max_deg": 100.0,
+                  "pole": [
+                    -5.0,
+                    -1.2,
+                    0.12194030261211228
+                  ],
+                  "release": 0,
+                  "start": 0,
+                  "tip": 10,
+                  "weight": 1.0
+                },
+                {
+                  "axis": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "base": 8,
+                  "end": 118,
+                  "fade": 0,
+                  "keys": [
+                    {
+                      "ease": "smooth",
+                      "tick": 104,
+                      "turns": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "value": [
+                        -1.7286912493628788,
+                        -2.16,
+                        0.12194030261211228
+                      ]
+                    },
+                    {
+                      "ease": "smooth",
+                      "tick": 117,
+                      "turns": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "value": [
+                        -3.2286912493628788,
+                        -0.4,
+                        -0.2780596973878877
+                      ]
+                    }
+                  ],
+                  "kind": "pin",
+                  "max_deg": 100.0,
+                  "pole": [
+                    -5.0,
+                    -1.2,
+                    0.12194030261211228
+                  ],
+                  "release": 10,
+                  "start": 104,
+                  "tip": 10,
+                  "weight": 1.0
+                },
+                {
+                  "axis": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "base": 14,
+                  "end": 104,
+                  "fade": 0,
+                  "keys": [
+                    {
+                      "ease": "smooth",
+                      "tick": 0,
+                      "turns": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "value": [
+                        -1.5938328757331504,
+                        -2.16,
+                        -0.21184588503193116
+                      ]
+                    }
+                  ],
+                  "kind": "lock",
+                  "max_deg": 100.0,
+                  "pole": [
+                    -5.0,
+                    -1.2,
+                    -0.21184588503193116
+                  ],
+                  "release": 0,
+                  "start": 0,
+                  "tip": 16,
+                  "weight": 1.0
+                },
+                {
+                  "axis": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "base": 14,
+                  "end": 118,
+                  "fade": 0,
+                  "keys": [
+                    {
+                      "ease": "smooth",
+                      "tick": 104,
+                      "turns": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "value": [
+                        -1.5938328757331504,
+                        -2.16,
+                        -0.21184588503193116
+                      ]
+                    },
+                    {
+                      "ease": "smooth",
+                      "tick": 117,
+                      "turns": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "value": [
+                        -3.0938328757331504,
+                        -0.4,
+                        -0.6118458850319312
+                      ]
+                    }
+                  ],
+                  "kind": "pin",
+                  "max_deg": 100.0,
+                  "pole": [
+                    -5.0,
+                    -1.2,
+                    -0.21184588503193116
+                  ],
+                  "release": 10,
+                  "start": 104,
+                  "tip": 16,
+                  "weight": 1.0
+                }
+              ],
+              "tracks": [
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      -22.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 46,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      -22.0,
+                      2.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 72,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      -22.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 91,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      -22.0,
+                      -13.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 112,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      -34.0,
+                      12.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 142,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      9.0,
+                      -49.0,
+                      4.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 182,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -8.0,
+                      -71.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      8.0,
+                      -38.0,
+                      4.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      17.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 31,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -18.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 43,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -16.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 58,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      19.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 72,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      20.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      8.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -36.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 133,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -50.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 181,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -51.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -48.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -23.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 31,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      1.5,
+                      -14.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 43,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      1.5,
+                      -13.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 58,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      12.0,
+                      -24.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 72,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      6.0,
+                      -26.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      -2.25,
+                      -22.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -16.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 133,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -12.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 181,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -15.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -16.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 31,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      6.0,
+                      -2.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 43,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      6.0,
+                      -3.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 58,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      48.0,
+                      13.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 72,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      24.0,
+                      9.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      -9.0,
+                      15.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      46.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 133,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      58.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 181,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      65.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      61.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -4.760000000000001
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 31,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      5.040000000000001
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 43,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      4.48
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 58,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -5.32
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 72,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -5.6000000000000005
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -2.24
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      10.080000000000002
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 133,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      14.000000000000002
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 181,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      14.280000000000001
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      13.440000000000001
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -16.0,
+                      -76.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 40,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -13.0,
+                      -76.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 64,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -24.0,
+                      -67.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 88,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -5.0,
+                      -80.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 107,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -59.0,
+                      -14.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 122,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      21.0,
+                      -7.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 136,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -40.0,
+                      -5.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 151,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      24.0,
+                      -9.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 165,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -31.0,
+                      -0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 180,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      13.0,
+                      -6.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 201,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -12.0,
+                      -7.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -5.0,
+                      -15.0,
+                      0.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      5.44,
+                      19.76,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 40,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      4.42,
+                      19.76,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 64,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      8.16,
+                      17.42,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 88,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      1.7000000000000002,
+                      20.8,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 107,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      20.060000000000002,
+                      3.64,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 122,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -7.140000000000001,
+                      1.82,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 136,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      13.600000000000001,
+                      1.3,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 151,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -8.16,
+                      2.34,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 165,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      10.540000000000001,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 180,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -4.42,
+                      1.56,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 201,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      4.08,
+                      1.82,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      1.7000000000000002,
+                      3.9000000000000004,
+                      0.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -3.04,
+                      -24.32,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 40,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -2.47,
+                      -24.32,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 64,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -4.5600000000000005,
+                      -21.44,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 88,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -0.95,
+                      -25.6,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 107,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -11.21,
+                      -4.48,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 122,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      3.99,
+                      -2.24,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 136,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -7.6,
+                      -1.6,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 151,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      4.5600000000000005,
+                      -2.88,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 165,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -5.89,
+                      -0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 180,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      2.47,
+                      -1.92,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 201,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -2.2800000000000002,
+                      -2.24,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -0.95,
+                      -4.8,
+                      0.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -12.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -8.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 129,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -54.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 161,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -67.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -68.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      18.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      6.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 129,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -24.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 161,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -35.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -32.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 129,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -27.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 161,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -32.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -31.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      16.0,
+                      76.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 40,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      13.0,
+                      76.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 64,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      24.0,
+                      67.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 88,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      5.0,
+                      80.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 107,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      59.0,
+                      14.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 122,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -21.0,
+                      7.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 136,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      40.0,
+                      5.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 151,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -24.0,
+                      9.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 165,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      31.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 180,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -13.0,
+                      6.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 201,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      12.0,
+                      7.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      5.0,
+                      15.0,
+                      0.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -5.44,
+                      -19.76,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 40,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -4.42,
+                      -19.76,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 64,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -8.16,
+                      -17.42,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 88,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -1.7000000000000002,
+                      -20.8,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 107,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -20.060000000000002,
+                      -3.64,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 122,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      7.140000000000001,
+                      -1.82,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 136,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -13.600000000000001,
+                      -1.3,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 151,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      8.16,
+                      -2.34,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 165,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -10.540000000000001,
+                      -0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 180,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      4.42,
+                      -1.56,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 201,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -4.08,
+                      -1.82,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -1.7000000000000002,
+                      -3.9000000000000004,
+                      0.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      3.04,
+                      24.32,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 40,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      2.47,
+                      24.32,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 64,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      4.5600000000000005,
+                      21.44,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 88,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.95,
+                      25.6,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 107,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      11.21,
+                      4.48,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 122,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -3.99,
+                      2.24,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 136,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      7.6,
+                      1.6,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 151,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -4.5600000000000005,
+                      2.88,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 165,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      5.89,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 180,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      -2.47,
+                      1.92,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 201,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      2.2800000000000002,
+                      2.24,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.95,
+                      4.8,
+                      0.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -12.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -8.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 129,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -54.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 161,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -67.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -68.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      18.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      6.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 129,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -24.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 161,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -35.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -32.0
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "ease": "smooth",
+                    "tick": 0,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 90,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 106,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 129,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -27.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 161,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -32.0
+                    ]
+                  },
+                  {
+                    "ease": "smooth",
+                    "tick": 239,
+                    "turns": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "value": [
+                      0.0,
+                      0.0,
+                      -31.0
+                    ]
+                  }
+                ]
+              ],
+              "translation": []
+            }
+          },
+          "edges": [
+            {
+              "bend": [
+                0.0,
+                0.18,
+                0.0
+              ],
+              "ends": [
+                0,
+                1
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                -0.17,
+                0.0
+              ],
+              "ends": [
+                1,
+                2
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                0.21,
+                0.0
+              ],
+              "ends": [
+                2,
+                3
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                3,
+                4
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                0.01,
+                0.0
+              ],
+              "ends": [
+                4,
+                5
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.13,
+                0.0
+              ],
+              "ends": [
+                0,
+                6
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.05,
+                0.0
+              ],
+              "ends": [
+                6,
+                7
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.1,
+                -0.05,
+                0.0
+              ],
+              "ends": [
+                1,
+                8
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                -0.04,
+                0.0
+              ],
+              "ends": [
+                8,
+                6
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                3,
+                9
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                10,
+                11
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                11,
+                12
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                12,
+                13
+              ],
+              "samples": 3
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                12,
+                14
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                11,
+                15
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                16,
+                17
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                17,
+                18
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                12,
+                19
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                12,
+                20
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                11,
+                21
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                10,
+                22
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                6,
+                23
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                18,
+                24
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                25,
+                26
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                26,
+                27
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                27,
+                28
+              ],
+              "samples": 3
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                27,
+                29
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                26,
+                30
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                31,
+                32
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                32,
+                33
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                27,
+                34
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                27,
+                35
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                26,
+                36
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                25,
+                37
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                6,
+                38
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.06,
+                0.08,
+                0.0
+              ],
+              "ends": [
+                33,
+                39
+              ],
+              "samples": 0
+            }
+          ],
+          "gap": 0.115,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 0,
+              "pivot": [
+                0.57,
+                0.12,
+                0.0
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 1,
+              "pivot": [
+                0.94,
+                0.79,
+                0.0
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 2,
+              "pivot": [
+                1.15,
+                1.57,
+                0.0
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 0,
+              "pivot": [
+                -0.79,
+                0.01,
+                0.0
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 0,
+              "pivot": [
+                0.22,
+                0.13,
+                0.18
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 5,
+              "pivot": [
+                0.04,
+                0.22,
+                1.44
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 6,
+              "pivot": [
+                0.25,
+                0.23,
+                2.55
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 0,
+              "pivot": [
+                -0.23,
+                -0.08,
+                0.16
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 8,
+              "pivot": [
+                -0.53,
+                -1.01,
+                0.17
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 9,
+              "pivot": [
+                -0.12,
+                -2.01,
+                0.18
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 0,
+              "pivot": [
+                0.22,
+                0.13,
+                -0.18
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 11,
+              "pivot": [
+                0.04,
+                0.22,
+                -1.44
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 12,
+              "pivot": [
+                0.25,
+                0.23,
+                -2.55
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 0,
+              "pivot": [
+                -0.23,
+                -0.08,
+                -0.16
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 14,
+              "pivot": [
+                -0.53,
+                -1.01,
+                -0.17
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 15,
+              "pivot": [
+                -0.12,
+                -2.01,
+                -0.18
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.85,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.57,
+                0.12,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.8,
+              "joint": 1,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.94,
+                0.79,
+                0.0
+              ],
+              "color": [
+                0.61,
+                0.84,
+                0.93
+              ],
+              "grain": 0.62,
+              "joint": 2,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.15,
+                1.57,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.85,
+              "joint": 3,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.36,
+                1.6,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.71,
+              "joint": 3,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.18,
+                1.49,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.5,
+              "joint": 3,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.79,
+                0.01,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.69,
+              "joint": 4,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.67,
+                0.26,
+                0.0
+              ],
+              "color": [
+                0.61,
+                0.84,
+                0.93
+              ],
+              "grain": 0.5,
+              "joint": 4,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.1,
+                -0.31,
+                0.0
+              ],
+              "color": [
+                0.61,
+                0.84,
+                0.93
+              ],
+              "grain": 0.71,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.1,
+                1.735,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.14,
+                0.045
+              ],
+              "grain": 0.66,
+              "joint": 3,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.22,
+                0.13,
+                0.18
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.77,
+              "joint": 5,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.04,
+                0.22,
+                1.44
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.77,
+              "joint": 6,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.25,
+                0.23,
+                2.55
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.76,
+              "joint": 7,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.41,
+                0.32,
+                4.12
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.5,
+              "joint": 7,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.07,
+                0.12,
+                3.22
+              ],
+              "color": [
+                0.61,
+                0.84,
+                0.93
+              ],
+              "grain": 0.53,
+              "joint": 7,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.96,
+                0.02,
+                1.73
+              ],
+              "color": [
+                0.61,
+                0.84,
+                0.93
+              ],
+              "grain": 0.57,
+              "joint": 6,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.23,
+                -0.08,
+                0.16
+              ],
+              "color": [
+                0.61,
+                0.84,
+                0.93
+              ],
+              "grain": 0.5,
+              "joint": 8,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.53,
+                -1.01,
+                0.17
+              ],
+              "color": [
+                0.24,
+                0.5,
+                0.7
+              ],
+              "grain": 0.48,
+              "joint": 9,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.12,
+                -2.01,
+                0.18
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.48,
+              "joint": 10,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.8,
+                0.23,
+                3.81
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.46,
+              "joint": 7,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.11,
+                0.11,
+                2.73
+              ],
+              "color": [
+                0.24,
+                0.5,
+                0.7
+              ],
+              "grain": 0.46,
+              "joint": 7,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.06,
+                0.08,
+                2.22
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.46,
+              "joint": 6,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.85,
+                0.01,
+                1.13
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.46,
+              "joint": 5,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.38,
+                0.02,
+                0.38
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.46,
+              "joint": 4,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.15,
+                -2.04,
+                0.27
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.46,
+              "joint": 10,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.22,
+                0.13,
+                -0.18
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.77,
+              "joint": 11,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.04,
+                0.22,
+                -1.44
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.77,
+              "joint": 12,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.25,
+                0.23,
+                -2.55
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.76,
+              "joint": 13,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.41,
+                0.32,
+                -4.12
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.5,
+              "joint": 13,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.07,
+                0.12,
+                -3.22
+              ],
+              "color": [
+                0.61,
+                0.84,
+                0.93
+              ],
+              "grain": 0.53,
+              "joint": 13,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.96,
+                0.02,
+                -1.73
+              ],
+              "color": [
+                0.61,
+                0.84,
+                0.93
+              ],
+              "grain": 0.57,
+              "joint": 12,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.23,
+                -0.08,
+                -0.16
+              ],
+              "color": [
+                0.61,
+                0.84,
+                0.93
+              ],
+              "grain": 0.5,
+              "joint": 14,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.53,
+                -1.01,
+                -0.17
+              ],
+              "color": [
+                0.24,
+                0.5,
+                0.7
+              ],
+              "grain": 0.48,
+              "joint": 15,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.12,
+                -2.01,
+                -0.18
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.48,
+              "joint": 16,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.8,
+                0.23,
+                -3.81
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.46,
+              "joint": 13,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.11,
+                0.11,
+                -2.73
+              ],
+              "color": [
+                0.24,
+                0.5,
+                0.7
+              ],
+              "grain": 0.46,
+              "joint": 13,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.06,
+                0.08,
+                -2.22
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.46,
+              "joint": 12,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.85,
+                0.01,
+                -1.13
+              ],
+              "color": [
+                1.0,
+                0.958,
+                0.838
+              ],
+              "grain": 0.46,
+              "joint": 11,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.38,
+                0.02,
+                -0.38
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.46,
+              "joint": 4,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.15,
+                -2.04,
+                -0.27
+              ],
+              "color": [
+                1.0,
+                0.635,
+                0.18
+              ],
+              "grain": 0.46,
+              "joint": 16,
+              "pin": false,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            true,
+            true,
+            true
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.15,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "crane",
+  "label": "云汀 · 惊鸿",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

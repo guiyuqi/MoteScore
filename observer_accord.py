@@ -78,6 +78,12 @@ def measure_melee(info, result, command):
         if not m:
             raise RuntimeError(f"读取战斗计数 {key} 失败 {reply}")
         result["contacts" if key == "hits" else key] = int(m[1])
+    if info.get("guides"):
+        for key in ("wedge", "wsent", "wclip", "wprobes", "wspill"):
+            match = re.search(r" has ([0-9]+) ", command(f"scoreboard players get #{key} {ns}.b"))
+            if not match:
+                raise RuntimeError(f"缺少预警实测项 {key}")
+            result[key] = int(match[1])
     if result["starts"] != result["done"] or result["max"] > 12:
         raise RuntimeError(f"战斗实例未完成或越界 {result}")
     if result["records"] + result["events"] > 20000:

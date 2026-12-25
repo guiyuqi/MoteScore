@@ -404,6 +404,7 @@ fn trial_command(file: &str, mut args: &[&str]) -> Result<()> {
     } else {
         Trial::parse(&bytes)?
     };
+    let mut visual = false;
     let mut record = None;
     let (mut timeline, mut check, mut mode) = (false, false, Output::Practice);
     let (mut project, mut ns, mut out, mut profile) = (None, None, None, None);
@@ -423,6 +424,10 @@ fn trial_command(file: &str, mut args: &[&str]) -> Result<()> {
             }
             ["--profile", v, rest @ ..] => {
                 profile = Some(Path::new(v));
+                args = rest;
+            }
+            ["--visual-check", rest @ ..] => {
+                visual = true;
                 args = rest;
             }
             ["--record", v, rest @ ..] => {
@@ -445,7 +450,7 @@ fn trial_command(file: &str, mut args: &[&str]) -> Result<()> {
         }
     }
     let plan = d.resolve(project.as_ref())?;
-
+    let regression = visual.then(|| plan.visual_check()).transpose()?;
     let mut stats = match (ns, out) {
         (Some(n), Some(path)) => write_artifact(plan.compile(n, mode)?, path, check)?,
         (None, None) if !check => plan.score.simulate().playback.stats,
@@ -453,6 +458,9 @@ fn trial_command(file: &str, mut args: &[&str]) -> Result<()> {
     };
     if timeline {
         stats["timeline"] = plan.timeline();
+    }
+    if let Some(report) = regression {
+        stats["visual_check"] = report;
     }
     if let Some(path) = profile {
         stats["audit"] = json!(mcfx::observer::Profile::open(path)?.compare_trial(&plan, mode)?);
@@ -596,7 +604,7 @@ fn melee_command(file: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx trial INPUT [--project DIR] [--mode game|practice|solo|score] [--record TAPE.replay.json] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx melee INPUT [--timeline] [--record TAPE.replay.json] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx accord INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx trial INPUT [--project DIR] [--mode game|practice|solo|score] [--record TAPE.replay.json] [--visual-check] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx melee INPUT [--timeline] [--record TAPE.replay.json] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx accord INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list|--only ID|--all]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
@@ -650,13 +658,28 @@ fn main() -> Result<()> {
         ["flight", file, opts @ ..] => track_command(false, file, opts)?,
         ["battle", file, opts @ ..] => battle_command(file, opts)?,
         ["scene", file, opts @ ..] => scene_command(file, opts)?,
+        ["project", "--project", dir, "--only", id] => {
+            let p = mcfx::project::Project::open(Path::new(dir))?;
+            println!("{}", p.build_example(Some(id))?);
+        }
+        ["project", "--project", dir, "--all"] => {
+            let p = mcfx::project::Project::open(Path::new(dir))?;
+            println!(
+                "{}",
+                if p.on_demand() {
+                    p.build_example(None)?
+                } else {
+                    p.build(false)?
+                }
+            );
+        }
         ["project", "--project", dir, opts @ ..]
             if opts.is_empty() || opts == ["--check"] || opts == ["--list"] =>
         {
             let p = mcfx::project::Project::open(Path::new(dir))?;
             if opts == ["--list"] {
                 println!(
-                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?} flights={:?} skills={:?} trials={:?} styles={:?}",
+                    "{} / {}   mcfx={:?} items={:?} poses={:?} fx={:?} scenes={:?} battles={:?} flights={:?} skills={:?} trials={:?} styles={:?} behaviors={:?}",
                     p.label,
                     p.namespace,
                     p.effects,
@@ -668,7 +691,8 @@ fn main() -> Result<()> {
                     p.flights,
                     p.skills,
                     p.trials,
-                    p.styles
+                    p.styles,
+                    p.behaviors
                 );
             } else {
                 let stats = p.build(!opts.is_empty())?;

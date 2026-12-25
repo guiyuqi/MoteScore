@@ -97,17 +97,34 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            if ui.link("交刃 · 角色战场").clicked(){self.shelf_tab=17;}
-                            ui.separator();
-                            if ui.link("试剑 · 技能工作台").clicked(){self.shelf_tab=16;}
-                            ui.separator();
-                            if ui.link("乱战 · 自由施法").clicked(){self.shelf_tab=15;}
+                            for (id,name) in [("luoyu","云汀 · 落羽"),("yiling","云汀 · 一翎"),("tuzhu","云海 · 吐珠"),("liuyu","云汀 · 流羽")]{
+                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
+                            }
                         });
                         ui.horizontal_wrapped(|ui|{
-                            if ui.link("合击 · 联合编排").clicked(){self.shelf_tab=14;}
+                            if assembly::button(ui,"空白造型"){self.batch.blank=true;}
+                            if assembly::hit(ui.link("折扇 · 游金"),"折扇 · 游金"){pattern=Some("fan");}
+                            if assembly::hit(ui.link("灯河 · 长明"),"灯河 · 长明"){pattern=Some("ever");}
+                            if assembly::hit(ui.link("灯河 · 星绽"),"灯河 · 星绽"){pattern=Some("aster");}
+                        });
+                        ui.horizontal_wrapped(|ui|{
+                            if assembly::hit(ui.link("灯河 · 星落"),"灯河 · 星落"){pattern=Some("meteor");}
+                            if assembly::hit(ui.link("灯河 · 星冕"),"灯河 · 星冕"){pattern=Some("crown");}
+                            if assembly::hit(ui.link("灯河 · 合星"),"灯河 · 合星"){pattern=Some("tempo");}
+                            ui.menu_button("曲面作品",|ui|{
+                                for (id,name) in [("vesper","灯河 · 余芒"),("zephyr","花信 · 风种"),("six","灯河 · 六芒"),("gleam","花信 · 凝光"),("bow","灯河 · 月弦"),("pearl","花信 · 露华"),("lune","灯河 · 月弧"),("dew","花信 · 凝露"),("line","灯河 · 一线"),("even","引星 · 等距版"),("chime","归萤 · 同步版"),("river","灯河 · 引星"),("reed","灯河 · 疏星"),("drift","灯河 · 直升"),("home","花信 · 归萤"),("firefly","花信 · 流萤"),("gilt","折扇 · 飞金"),("ember","花信 · 萤火"),("stars","蝶梦 · 星屑"),("fleck","折扇 · 疏金"),("scales","蝶梦 · 鳞光"),("silk","折扇 · 素金"),("halo","蝶梦 · 回环"),("glow","蝶梦 · 流光"),("glint","蝶梦 · 微光"),("pollen","花信 · 朝露"),("wing","蝶梦 · 振羽"),("airwing","蝶梦 · 轻羽"),("flora","花信 · 重绽"),("petal","花信 · 一瓣春风"),("petal_s","花信 · 留白")]{
+                                    if ui.button(name).clicked(){pattern=Some(id);ui.close();}
+                                }
+                            });
+                        });
+                        ui.horizontal_wrapped(|ui|{
+                            if assembly::hit(ui.link("灯河 · 游鳞"),"灯河 · 游鳞"){pattern=Some("shoal");}
+                            if ui.link("穿隙 · 连续碰撞").clicked(){self.shelf_tab=20;}
                             ui.separator();
+
+
                             ui.menu_button("往期示例", |ui| {
-                                for (i,n) in ["追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋"].iter().enumerate(){
+                                for (i,n) in ["追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋","合击 · 联合编排","乱战 · 自由施法","试剑 · 技能工作台","交刃 · 角色战场","避锋 · 空间交互","示界 · 预警联动"].iter().enumerate().rev(){
                                     if ui.button(*n).clicked(){ self.shelf_tab=6+i; ui.close(); }
                                 }
                             });
@@ -236,11 +253,68 @@ impl Flow {
                         ui.colored_label(DIM,"画出预警圈，设定命中时刻，检查多人战斗中的漏发。");
                     }else{
                         ui.label(RichText::new("示例与教程").size(21.).strong());
-                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋","合击","乱战","试剑","交刃"].iter().enumerate(){
+                        ui.horizontal_wrapped(|ui|{for (i,name) in ["实战基础","图案与动画","多轨编排","性能测试","追猎","流矢","连锁","霜印","破阵","淬锋","掠影","藏锋","合击","乱战","试剑","交刃","避锋","示界","穿隙"].iter().enumerate(){
                             if desk::tab(ui,name,self.shelf_tab==i+2,false){self.shelf_tab=i+2;}
                         }});
                         ui.add_space(5.);
                         match self.shelf_tab{
+                            20=>{
+                                use mcfx::{trial::{Trial,slip::SCENARIOS},accord::Policy};
+                                ui.strong("实战基础特效合集 XVI   ·   穿隙");
+                                ui.label("先试高速横穿。在「战场 › 碰撞」逐刻查看箭体与移动目标的交点。");
+                                egui::Grid::new("slip-demos").striped(true).spacing(vec2(10.,8.)).show(ui,|ui|{
+                                    for (i,label) in SCENARIOS.iter().enumerate(){
+                                        ui.label(*label);
+                                        for (m,title) in Policy::ALL.into_iter().zip(["独立原始","顺序共享","公平调度"]){
+                                            if ui.button(title).clicked(){loadout=Some(Trial::slip(i,m));}
+                                        }
+                                        ui.end_row();
+                                    }
+                                });
+                                ui.horizontal_wrapped(|ui|{
+                                    if ui.button("凝霜 · 源技能").clicked(){loadout=Some(Trial::slip_reference(false));}
+                                    if ui.button("凝霜 · 战场").clicked(){loadout=Some(Trial::slip_reference(true));}
+                                });
+                                ui.colored_label(DIM,"试着改变拖尾间距，或把目标关键帧改成保持，观察两者对命中的影响。");
+                            }
+                            19=>{
+                                use mcfx::{trial::{Trial,bounds::SCENARIOS},accord::Policy};
+                                ui.strong("实战基础特效合集 XV   ·   示界");
+                                ui.label("先试追踪锁圈。拖动视口中的白色控制点，再跳到锁定或结算时刻。");
+                                egui::Grid::new("bounds-demos").striped(true).spacing(vec2(10.,8.)).show(ui,|ui|{
+                                    for (i,label) in SCENARIOS.iter().enumerate(){
+                                        ui.label(*label);
+                                        for (m,title) in Policy::ALL.into_iter().zip(["独立原始","顺序共享","公平调度"]){
+                                            if ui.button(title).clicked(){loadout=Some(Trial::bounds(i,m));}
+                                        }
+                                        ui.end_row();
+                                    }
+                                });
+                                ui.horizontal_wrapped(|ui|{
+                                    if ui.button("凝霜 · 源技能").clicked(){loadout=Some(Trial::bounds_reference(false));}
+                                    if ui.button("凝霜 · 战场").clicked(){loadout=Some(Trial::bounds_reference(true));}
+                                });
+                                ui.colored_label(DIM,"战场 › 预警可生成边界，打开视觉一致性检查查看遮挡与保底。");
+                            }
+                            18=>{
+                                use mcfx::{trial::{Trial,evade::SCENARIOS},accord::Policy};
+                                ui.strong("实战基础特效合集 XIV   ·   避锋");
+                                ui.label("先试错身。拖动走位菱形调整转身时机，切换到调试查看命中。");
+                                egui::Grid::new("evade-demos").striped(true).spacing(vec2(10.,8.)).show(ui,|ui|{
+                                    for (i,label) in SCENARIOS.iter().enumerate(){
+                                        ui.label(*label);
+                                        for (m,title) in Policy::ALL.into_iter().zip(["独立原始","顺序共享","公平调度"]){
+                                            if ui.button(title).clicked(){loadout=Some(Trial::evade(i,m));}
+                                        }
+                                        ui.end_row();
+                                    }
+                                });
+                                ui.horizontal_wrapped(|ui|{
+                                    if ui.button("凝霜 · 源技能").clicked(){loadout=Some(Trial::evade_reference(false));}
+                                    if ui.button("凝霜 · 战场").clicked(){loadout=Some(Trial::evade_reference(true));}
+                                });
+                                ui.colored_label(DIM,"真实场地导入在角色战场的「场地」页。");
+                            }
                             17=>{
                                 use mcfx::{trial::{Trial,clash::SCENARIOS},accord::Policy};
                                 ui.strong("实战基础特效合集 XIII   ·   交刃");
@@ -416,7 +490,7 @@ impl Flow {
                             }
                             3=>{
                                 if large(ui,"从零跟做    ·    光环",true){self.lesson=true;self.action(Action::Editor);}
-                                for (id,name) in [("bloom","绽放"),("glyph","符文"),("rise","升华"),("abyss","归墟"),("burst","白昼 · 星爆")]{
+                                for (id,name) in [("luoyu","云汀 · 落羽"),("yiling","云汀 · 一翎"),("tuzhu","云海 · 吐珠"),("tuzhu_a","云海 · 吐珠 · 衔光"),("tuzhu_b","云海 · 吐珠 · 固定"),("liuyu","云汀 · 流羽"),("yihen","云汀 · 一痕"),("orb","云海 · 衔光"),("orb_a","云海 · 衔光 · 原版"),("orb_b","云海 · 衔光 · 固定"),("luan","云汀 · 青鸾"),("suling","云汀 · 素翎"),("whelp","云海 · 幼龙"),("whelp_a","云海 · 幼龙 · 基础"),("whelp_b","云海 · 幼龙 · 比例"),("crane","云汀 · 惊鸿"),("egret","云汀 · 一羽"),("glance","云海 · 回眸"),("glanceb","云海 · 回眸 · 姿态"),("coil","云海 · 盘龙"),("brush","云海 · 行墨"),("tide","灯河 · 洄游"),("tide_r","灯河 · 洄游 · 整移"),("dragon","云海 · 游龙"),("inkline","云海 · 一笔"),("carp","灯河 · 灵鲤"),("carp_n","灯河 · 灵鲤 · 骨架"),("jin","灯河 · 锦游"),("bai","灯河 · 白描"),("wake","花信 · 蝶醒"),("jin_p","灯河 · 锦游 · 外观"),("bai_p","灯河 · 白描 · 外观"),("wake_p","花信 · 蝶醒 · 外观"),("shoal","灯河 · 游鳞"),("koi","灯河 · 一尾"),("nectar","花信 · 逐香"),("starlet","灯河 · 星漪"),("eddy","灯河 · 微澜"),("aroma","花信 · 香痕"),("rain","灯河 · 星雨"),("twinkle","灯河 · 点星"),("scent","花信 · 留香"),("meteor","灯河 · 星落"),("vesper","灯河 · 余芒"),("zephyr","花信 · 风种"),("ever","灯河 · 长明"),("six","灯河 · 六芒"),("gleam","花信 · 凝光"),("aster","灯河 · 星绽"),("bow","灯河 · 月弦"),("pearl","花信 · 露华"),("crown","灯河 · 星冕"),("lune","灯河 · 月弧"),("dew","花信 · 凝露"),("tempo","灯河 · 合星"),("line","灯河 · 一线"),("even","引星 · 等距版"),("chime","归萤 · 同步版"),("river","灯河 · 引星"),("reed","灯河 · 疏星"),("drift","灯河 · 直升"),("home","花信 · 归萤"),("firefly","花信 · 流萤"),("ember","花信 · 萤火"),("stars","蝶梦 · 星屑"),("gilt","折扇 · 飞金"),("fleck","折扇 · 疏金"),("scales","蝶梦 · 鳞光"),("fan","折扇 · 游金"),("silk","折扇 · 素金"),("halo","蝶梦 · 回环"),("glow","蝶梦 · 流光"),("glint","蝶梦 · 微光"),("pollen","花信 · 朝露"),("wing","蝶梦 · 振羽"),("airwing","蝶梦 · 轻羽"),("flora","花信 · 重绽"),("petal","花信 · 一瓣春风"),("petal_s","花信 · 留白"),("bloom","绽放"),("glyph","符文"),("rise","升华"),("abyss","归墟"),("burst","白昼 · 星爆")]{
                                     if large(ui,name,false){pattern=Some(id);}
                                 }
                             }
@@ -485,6 +559,82 @@ impl Flow {
                 doc.duration_ticks = len;
                 doc.clips.push(Clip::new(id, len));
                 self.reset(doc, Library::from([(id.into(), src.into())]), Step::Time);
+                if matches!(
+                    id,
+                    "gilt"
+                        | "fleck"
+                        | "scales"
+                        | "firefly"
+                        | "ember"
+                        | "stars"
+                        | "home"
+                        | "rain"
+                        | "twinkle"
+                        | "scent"
+                        | "meteor"
+                        | "vesper"
+                        | "zephyr"
+                        | "ever"
+                        | "six"
+                        | "gleam"
+                        | "aster"
+                        | "bow"
+                        | "pearl"
+                        | "crown"
+                        | "lune"
+                        | "dew"
+                        | "tempo"
+                        | "line"
+                        | "chime"
+                        | "even"
+                        | "river"
+                        | "reed"
+                        | "drift"
+                ) {
+                    self.stop(
+                        (if id == "rain" {
+                            109
+                        } else if id == "twinkle" {
+                            111
+                        } else if id == "scent" {
+                            116
+                        } else if id == "meteor" {
+                            103
+                        } else if id == "vesper" {
+                            106
+                        } else if id == "zephyr" {
+                            168
+                        } else if id == "ever" {
+                            97
+                        } else if id == "six" {
+                            98
+                        } else if id == "gleam" {
+                            180
+                        } else if id == "aster" {
+                            90
+                        } else if id == "pearl" {
+                            183
+                        } else if id == "crown" {
+                            84
+                        } else if matches!(
+                            id,
+                            "lune" | "tempo" | "even" | "line" | "river" | "reed" | "drift"
+                        ) {
+                            80
+                        } else {
+                            105
+                        })
+                        .min(len - 1),
+                    );
+                } else if matches!(id, "fan" | "silk" | "halo") {
+                    self.stop((if id == "halo" { 80 } else { 76 }).min(len - 1));
+                } else if matches!(id, "glow" | "glint" | "pollen") {
+                    self.stop((if id == "pollen" { 105 } else { 72 }).min(len - 1));
+                } else if matches!(id, "wing" | "airwing" | "flora") {
+                    self.stop((if id == "flora" { 105 } else { 62 }).min(len - 1));
+                } else if matches!(id, "petal" | "petal_s") {
+                    self.stop(89.min(len - 1));
+                }
                 self.batch.edit_source = true;
             }
         }
@@ -732,7 +882,7 @@ impl Flow {
         } else {
             let mut list: Vec<_> = BUILTINS
                 .iter()
-                .map(|(id, _)| (id.to_string(), (*id).to_owned()))
+                .map(|(id, name, _)| (id.to_string(), (*name).to_owned()))
                 .collect();
             for (id, s) in &self.lib {
                 if !list.iter().any(|(key, _)| key == id)
@@ -740,27 +890,6 @@ impl Flow {
                 {
                     list.push((id.clone(), s.label.clone()));
                 }
-            }
-            for (entry, title) in list.iter_mut().zip([
-                "绽星 · 法阵展开",
-                "羽书 · 符文逐绘",
-                "升华 · 天穹之印",
-                "归墟 · 星海坍缩",
-                "坠星 · 破空",
-                "白昼 · 星爆",
-                "星仪 · 双环共振",
-                "巡星",
-                "星棱",
-                "星晷",
-                "星弧",
-                "星轨",
-                "星涌",
-                "单环",
-                "星律 · 八方星盘",
-                "星律 · 流光瓣",
-                "星律 · 星核",
-            ]) {
-                entry.1 = title.into();
             }
             let copies = self
                 .copies

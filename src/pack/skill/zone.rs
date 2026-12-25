@@ -213,7 +213,9 @@ execute if score #mode {b} matches 1 store result score #who {b} run function {n
             &format!("{prefix}/flash"),
             &particles(ns, &z.flash(), false),
         );
-        writeln!(origin, "function {ns}:{prefix}/sweep")?;
+        if plan.doc.warning_for(&plan.doc.tracks[i].id).is_none() {
+            writeln!(origin, "function {ns}:{prefix}/sweep")?;
+        }
     }
     writeln!(origin,"execute positioned ^ ^ ^16 summon minecraft:marker run function {ns}:zone/basis
 execute if score #mode {b} matches 0 as @e[tag={ns}.sample] if score @s {ns}.ref = #party {b} run function {ns}:{prefix}/test

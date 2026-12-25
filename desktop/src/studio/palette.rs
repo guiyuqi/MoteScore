@@ -324,7 +324,9 @@ pub(super) fn params(ui: &mut Ui, layer: &mut Value, open: &mut bool) {
     if layer["emission"]["enabled"] == true {
         ui.colored_label(
             DIM,
-            if k.dust() {
+            if layer["source"]["kind"] == "surface_stream" && !k.dust() {
+                "烘焙轨迹也使用此类型，颜色和大小依粒子类型而定。"
+            } else if k.dust() {
                 "尾迹使用此粉尘，原生发射使用末地烛。"
             } else {
                 "原生发射使用此类型，烘焙尾迹使用粉尘。"

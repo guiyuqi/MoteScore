@@ -1,6 +1,9 @@
 //! A single timeline displays both absolute tracks and rehearsed event times.
 //! Moving a relative bar edits its delay, never the observed contact time.
 mod debug;
+pub(super) use debug::zone_editor;
+mod warning;
+pub(super) use warning::warning_editor;
 mod inspector;
 mod styles;
 mod workbench;

@@ -1,0 +1,1198 @@
+{
+  "format": "mc-particle-trial",
+  "schema_version": 1,
+  "minecraft_version": "1.21.8",
+  "id": "efeinto",
+  "label": "实战基础特效合集ⅩⅣ · 避锋 / 折返 · 飞剑追踪 / 0.27 顺序共享",
+  "commands": 70,
+  "requests": 80,
+  "hold": 1,
+  "policy": "ordered",
+  "slots": [
+    {
+      "id": "iceblade",
+      "mode": "copy",
+      "snapshot": {
+        "format": "mc-particle-skill",
+        "schema_version": 1,
+        "minecraft_version": "1.21.8",
+        "id": "iceblade",
+        "label": "凝霜 · 追踪印记",
+        "power": 100,
+        "seed": 17,
+        "budget": 960,
+        "training": {
+          "instances": 1,
+          "rounds": 1,
+          "interval": 60,
+          "spacing": 3.5,
+          "interrupt": null,
+          "targets": [
+            {
+              "from": [
+                -1.5,
+                0.0,
+                7.0
+              ],
+              "to": [
+                1.5,
+                0.0,
+                7.0
+              ],
+              "travel": 24
+            },
+            {
+              "from": [
+                4.0,
+                0.0,
+                7.0
+              ],
+              "to": [
+                4.0,
+                0.0,
+                7.0
+              ],
+              "travel": 1
+            }
+          ]
+        },
+        "assets": {
+          "bolt": {
+            "kind": "flight",
+            "id": "icechase",
+            "mode": "copy",
+            "snapshot": {
+              "document": {
+                "budget": 640,
+                "format": "mc-particle-flight",
+                "id": "icechase",
+                "interval": 30,
+                "label": "寒霜箭",
+                "minecraft_version": "1.21.8",
+                "patterns": {},
+                "rounds": 1,
+                "schema_version": 1,
+                "shots": [
+                  {
+                    "accel": 0.0,
+                    "blocks": true,
+                    "callbacks": {},
+                    "color": [
+                      0.31,
+                      0.85,
+                      1.0
+                    ],
+                    "cooldown": 0,
+                    "curve": [
+                      [
+                        -3.0,
+                        2.0,
+                        4.0
+                      ],
+                      [
+                        3.0,
+                        0.0,
+                        7.0
+                      ]
+                    ],
+                    "gravity": 0.06,
+                    "height": 1.0,
+                    "label": "追魂",
+                    "max_hits": 1,
+                    "motion": "homing",
+                    "offset": [
+                      0.0,
+                      0.0,
+                      -6.0
+                    ],
+                    "pitch": 0.0,
+                    "radius": 0.55,
+                    "range": 14.0,
+                    "spacing": 0.28,
+                    "speed": 0.8,
+                    "stamps": {},
+                    "targets": [
+                      {
+                        "from": [
+                          0.0,
+                          1.0,
+                          7.0
+                        ],
+                        "to": [
+                          1.5,
+                          1.0,
+                          7.0
+                        ],
+                        "travel": 12
+                      },
+                      {
+                        "from": [
+                          4.0,
+                          1.0,
+                          7.0
+                        ],
+                        "to": [
+                          4.0,
+                          1.0,
+                          7.0
+                        ],
+                        "travel": 1
+                      }
+                    ],
+                    "ticks": 18,
+                    "trail": "world",
+                    "turn": 6.0,
+                    "wall": null,
+                    "yaw": 21.0
+                  }
+                ]
+              }
+            }
+          },
+          "burst": {
+            "kind": "scene",
+            "id": "iceburst",
+            "mode": "copy",
+            "snapshot": {
+              "document": {
+                "clips": [
+                  {
+                    "effect": "icehalo",
+                    "label": "冰纹",
+                    "lane": 1,
+                    "length": 7,
+                    "start": 0
+                  },
+                  {
+                    "effect": "icetips",
+                    "label": "冰刺",
+                    "lane": 2,
+                    "length": 7,
+                    "start": 2
+                  }
+                ],
+                "duration_ticks": 9,
+                "format": "mc-particle-scene",
+                "id": "iceburst",
+                "label": "破印",
+                "loop": false,
+                "minecraft_version": "1.21.8",
+                "schema_version": 1
+              },
+              "patterns": {
+                "icehalo": {
+                  "emitters": [
+                    {
+                      "id": "ice",
+                      "label": "冰纹",
+                      "output": {
+                        "config": {
+                          "color": {
+                            "const": [
+                              0.23,
+                              0.55,
+                              1.0
+                            ]
+                          },
+                          "scale": {
+                            "const": 0.78
+                          }
+                        },
+                        "particle": "minecraft:dust"
+                      },
+                      "schedule": {
+                        "end_tick": 7,
+                        "interval_ticks": 2,
+                        "start_tick": 0,
+                        "type": "repeating"
+                      },
+                      "source": {
+                        "kind": "ring",
+                        "settings": {
+                          "count": {
+                            "const": 18
+                          },
+                          "radius": {
+                            "keyframes": [
+                              {
+                                "easing": "linear",
+                                "tick": 0,
+                                "value": 0.18
+                              },
+                              {
+                                "easing": "step",
+                                "tick": 6,
+                                "value": 1.65
+                              }
+                            ]
+                          }
+                        },
+                        "type": "generator"
+                      }
+                    }
+                  ],
+                  "format": "mc-particle-effect",
+                  "id": "icehalo",
+                  "label": "冰纹",
+                  "minecraft_version": "1.21.8",
+                  "schema_version": 1,
+                  "timeline": {
+                    "duration_ticks": 7,
+                    "loop": false
+                  }
+                },
+                "icetips": {
+                  "emitters": [
+                    {
+                      "id": "tip0",
+                      "label": "冰刺",
+                      "output": {
+                        "config": {
+                          "color": {
+                            "const": [
+                              0.57,
+                              0.91,
+                              1.0
+                            ]
+                          },
+                          "scale": {
+                            "const": 0.78
+                          }
+                        },
+                        "particle": "minecraft:dust"
+                      },
+                      "schedule": {
+                        "end_tick": 7,
+                        "interval_ticks": 3,
+                        "start_tick": 0,
+                        "type": "repeating"
+                      },
+                      "source": {
+                        "kind": "line",
+                        "settings": {
+                          "count": {
+                            "const": 5
+                          },
+                          "end": {
+                            "const": [
+                              0.0,
+                              1.7,
+                              1.05
+                            ]
+                          },
+                          "start": {
+                            "const": [
+                              0.0,
+                              0.0,
+                              0.5
+                            ]
+                          }
+                        },
+                        "type": "generator"
+                      }
+                    },
+                    {
+                      "id": "tip1",
+                      "label": "冰刺",
+                      "output": {
+                        "config": {
+                          "color": {
+                            "const": [
+                              0.57,
+                              0.91,
+                              1.0
+                            ]
+                          },
+                          "scale": {
+                            "const": 0.78
+                          }
+                        },
+                        "particle": "minecraft:dust"
+                      },
+                      "schedule": {
+                        "end_tick": 7,
+                        "interval_ticks": 3,
+                        "start_tick": 1,
+                        "type": "repeating"
+                      },
+                      "source": {
+                        "kind": "line",
+                        "settings": {
+                          "count": {
+                            "const": 5
+                          },
+                          "end": {
+                            "const": [
+                              0.9093266739736605,
+                              2.2,
+                              0.5250000000000001
+                            ]
+                          },
+                          "start": {
+                            "const": [
+                              0.4330127018922193,
+                              0.0,
+                              0.25000000000000006
+                            ]
+                          }
+                        },
+                        "type": "generator"
+                      }
+                    },
+                    {
+                      "id": "tip2",
+                      "label": "冰刺",
+                      "output": {
+                        "config": {
+                          "color": {
+                            "const": [
+                              0.57,
+                              0.91,
+                              1.0
+                            ]
+                          },
+                          "scale": {
+                            "const": 0.78
+                          }
+                        },
+                        "particle": "minecraft:dust"
+                      },
+                      "schedule": {
+                        "end_tick": 7,
+                        "interval_ticks": 3,
+                        "start_tick": 2,
+                        "type": "repeating"
+                      },
+                      "source": {
+                        "kind": "line",
+                        "settings": {
+                          "count": {
+                            "const": 5
+                          },
+                          "end": {
+                            "const": [
+                              0.9093266739736606,
+                              1.7,
+                              -0.5249999999999998
+                            ]
+                          },
+                          "start": {
+                            "const": [
+                              0.43301270189221935,
+                              0.0,
+                              -0.2499999999999999
+                            ]
+                          }
+                        },
+                        "type": "generator"
+                      }
+                    },
+                    {
+                      "id": "tip3",
+                      "label": "冰刺",
+                      "output": {
+                        "config": {
+                          "color": {
+                            "const": [
+                              0.57,
+                              0.91,
+                              1.0
+                            ]
+                          },
+                          "scale": {
+                            "const": 0.78
+                          }
+                        },
+                        "particle": "minecraft:dust"
+                      },
+                      "schedule": {
+                        "end_tick": 7,
+                        "interval_ticks": 3,
+                        "start_tick": 0,
+                        "type": "repeating"
+                      },
+                      "source": {
+                        "kind": "line",
+                        "settings": {
+                          "count": {
+                            "const": 5
+                          },
+                          "end": {
+                            "const": [
+                              1.285879139104721e-16,
+                              2.2,
+                              -1.05
+                            ]
+                          },
+                          "start": {
+                            "const": [
+                              6.123233995736766e-17,
+                              0.0,
+                              -0.5
+                            ]
+                          }
+                        },
+                        "type": "generator"
+                      }
+                    },
+                    {
+                      "id": "tip4",
+                      "label": "冰刺",
+                      "output": {
+                        "config": {
+                          "color": {
+                            "const": [
+                              0.57,
+                              0.91,
+                              1.0
+                            ]
+                          },
+                          "scale": {
+                            "const": 0.78
+                          }
+                        },
+                        "particle": "minecraft:dust"
+                      },
+                      "schedule": {
+                        "end_tick": 7,
+                        "interval_ticks": 3,
+                        "start_tick": 1,
+                        "type": "repeating"
+                      },
+                      "source": {
+                        "kind": "line",
+                        "settings": {
+                          "count": {
+                            "const": 5
+                          },
+                          "end": {
+                            "const": [
+                              -0.9093266739736604,
+                              1.7,
+                              -0.5250000000000005
+                            ]
+                          },
+                          "start": {
+                            "const": [
+                              -0.43301270189221924,
+                              0.0,
+                              -0.2500000000000002
+                            ]
+                          }
+                        },
+                        "type": "generator"
+                      }
+                    },
+                    {
+                      "id": "tip5",
+                      "label": "冰刺",
+                      "output": {
+                        "config": {
+                          "color": {
+                            "const": [
+                              0.57,
+                              0.91,
+                              1.0
+                            ]
+                          },
+                          "scale": {
+                            "const": 0.78
+                          }
+                        },
+                        "particle": "minecraft:dust"
+                      },
+                      "schedule": {
+                        "end_tick": 7,
+                        "interval_ticks": 3,
+                        "start_tick": 2,
+                        "type": "repeating"
+                      },
+                      "source": {
+                        "kind": "line",
+                        "settings": {
+                          "count": {
+                            "const": 5
+                          },
+                          "end": {
+                            "const": [
+                              -0.9093266739736605,
+                              2.2,
+                              0.5250000000000001
+                            ]
+                          },
+                          "start": {
+                            "const": [
+                              -0.4330127018922193,
+                              0.0,
+                              0.25000000000000006
+                            ]
+                          }
+                        },
+                        "type": "generator"
+                      }
+                    }
+                  ],
+                  "format": "mc-particle-effect",
+                  "id": "icetips",
+                  "label": "六棱冰刺",
+                  "minecraft_version": "1.21.8",
+                  "schema_version": 1,
+                  "timeline": {
+                    "duration_ticks": 7,
+                    "loop": false
+                  }
+                }
+              }
+            }
+          },
+          "charge": {
+            "kind": "pattern",
+            "id": "icefocus",
+            "mode": "copy",
+            "snapshot": {
+              "document": {
+                "emitters": [
+                  {
+                    "id": "ice",
+                    "label": "聚霜",
+                    "output": {
+                      "config": {
+                        "color": {
+                          "const": [
+                            0.39,
+                            0.72,
+                            1.0
+                          ]
+                        },
+                        "scale": {
+                          "const": 0.78
+                        }
+                      },
+                      "particle": "minecraft:dust"
+                    },
+                    "schedule": {
+                      "end_tick": 11,
+                      "interval_ticks": 2,
+                      "start_tick": 0,
+                      "type": "repeating"
+                    },
+                    "source": {
+                      "kind": "ring",
+                      "settings": {
+                        "count": {
+                          "const": 14
+                        },
+                        "radius": {
+                          "keyframes": [
+                            {
+                              "easing": "linear",
+                              "tick": 0,
+                              "value": 1.15
+                            },
+                            {
+                              "easing": "step",
+                              "tick": 10,
+                              "value": 0.15
+                            }
+                          ]
+                        }
+                      },
+                      "type": "generator"
+                    }
+                  }
+                ],
+                "format": "mc-particle-effect",
+                "id": "icefocus",
+                "label": "聚霜",
+                "minecraft_version": "1.21.8",
+                "schema_version": 1,
+                "timeline": {
+                  "duration_ticks": 11,
+                  "loop": false
+                }
+              }
+            }
+          },
+          "mist": {
+            "kind": "pattern",
+            "id": "icemist",
+            "mode": "copy",
+            "snapshot": {
+              "document": {
+                "emitters": [
+                  {
+                    "id": "ice",
+                    "label": "余雾",
+                    "output": {
+                      "config": {
+                        "color": {
+                          "const": [
+                            0.68,
+                            0.81,
+                            1.0
+                          ]
+                        },
+                        "scale": {
+                          "const": 0.78
+                        }
+                      },
+                      "particle": "minecraft:dust"
+                    },
+                    "schedule": {
+                      "end_tick": 9,
+                      "interval_ticks": 2,
+                      "start_tick": 0,
+                      "type": "repeating"
+                    },
+                    "source": {
+                      "kind": "sphere",
+                      "settings": {
+                        "count": {
+                          "const": 8
+                        },
+                        "radius": {
+                          "keyframes": [
+                            {
+                              "easing": "linear",
+                              "tick": 0,
+                              "value": 0.4
+                            },
+                            {
+                              "easing": "step",
+                              "tick": 8,
+                              "value": 1.18
+                            }
+                          ]
+                        }
+                      },
+                      "type": "generator"
+                    }
+                  }
+                ],
+                "format": "mc-particle-effect",
+                "id": "icemist",
+                "label": "余雾",
+                "minecraft_version": "1.21.8",
+                "schema_version": 1,
+                "timeline": {
+                  "duration_ticks": 9,
+                  "loop": false
+                }
+              }
+            }
+          },
+          "shard": {
+            "kind": "pattern",
+            "id": "iceshard",
+            "mode": "copy",
+            "snapshot": {
+              "document": {
+                "emitters": [
+                  {
+                    "id": "ice",
+                    "label": "碎晶",
+                    "output": {
+                      "config": {
+                        "color": {
+                          "const": [
+                            0.83,
+                            0.97,
+                            1.0
+                          ]
+                        },
+                        "scale": {
+                          "const": 0.78
+                        }
+                      },
+                      "particle": "minecraft:dust"
+                    },
+                    "schedule": {
+                      "end_tick": 5,
+                      "interval_ticks": 2,
+                      "start_tick": 0,
+                      "type": "repeating"
+                    },
+                    "source": {
+                      "kind": "sphere",
+                      "settings": {
+                        "count": {
+                          "const": 10
+                        },
+                        "radius": {
+                          "keyframes": [
+                            {
+                              "easing": "linear",
+                              "tick": 0,
+                              "value": 0.12
+                            },
+                            {
+                              "easing": "step",
+                              "tick": 4,
+                              "value": 0.82
+                            }
+                          ]
+                        }
+                      },
+                      "type": "generator"
+                    }
+                  }
+                ],
+                "format": "mc-particle-effect",
+                "id": "iceshard",
+                "label": "碎晶",
+                "minecraft_version": "1.21.8",
+                "schema_version": 1,
+                "timeline": {
+                  "duration_ticks": 5,
+                  "loop": false
+                }
+              }
+            }
+          },
+          "warn": {
+            "kind": "pattern",
+            "id": "icewarn",
+            "mode": "copy",
+            "snapshot": {
+              "document": {
+                "emitters": [
+                  {
+                    "id": "ice",
+                    "label": "束环",
+                    "output": {
+                      "config": {
+                        "color": {
+                          "const": [
+                            0.18,
+                            0.84,
+                            1.0
+                          ]
+                        },
+                        "scale": {
+                          "const": 0.78
+                        }
+                      },
+                      "particle": "minecraft:dust"
+                    },
+                    "schedule": {
+                      "end_tick": 11,
+                      "interval_ticks": 2,
+                      "start_tick": 0,
+                      "type": "repeating"
+                    },
+                    "source": {
+                      "kind": "ring",
+                      "settings": {
+                        "count": {
+                          "const": 24
+                        },
+                        "radius": {
+                          "keyframes": [
+                            {
+                              "easing": "linear",
+                              "tick": 0,
+                              "value": 1.65
+                            },
+                            {
+                              "easing": "step",
+                              "tick": 10,
+                              "value": 0.34
+                            }
+                          ]
+                        }
+                      },
+                      "type": "generator"
+                    }
+                  }
+                ],
+                "format": "mc-particle-effect",
+                "id": "icewarn",
+                "label": "束环",
+                "minecraft_version": "1.21.8",
+                "schema_version": 1,
+                "timeline": {
+                  "duration_ticks": 11,
+                  "loop": false
+                }
+              }
+            }
+          }
+        },
+        "tracks": [
+          {
+            "id": "focus",
+            "label": "聚霜",
+            "enabled": true,
+            "after": null,
+            "on": "start",
+            "delay": 0,
+            "min_power": 0,
+            "action": {
+              "type": "visual",
+              "asset": "charge",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                1.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "power",
+            "label": "蓄力完成",
+            "enabled": true,
+            "after": null,
+            "on": "start",
+            "delay": 11,
+            "min_power": 0,
+            "action": {
+              "type": "power",
+              "value": 120
+            }
+          },
+          {
+            "id": "arrow",
+            "label": "寒霜箭",
+            "enabled": true,
+            "after": null,
+            "on": "start",
+            "delay": 12,
+            "min_power": 0,
+            "action": {
+              "type": "projectile",
+              "asset": "bolt",
+              "lane": 1
+            }
+          },
+          {
+            "id": "impact",
+            "label": "命中碎晶",
+            "enabled": true,
+            "after": "arrow",
+            "on": "hit",
+            "delay": 0,
+            "min_power": 0,
+            "action": {
+              "type": "visual",
+              "asset": "shard",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "mark",
+            "label": "霜印回调",
+            "enabled": true,
+            "after": "arrow",
+            "on": "hit",
+            "delay": 0,
+            "min_power": 0,
+            "action": {
+              "type": "callback",
+              "function": ""
+            }
+          },
+          {
+            "id": "warning",
+            "label": "收束预警",
+            "enabled": true,
+            "after": "arrow",
+            "on": "hit",
+            "delay": 0,
+            "min_power": 0,
+            "action": {
+              "type": "visual",
+              "asset": "warn",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                -0.91,
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "zone",
+            "label": "范围判定",
+            "enabled": true,
+            "after": "arrow",
+            "on": "hit",
+            "delay": 10,
+            "min_power": 0,
+            "action": {
+              "type": "zone",
+              "region": {
+                "shape": "circle",
+                "radius": 1.65
+              },
+              "height": 1.5,
+              "offset_y": 0.0,
+              "duration": 1,
+              "interval": 1,
+              "cooldown": 0,
+              "callback": "",
+              "feedback": false
+            }
+          },
+          {
+            "id": "bloom",
+            "label": "破印冰刺",
+            "enabled": true,
+            "after": "arrow",
+            "on": "hit",
+            "delay": 10,
+            "min_power": 0,
+            "action": {
+              "type": "visual",
+              "asset": "burst",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                -0.91,
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "mist",
+            "label": "冰雾消散",
+            "enabled": true,
+            "after": "bloom",
+            "on": "end",
+            "delay": 1,
+            "min_power": 0,
+            "action": {
+              "type": "visual",
+              "asset": "mist",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "wall",
+            "label": "撞墙碎裂",
+            "enabled": true,
+            "after": "arrow",
+            "on": "block",
+            "delay": 0,
+            "min_power": 0,
+            "action": {
+              "type": "visual",
+              "asset": "shard",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "id": "lost",
+            "label": "脱锁消散",
+            "enabled": true,
+            "after": "arrow",
+            "on": "lost",
+            "delay": 0,
+            "min_power": 0,
+            "action": {
+              "type": "visual",
+              "asset": "mist",
+              "scale": 1.0,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "enabled": true,
+      "trigger": "external",
+      "cooldown": 12,
+      "interval": 60,
+      "range": 16,
+      "require_target": true,
+      "priority": 2
+    }
+  ],
+  "casts": [],
+  "field": {
+    "actors": [
+      {
+        "name": "霜术师",
+        "team": 1,
+        "path": {
+          "from": [
+            0.0,
+            0.0,
+            -6.0
+          ],
+          "to": [
+            0.0,
+            0.0,
+            -6.0
+          ],
+          "travel": 1
+        },
+        "yaw": 0,
+        "keys": [
+          {
+            "tick": 12,
+            "pos": [
+              0.5,
+              0.0,
+              -5.0
+            ],
+            "yaw": -10.0,
+            "ease": "smooth"
+          }
+        ],
+        "exit": null,
+        "gear": []
+      },
+      {
+        "name": "首领",
+        "team": 2,
+        "path": {
+          "from": [
+            -1.5,
+            0.0,
+            1.0
+          ],
+          "to": [
+            1.5,
+            0.0,
+            1.0
+          ],
+          "travel": 24
+        },
+        "yaw": 0,
+        "keys": [
+          {
+            "tick": 10,
+            "pos": [
+              1.8,
+              0.0,
+              1.0
+            ],
+            "yaw": 90.0,
+            "ease": "out"
+          },
+          {
+            "tick": 14,
+            "pos": [
+              1.8,
+              0.0,
+              1.0
+            ],
+            "yaw": 90.0,
+            "ease": "hold"
+          },
+          {
+            "tick": 20,
+            "pos": [
+              -3.6,
+              0.0,
+              1.0
+            ],
+            "yaw": 90.0,
+            "ease": "in"
+          },
+          {
+            "tick": 36,
+            "pos": [
+              -5.0,
+              0.0,
+              -1.0
+            ],
+            "yaw": 110.0,
+            "ease": "out"
+          }
+        ],
+        "face": "velocity",
+        "exit": null,
+        "gear": []
+      }
+    ],
+    "states": [
+      {
+        "name": "霜印",
+        "ttl": 24,
+        "cap": 3
+      },
+      {
+        "name": "破甲",
+        "ttl": 24,
+        "cap": 3
+      },
+      {
+        "name": "易伤",
+        "ttl": 24,
+        "cap": 3
+      },
+      {
+        "name": "禁锢",
+        "ttl": 24,
+        "cap": 3
+      }
+    ],
+    "rules": {
+      "iceblade": {
+        "side": "enemy",
+        "need": 0,
+        "stacks": 1,
+        "consume": true,
+        "grant": 1,
+        "projectile": true
+      }
+    },
+    "inputs": [
+      {
+        "tick": 0,
+        "actor": 0,
+        "skill": "iceblade",
+        "target": 1
+      }
+    ],
+    "space": {
+      "obstacles": [],
+      "bindings": {
+        "iceblade": {
+          "arrow": {
+            "source": "caster",
+            "turn": "caster",
+            "offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "lock": null,
+            "ground": false
+          },
+          "focus": {
+            "source": "caster",
+            "turn": "caster",
+            "offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "lock": null,
+            "ground": false
+          }
+        }
+      }
+    }
+  }
+}

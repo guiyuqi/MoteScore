@@ -43,7 +43,11 @@
           "minimum": 1,
           "maximum": 16
         },
-        "heading": { "type": "integer", "minimum": -180, "maximum": 180 },
+        "heading": {
+          "type": "integer",
+          "minimum": -180,
+          "maximum": 180
+        },
         "rounds": {
           "type": "integer",
           "minimum": 1,
@@ -536,6 +540,88 @@
                   "cooldown"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "warning"
+                  },
+                  "area": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,48}$"
+                  },
+                  "lead": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 160
+                  },
+                  "interval": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10
+                  },
+                  "points": {
+                    "type": "integer",
+                    "minimum": 8,
+                    "maximum": 64
+                  },
+                  "animation": {
+                    "enum": [
+                      "outline",
+                      "contract",
+                      "expand",
+                      "scan",
+                      "dashes",
+                      "pulse",
+                      "countdown",
+                      "chase"
+                    ]
+                  },
+                  "surface": {
+                    "enum": [
+                      "plane",
+                      "center",
+                      "drape",
+                      "ledge"
+                    ]
+                  },
+                  "color": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "accent": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 2
+                  },
+                  "lift": {
+                    "type": "number",
+                    "minimum": -4,
+                    "maximum": 4
+                  }
+                },
+                "required": [
+                  "type",
+                  "area"
+                ],
+                "additionalProperties": false
               }
             ]
           },
@@ -575,6 +661,10 @@
               }
             },
             "additionalProperties": false
+          },
+          "fit": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
           }
         },
         "required": [

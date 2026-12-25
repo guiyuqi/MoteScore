@@ -57,24 +57,25 @@ def check(ok, what):
         raise ValueError(what)
 
 
-def collect(tag, root, cli, melee, trial):
-    out = STUDY / tag
+def collect(tag, root, cli, melee, trial, *, cases=CASES, study=STUDY, series="clash", previous=None):
+    out = study / tag
     report = json.loads((root / "summary.json").read_text(encoding="utf-8"))
     plan = report["plan"]
     check(not report["warnings"] and plan["version"] == "1.21.8", tag)
-    check([p["id"] for p in plan["packs"]] == list(CASES[tag]), tag)
+    check([p["id"] for p in plan["packs"]] == list(cases[tag]), tag)
     out.mkdir(parents=True, exist_ok=True)
     for file in ("summary.json", "plan.json", "profile.zip"):
         shutil.copy2(root / file, out / file)
     for m in plan["packs"]:
         k = m["id"]
-        legacy=k in ("mhuntf","tduelf")
-        path=(STUDY/"legacy" if legacy else Path("dist/clash"))/f"{k}-1.21.8.zip"
+        control = (k in previous if isinstance(previous,dict) else k in ("craidf","ehuntf") and previous is not None)
+        legacy=control or k in ("mhuntf","tduelf")
+        path=(study/"legacy" if legacy else Path("dist")/series)/f"{k}-1.21.8.zip"
         check(hashlib.sha256(path.read_bytes()).hexdigest()==m["sha256"], k)
         kind="melee" if k=="mhuntf" else "trial"
         mode={"1":"solo","2":"score"}.get(k[-1],"practice")
-        src=Path("examples")/(kind if legacy else "clash")/f"{k.rstrip('12')}.{kind}.json"
-        exe={"mhuntf":melee,"tduelf":trial}.get(k,cli)
+        src=Path("examples")/({"craidf":"clash","ehuntf":"evade","braidf":"bounds"}[k] if control else kind if legacy else series)/f"{k.rstrip('12')}.{kind}.json"
+        exe=(previous[k] if isinstance(previous,dict) else previous) if control else {"mhuntf":melee,"tduelf":trial}.get(k,cli)
         cmd=[exe,kind,src,"--timeline","--profile",out/"profile.zip"]
         if kind=="trial":
             cmd.extend(["--mode",mode])
@@ -82,28 +83,42 @@ def collect(tag, root, cli, melee, trial):
         data = json.loads(raw)
         a = data["audit"]
         check(a["differences"] == 0 and a["runs"] == 2 * len(plan["views"]), k)
-        case = dict(title=CASES[tag][k], group=tag, id=k, sha256=m["sha256"], size=path.stat().st_size,
+        case = dict(title=cases[tag][k], group=tag, id=k, sha256=m["sha256"], size=path.stat().st_size,
                     audit=a, views=[])
         for row in report["rows"]:
             if row["id"] != k:
                 continue
             key, view = row["key"], row["view"]
-            check(key in ("A", "B") and view in ("detail", "front", "top"), k)
+            check(key in ("A", "B") and view in ("detail", "front", "top", "side"), k)
             ex = row["exact"]
             battle = row["battle"]
             if mode!="solo":
                 check(ex["packets"] == data["particle_commands"] and ex["requested"] == data["requested_particles"], k)
             check(not ex["remaining"] and not ex["evictions"], k)
-            field=k.startswith("c") and not k.startswith("cfref")
+            field=k.startswith(("c","e","b","s")) and not k.startswith(("cfref","eref","bref","sref"))
             if field:
+                if series=="slip" and not control:
+                    case["physics"]=data["timeline"]["collisions"]["budget"]
+                    case["arrows"]=sum(5000<=v%10000 for v in battle["slotTrace"])
+                    check(case["arrows"]==data["hits"],(k,"projectiles"))
+                    case["walls"]=sum(v%10000<500 and v%8==3 for v in battle["slotTrace"])
+                if "wedge" in battle:
+                    case["warnings"]=data["warnings"]
+                    case["measured"]={q:battle[q] for q in ("wedge","wsent","wclip","wprobes","wspill")}
+                    for event in [battle,*row["battleLive"]]:
+                        for q,metric in zip(("wedge","wsent","wclip","wspill"),("visible","sent","clipped","missed")):
+                            check(event[q]==data["warnings"][metric],(k,metric))
+                    case["checks"]=data["timeline"]["warning_checks"]
+                    check(all(c["status"]=="同步" for c in case["checks"]), (k,"alignment"))
                 code=battle["slotTrace"]
+                case["trace"]=code
                 case["signals"]=[v//1000000*512+v%10000 for v in code if v%10000<500]
                 case["tests"]=sum(500<=v%10000<5000 for v in code)
                 case["hits"]=sum(500<=v%10000<5000 and v%4==3 for v in code)
                 case["notifications"]=len(case["signals"])
                 case["receipts"]=data["timeline"]["battle"]["receipts"]
                 case["changes"]=data["timeline"]["battle"]["changes"]
-                if k=="cfrostf":
+                if k in ("cfrostf","ecalf","bcalf","scalf"):
                     # The caster is actor 0. Normalize arena target identities
                     # 1 and 2 back to fixture numbers 0 and 1 in the Skill lab.
                     case["verdicts"]=sorted(v//1000000*49152+(q%256//4)*1024+(q//256-1)*4+q%4
@@ -140,7 +155,7 @@ def collect(tag, root, cli, melee, trial):
                 shutil.copy2(root / key / view / "exact" / f"{t:04d}.png", out / name)
                 entry["shots"].append([t, f"{tag}/{name}"])
             case["views"].append(entry)
-        check(len(case["views"]) == 1, k)
+        check([v["view"] for v in case["views"]] == plan["views"], k)
         yield case
 
 
@@ -206,8 +221,9 @@ td,th{padding:4px 0;border-bottom:1px solid #293749}td{text-align:left}th{text-a
 四环境使用同一份凝霜和两条目标轨迹。区域判定与轨道通知逐条核对，训练靶的辅助粒子只出现在前三种环境。历史包各自按原编译器核验。</small>
 </main><script>
 const cases=/* DATA */, $=id=>document.getElementById(id), grid=document.querySelector('article');
-const titles=["围攻","碎冰","试探","凝霜","破势","四环境 · 凝霜","三代对照"];
-const groups=[["craidr","craido","craidf"],["csplitr","csplito","csplitf"],["cprober","cprobeo","cprobef"],["cfrostr","cfrosto","cfrostf"],["cbreakr","cbreako","cbreakf"],["cfref1","cfref2","cfref","cfrostf"],["mhuntf","tduelf","craidf"]];
+const options=/* OPTIONS */{};
+const titles=options.titles??["围攻","碎冰","试探","凝霜","破势","四环境 · 凝霜","三代对照"];
+const groups=options.groups??[["craidr","craido","craidf"],["csplitr","csplito","csplitf"],["cprober","cprobeo","cprobef"],["cfrostr","cfrosto","cfrostf"],["cbreakr","cbreako","cbreakf"],["cfref1","cfref2","cfref","cfrostf"],["mhuntf","tduelf","craidf"]];
 let batch=0,view=0,index=0,items=[],frames=[];
 function tabs(key,options,selected,action){
  const nav=$(key);nav.replaceChildren();
@@ -243,14 +259,18 @@ function render(reset){
  const rows=[['相对首列命令量',batch===6?'不同场景':c===items[0]?'基线':change+'%'],['单刻峰值 · 命令 / 颗数',cost.peak+' / '+cost.maxreq],['函数行数 · 总计 / 峰值',cost.work?cost.work.toLocaleString()+' / '+cost.peakops:'—'],['粒子命令 / 请求量',e.packets+' / '+e.requested],['存活峰值 · 逐刻 / 实时',e.peak+' / '+p.livePeak],
  ['实时帧耗时 P95',p.frameMs.p95.toFixed(2)+' ms'],['队列淘汰 / 结束时残留',e.evictions+' / '+e.remaining],
  ['释放 / 最大并发',cost.starts+' / '+cost.max], [old?'接触 / 碎印':'区域命中 / 检查',c.hits+' / '+c.tests],[old?'战斗事件':'轨道事件',c.notifications],['数据包',c.size.toLocaleString()+' B']];
- return `<section class="${old||c.id==="tduelf"?"old":""}"><header><h2>${batch===5&&c.id==="cfrostf"?"正式施法入口":batch===6&&c.id==="craidf"?"交刃 · 围攻":c.title}</h2><b>${old?"0.29":c.id==="tduelf"?"0.30":"0.31"}</b></header>
- <figure><a target="_blank"><img alt="${batch===5&&c.id==="cfrostf"?"正式施法入口":batch===6&&c.id==="craidf"?"交刃 · 围攻":c.title}实机截图"></a></figure>
+ if(c.physics)rows.push(['箭体命中 / 撞墙',c.arrows+' / '+c.walls],['预演物理峰值 / 预算',c.physics.peak+' / '+c.physics.limit]);
+ if(c.measured)rows.push(['可见边界 / 可达采样',c.measured.wedge+' / '+(c.warnings.boundary-c.warnings.masked)],['预警实发 / 裁剪',c.measured.wsent+' / '+c.measured.wclip],['探测 · 实测 / 估算',c.measured.wprobes+' / '+c.warnings.probes],['轮廓保底 / 探测超限',c.warnings.protected+' / '+c.warnings.minimum+' · '+c.measured.wspill]);
+ const version=options.versions?.[c.id]??options.version??(old?"0.29":c.id==="tduelf"?"0.30":"0.31");
+ const label=options.labels?.[batch]?.[c.id]??(options.version?c.title:batch===5&&c.id==="cfrostf"?"正式施法入口":batch===6&&c.id==="craidf"?"交刃 · 围攻":c.title);
+ return `<section class="${old||c.id==="tduelf"||options.versions?.[c.id]?"old":""}"><header><h2>${label}</h2><b>${version}</b></header>
+ <figure><a target="_blank"><img alt="${label}实机截图"></a></figure>
  <b class="meter"></b><canvas width="760" height="148"></canvas><small style="display:block;min-height:4.6em"></small><table>${rows.map(([a,b])=>"<tr><td>"+a+"</td><th>"+b+"</th></tr>").join("")}</table>
  <small>${c.id}　${c.audit.ticks} 刻 · 差异 ${c.audit.differences}</small></section>`;
  }).join('');
- const note=['同一首领承受八次命中。三版保留同一套判定与状态。','第 8 刻未满足条件。第 20 刻命中附印，第 22 刻接力消耗，第 35 刻再试被拒。','第 5 刻冷却未结束，第 12 刻再次起手。','第 20 刻命中移动靶，第 30 刻检查两名目标。','第 6 刻打断，第 12 刻重新蓄力。','四环境的 18 个轨道通知和 2 次区域判定一致。','同为八路并发。三组技能、时长和施法顺序不同，不能直接计算优化比例。'][batch];
+ const note=(options.notes??['同一首领承受八次命中。三版保留同一套判定与状态。','第 8 刻未满足条件。第 20 刻命中附印，第 22 刻接力消耗，第 35 刻再试被拒。','第 5 刻冷却未结束，第 12 刻再次起手。','第 20 刻命中移动靶，第 30 刻检查两名目标。','第 6 刻打断，第 12 刻重新蓄力。','四环境的 18 个轨道通知和 2 次区域判定一致。','同为八路并发。三组技能、时长和施法顺序不同，不能直接计算优化比例。'])[batch];
  $('summary').innerHTML=note+Array.from(new Set(items.map(c=>c.group))).map(g=>'　<a href="'+g+'/profile.zip">记录 '+g+'</a>').join('');
- frame(reset?frames.findIndex(f=>f[0]===[16,36,15,30,32,30,16][batch]):index);
+ frame(reset?frames.findIndex(f=>f[0]===(options.ticks??[16,36,15,30,32,30,16])[batch]):index);
 }
 $('prev').onclick=()=>frame(index-1);$('next').onclick=()=>frame(index+1);$('seek').oninput=e=>frame(+e.target.value);
 $('zoom').onclick=()=>{$('zoom').setAttribute('aria-pressed',grid.classList.toggle('zoom'))};

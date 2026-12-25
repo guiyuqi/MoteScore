@@ -8,6 +8,9 @@ use mcfx::effect::{CAPACITY, Effect, Site};
 use mcfx::particle::{Kind, Params};
 use std::collections::VecDeque;
 
+mod readability;
+pub(super) use readability::Filter;
+use readability::Tag;
 const MAX_BIRTHS: usize = 65_536;
 const HISTORY: usize = 160;
 #[derive(Default)]
@@ -25,6 +28,7 @@ struct Batch {
 }
 #[derive(Debug, PartialEq)]
 struct Birth {
+    tag: Tag,
     max_age: u8,
     position: V,
     velocity: V,
@@ -36,6 +40,7 @@ struct Birth {
 }
 #[derive(PartialEq, Debug)]
 struct Live {
+    tag: Tag,
     params: Params,
     point: V,
     kind: Kind,
@@ -93,6 +98,7 @@ impl Birth {
                 *v += rng.normal() * noise;
             }
             return Self {
+                tag: Tag::read(site),
                 max_age: d.max_age(),
                 position,
                 velocity,
@@ -105,6 +111,7 @@ impl Birth {
         }
         if d.kind == Kind::EndRod {
             return Self {
+                tag: Tag::read(site),
                 max_age: d.max_age(),
                 position,
                 velocity,
@@ -124,6 +131,7 @@ impl Birth {
         let brightness = 0.7 + 0.3 * rng.next();
         let scale = d.scale as f32;
         Self {
+            tag: Tag::read(site),
             max_age: d.max_age(),
             position,
             velocity,
@@ -167,6 +175,7 @@ impl Birth {
                 _ => rgba(self.rgb),
             };
             return Live {
+                tag: self.tag,
                 params: self.params,
                 point,
                 kind: self.kind,
@@ -202,6 +211,7 @@ impl Birth {
         let [r, g, b] = rgb.map(|x| (x * 255.) as u8);
         let tint = Color32::from_rgba_unmultiplied(r, g, b, ((1. - fade) * 255.) as u8);
         Live {
+            tag: self.tag,
             params: self.params,
             point,
             age,
@@ -470,10 +480,21 @@ impl Simulation {
         Ok(())
     }
     pub fn paint(&self, ui: &egui::Ui, rect: Rect, camera: Camera, atlas: &Atlas) {
+        self.filtered(ui, rect, camera, atlas, Filter::default());
+    }
+    pub fn filtered(
+        &self,
+        ui: &egui::Ui,
+        rect: Rect,
+        camera: Camera,
+        atlas: &Atlas,
+        filter: Filter,
+    ) {
         let mut mesh = Mesh::with_texture(atlas.texture.id());
         let mut order: Vec<_> = self
             .visible
             .iter()
+            .filter(|v| filter.accepts(v))
             .map(|v| (camera.depth(v.point), v))
             .collect();
         order.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));

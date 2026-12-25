@@ -25,6 +25,7 @@ use std::{collections::BTreeMap, fmt::Write as _, fs, path::Path};
 pub(crate) const GENERATOR: &str = "mcfx/baked-v1";
 pub(crate) const MANIFEST: &str = "mcfx-manifest.json";
 type Files = BTreeMap<String, String>;
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Artifact {
     pub(crate) files: Files,
     pub stats: Value,
@@ -371,6 +372,16 @@ impl Artifact {
                 "unexpected files in {}",
                 dir.display()
             );
+            return Ok(());
+        }
+        // A byte-identical build need not stage or replace a directory.
+        if found.len() == self.files.len()
+            && found.iter().all(|name| {
+                self.files.get(name).is_some_and(|expected| {
+                    fs::read(dir.join(name)).is_ok_and(|bytes| bytes == expected.as_bytes())
+                })
+            })
+        {
             return Ok(());
         }
         // Only replace an empty directory or our own intact, dedicated artifact.

@@ -72,6 +72,33 @@ fn paint(frame: &mut Frame, points: &[Site<'static>], origin: V, doc: &Skill, un
 fn length(v: V) -> f64 {
     libm::sqrt(v.iter().map(|x| x * x).sum())
 }
+// A child reads the head of its own parent occurrence. After collision
+// it stays at the contact point, even while another copy keeps flying.
+fn follow_head(
+    ctx: &mut ContextFrame,
+    t: u32,
+    occurrences: &[Occurrence],
+    shots: &BTreeMap<usize, Playback>,
+) {
+    let Some(index) = ctx.parent_id.checked_sub(2) else {
+        return;
+    };
+    let (Some(parent), Some(play)) = (occurrences.get(index), shots.get(&index)) else {
+        return;
+    };
+    let age = (t.min(parent.end) - parent.start) as usize;
+    let Some(row) = play.rows.get(age) else {
+        return;
+    };
+    if let Some(p) = row
+        .heads
+        .first()
+        .map(|v| v.1)
+        .or_else(|| row.contacts.last().map(|v| v.pos))
+    {
+        ctx.pos = add(parent.context.pos, p);
+    }
+}
 impl Plan {
     pub fn simulate(&self) -> Result<Run> {
         self.rehearse(None)
@@ -82,8 +109,10 @@ impl Plan {
     pub(crate) fn rehearse_field(
         &self,
         mut frames: Option<&mut Vec<Vec<fidelity::Job>>>,
-        exits: Option<&[u32]>,
+        field: Option<(&[u32], &crate::trial::space::Stage)>,
     ) -> Result<Run> {
+        let stage = field.map(|v| v.1);
+        let exits = field.map(|v| v.0);
         let tr = &self.doc.training;
         let rounds = tr.rounds;
         let until = tr.interrupt.unwrap_or(self.period);
@@ -110,7 +139,11 @@ impl Plan {
                 0.,
                 -6.,
             ];
-            let (s, c) = libm::sincos(tr.yaw(slot).to_radians());
+            let yaw = stage.map_or_else(
+                || tr.yaw(slot),
+                |v| v.field.pose(v.input.actor, v.input.tick).yaw,
+            );
+            let (s, c) = libm::sincos(yaw.to_radians());
             let ctx = ContextFrame {
                 slot,
                 track: String::new(),
@@ -133,6 +166,7 @@ impl Plan {
                 queue[i].push(ctx.clone());
             }
         }
+        let mut anchors = Vec::new();
         let mut active = vec![Vec::<usize>::new(); self.order.len()];
         let (mut launches, mut zones, mut hooks, mut hits, mut walls, mut lost) =
             (0, 0, 0, 0, 0, 0);
@@ -161,6 +195,15 @@ impl Plan {
                         continue;
                     }
                     let mut ctx = c.clone();
+                    anchors.push(ctx.clone());
+                    if let Some(stage) = stage
+                        && let Some(bind) = stage.binding(&k.id)
+                    {
+                        if bind.source == crate::trial::space::Source::Projectile {
+                            follow_head(&mut ctx, t, &occurrences, &shots);
+                        }
+                        stage.apply(bind, t, &mut ctx);
+                    }
                     ctx.tick = t;
                     ctx.signal = Signal::Start;
                     ctx.track = k.id.clone();
@@ -177,29 +220,29 @@ impl Plan {
                             launches += rounds;
                             // Event-relative projectiles start at the real contact
                             // time and position, including repeat and delayed hits.
-                            let key = if let Some(exits) = exits {
+                            let key = if let Some((exits, stage)) = field {
                                 let mut f = self.flight.clone();
                                 let mut shot = f.shots[self.lanes[&i]].clone();
-                                for (target, path) in shot.targets.iter_mut().zip(&tr.targets) {
-                                    let relative = |time: u32| {
-                                        let v = path.at(time);
-                                        [
-                                            v[0] - ctx.pos[0],
-                                            v[1] + 1. - ctx.pos[1],
-                                            v[2] - 6. - ctx.pos[2],
-                                        ]
-                                    };
-                                    target.from = relative(t);
-                                    target.to = relative(t.max(path.travel));
-                                    target.travel = path.travel.saturating_sub(t).max(1);
-                                }
+                                let yaw =
+                                    libm::atan2(-ctx.direction[0], ctx.direction[2]).to_degrees();
+                                shot.yaw = crate::trial::space::wrap(shot.yaw + yaw);
                                 f.shots = vec![shot];
                                 let times = exits
                                     .iter()
                                     .map(|age| age.saturating_sub(t))
                                     .collect::<Vec<_>>();
                                 let key = occurrences.len();
-                                shots.insert(key, f.with_exits(&times)?);
+                                shots.insert(
+                                    key,
+                                    f.with_exits(
+                                        &times,
+                                        crate::trial::space::Launch {
+                                            stage,
+                                            from: ctx.pos,
+                                            tick: t,
+                                        },
+                                    )?,
+                                );
                                 key
                             } else {
                                 i
@@ -232,8 +275,25 @@ impl Plan {
                     fired.push(ctx);
                 }
                 for &index in &active[i] {
+                    let age = (t - occurrences[index].start) as usize;
+                    if age > 0
+                        && t <= occurrences[index].end
+                        && let Some(stage) = stage
+                        && let Some(bind) = stage.binding(&k.id)
+                        && bind.source != crate::trial::space::Source::Event
+                        && bind.lock.is_none_or(|u| age <= u as usize)
+                        && !self.lanes.contains_key(&i)
+                    {
+                        let mut frame = anchors[index].clone();
+                        if bind.source == crate::trial::space::Source::Projectile {
+                            follow_head(&mut frame, t, &occurrences, &shots);
+                        }
+                        if stage.apply(bind, t, &mut frame) {
+                            occurrences[index].context.pos = frame.pos;
+                            occurrences[index].context.direction = frame.direction;
+                        }
+                    }
                     let occ = &mut occurrences[index];
-                    let age = (t - occ.start) as usize;
                     let mut ctx = occ.context.clone();
                     ctx.parent_id = tr.instances as usize + index + 1;
                     ctx.tick = t;
@@ -243,6 +303,8 @@ impl Plan {
                             continue;
                         };
                         row.active += source.active;
+                        row.sweeps
+                            .extend(source.sweeps.iter().map(|s| s.shifted(ctx.pos)));
                         row.probes += source.probes;
                         row.block_tests += source.block_tests;
                         row.candidates += source.candidates;
@@ -302,7 +364,11 @@ impl Plan {
                             && z.pulse(age as u32)
                         {
                             let pivot = z.pivot(&ctx);
-                            let mut sweep = z.sweep();
+                            let mut sweep = if self.doc.warning_for(&k.id).is_none() {
+                                z.sweep()
+                            } else {
+                                vec![]
+                            };
                             for p in &mut sweep {
                                 p.position = pivot.world(p.position);
                             }
@@ -311,18 +377,29 @@ impl Plan {
                                 if exits.is_some_and(|e| t >= e[target]) {
                                     continue;
                                 }
-                                let feet = tr.feet(target, t);
+                                let feet =
+                                    stage.map_or_else(|| tr.feet(target, t), |s| s.feet(target, t));
                                 if exits.is_some()
                                     && length(std::array::from_fn(|i| feet[i] - pivot.pos[i])) > 40.
                                 {
                                     continue;
                                 }
-                                let verdict = z.test(
+                                let mut verdict = z.test(
                                     pivot,
                                     feet,
                                     t,
                                     last_hits.get(&(index, target)).copied(),
                                 );
+                                if matches!(verdict, Verdict::Hit | Verdict::Repeat)
+                                    && let Some(s) = stage
+                                    && s.field.rule(&s.input.skill).cover
+                                    && s.field
+                                        .space
+                                        .ray(s.world(pivot.pos), s.world(feet))
+                                        .is_some()
+                                {
+                                    verdict = Verdict::Outside;
+                                }
                                 if verdict == Verdict::Hit {
                                     last_hits.insert((index, target), t);
                                     paint(row, &z.flash(), feet, &self.doc, &mut unserved);
@@ -343,20 +420,39 @@ impl Plan {
                             && k.paint_slot.is_none_or(|s| s as usize == ctx.slot + 1)
                         {
                             if self.doc.quality.is_some() {
-                                jobs.push(fidelity::Job {
+                                let mut job = fidelity::Job {
+                                    marks: vec![],
                                     track: i,
                                     slot: ctx.slot,
                                     age,
                                     pos: ctx.pos,
-                                });
+                                    yaw: if stage.is_some()
+                                        || matches!(k.action, Action::Warning(_))
+                                    {
+                                        libm::atan2(-ctx.direction[0], ctx.direction[2])
+                                            .to_degrees()
+                                    } else {
+                                        0.
+                                    },
+                                };
+                                if let Action::Warning(w) = &k.action {
+                                    job.marks =
+                                        w.map(stage, &job, &frames[age], self.doc.area(&w.area)?);
+                                }
+                                jobs.push(job);
                             } else {
-                                paint(
-                                    row,
-                                    &k.styled(ctx.slot, &frames[age]),
-                                    ctx.pos,
-                                    &self.doc,
-                                    &mut unserved,
-                                );
+                                let mut points = k.styled(ctx.slot, &frames[age]);
+                                if matches!(k.action, Action::Warning(_)) {
+                                    let pivot = crate::anchor::Pose {
+                                        pos: [0.; 3],
+                                        yaw: libm::atan2(-ctx.direction[0], ctx.direction[2])
+                                            .to_degrees(),
+                                    };
+                                    for site in points.to_mut() {
+                                        site.position = pivot.world(site.position);
+                                    }
+                                }
+                                paint(row, &points, ctx.pos, &self.doc, &mut unserved);
                             }
                         }
                         if age + 1 == self.duration[i] as usize {

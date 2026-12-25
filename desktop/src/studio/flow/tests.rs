@@ -550,6 +550,37 @@ fn loop_ruler_wraps_and_never_edits_the_document() -> Result<()> {
     Ok(())
 }
 #[test]
+fn sculpted_petal_returns_to_arrangement_and_can_be_undone() -> Result<()> {
+    let ctx = Context::default();
+    let mut app = master(&ctx, "time")?;
+    let f = app.workflow.as_mut().unwrap();
+    let source = builtin("petal_s")?;
+    let len = source.duration();
+    let old = source.digest.clone();
+    let mut doc = Scene::empty("petal_s");
+    doc.duration_ticks = len;
+    doc.clips.push(Clip::new("petal_s", len));
+    f.reset(
+        doc,
+        Library::from([("petal_s".into(), source.into())]),
+        Step::Time,
+    );
+    f.stop(89);
+    app.enter_pattern()?;
+    assert!(app.sculpting());
+    assert_eq!(app.tick, 89);
+    app.surface_key(false);
+    app.leave_pattern(true)?;
+    let f = app.workflow.as_mut().unwrap();
+    assert_eq!(f.tick, 89);
+    assert_ne!(f.lib["petal_s"].digest, old);
+    let edited = Effect::parse(&f.lib["petal_s"].bytes)?;
+    assert_eq!(edited.surface("silk_0").unwrap().settings.keys[4].tick, 89);
+    f.history(true);
+    assert_eq!(f.lib["petal_s"].digest, old);
+    Ok(())
+}
+#[test]
 fn double_click_origin_edit_preserves_context_history_and_save() -> Result<()> {
     let ctx = Context::default();
     let root = test_directory("pattern-roundtrip")?;
@@ -739,4 +770,128 @@ fn drag_stage_boundary_without_retiming_clips() -> Result<()> {
     flow.history(true);
     assert_eq!(flow.doc, initial);
     Ok(())
+}
+
+#[test]
+fn motion41_pattern_roundtrip_compares_raw_files_and_resolved_behavior_revisions() -> Result<()> {
+    let dir = test_directory("pattern-behavior")?;
+    fs::create_dir_all(dir.join("src/demo"))?;
+    fs::write(
+        dir.join("project.json"),
+        r#"{"id":"demo","namespace":"demo","datapack":"src/demo","minecraft_version":"1.21.8"}"#,
+    )?;
+    fs::write(
+        dir.join("src/demo/pack.mcmeta"),
+        r#"{"pack":{"pack_format":81}}"#,
+    )?;
+    let mut p = Project::open(&dir)?;
+    let mut d: serde_json::Value = serde_json::from_slice(REED)?;
+    let stream = &mut d["emitters"][0]["emission"];
+    let mut shared = json!({"id":"current","format":"mcfx-behavior-v1","label":"长河","behaviors":stream["behaviors"]});
+    let old = p.save_behavior(&shared, None)?;
+    stream["behavior_link"] = json!({"id":"current","base":shared["behaviors"]});
+    p.save("reed", &serde_json::to_vec_pretty(&d)?, None)?;
+    let mut doc = Scene::empty("main");
+    doc.duration_ticks = 184;
+    doc.clips.push(Clip::new("reed", 184));
+    p.save_scene(&doc, None)?;
+    let mut app = Studio::start(&Context::default())?;
+    app.workflow(Some(dir.join("content/mcfx-scenes/main.scene.json")))?;
+    app.enter_pattern()?;
+    assert!(app.workspace.project.is_some());
+    app.doc["emitters"][0]["emission"]["behaviors"][3]["width"] = json!(0.71);
+    app.finish_edit();
+    app.leave_pattern(true)?;
+    let a = p.raw_effect("reed")?;
+    assert_eq!(
+        app.workflow.as_ref().unwrap().lib["reed"].bytes,
+        p.read("reed")?
+    );
+    app.enter_pattern()?;
+    app.doc["label"] = json!("local edit");
+    app.finish_edit();
+    shared["behaviors"][3]["target"] = json!([0.1, 3., 1.]);
+    p.save_behavior(&shared, Some(&old))?;
+    assert!(app.leave_pattern(true).is_err());
+    assert_eq!(p.raw_effect("reed")?, a);
+    app.leave_pattern(false)?;
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn tempo42_shelf_entries_match_their_embedded_sources() {
+    let mut ids = std::collections::HashSet::new();
+    for &(id, title, bytes) in BUILTINS {
+        assert!(ids.insert(id), "duplicate built-in {id}");
+        let doc: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        assert_eq!(doc["id"], id);
+        if matches!(
+            id,
+            "luoyu"
+                | "yiling"
+                | "tuzhu"
+                | "tuzhu_a"
+                | "tuzhu_b"
+                | "liuyu"
+                | "yihen"
+                | "orb"
+                | "orb_a"
+                | "orb_b"
+                | "luan"
+                | "suling"
+                | "whelp"
+                | "whelp_a"
+                | "whelp_b"
+                | "crane"
+                | "egret"
+                | "glance"
+                | "glanceb"
+                | "coil"
+                | "brush"
+                | "tide"
+                | "tide_r"
+                | "dragon"
+                | "inkline"
+                | "carp"
+                | "carp_n"
+                | "jin_p"
+                | "bai_p"
+                | "wake_p"
+                | "jin"
+                | "bai"
+                | "wake"
+                | "shoal"
+                | "koi"
+                | "nectar"
+                | "starlet"
+                | "eddy"
+                | "aroma"
+                | "rain"
+                | "twinkle"
+                | "scent"
+                | "meteor"
+                | "vesper"
+                | "zephyr"
+                | "ever"
+                | "six"
+                | "gleam"
+                | "aster"
+                | "bow"
+                | "pearl"
+                | "crown"
+                | "lune"
+                | "dew"
+                | "tempo"
+                | "even"
+                | "line"
+                | "chime"
+                | "river"
+                | "reed"
+                | "home"
+                | "drift"
+        ) {
+            assert_eq!(doc["label"], title);
+        }
+    }
 }

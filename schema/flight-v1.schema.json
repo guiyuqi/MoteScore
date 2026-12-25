@@ -387,6 +387,13 @@
           "items": {
             "$ref": "#/$defs/link"
           }
+        },
+        "detection": {
+          "enum": [
+            "sweep",
+            "snapshot",
+            "endpoint"
+          ]
         }
       }
     },

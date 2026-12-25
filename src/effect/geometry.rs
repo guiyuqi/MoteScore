@@ -83,7 +83,9 @@ enum Region {
 }
 
 pub(super) struct Geometry {
+    pub skeleton: Option<Box<super::skeleton::Baked>>,
     // Burst samples store a velocity in radial instead of a unit radius.
+    pub surface: Option<Box<super::morph::Surface>>,
     pub gravity: Option<f64>,
     pub spray: bool,
     pub radius: Option<Curve>,
@@ -148,7 +150,9 @@ pub(super) fn bezier([a, b, c, d]: [Vec3; 4], n: u32) -> Result<Vec<Vec3>> {
 
 impl Source {
     pub(super) fn lower(self, seed: u64, duration: u32, replace: bool) -> Result<Geometry> {
+        let mut skeleton = None;
         let mut gravity = None;
+        let mut surface = None;
         let mut spray = false;
         let mut samples = Vec::new();
         let mut order = Vec::new();
@@ -192,6 +196,26 @@ impl Source {
             Self::Generator { kind, settings } => {
                 ensure!(!replace, "point_color=replace requires points");
                 match kind.as_str() {
+                    "skeleton" => {
+                        let rig: super::skeleton::Skeleton = from_value(settings)?;
+                        rig.validate(duration)?;
+                        let frames = rig.bake(duration);
+                        let mut size = Vec::new();
+                        for ((color, grain), &p) in rig.style().into_iter().zip(&frames[0].dots) {
+                            add(p, zero, Some(color));
+                            size.push(grain);
+                        }
+                        skeleton = Some(Box::new(super::skeleton::Baked { frames, size }));
+                    }
+                    "surface_stream" => add(zero, zero, None),
+                    "surface" => {
+                        let s: super::morph::Settings = from_value(settings)?;
+                        let patch = s.lower(duration)?;
+                        for i in 0..patch.settings.count {
+                            add(patch.point(0, i), zero, None);
+                        }
+                        surface = Some(Box::new(patch));
+                    }
                     "spray" => {
                         ensure!(
                             settings.as_object().is_some_and(Map::is_empty),
@@ -361,6 +385,8 @@ impl Source {
             r.validate(duration, "radius", |v| v > 0. && v <= 1_000_000.)?;
         }
         Ok(Geometry {
+            skeleton,
+            surface,
             gravity,
             spray,
             radius,

@@ -16,8 +16,9 @@ pub(super) enum Track {
     Rate,
     LaunchSpeed,
     Cone,
+    Morph,
 }
-pub(super) const TRACKS: [Track; 11] = [
+pub(super) const TRACKS: [Track; 12] = [
     Track::Reveal,
     Track::Density,
     Track::Translation,
@@ -29,6 +30,7 @@ pub(super) const TRACKS: [Track; 11] = [
     Track::Rate,
     Track::LaunchSpeed,
     Track::Cone,
+    Track::Morph,
 ];
 pub(super) const EASING: [(&str, &str); 5] = [
     ("linear", "线性"),
@@ -68,6 +70,7 @@ impl Track {
             Self::Rate => "每次发射量",
             Self::LaunchSpeed => "初速度",
             Self::Cone => "锥半角",
+            Self::Morph => "曲面形变",
         }
     }
     pub fn binding(self, l: &Value) -> &Value {
@@ -83,6 +86,7 @@ impl Track {
             Self::Size => &l["output"]["config"]["scale"],
             Self::Rate => &l["emission"]["rate"],
             Self::LaunchSpeed => &l["emission"]["speed"],
+            Self::Morph => &Value::Null,
             Self::Cone => &l["emission"]["cone_deg"],
         }
     }
@@ -98,15 +102,35 @@ impl Track {
             Self::Size => l["output"]["config"]["scale"] = v,
             Self::Rate => l["emission"]["rate"] = v,
             Self::LaunchSpeed => l["emission"]["speed"] = v,
+            Self::Morph => l["source"]["settings"]["keys"] = v["keyframes"].clone(),
             Self::Cone => l["emission"]["cone_deg"] = v,
         }
     }
+    pub fn editable(self, l: &Value) -> Value {
+        if self == Self::Morph {
+            json!({"keyframes":self.keys(l)})
+        } else {
+            self.binding(l).clone()
+        }
+    }
     pub fn keys(self, l: &Value) -> &[Value] {
+        if self == Self::Morph {
+            return if self.supports(l) {
+                l["source"]["settings"]["keys"]
+                    .as_array()
+                    .map_or(&[], Vec::as_slice)
+            } else {
+                &[]
+            };
+        }
         self.binding(l)["keyframes"]
             .as_array()
             .map_or(&[], Vec::as_slice)
     }
     pub fn value(self, l: &Value, tick: u32) -> Value {
+        if self == Self::Morph && self.supports(l) {
+            return json!(super::sculpt::settings(l).pose(tick));
+        }
         let b = self.binding(l);
         if let Some(c) = b.get("const") {
             return c.clone();
@@ -127,6 +151,9 @@ impl Track {
         if l.get("source").is_none() {
             return matches!(self, Self::Translation | Self::Rotation | Self::Scale);
         }
+        if self == Self::Morph {
+            return l["source"]["kind"] == "surface";
+        }
         if self.is_emission() {
             return l["emission"].is_object();
         }
@@ -140,6 +167,17 @@ impl Track {
             .binary_search_by_key(&u64::from(t), |k| k["tick"].as_u64().unwrap())
     }
     pub fn put(self, l: &mut Value, t: u32, v: Value, force_key: bool) {
+        if self == Self::Morph {
+            if self.supports(l)
+                && let Ok(mut k) = serde_json::from_value::<mcfx::effect::morph::Key>(v)
+            {
+                let mut s = super::sculpt::settings(l);
+                k.tick = t;
+                s.set(k);
+                l["source"]["settings"] = json!(s);
+            }
+            return;
+        }
         let mut keys = self.keys(l).to_vec();
         if keys.is_empty() && !force_key {
             self.replace(l, json!({"const":v}));
@@ -163,6 +201,9 @@ impl Track {
     pub fn remove(self, l: &mut Value, t: u32) {
         if let Ok(i) = self.key(l, t) {
             let mut keys = self.keys(l).to_vec();
+            if self == Self::Morph && keys.len() == 1 {
+                return;
+            }
             let old = keys.remove(i);
             self.replace(
                 l,
@@ -180,18 +221,22 @@ impl Track {
     pub fn move_key(self, l: &mut Value, i: usize, t: u32, last: u32) -> u32 {
         let limits = self.limits(l, i, last);
         let t = t.clamp(*limits.start(), *limits.end());
-        let mut binding = self.binding(l).clone();
+        let mut binding = self.editable(l);
         binding["keyframes"][i]["tick"] = json!(t);
         self.replace(l, binding);
         t
     }
     fn set_easing(self, l: &mut Value, i: usize, easing: &str) {
-        let mut binding = self.binding(l).clone();
+        let mut binding = self.editable(l);
         binding["keyframes"][i]["easing"] = json!(easing);
         self.replace(l, binding);
     }
     // The regular property inspector and the animation inspector use the same binding.
     pub fn edit(self, ui: &mut Ui, l: &mut Value, tick: u32) -> bool {
+        if self == Self::Morph {
+            ui.colored_label(DIM, "在形状页拖动控制点或绘制权重。");
+            return false;
+        }
         if !self.supports(l) {
             return false;
         }
@@ -351,7 +396,16 @@ impl Studio {
             .clicked()
         {
             let key = &self.anim.clipboard.as_ref().unwrap().1;
-            tr.put(layer, t, key["value"].clone(), true);
+            tr.put(
+                layer,
+                t,
+                if tr == Track::Morph {
+                    key.clone()
+                } else {
+                    key["value"].clone()
+                },
+                true,
+            );
             tr.set_easing(
                 layer,
                 tr.key(layer, t).unwrap(),
@@ -378,7 +432,10 @@ impl Studio {
             .show(ui, |ui| {
                 for (j, tr) in TRACKS
                     .into_iter()
-                    .filter(|tr| (node.is_layer() && !tr.is_emission()) || tr.supports(l))
+                    .filter(|tr| {
+                        (node.is_layer() && !tr.is_emission() && *tr != Track::Morph)
+                            || tr.supports(l)
+                    })
                     .enumerate()
                 {
                     let n = tr.keys(l).len();

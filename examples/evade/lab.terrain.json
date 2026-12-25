@@ -1,0 +1,42 @@
+{
+  "format": "mcfx-terrain",
+  "minecraft_version": "1.21.8",
+  "region": {
+    "x": 30,
+    "y": -60,
+    "z": 0,
+    "radius": 6,
+    "below": 1,
+    "above": 7
+  },
+  "world": "minecraft:overworld",
+  "count": 240,
+  "boxes": [
+    {
+      "min": [
+        -6,
+        -1,
+        -6
+      ],
+      "max": [
+        6,
+        0,
+        6
+      ],
+      "solid": true
+    },
+    {
+      "min": [
+        2,
+        0,
+        -6
+      ],
+      "max": [
+        3,
+        8,
+        6
+      ],
+      "solid": true
+    }
+  ]
+}

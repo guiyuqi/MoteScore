@@ -1,0 +1,875 @@
+#[path = "support/petal_archive.rs"]
+mod petal_archive;
+use anyhow::{Result, ensure};
+use mcfx::{
+    effect::{
+        Effect,
+        morph::{Easing, Form, Key, Layout, Settings, patch},
+        rig::{Edge, Instance, Seam},
+    },
+    observer::Profile,
+    pack,
+};
+use serde_json::{Value, json};
+use std::{
+    array::from_fn,
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+};
+const WING: &[u8] = include_bytes!("../examples/wing.mcfx.json");
+const AIR: &[u8] = include_bytes!("../examples/airwing.mcfx.json");
+const FLOWER: &[u8] = include_bytes!("../examples/flora.mcfx.json");
+const PETAL: &[u8] = include_bytes!("../examples/petal.mcfx.json");
+fn close(a: [f64; 3], b: [f64; 3]) {
+    for (x, y) in a.into_iter().zip(b) {
+        assert!((x - y).abs() < 1e-9, "{a:?} differs from {b:?}");
+    }
+}
+fn sample() -> Settings {
+    let reference = Form::Plane.net();
+    Settings {
+        count: 71,
+        reference,
+        layout: Layout::Mixed,
+        seed: 7,
+        keys: vec![Key::new(0, reference), Key::new(16, Form::Wave.net())],
+        weights: None,
+        paint: vec![],
+        tip: None,
+    }
+}
+fn scene(s: &Settings) -> Value {
+    json!({"format":"mc-particle-effect","schema_version":1,"id":"sample","minecraft_version":"1.21.8",
+        "timeline":{"duration_ticks":40,"loop":false},
+        "emitters":[{"id":"left","source":{"type":"generator","kind":"surface","settings":s},
+        "schedule":{"type":"repeating","start_tick":0,"end_tick":40,"interval_ticks":1},
+        "output":{"particle":"minecraft:dust","config":{"color":{"const":[1.,0.1,0.3]},"scale":{"const":0.5}}}}]})
+}
+fn parse(doc: &Value) -> Result<Effect> {
+    Effect::parse(&serde_json::to_vec(doc)?)
+}
+#[test]
+fn split_preserves_animated_shape_and_parametric_tangents() -> Result<()> {
+    let mut s = sample();
+    s.weights = Some(from_fn(|i| i as f64 / 15.));
+    for vertical in [false, true] {
+        let a = s.halves(vertical)?;
+        assert_eq!(a[0].weights.unwrap()[0], 0.);
+        assert_eq!(a[1].weights.unwrap()[15], 1.);
+        for (i, half) in a.iter().enumerate() {
+            let mask = half.weights.unwrap().map(|w| [w; 3]);
+            let orig = s.weights.unwrap().map(|w| [w; 3]);
+            let axis = if vertical { 0 } else { 1 };
+            let mut uv = [0.35, 0.4];
+            let v = patch(&mask, uv);
+            uv[axis] = (uv[axis] + i as f64) * 0.5;
+            close(v, patch(&orig, uv));
+        }
+        assert_eq!(a[0].count + a[1].count, s.count);
+        for t in 0..17 {
+            for i in 0..=20 {
+                let u = i as f64 / 20.;
+                let v = 0.38;
+                let uv = |x| if vertical { [x, v] } else { [v, x] };
+                let half = usize::from(u > 0.5);
+                close(
+                    patch(&s.controls(t), uv(u)),
+                    patch(&a[half].controls(t), uv(2. * u - half as f64)),
+                );
+            }
+        }
+    }
+    s.keys[1].offsets = vec![[0.; 3]; s.count];
+    assert!(s.halves(true).is_err());
+    Ok(())
+}
+#[test]
+fn seam_drives_another_time_curve_including_between_keys() -> Result<()> {
+    let s = sample();
+    let mut scene = scene(&s);
+    let mut right = scene["emitters"][0].clone();
+    right["id"] = json!("right");
+    right["source"]["settings"]["keys"][1]["tick"] = json!(28);
+    right["seam"] = json!(Seam {
+        master: "left".into(),
+        from: Edge::Right,
+        to: Edge::Base,
+        smooth: true,
+        flip: true
+    });
+    scene["emitters"].as_array_mut().unwrap().push(right);
+    let e = parse(&scene)?;
+    for t in 0..40 {
+        let a = e.surface("left").unwrap().controls(t);
+        let b = e.surface("right").unwrap().controls(t);
+        for i in 0..4 {
+            let j = 15 - 4 * i;
+            close(a[j], b[i]);
+            close(
+                from_fn(|k| a[j][k] - a[j - 1][k]),
+                from_fn(|k| b[i + 4][k] - b[i][k]),
+            );
+        }
+        // The constraint must also reach the positions sent to the compiler.
+        let q = e.surface("right").unwrap();
+        close(e.frame(t)?[s.count].position, patch(&b, q.uv(0)));
+    }
+    scene["emitters"][0]["seam"] = json!({"master":"right","from":"left","to":"base"});
+    assert!(parse(&scene).is_err());
+    Ok(())
+}
+#[test]
+fn fixed_edge_stays_fixed_when_density_layout_and_wind_change() -> Result<()> {
+    for (n, layout) in [(72, Layout::Mixed), (250, Layout::Border)] {
+        let mut s = sample();
+        s.layout = layout;
+        s.count = n;
+        s.weights = Some(from_fn(|i| if i < 4 { 0. } else { 0.6 }));
+        s.keys[1].wind = [1., 2., 3.];
+        s.keys[1].spread = [3.; 3];
+        let q = s.lower(32)?;
+        let mut fixed = 0;
+        for i in 0..n {
+            if q.uv(i)[1] == 0. {
+                fixed += 1;
+                close(q.point(0, i), q.point(16, i));
+            }
+        }
+        assert!(fixed > 0);
+        assert!((0..n).any(|i| q.point(0, i) != q.point(9, i)));
+    }
+    Ok(())
+}
+#[test]
+fn mirrored_retimed_tinted_copy_detaches_without_changing_pose() -> Result<()> {
+    let mut s = sample();
+    s.keys[0].easing = Easing::EaseIn;
+    for ease in [Easing::EaseIn, Easing::Step, Easing::Smooth] {
+        s.keys[0].easing = ease;
+        let mut scene = scene(&s);
+        let c = Instance {
+            id: "right".into(),
+            mirror: true,
+            reverse: true,
+            rate: 0.5,
+            delay: 3,
+            translation: [4., 0., 0.],
+            tint: [0.5, 1., 1.],
+            ..Default::default()
+        };
+        scene["emitters"][0]["copies"] = json!([c]);
+        let e = parse(&scene)?;
+        let detached = c.detach(&scene["emitters"][0], 40)?;
+        assert_eq!(detached["output"]["config"]["color"]["const"][0], 0.5);
+        scene["emitters"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("copies");
+        scene["emitters"].as_array_mut().unwrap().push(detached);
+        let f = parse(&scene)?;
+        for t in 0..=16 {
+            let at = 3 + (16 - t) * 2;
+            let b = e.surface("right").unwrap();
+            for (p, q) in s.controls(t).into_iter().zip(b.controls(at)) {
+                close([4. - p[0], p[1], p[2]], q);
+            }
+            for (p, q) in e.frame(at)?.into_iter().zip(f.frame(at)?) {
+                close(p.position, q.position);
+            }
+        }
+    }
+    Ok(())
+}
+#[test]
+fn invalid_link_or_mask_cannot_reach_export() -> Result<()> {
+    let scene = scene(&sample());
+    for copy in [
+        json!({"id":"left"}),
+        json!({"id":"copy","rate":0}),
+        json!({"id":"copy","delay":24}),
+        json!({"id":"copy","rate":90}),
+        json!({"id":"copy","tint":[0,2,1]}),
+        json!({"id":"copy","unexpected":5}),
+    ] {
+        let mut bad = scene.clone();
+        bad["emitters"][0]["copies"] = json!([copy]);
+        assert!(parse(&bad).is_err());
+    }
+    let mut bad = scene.clone();
+    bad["emitters"][0]["copies"] = json!(vec![json!({"id":"x"}); 128]);
+    assert!(parse(&bad).is_err());
+    let mut bad = scene;
+    bad["emitters"][0]["source"]["settings"]["weights"] = json!(vec![1.1; 16]);
+    assert!(parse(&bad).is_err());
+    Ok(())
+}
+#[test]
+fn gallery_keeps_only_masters_and_accounts_for_every_copy() -> Result<()> {
+    for (src, masters, total, peak) in [(WING, 6, 11, 449), (AIR, 6, 11, 243), (FLOWER, 3, 13, 415)]
+    {
+        let doc: Value = serde_json::from_slice(src)?;
+        let layers = doc["emitters"].as_array().unwrap();
+        assert_eq!(layers.len(), masters);
+        assert_eq!(
+            layers
+                .iter()
+                .map(|l| 1 + l["copies"].as_array().map_or(0, Vec::len))
+                .sum::<usize>(),
+            total
+        );
+        let e = Effect::parse(src)?;
+        assert_eq!(e.counts.peak, peak);
+        let mut all = vec![0; 184];
+        for l in layers {
+            for (t, tick) in e
+                .family_profile(l["id"].as_str().unwrap())
+                .unwrap()
+                .iter()
+                .enumerate()
+            {
+                all[t] += tick.commands;
+            }
+        }
+        assert_eq!(
+            all,
+            e.load_profile()
+                .unwrap()
+                .iter()
+                .take(184)
+                .map(|l| l.commands)
+                .collect::<Vec<_>>()
+        );
+        assert!(e.frame(183)?.is_empty());
+        if masters == 3 {
+            for i in 1..7 {
+                assert_eq!(
+                    e.surface(&format!("link_{i}")).unwrap().settings.keys[3].tick,
+                    70 + 4 * i
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_fences(
+    data: &Value,
+    expected: &[mcfx::effect::LoadTick],
+    length: usize,
+    id: &str,
+    view: &str,
+    phase: &str,
+) -> Result<()> {
+    let fences = data["fences"].as_array().unwrap();
+    ensure!(fences.len() == length);
+    for (t, f) in fences.iter().enumerate() {
+        let (commands, requested) = expected
+            .get(t)
+            .map_or((0, 0), |x| (x.commands, x.requested));
+        assert_eq!(f["tick"], t);
+        assert_eq!(f["packets"], commands, "{id} {view} {phase} {t}");
+        assert_eq!(f["requested"], requested);
+    }
+    Ok(())
+}
+
+// Pin every first-run anomaly before checking the alternating replay.
+fn check_plume_recheck(
+    folder: &Path,
+    report: &mcfx::observer::Report,
+    packs: &[(&str, &[u8])],
+) -> Result<()> {
+    let (view, warning, expected) = if packs[0].0 == "luoyu" {
+        (
+            "detail",
+            "detail luoyu 第 1 轮有 1 次刻标记间隔超过 100 ms",
+            vec![("luoyu", "detail", 237, "发射与调度")],
+        )
+    } else {
+        (
+            "front",
+            "front liuyu 第 1 轮有 2 次刻标记间隔超过 100 ms",
+            vec![
+                ("liuyu", "front", 7, "发射与调度"),
+                ("liuyu", "front", 15, "发射与调度"),
+            ],
+        )
+    };
+    assert_eq!(report.warnings, [warning]);
+    let mut hits = Vec::new();
+    for r in &report.rows {
+        assert_eq!(r.clocks.len(), 1);
+        let c = &r.clocks[0];
+        assert!(c.server && c.network && c.client_frames.as_ref().unwrap().over[0] == 0);
+        for hit in &c.stalls {
+            hits.push((r.id.as_str(), r.view.as_str(), hit.tick, hit.stage.as_str()));
+        }
+    }
+    assert_eq!(hits, expected);
+    let mut first = zip::ZipArchive::new(fs::File::open(folder.join("profile.zip"))?)?;
+    let mut replay = zip::ZipArchive::new(fs::File::open(folder.join("recheck.zip"))?)?;
+    let original: Value = serde_json::from_reader(first.by_name("plan.json")?)?;
+    let plan: Value = serde_json::from_reader(replay.by_name("plan.json")?)?;
+    for field in ["packs", "length", "version", "lighting", "aim"] {
+        assert_eq!(plan[field], original[field]);
+    }
+    assert_eq!(plan["runs"], 2);
+    assert_eq!(plan["views"], json!([view]));
+    for (key, &(id, bytes)) in ["A", "B"].into_iter().zip(packs) {
+        let e = Effect::parse(bytes)?;
+        let path = format!("{key}/{view}/exact/raw.json");
+        let old: Value = serde_json::from_reader(first.by_name(&path)?)?;
+        let current: Value = serde_json::from_reader(replay.by_name(&path)?)?;
+        assert_eq!(old, current);
+        for trial in 1..=2 {
+            let phase = format!("live-{trial}");
+            let data: Value = serde_json::from_reader(
+                replay.by_name(&format!("{key}/{view}/{phase}/raw.json"))?,
+            )?;
+            check_fences(
+                &data,
+                e.load_profile().unwrap(),
+                report.plan.length,
+                id,
+                view,
+                &phase,
+            )?;
+            for pair in data["fences"].as_array().unwrap().windows(2) {
+                let dt =
+                    pair[1]["elapsedMs"].as_f64().unwrap() - pair[0]["elapsedMs"].as_f64().unwrap();
+                assert!((0.0..=100.).contains(&dt), "{id} {phase} gap {dt}");
+            }
+            let frames = data["frames"].as_array().unwrap();
+            assert!(
+                !frames.is_empty()
+                    && frames
+                        .iter()
+                        .all(|f| f["intervalMs"].as_f64().unwrap() <= 50.)
+            );
+            let samples = data["samples"].as_array().unwrap();
+            assert!(samples.iter().all(|p| p["evicted"] == 0));
+            assert_eq!(samples.last().unwrap()["alive"], 0);
+        }
+    }
+    Ok(())
+}
+
+fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Result<()> {
+    let path = folder.join("profile.zip");
+    let report = Profile::open(&path)?.report;
+    if folder
+        .parent()
+        .is_some_and(|d| d.ends_with("choreo") || d.ends_with("pose"))
+    {
+        // Long frames and gaps retain their original telemetry. Neither can
+        // excuse a mismatch in tick ordering, queue eviction or received counts.
+        assert!(
+            report
+                .warnings
+                .iter()
+                .all(|w| w.contains("刻标记间隔超过") || w.contains("帧超过 50 ms"))
+        );
+        for row in &report.rows {
+            for clock in &row.clocks {
+                assert!(clock.server && clock.network && clock.client_frames.is_some());
+            }
+        }
+    } else if packs.iter().any(|(id, _)| matches!(*id, "liuyu" | "luoyu")) {
+        check_plume_recheck(folder, &report, &packs)?;
+    } else if packs.iter().any(|(id, _)| *id == "carp") {
+        // Preserve the first outlier and require the original paired clock evidence.
+        assert_eq!(
+            report.warnings,
+            ["top carp 第 1 轮有 1 次刻标记间隔超过 100 ms"]
+        );
+        let row = report
+            .rows
+            .iter()
+            .find(|r| r.view == "top" && r.id == "carp")
+            .unwrap();
+        let hit = &row.clocks[0].stalls[0];
+        assert_eq!((hit.tick, hit.stage.as_str()), (60, "服务端推进"));
+    } else {
+        assert!(report.warnings.is_empty(), "{:?}", report.warnings);
+    }
+    assert_eq!(report.plan.packs.len(), M);
+    assert!(report.plan.runs >= 1);
+    assert!(report.plan.views.len() >= 2);
+    let mut z = zip::ZipArchive::new(fs::File::open(path)?)?;
+    for (key, (id, bytes)) in ["A", "B", "C"].into_iter().zip(packs) {
+        let e = Effect::parse(bytes)?;
+        let expected = e.load_profile().unwrap();
+        let zip = PathBuf::from(format!("dist/{id}-1.21.8.zip"));
+        let record = report.plan.packs.iter().find(|p| p.id == id).unwrap();
+        let legacy = folder.join("legacy").join(zip.file_name().unwrap());
+        if legacy.is_file() {
+            petal_archive::original(&legacy, &zip, &record.sha256)?;
+        } else {
+            assert_eq!(record.sha256, pack::hash(&fs::read(&zip)?));
+        }
+        pack::compile(bytes, &format!("fx{id}"))?.write_zip(&zip, true)?;
+        for view in &report.plan.views {
+            let row = report
+                .rows
+                .iter()
+                .find(|r| r.key == key && &r.view == view)
+                .unwrap();
+            assert_eq!((row.exact.evictions, row.exact.remaining), (0, 0));
+            for n in 0..=report.plan.runs {
+                let phase = if n == 0 {
+                    "exact".into()
+                } else {
+                    format!("live-{n}")
+                };
+                let mut buf = String::new();
+                z.by_name(&format!("{key}/{view}/{phase}/raw.json"))?
+                    .read_to_string(&mut buf)?;
+                let data: Value = serde_json::from_str(&buf)?;
+                check_fences(&data, expected, report.plan.length, id, view, &phase)?;
+            }
+        }
+    }
+    Ok(())
+}
+#[test]
+fn observer_matches_four_sources_each_angle_each_tick() -> Result<()> {
+    let Some(d) = std::env::var_os("MCFX_WINGS_STUDY") else {
+        return Ok(());
+    };
+    let path = PathBuf::from(d);
+    check_archive(&path, [("wing", WING), ("airwing", AIR)])?;
+    check_archive(&path.join("flower"), [("flora", FLOWER), ("petal", PETAL)])?;
+    let movie: Value = serde_json::from_slice(&fs::read(path.join("film.json"))?)?;
+    assert_eq!(
+        movie["sha256"],
+        pack::hash(&fs::read(path.join("legacy/wing-1.21.8.zip"))?)
+    );
+    assert_eq!(movie["passes"].as_array().unwrap().len(), 6);
+    let e = Effect::parse(WING)?;
+    let loaded = e.load_profile().unwrap();
+    for (t, pair) in movie["ticks"].as_array().unwrap().iter().enumerate() {
+        let (c, r) = loaded.get(t).map_or((0, 0), |x| (x.commands, x.requested));
+        assert_eq!(pair, &json!([c, r]));
+    }
+    Ok(())
+}
+
+#[test]
+fn glow_pairings_and_film_match_compiler_for_every_fence() -> Result<()> {
+    let Some(d) = std::env::var_os("MCFX_GLOW_STUDY") else {
+        return Ok(());
+    };
+    let dir = PathBuf::from(d);
+    let glow = include_bytes!("../examples/glow.mcfx.json").as_slice();
+    for (name, base, current) in [
+        ("full", ("wing", WING), ("glow", glow)),
+        (
+            "lite",
+            ("airwing", AIR),
+            (
+                "glint",
+                include_bytes!("../examples/glint.mcfx.json").as_slice(),
+            ),
+        ),
+        (
+            "flower",
+            ("flora", FLOWER),
+            (
+                "pollen",
+                include_bytes!("../examples/pollen.mcfx.json").as_slice(),
+            ),
+        ),
+    ] {
+        let folder = dir.join(name);
+        let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
+        assert_eq!(plan.views, ["front", "side", "detail", "top"]);
+        assert_eq!(plan.length, 224);
+        check_archive(&folder, [base, current])?;
+    }
+    let movie: Value = serde_json::from_slice(&fs::read(dir.join("film.json"))?)?;
+    assert_eq!(
+        movie["sha256"],
+        pack::hash(&fs::read(dir.join("full/legacy/glow-1.21.8.zip"))?)
+    );
+    assert_eq!(movie["passes"].as_array().unwrap().len(), 6);
+    let e = Effect::parse(glow)?;
+    let load = e.load_profile().unwrap();
+    let ticks = movie["ticks"].as_array().unwrap();
+    assert_eq!(ticks.len(), 192);
+    for (t, pair) in ticks.iter().enumerate() {
+        let (c, r) = load.get(t).map_or((0, 0), |x| (x.commands, x.requested));
+        assert_eq!(pair, &json!([c, r]));
+    }
+    Ok(())
+}
+
+#[test]
+fn fan_pairings_and_film_match_compiler_for_every_fence() -> Result<()> {
+    let Some(d) = std::env::var_os("MCFX_FAN_STUDY") else {
+        return Ok(());
+    };
+    let dir = PathBuf::from(d);
+    let fan = include_bytes!("../examples/fan.mcfx.json").as_slice();
+    let halo = include_bytes!("../examples/halo.mcfx.json").as_slice();
+    for (name, base, current) in [
+        (
+            "folds",
+            ("fan", fan),
+            (
+                "silk",
+                include_bytes!("../examples/silk.mcfx.json").as_slice(),
+            ),
+        ),
+        (
+            "rings",
+            (
+                "glow",
+                include_bytes!("../examples/glow.mcfx.json").as_slice(),
+            ),
+            ("halo", halo),
+        ),
+        (
+            "light",
+            (
+                "glint",
+                include_bytes!("../examples/glint.mcfx.json").as_slice(),
+            ),
+            ("halo", halo),
+        ),
+    ] {
+        let folder = dir.join(name);
+        let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
+        assert_eq!(plan.views, ["front", "side", "detail", "top"]);
+        assert_eq!(plan.length, 224);
+        check_archive(&folder, [base, current])?;
+    }
+    let movie: Value = serde_json::from_slice(&fs::read(dir.join("film.json"))?)?;
+    assert_eq!(
+        movie["sha256"],
+        pack::hash(&fs::read(dir.join("folds/legacy/fan-1.21.8.zip"))?)
+    );
+    assert_eq!(movie["passes"].as_array().unwrap().len(), 6);
+    let e = Effect::parse(fan)?;
+    let load = e.load_profile().unwrap();
+    let ticks = movie["ticks"].as_array().unwrap();
+    assert_eq!(ticks.len(), 192);
+    for (t, pair) in ticks.iter().enumerate() {
+        let (c, r) = load.get(t).map_or((0, 0), |x| (x.commands, x.requested));
+        assert_eq!(pair, &json!([c, r]));
+    }
+    Ok(())
+}
+
+#[test]
+fn gilt_pairings_and_film_match_compiler_for_every_fence() -> Result<()> {
+    validate_release_study(
+        "MCFX_GILT_STUDY",
+        [
+            ("full", "fan", "gilt"),
+            ("lite", "silk", "fleck"),
+            ("wings", "halo", "scales"),
+        ],
+        "full/legacy/gilt-1.21.8.zip",
+    )
+}
+
+#[test]
+fn firefly_pairings_and_film_match_compiler_for_every_fence() -> Result<()> {
+    validate_release_study(
+        "MCFX_FIREFLY_STUDY",
+        [
+            ("full", "pollen", "firefly"),
+            ("lite", "pollen", "ember"),
+            ("wings", "scales", "stars"),
+        ],
+        "full/legacy/firefly-1.21.8.zip",
+    )
+}
+
+#[test]
+fn river_pairings_and_movie_match_each_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_RIVER_STUDY",
+        [
+            ("full", "reed", "river"),
+            ("lite", "drift", "reed"),
+            ("flower", "firefly", "home"),
+        ],
+        "full/legacy/river-1.21.8.zip",
+    )
+}
+
+#[test]
+fn tempo_pairings_and_movie_match_each_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_TEMPO_STUDY",
+        [
+            ("full", "even", "tempo"),
+            ("meter", "river", "even"),
+            ("lite", "reed", "line"),
+            ("flower", "home", "chime"),
+        ],
+        "full/legacy/tempo-1.21.8.zip",
+    )
+}
+#[test]
+fn crown_pairings_and_movie_match_each_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_CROWN_STUDY",
+        [
+            ("full", "tempo", "crown"),
+            ("lite", "line", "lune"),
+            ("flower", "chime", "dew"),
+        ],
+        "full/legacy/crown-1.21.8.zip",
+    )
+}
+#[test]
+fn aster_pairings_and_movie_match_each_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_ASTER_STUDY",
+        [
+            ("full", "crown", "aster"),
+            ("lite", "lune", "bow"),
+            ("flower", "dew", "pearl"),
+        ],
+        "full/legacy/aster-1.21.8.zip",
+    )
+}
+#[test]
+fn ever_pairings_and_movie_match_each_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_EVER_STUDY",
+        [
+            ("full", "aster", "ever"),
+            ("lite", "bow", "six"),
+            ("flower", "pearl", "gleam"),
+        ],
+        "full/legacy/ever-1.21.8.zip",
+    )
+}
+#[test]
+fn meteor_pairings_and_movie_match_each_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_METEOR_STUDY",
+        [
+            ("full", "ever", "meteor"),
+            ("lite", "six", "vesper"),
+            ("flower", "gleam", "zephyr"),
+        ],
+        "full/legacy/meteor-1.21.8.zip",
+    )
+}
+#[test]
+fn rain_pairings_and_movie_match_each_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_RAIN_STUDY",
+        [
+            ("full", "meteor", "rain"),
+            ("lite", "vesper", "twinkle"),
+            ("flower", "zephyr", "scent"),
+        ],
+        "full/legacy/rain-1.21.8.zip",
+    )
+}
+#[test]
+fn ripple_pairings_and_movie_match_each_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_RIPPLE_STUDY",
+        [
+            ("full", "rain", "starlet"),
+            ("lite", "twinkle", "eddy"),
+            ("flower", "scent", "aroma"),
+        ],
+        "full/legacy/starlet-1.21.8.zip",
+    )
+}
+#[test]
+fn shoal_pairings_and_movie_match_each_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_SHOAL_STUDY",
+        [
+            ("full", "starlet", "shoal"),
+            ("lite", "eddy", "koi"),
+            ("flower", "aroma", "nectar"),
+        ],
+        "full/legacy/shoal-1.21.8.zip",
+    )
+}
+#[test]
+fn fin_three_way_dust_and_movie_match_every_fence() -> Result<()> {
+    validate_release_study(
+        "MCFX_FIN_STUDY",
+        [
+            ("full", "shoal", "jin"),
+            ("lite", "koi", "bai"),
+            ("flower", "nectar", "wake"),
+        ],
+        "full/legacy/jin-1.21.8.zip",
+    )
+}
+fn validate_release_study<const N: usize>(
+    env: &str,
+    pairs: [(&str, &str, &str); N],
+    movie_pack: &str,
+) -> Result<()> {
+    let Some(d) = std::env::var_os(env) else {
+        return Ok(());
+    };
+    let dir = PathBuf::from(d);
+    let source = fs::read(format!("examples/{}.mcfx.json", pairs[0].2))?;
+    for (name, a, b) in pairs {
+        let folder = dir.join(name);
+        let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
+        assert_eq!(plan.views, ["front", "side", "detail", "top"]);
+        assert_eq!(
+            plan.length,
+            if matches!(
+                env,
+                "MCFX_POSE_STUDY"
+                    | "MCFX_RETARGET_STUDY"
+                    | "MCFX_PLUME_STUDY"
+                    | "MCFX_FEATHER_STUDY"
+            ) && name == "birds"
+            {
+                280
+            } else if matches!(
+                env,
+                "MCFX_CHOREO_STUDY"
+                    | "MCFX_POSE_STUDY"
+                    | "MCFX_RETARGET_STUDY"
+                    | "MCFX_PLUME_STUDY"
+                    | "MCFX_FEATHER_STUDY"
+            ) && name == "dragons"
+            {
+                300
+            } else {
+                224
+            }
+        );
+        assert_eq!(plan.shots.len(), 27);
+        let a_bytes = fs::read(format!("examples/{a}.mcfx.json"))?;
+        let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
+        if matches!(
+            env,
+            "MCFX_POSE_STUDY" | "MCFX_RETARGET_STUDY" | "MCFX_PLUME_STUDY" | "MCFX_FEATHER_STUDY"
+        ) && name == "dragons"
+        {
+            let key = if env == "MCFX_FEATHER_STUDY" {
+                "tuzhu_b"
+            } else if env == "MCFX_PLUME_STUDY" {
+                "orb_b"
+            } else if env == "MCFX_RETARGET_STUDY" {
+                "whelp_b"
+            } else {
+                "glanceb"
+            };
+            let middle = fs::read(format!("examples/{key}.mcfx.json"))?;
+            check_archive(&folder, [(a, &a_bytes), (key, &middle), (b, &b_bytes)])?;
+        } else if matches!(
+            env,
+            "MCFX_POSE_STUDY" | "MCFX_RETARGET_STUDY" | "MCFX_PLUME_STUDY" | "MCFX_FEATHER_STUDY"
+        ) {
+            check_archive(&folder, [(b, &b_bytes), (a, &a_bytes)])?;
+        } else if env == "MCFX_CHOREO_STUDY" && name == "koi" {
+            let middle = fs::read("examples/tide_r.mcfx.json")?;
+            check_archive(&folder, [(a, &a_bytes), ("tide_r", &middle), (b, &b_bytes)])?;
+        } else if env == "MCFX_CHOREO_STUDY" {
+            check_archive(&folder, [(b, &b_bytes), (a, &a_bytes)])?;
+        } else if env == "MCFX_RIG_STUDY" && name == "koi" {
+            let bytes = fs::read("examples/carp_n.mcfx.json")?;
+            check_archive(&folder, [(a, &a_bytes), ("carp_n", &bytes), (b, &b_bytes)])?;
+        } else if env == "MCFX_RIG_STUDY" {
+            check_archive(&folder, [(b, &b_bytes), (a, &a_bytes)])?;
+        } else if env == "MCFX_FIN_STUDY" {
+            let paint = format!("{b}_p");
+            let bytes = fs::read(format!("examples/{paint}.mcfx.json"))?;
+            check_archive(&folder, [(a, &a_bytes), (&paint, &bytes), (b, &b_bytes)])?;
+        } else {
+            check_archive(&folder, [(a, &a_bytes), (b, &b_bytes)])?;
+        }
+    }
+    let movie: Value = serde_json::from_slice(&fs::read(dir.join("film.json"))?)?;
+    assert_eq!(
+        movie["sha256"],
+        pack::hash(&fs::read(dir.join(movie_pack))?)
+    );
+    let passes = if matches!(
+        env,
+        "MCFX_POSE_STUDY" | "MCFX_RETARGET_STUDY" | "MCFX_PLUME_STUDY" | "MCFX_FEATHER_STUDY"
+    ) {
+        8
+    } else if env == "MCFX_CHOREO_STUDY" {
+        9
+    } else {
+        6
+    };
+    assert_eq!(movie["passes"].as_array().unwrap().len(), passes);
+    let effect = Effect::parse(&source)?;
+    let load = effect.load_profile().unwrap();
+    let ticks = movie["ticks"].as_array().unwrap();
+    assert_eq!(ticks.len(), 32 * passes);
+    for (t, pair) in ticks.iter().enumerate() {
+        let (c, r) = load.get(t).map_or((0, 0), |x| (x.commands, x.requested));
+        assert_eq!(pair, &json!([c, r]));
+    }
+    Ok(())
+}
+
+#[test]
+fn rig51_legacy_motion_and_movie_match_every_fence() -> Result<()> {
+    validate_release_study(
+        "MCFX_RIG_STUDY",
+        [("dragons", "inkline", "dragon"), ("koi", "jin", "carp")],
+        "dragons/legacy/dragon-1.21.8.zip",
+    )
+}
+
+#[test]
+fn choreo52_rig_path_movie_and_live_fences() -> Result<()> {
+    validate_release_study(
+        "MCFX_CHOREO_STUDY",
+        [("dragons", "brush", "coil"), ("koi", "carp", "tide")],
+        "dragons/legacy/coil-1.21.8.zip",
+    )
+}
+
+#[test]
+fn pose53_four_views_and_movie_verify_every_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_POSE_STUDY",
+        [("birds", "egret", "crane"), ("dragons", "coil", "glance")],
+        "birds/legacy/crane-1.21.8.zip",
+    )
+}
+
+#[test]
+fn retarget54_four_views_and_movie_verify_every_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_RETARGET_STUDY",
+        [("birds", "suling", "luan"), ("dragons", "whelp_a", "whelp")],
+        "birds/legacy/luan-1.21.8.zip",
+    )
+}
+
+#[test]
+fn plume55_four_views_and_movie_verify_every_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_PLUME_STUDY",
+        [("birds", "yihen", "liuyu"), ("dragons", "orb_a", "orb")],
+        "birds/legacy/liuyu-1.21.8.zip",
+    )
+}
+
+#[test]
+fn feather56_four_views_and_movie_verify_every_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_FEATHER_STUDY",
+        [
+            ("birds", "yiling", "luoyu"),
+            ("dragons", "tuzhu_a", "tuzhu"),
+        ],
+        "../../luoyu-1.21.8.zip",
+    )
+}

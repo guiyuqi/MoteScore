@@ -201,8 +201,13 @@ impl Policy {
         for &i in &ids {
             let site = &sites[i as usize];
             let cost = site.dust.count.max(1);
+            let priority = if site.index & crate::effect::PROTECTED_INDEX != 0 {
+                2
+            } else {
+                u8::from(site.index & crate::effect::RELEASE_INDEX == 0)
+            };
             let g = *lookup
-                .entry((site.emitter, site.dust.kind, cost))
+                .entry((site.emitter, site.dust.kind, cost, priority))
                 .or_insert_with(|| {
                     let weight = if first {
                         *self.weights.get(site.emitter).unwrap_or(&2)
@@ -210,6 +215,7 @@ impl Policy {
                         1
                     };
                     groups.push(Group {
+                        principal: priority,
                         weight,
                         cost,
                         ids: vec![],
@@ -235,11 +241,11 @@ impl Policy {
         }
         let mut queue = BinaryHeap::new();
         for (i, g) in groups.iter().enumerate() {
-            queue.push((true, u64::from(g.weight), Reverse(i)));
+            queue.push((g.principal, true, u64::from(g.weight), Reverse(i)));
         }
         let mut n = 0;
         while n < target {
-            let Some((_, _, Reverse(i))) = queue.pop() else {
+            let Some((_, _, _, Reverse(i))) = queue.pop() else {
                 break;
             };
             let g = &mut groups[i];
@@ -252,7 +258,7 @@ impl Policy {
             if g.take < g.ids.len() {
                 let score =
                     ((g.ids.len() as u64 * u64::from(g.weight)) << 32) / (g.take + 1) as u64;
-                queue.push((false, score, Reverse(i)));
+                queue.push((g.principal, false, score, Reverse(i)));
             }
         }
         let mut chosen = Vec::with_capacity(n);
@@ -284,6 +290,7 @@ impl Policy {
 }
 
 struct Group {
+    principal: u8,
     weight: u32,
     cost: u32,
     ids: Vec<u32>,

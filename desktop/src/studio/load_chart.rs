@@ -25,10 +25,13 @@ impl Studio {
             } else {
                 None
             };
+        let family = solo
+            .then(|| self.effect.family_profile(active_id))
+            .flatten();
         let Some(load) = (if let Some(f) = forecast {
             Some(&f.after[..])
         } else if solo {
-            self.effect.layer_profile(active_id)
+            family.as_deref()
         } else {
             self.effect.load_profile()
         }) else {
@@ -247,14 +250,14 @@ impl Studio {
             ui.toggle_value(&mut self.tools.solo, "单看选层")
                 .on_hover_text("只切换负载曲线，保留画面和导出内容");
         });
-        ui.colored_label(DIM, "点击行选择图层，点击峰值跳转。");
+        ui.colored_label(DIM, "含关联副本。点击图层或峰值跳转。");
         let mut rows = Vec::new();
         for (i, l) in self.doc["emitters"].as_array().unwrap().iter().enumerate() {
             let node = super::Node::Layer(i);
             if !node.visible(&self.doc) {
                 continue;
             }
-            let Some(data) = self.effect.layer_profile(l["id"].as_str().unwrap()) else {
+            let Some(data) = self.effect.family_profile(l["id"].as_str().unwrap()) else {
                 ui.label("图层数 × 时长超过 100 万，暂不展开分层曲线。");
                 return;
             };

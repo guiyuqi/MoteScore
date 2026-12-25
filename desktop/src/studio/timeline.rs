@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 pub(super) struct Drag {
     node: super::Node,
     track: Track,
+    surface: bool,
     field: Option<(usize, &'static str)>,
     index: usize,
     old_tick: u32,
@@ -24,7 +25,17 @@ impl Studio {
         let pose = self.workspace.pose.is_some();
         let last = duration - 1;
         let sheet = animate && self.arrange.sheet && !self.tools.load;
-        let graph_height = if self.tools.load {
+        let motion = self.motion_open();
+        let plume = self.tab == Tab::Bones && self.rig.page == 12 && !self.tools.load;
+        let adapting = self.tab == Tab::Bones && self.rig.page == 11 && !self.tools.load;
+        let posed = self.tab == Tab::Bones && matches!(self.rig.page, 8..=10) && !self.tools.load;
+        let graph_height = if adapting {
+            66.
+        } else if posed || plume {
+            (ctx.content_rect().height() * 0.19).clamp(105., 180.)
+        } else if motion && !self.tools.load {
+            155.
+        } else if self.tools.load {
             163.
         } else if sheet {
             24. + 25.
@@ -91,6 +102,36 @@ impl Studio {
                     let tr = self.current_track();
                     if ui.available_width() > 105.0 {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if plume{
+                                let mounted=self.doc["emitters"][self.selected]["source"]["settings"]["plume"]["tracks"].as_array().is_some_and(|v|v.iter().any(|a|a["instance"].is_object()));
+                                let wide=ui.available_width()>230.;
+                                ui.colored_label(MINT,match (mounted,wide){
+                                   (true,true)=>"拖动菱形 · 双击设脱离刻",
+                                   (true,false)=>"拖菱形",
+                                   (false,true)=>"拖动定位 · 双击增删标记",
+                                   _=>"拖动定位",
+                                }).on_hover_text("挂载图案可拖动金色菱形保留触发条件，双击设置立即脱离。普通轨双击增删标记。Ctrl 点击选择多条轨道。");
+                                return;
+                            }
+                            if adapting{ui.colored_label(MINT,if ui.available_width()>250.{"拖动同步定位 · 姿态页编辑关键帧"}else{"拖动同步定位"});return;}
+                            if posed{ui.colored_label(MINT,"点标尺定位 · 拖动选中帧");return;}
+                            if self.events_open(){
+                                let r=&self.doc["emitters"][self.selected]["emission"]["events"]["rules"][self.channels.events.rule];
+                                ui.colored_label(MINT,if r["pattern"].is_object(){"色条调延迟 · 白点调时长"}else{"点击定位 · 拖动色条改延迟"});return;
+                            }
+                            if self.formation_open(){
+                                let hint = if self.sequence_index().is_some(){if ui.available_width()>235.{"造型帧 · 拖动改时刻 · 双击空白加帧"}else{"拖动造型帧"}}else if ui.available_width() > 255. { "点击到达柱跳转 · 拖动下方时间图预览" } else { "点柱子跳转" };
+                                ui.colored_label(MINT,hint);
+                                return;
+                            }
+                            if self.tempo_open(){ui.colored_label(MINT,"横轴为行程时间 · 双击加键 · Esc 取消");return;}
+                            if motion {ui.colored_label(MINT,"行为 · 拖条平移 · 拖两端调整 · 点标尺定位");return;}
+                            if self.tab==Tab::Ink {ui.colored_label(MINT,"流光   ·   双击加帧   ·   拖动改时刻"); return;}
+                            if self.sculpting() {
+                                let n=self.doc["emitters"][self.selected]["source"]["settings"]["keys"].as_array().unwrap().len();
+                                ui.colored_label(MINT,format!("形变   ·   {n} 帧   ·   双击加帧"));
+                                return;
+                            }
                             if let Some((i, key)) = self.field_binding() {
                                 let title = dynamics::FIELD[self.dynamics.field_track].1;
                                 let n = dynamics::keys(&self.doc["fields"][i][key]).len();
@@ -117,10 +158,21 @@ impl Studio {
                         });
                     }
                 });
-                self.time_tools(ui, last, animate);
+                if plume{self.plume_lane(ui,graph_height,duration);return;}
+                if adapting{self.adapt_lane(ui,graph_height,duration);return;}
+                if posed{self.pose_lane(ui,graph_height,duration);return;}
+                if motion && !self.tools.load{
+                    ui.horizontal(|ui|{
+                        ui.colored_label(DIM,"作品时间");
+                        let mut tick=self.tick;
+                        ui.spacing_mut().slider_width=(ui.available_width()-160.).max(80.);
+                        if ui.add(egui::Slider::new(&mut tick,0..=last).show_value(false)).changed(){self.jump(tick)}
+                        if self.channels.pinned.is_some() && ui.small_button("解除粒子锁定").clicked(){self.channels.pinned=None;self.channels.isolate=false;}
+                    });
+                }else{self.time_tools(ui, last, animate);}
                 if self.tools.load {
                     self.load_chart(ui, graph_height);
-                } else if sheet {
+                } else if motion {self.behavior_lane(ui,graph_height);}else if self.tab==Tab::Ink {self.ink_lane(ui,graph_height,duration); } else if sheet {
                     self.sheet(ui, graph_height, duration);
                 } else {
                     self.graph(ui, graph_height, duration, animate);
@@ -223,7 +275,16 @@ impl Studio {
             }
         }
         let field = self.field_binding();
-        let keys = if let Some((i, key)) = field {
+        let surface = self.sculpting()
+            || (tr == Track::Morph
+                && field.is_none()
+                && !matches!(self.tab, Tab::Field | Tab::Life | Tab::Budget));
+        let keys = if surface {
+            layer["source"]["settings"]["keys"]
+                .as_array()
+                .unwrap()
+                .as_slice()
+        } else if let Some((i, key)) = field {
             dynamics::keys(&self.doc["fields"][i][key])
         } else if matches!(self.tab, Tab::Field | Tab::Life | Tab::Budget) {
             &[]
@@ -231,7 +292,13 @@ impl Studio {
             tr.keys(layer)
         };
         let mut centers = vec![];
-        let primary = |val: &Value| val.as_f64().unwrap_or_else(|| val[0].as_f64().unwrap());
+        let primary = |val: &Value| {
+            if surface {
+                0.
+            } else {
+                val.as_f64().unwrap_or_else(|| val[0].as_f64().unwrap())
+            }
+        };
         let mut low = f64::INFINITY;
         let mut high = f64::NEG_INFINITY;
         for k in keys {
@@ -307,7 +374,7 @@ impl Studio {
             if !view.contains(t) {
                 continue;
             }
-            if field.is_none() {
+            if field.is_none() && (!surface || animate) {
                 self.tools.row_point(node, tr, tr, t, p);
                 if self.tools.selected.contains(&(node, tr, t)) {
                     painter.circle_stroke(p, 8.5, (2., MINT));
@@ -373,6 +440,7 @@ impl Studio {
                 node: self.node(),
                 track: tr,
                 field,
+                surface,
                 index,
                 old_tick,
                 before: self.snapshot.clone(),
@@ -390,7 +458,13 @@ impl Studio {
                 if (response.dragged() || response.drag_stopped())
                     && let Some(pos) = mouse
                 {
-                    let tick = if let Some((i, key)) = drag.field {
+                    let tick = if drag.surface {
+                        let keys = &mut drag.node.edit(&mut self.doc)["source"]["settings"]["keys"];
+                        let range = dynamics::key_range(keys.as_array().unwrap(), drag.index, last);
+                        let to = time(pos).clamp(*range.start(), *range.end());
+                        keys[drag.index]["tick"] = json!(to);
+                        to
+                    } else if let Some((i, key)) = drag.field {
                         let b = &mut self.doc["fields"][i][key];
                         let range = dynamics::key_range(dynamics::keys(b), drag.index, last);
                         let to = time(pos).clamp(*range.start(), *range.end());
@@ -418,7 +492,9 @@ impl Studio {
             && let Some(p) = response.interact_pointer_pos()
         {
             self.jump(time(p));
-            if response.double_clicked()
+            if response.double_clicked() && hit.is_none() && surface {
+                self.surface_key(false);
+            } else if response.double_clicked()
                 && hit.is_none()
                 && let Some((i, key)) = field
             {
@@ -431,7 +507,7 @@ impl Studio {
                 self.finish_edit();
             }
         }
-        if (animate || field.is_some())
+        if (animate || field.is_some() || surface)
             && response.hovered()
             && !down
             && let Some(pos) = mouse
@@ -439,7 +515,12 @@ impl Studio {
             let t = hit.map_or_else(
                 || time(pos),
                 |i| {
-                    let keys = if let Some((at, key)) = field {
+                    let keys = if surface {
+                        self.node().get(&self.doc)["source"]["settings"]["keys"]
+                            .as_array()
+                            .unwrap()
+                            .as_slice()
+                    } else if let Some((at, key)) = field {
                         dynamics::keys(&self.doc["fields"][at][key])
                     } else {
                         tr.keys(self.node().get(&self.doc))

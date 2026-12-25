@@ -665,7 +665,7 @@ impl EmitterIR {
         let offset = |t: u32| offsets.get(t as usize).copied().unwrap_or_default();
         let static_path = s.keys.is_empty().then(|| s.sections(0));
         for (step, t) in ticks.take(n).enumerate() {
-            let at = self.placement.at(t, parents.at(self.group, t));
+            let at = super::kinematics::WorldFrame::new(self, parents, offsets, t);
             let animated;
             let line = if let Some(ref line) = static_path {
                 line
@@ -676,8 +676,8 @@ impl EmitterIR {
             let mut limited = false;
             let mut all = Vec::new();
             for (copy, cursor) in cursors.iter_mut().enumerate() {
-                let (map, rotation) = at.map(copy as u32);
-                let table = PathTable::new(line, map.shift(offset(t)));
+                let (map, rotation) = at.copy(copy as u32);
+                let table = PathTable::new(line, map);
                 let (sections, cut) = cursor.stroke(s, &table, step, count, limit);
                 limited |= cut;
                 let mut base = ParticleIR {

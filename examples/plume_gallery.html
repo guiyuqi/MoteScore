@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>流羽与衔光 · 星尘谱实机对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1017;color:#e7edf6;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1580px;padding:2.4vw 3vw 64px;margin:auto}header,nav,.line,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{padding:8px 0 24px}h1,h2,p,figure{margin:0}h1{font-size:clamp(27px,3.2vw,44px);font-weight:600;letter-spacing:.08em}h2{font-size:21px;font-weight:500}small,p,footer{color:#a9bacc}small{font-size:13px}.brand{color:#79dece;letter-spacing:.19em;font-size:12px}button,.control{font:inherit;cursor:pointer;border:1px solid #344352;border-radius:6px;background:#151f2c;color:#c5d2df;padding:7px 14px}button:hover{border-color:#72daca}button[aria-pressed=true]{color:#08181d;background:#79dece;border-color:#79dece}button:focus-visible,input:focus-visible{outline:2px solid #fdcd7c;outline-offset:3px}.buttons{display:flex;gap:6px;flex-wrap:wrap}nav{padding:15px 0;border-top:1px solid #2e3b4b}#grid{display:grid;gap:12px;grid-template-columns:repeat(var(--count),1fr)}figure{min-width:0;border-radius:10px;overflow:hidden;background:#141e29}figure .line,figure p{padding:10px 14px}figure p{font-size:13px;font-variant-numeric:tabular-nums}.frame{aspect-ratio:16/9;overflow:hidden;position:relative;cursor:crosshair;background:#090e13;touch-action:pan-y}img{width:100%;height:100%;display:block;transform:scale(var(--zoom,1));transform-origin:var(--x,50%) var(--y,50%)}.track{padding:17px 0;display:flex;align-items:center;gap:12px}input{min-width:30px;flex:1;accent-color:#79dece}output{font-variant-numeric:tabular-nums;color:#ffd28d;min-width:55px}.note{font-size:14px}.band{margin-top:28px;padding:20px 0;border-top:1px solid #263746}.table{overflow-x:auto}table{width:100%;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;border-collapse:collapse;margin:12px 0}th,td{padding:9px 14px 9px 0;border-bottom:1px solid #273443}th{font-weight:400;color:#aabac9;font-size:13px}th:first-child,td:first-child{text-align:left}em{font-style:normal;color:#ffd28d}summary{cursor:pointer;font-size:19px;padding-bottom:14px}video{display:block;width:100%;max-width:1024px;margin:0 auto 16px}footer{margin-top:28px;font-size:13px}#outliers{margin-top:12px;line-height:1.85}
+@media(max-width:850px){#grid{grid-template-columns:1fr}button{padding:6px 10px}.track{position:sticky;bottom:0;background:#0b1017;z-index:1;gap:5px}.track button{padding:6px 8px}main{padding:18px 4vw}header{align-items:flex-start}h1{margin-bottom:6px}figure p{padding:6px 12px}}
+</style>
+<main>
+<header><div><div class="brand">MOTESCORE　/　OBSERVER　　0.55</div><h1>流羽与衔光</h1><p>Java 1.21.8　·　四机位实机对照　·　540 张采样画面</p></div><div id="group" class="buttons"></div></header>
+<nav><div id="views" class="buttons"></div><div id="zoom" class="buttons"></div></nav>
+<div id="grid"></div>
+<div class="track"><button id="play">播放采样</button><button id="prev" aria-label="上一采样刻">‹</button><input aria-label="采样刻" id="tick" type="range" min="0" max="26"><button id="next" aria-label="下一采样刻">›</button><output></output></div>
+<p id="focus" class="note"></p><p class="note">移动指针同步放大同一位置。左右键切换采样刻。采样不等间隔，实时播放数据另列在表中。</p>
+<section class="band"><div class="line"><h2>负载与播放间隔</h2><small id="angle"></small></div>
+<div class="table"><table><thead><tr><th>作品</th><th>全程命令</th><th>峰值 / 刻</th><th>实时存活峰值</th><th>最长服务端刻 ms</th><th>最长帧 ms</th><th>最长收包间隔 ms</th></tr></thead><tbody></tbody></table></div>
+<p class="note">云汀每次播放 240 刻，云海 260 刻，再观察 40 刻余辉。存活量受原版彩尘随机寿命影响。超过 100 毫秒的主线程标记间隔用金色标出。</p>
+<div id="outliers"></div></section>
+<section class="band"><h2>同一动作，三种发射安排</h2><p>流羽沿羽缘送出金光，振翅时脱落碎金。一痕只加两道短光迹。衔光的三版共用幼龙动作。A 保留原造型，B 加入光珠、龙须与脊背流光，C 开启余辉分析并动态取舍。本体与随动合计每刻最多 97 点。</p></section>
+<details class="band" open><summary>流羽　·　正面短片</summary><video controls muted loop playsinline preload="metadata" src="plume.mp4"></video>
+<p class="note">8 轮实机逐刻采集，每轮连续 32 帧，按 20 帧 / 秒合成 12.8 秒无声短片。分段处的随机余辉可能变化。短片用于看动作，无法反映真实收包间隔。</p></details>
+<footer><span>星尘谱　/　艺术创作实验</span><span>全部粒子　·　统一灯光　·　1280 × 720</span></footer>
+</main>
+<script>
+const groups=/*ART*/[], repeats=/*REPEATS*/[], $=s=>document.querySelector(s), grid=$('#grid'), slider=$('#tick')
+const keys=['front','detail','side','top'], labels=['正面','近景','侧面','俯视']
+let group=0,view=0,zoom=0,timer
+function buttons(id,names,active,fn){
+ const row=$(id)
+ row.replaceChildren(...names.map((text,i)=>{
+  const b=document.createElement('button')
+  b.textContent=text;b.setAttribute('aria-pressed',i===active)
+  b.onclick=()=>{for(const btn of row.children)btn.setAttribute('aria-pressed',btn===b);fn(i)}
+  return b
+ }))
+}
+function stop(){clearInterval(timer);timer=null;$('#play').textContent='播放采样'}
+function move(delta){slider.value=(+slider.value+delta+27)%27;frame()}
+function frame(){
+ const data=groups[group],t=data.shots[+slider.value]
+ $('output').textContent=t+' t'
+ grid.querySelectorAll('img').forEach((img,i)=>{
+  img.src='frames/'+data.ids[i].id+'/'+keys[view]+'/'+String(t).padStart(4,'0')+'.png'
+  img.alt=data.ids[i].title+' '+labels[view]+' 第 '+t+' 刻'
+ })
+}
+function render(){
+ const {ids}=groups[group],v=keys[view]
+ grid.style.setProperty('--count',ids.length)
+ grid.innerHTML=ids.map((p,i)=>'<figure><div class="line"><b>'+p.title+'</b><small>'+('ABC'[i])+'</small></div><div class="frame"><img draggable="false"></div><p>逐刻存活峰值　'+p.views[v].exact.toLocaleString()+'</p></figure>').join('')
+ grid.querySelectorAll('.frame').forEach(box=>box.onpointermove=e=>{
+  const r=box.getBoundingClientRect()
+  grid.style.setProperty('--x',100*(e.clientX-r.x)/r.width+'%')
+  grid.style.setProperty('--y',100*(e.clientY-r.y)/r.height+'%')
+ })
+ $('#focus').textContent=group?'在第 103–145 刻对照龙首和身体的重叠。近景检查衔珠，俯视检查背部游光。':'第 70 刻看翼缘流光，第 107 刻看第一轮碎金，俯视比较两翼光迹。第 201 刻看滑翔中的余辉。'
+ $('#angle').textContent=labels[view]+'　/　首轮实时'
+ $('tbody').innerHTML=ids.map(p=>{
+  const a=p.views[v]
+  return '<tr>'+[p.title,p.particle_commands.toLocaleString(),p.peak_sites,a['live-1'].toLocaleString(),a.server,a.frame,a.stalls?'<em>'+a.gap+'</em>':a.gap].map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ }).join('')
+ const tests=repeats.filter(r=>r.view===v && ids.some(p=>p.id===r.id))
+ const entries=$('#outliers')
+ entries.replaceChildren()
+ if(!tests.length){
+  entries.textContent='本组当前机位未出现超过 100 ms 的刻间隔或超过 50 ms 的客户端帧。'
+ }else{
+  const caption=document.createElement('h3')
+  caption.textContent='当前机位的首测异常与复测记录'
+  entries.append(caption)
+  const panel=document.createElement('div')
+  panel.className='table'
+  const table=document.createElement('table')
+  const head=table.createTHead().insertRow()
+  for(const label of ['作品','轮次','最长标记间隔 ms','最长帧 ms','异常位置']){
+   const cell=document.createElement('th')
+   cell.textContent=label;head.append(cell)
+  }
+  const body=table.createTBody()
+  for(const run of tests){
+   const name=ids.find(p=>p.id===run.id).title
+   const kind={profile:'首测',recheck:'复测',quiet:'静置复测',client:'客户端复测'}[run.test]||run.test
+   const cause=run.stalls.join('、')||(run.frame>50?'客户端长帧':'无超限')
+   const row=body.insertRow()
+   for(const value of [name,kind+' '+run.trial,run.gap,run.frame,cause]){
+    const cell=row.insertCell()
+    cell.textContent=value
+   }
+   if(run.stalls.length||run.frame>50)row.style.color='#ffd28d'
+  }
+  panel.append(table);entries.append(panel)
+ }
+ frame()
+}
+function change(i){stop();group=i;slider.value=groups[i].shots.indexOf(i?121:136);render()}
+buttons('#group',['云汀 · 双版','云海 · 三版'],0,change)
+buttons('#views',labels,0,i=>{view=i;render()})
+buttons('#zoom',['原幅','2×','4×'],0,i=>{zoom=i;grid.style.setProperty('--zoom',2**zoom)})
+$('#play').onclick=()=>{if(timer)stop();else{timer=setInterval(()=>move(1),440);$('#play').textContent='暂停采样'}}
+$('#prev').onclick=()=>{stop();move(-1)}
+$('#next').onclick=()=>{stop();move(1)}
+slider.oninput=()=>{stop();frame()}
+document.addEventListener('keydown',e=>{if(e.target.matches('input,video'))return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stop();move(e.key==='ArrowRight'?1:-1)}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+change(0)
+</script>
+</html>

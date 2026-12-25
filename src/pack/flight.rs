@@ -1,5 +1,6 @@
 //! Flight runtime. One moving marker per projectile. A shared probe tests
 //! each swept segment, and only actual contacts invoke gameplay functions.
+pub(super) mod ccd;
 pub(super) mod chain;
 use super::*;
 use crate::flight::chain::Tree;
@@ -102,6 +103,7 @@ scoreboard players operation #peakops {b} > #ops {b}
 scoreboard players operation #work {b} += #ops {b}
 scoreboard players operation #objects {b} > #obj {b}"
         )?;
+        writeln!(dispatch, "\n{}", ccd::history(ns))?;
         function(&mut files, ns, "dispatch", &dispatch);
         for (cmd, mut action) in [
             ("pause", format!("tag @s add {ns}.pause")),
@@ -263,6 +265,10 @@ tag @s add {ns}.current
     for (i, target) in s.targets.iter().enumerate() {
         dummy(files, ns, n, i, target, &mut mock, &mut movement)?;
     }
+    writeln!(
+        step,
+        "execute unless entity @s[tag={ns}.real] as @e[tag={ns}.dummy] if score @s {ns}.ref = #ship {b} run function {ns}:ccd/save"
+    )?;
     step.push_str(&movement);
     if linked {
         writeln!(
@@ -337,18 +343,7 @@ tp @s ~ ~ ~ ~{yaw} {tilt}
     // Reuse identical movement scripts, including constant-speed stretches.
     let mut route = Vec::<(usize, usize, String)>::new();
     for (t, m) in plan.moves.iter().enumerate() {
-        let mut body = String::new();
-        for probe in &m.steps {
-            let [x, y, z] = probe.d.map(num);
-            writeln!(
-                body,
-                "execute at @s positioned ^{x} ^{y} ^{z} run function {ns}:probe/{n}
-execute if score #stop {b} matches 1 run return 0"
-            )?;
-            if probe.trail {
-                writeln!(body, "execute at @s run function {ns}:event/{n}/trail")?;
-            }
-        }
+        let mut body = ccd::movement(files, ns, n, m)?;
         if t + 1 == plan.moves.len() {
             writeln!(
                 body,
@@ -377,7 +372,7 @@ execute if score #stop {b} matches 1 run return 0"
     for (a, e, name) in route {
         writeln!(
             step,
-            "execute if score #stop {b} matches 0 if score @s {ns}.t matches {a}..{e} run function {ns}:{name}"
+            "execute if score #stop {b} matches 0 if score @s {ns}.t matches {a}..{e} at @s run function {ns}:{name}"
         )?;
     }
     writeln!(
@@ -482,7 +477,8 @@ fn feedback(
 
 fn collision(files: &mut Files, ns: &str, n: usize, s: &Shot) -> Result<()> {
     let b = format!("{ns}.b");
-    let r = num(s.radius);
+    ccd::terrain(files, ns)?;
+    ccd::install(files, ns, n, s)?;
     let mut probe = format!(
         "tp @s ~ ~ ~
 scoreboard players add #probes {b} 1
@@ -490,7 +486,9 @@ scoreboard players add #probes {b} 1
     );
     if s.blocks {
         writeln!(probe,"scoreboard players add #blocktest {b} 1
-execute if entity @s[tag={ns}.real] unless block ~ ~ ~ #{ns}:pass run return run function {ns}:wall/{n}
+scoreboard players set #solid {b} 0
+execute if entity @s[tag={ns}.real] unless block ~ ~ ~ #{ns}:pass run function {ns}:ccd/terrain
+execute if score #solid {b} matches 1.. run return run function {ns}:wall/{n}
 execute unless entity @s[tag={ns}.real] store result score #coord {b} run data get entity @s Pos[1] 64
 execute unless entity @s[tag={ns}.real] if score #coord {b} < @s {ns}.floor run return run function {ns}:wall/{n}")?;
         if s.wall.is_some() {
@@ -498,13 +496,17 @@ execute unless entity @s[tag={ns}.real] if score #coord {b} < @s {ns}.floor run 
 execute unless entity @s[tag={ns}.real] if score #coord {b} >= @s {ns}.wall run return run function {ns}:wall/{n}")?;
         }
     }
-    writeln!(probe,"execute if entity @s[tag={ns}.real] positioned ~ ~-1 ~ as @e[tag={ns}.hurt,tag=!{ns}.owned,distance=..{r},sort=nearest] unless score @s {ns}.bind = #caster {b} positioned ~ ~1 ~ run function {ns}:contact/{n}
-execute unless entity @s[tag={ns}.real] positioned ~ ~-1 ~ as @e[tag={ns}.dummy,distance=..{r},sort=nearest] if score @s {ns}.ref = #ship {b} positioned ~ ~1 ~ run function {ns}:contact/{n}")?;
     function(files, ns, &format!("probe/{n}"), &probe);
     function(
         files,
         ns,
         &format!("wall/{n}"),
+        &format!("scoreboard players operation #wallq {b} = #sampleq {b}\n"),
+    );
+    function(
+        files,
+        ns,
+        &format!("impact/{n}"),
         &format!("scoreboard players set #stop {b} 1\nfunction {ns}:event/{n}/block\n"),
     );
     let mut contact = format!(
@@ -564,7 +566,7 @@ pub(super) fn base(
     let mut load = String::new();
     for obj in [
         "b", "t", "id", "ref", "bind", "src", "dst", "pick", "count", "age", "floor", "wall",
-        "wait", "wave",
+        "wait", "wave", "hw", "hh", "p0", "p1", "p2", "toi",
     ] {
         writeln!(load, "scoreboard objectives add {ns}.{obj} dummy")?;
     }
@@ -583,6 +585,10 @@ pub(super) fn base(
         }
         writeln!(load, "scoreboard players set #lock {b} 0")?;
     }
+    for k in [2, 4, 128, 512] {
+        writeln!(load, "scoreboard players set #c{k} {b} {k}")?;
+    }
+    writeln!(load, "scoreboard players set #neg {b} -1")?;
     function(&mut files, ns, "load", &load);
     let mut reset = String::new();
     for k in COUNTERS {
