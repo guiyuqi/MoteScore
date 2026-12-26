@@ -27,6 +27,29 @@ class ResidentTests(unittest.TestCase):
         self.calls["running"].return_value = True
         shutil.copyfile(self.builds[0][0], lab.PACK)
 
+    def test_control_reload_requires_same_jvm_and_exact_content(self):
+        source = self.root / "controls"
+        source.mkdir()
+        (source / "load.mcfunction").write_text("return 1")
+        with patch.object(lab, "CONTROLS", source), \
+                patch.object(lab, "control_witness", return_value=dict(pid="42",files={"load":"1"})) as stamp:
+            self.assertTrue(lab.refresh_controls())
+            self.assertFalse(lab.refresh_controls())
+            stamp.return_value = dict(pid="43",files={"load":"1"})
+            self.assertTrue(lab.refresh_controls())
+            stamp.return_value = dict(pid="43",files={"load":"2"})
+            self.assertTrue(lab.refresh_controls())
+            self.assertTrue(lab.refresh_controls(force=True))
+            self.calls["reload_pack"].side_effect = RuntimeError("failed load")
+            with self.assertRaises(RuntimeError):
+                lab.refresh_controls(force=True)
+            self.calls["reload_pack"].side_effect = None
+            self.assertTrue(lab.refresh_controls())
+            stamp.return_value = None
+            self.assertTrue(lab.refresh_controls())
+            self.assertTrue(lab.refresh_controls())
+            self.assertFalse((self.root/"loaded-controls.json").exists())
+
     def pack(self, ns, tag="dispatch"):
         files = {"pack.mcmeta": b'{"pack":{"pack_format":81}}',
                  f"data/{ns}/function/spawn.mcfunction": b"return 1",

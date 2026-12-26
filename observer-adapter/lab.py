@@ -282,6 +282,58 @@ def reload_pack():
     check_enabled()
 
 
+def control_witness():
+    """Identify the current dedicated JVM and every installed control file."""
+    try:
+        pid = subprocess.check_output([*TMUX, "display-message", "-p", "-t", "lab", "#{pane_pid}"],
+                                      text=True, timeout=3).strip()
+        if not pid.isdigit():
+            return None
+        proc = Path("/proc") / pid
+        cmd = (proc / "cmdline").read_bytes().decode().split("\0")
+        if ((proc / "cwd").resolve(strict=True) != ROOT or "-jar" not in cmd
+                or "--nogui" not in cmd or (proc/"comm").read_text().strip() != "java"):
+            return None
+        # A restart, even after a reboot or PID reuse, invalidates the witness.
+        start = (proc / "stat").read_text().rsplit(")", 1)[1].split()[19]
+        boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        target = PACK.parent / "mcfx_lab"
+        files = {}
+        for p in target.rglob("*"):
+            if p.is_symlink():
+                return None
+            if p.is_file():
+                rel = p.relative_to(target).as_posix()
+                data = p.read_bytes()
+                if (CONTROLS / rel).read_bytes() != data:
+                    return None
+                files[rel] = [hashlib.sha256(data).hexdigest(), p.stat().st_ctime_ns]
+        if set(files) != {p.relative_to(CONTROLS).as_posix() for p in CONTROLS.rglob("*") if p.is_file()}:
+            return None
+        return dict(pid=pid, boot=boot, start=start, files=files) if files else None
+    except (OSError, subprocess.SubprocessError, UnicodeError, IndexError):
+        return None
+
+
+def refresh_controls(*, force=False):
+    """A failed or uncertain load never qualifies for reuse."""
+    stamp = ROOT / "loaded-controls.json"
+    if not force and stamp.is_file():
+        try:
+            saved = json.loads(stamp.read_bytes())
+            if saved and saved == control_witness():
+                return False
+        except (OSError, ValueError):
+            pass
+    stamp.unlink(missing_ok=True)
+    shutil.copytree(CONTROLS, PACK.parent / "mcfx_lab", dirs_exist_ok=True)
+    before = control_witness()
+    reload_pack()
+    if before and before == control_witness():
+        stamp.write_text(json.dumps(before))
+    return True
+
+
 def deploy(path, scene=None, *, force=False, receipt=None):
     staged = ROOT / "candidate.zip"
     shutil.copyfile(path, staged)

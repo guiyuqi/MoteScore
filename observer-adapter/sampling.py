@@ -336,8 +336,8 @@ def session(plan, tmp, *, persist=False):
             checkpoint.save(tmp / "active.json", dict(id=original["id"], sha256=original["sha256"],
                                                       lighting=previous_light))
         try:
-            shutil.copytree(lab.CONTROLS, lab.PACK.parent / "mcfx_lab", dirs_exist_ok=True)
-            lab.reload_pack()
+            refreshed = lab.refresh_controls(force=plan.get("deployment") == "reload")
+            print("实验室控制包已重载" if refreshed else "沿用已确认加载的控制包", file=sys.stderr)
             lab.stage(plan["lighting"])
             yield
         finally:

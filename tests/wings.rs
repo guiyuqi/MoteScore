@@ -1,5 +1,7 @@
 #[path = "support/petal_archive.rs"]
 mod petal_archive;
+#[path = "support/steady.rs"]
+mod steady;
 use anyhow::{Result, ensure};
 use mcfx::{
     effect::{
