@@ -4264,3 +4264,70 @@ fn eaves61_reopen_and_scrub_is_non_destructive() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn gui_only_from_blank_bamboo62() -> Result<()> {
+    for (id, title, steps) in [
+        (
+            "tingzhu",
+            "水镜 · 听竹",
+            &["骨架", "竹下支架", "疏竹映月", "承雨倾竹", "水过石阶"][..],
+        ),
+        ("yiqing", "水镜 · 一倾", &["骨架", "一节青竹", "竹端滴水"]),
+        (
+            "slip_a",
+            "水珠滑落 · 原版",
+            &["骨架", "水珠滑落", "滑至边缘"],
+        ),
+        (
+            "slip_b",
+            "水珠滑落 · 绑定",
+            &["骨架", "水珠滑落", "滑至边缘", "绑定冰轨"],
+        ),
+        (
+            "slip_c",
+            "水珠滑落 · 倾转",
+            &["骨架", "水珠滑落", "滑至边缘", "绑定冰轨", "冰面倾转"],
+        ),
+        ("edge62", "斜面描边", &["骨架", "设斜台", "描出四边"]),
+        ("spin62", "旋盾弹火", &["骨架", "画出盾轴", "转盾反弹"]),
+        ("flow62", "两段引流", &["骨架", "错开水渠", "引水过桥"]),
+    ] {
+        exercise(id, title, steps)?;
+    }
+    Ok(())
+}
+#[test]
+fn bamboo62_reopen_and_scrub_is_non_destructive() -> Result<()> {
+    for id in [
+        "tingzhu", "yiqing", "slip_a", "slip_b", "slip_c", "edge62", "spin62", "flow62",
+    ] {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.namespace, format!("fx{id}"));
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        let tick = r.app.tick;
+        let from = egui::pos2(280., 929.);
+        motion41_drag(&mut r, from, from + vec2(930., 0.), false);
+        assert_ne!(r.app.tick, tick, "{id}");
+        r.click("视图");
+        r.click("骨架");
+        r.draw(vec![]);
+        assert!(
+            source_bytes(&r.app.doc)? == src,
+            "{id} 检查交互面后作品被修改"
+        );
+        assert!(!r.app.dirty());
+        if id == "slip_b" {
+            r.click("冰面倾转");
+            let tilted = r.app.doc["contacts"].clone();
+            let c: Value = serde_json::from_slice(flow::builtin_bytes("slip_c")?)?;
+            assert_eq!(tilted, c["contacts"]);
+            r.app.history(true);
+            assert!(source_bytes(&r.app.doc)? == src);
+            r.app.history(false);
+            assert_eq!(r.app.doc["contacts"], tilted);
+        }
+    }
+    Ok(())
+}

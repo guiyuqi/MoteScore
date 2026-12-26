@@ -4,6 +4,8 @@ use egui::{Painter, Pos2, Stroke};
 use mcfx::effect::{PROTECTED_INDEX, RELEASE_INDEX};
 use std::f64::consts::TAU;
 
+use mcfx::effect::contact::surface::Pose;
+mod gizmos;
 pub(super) mod physics;
 
 const BLUE: Color32 = Color32::from_rgb(94, 180, 255);
@@ -11,8 +13,12 @@ const GOLD: Color32 = Color32::from_rgb(255, 198, 84);
 #[derive(Clone)]
 pub(super) struct Drag {
     start: Pos2,
-    center: V,
-    tip: V,
+    last: Pos2,
+    angle: f64,
+    pose: Pose,
+    base: Pose,
+    tick: u32,
+    motion: bool,
     original: Surface,
     next: Surface,
     handle: Grip,
@@ -23,6 +29,9 @@ enum Grip {
     Center,
     Tip,
     PanelCorner,
+    Rotate,
+    Scale,
+    Pivot,
 }
 fn add(a: V, b: V) -> V {
     std::array::from_fn(|i| a[i] + b[i])
@@ -42,7 +51,7 @@ fn unit(a: V) -> V {
 fn cross(a: V, b: V) -> V {
     std::array::from_fn(|i| a[(i + 1) % 3] * b[(i + 2) % 3] - a[(i + 2) % 3] * b[(i + 1) % 3])
 }
-fn axes(s: &Surface) -> (V, V) {
+pub(super) fn axes(s: &Surface) -> (V, V) {
     let n = unit(s.normal);
     let x = unit(cross(
         n,
@@ -69,49 +78,8 @@ fn tip(s: &Surface, c: V) -> V {
 fn project(camera: Camera, r: Rect, p: V) -> Pos2 {
     camera.project(r, p.map(|x| x as f32)).0
 }
-impl Drag {
-    fn update(&mut self, camera: Camera, r: Rect, pos: Pos2) {
-        if pos.distance(self.start) < 1. {
-            self.next = self.original.clone();
-            return;
-        }
-        let origin = if self.handle == Grip::Center {
-            self.center
-        } else {
-            self.tip
-        };
-        let k = camera.project(r, origin.map(|x| x as f32)).1;
-        let offset = camera.plane((pos - self.start) / k).map(f64::from);
-        let s = &mut self.next;
-        if self.handle == Grip::PanelCorner {
-            let (x, z) = axes(s);
-            let project = |axis: V| {
-                axis.into_iter()
-                    .zip(offset)
-                    .map(|(a, b)| a * b)
-                    .sum::<f64>()
-            };
-            for (i, axis) in [(0, x), (2, z)] {
-                s.half[i] = (self.original.half[i] + project(axis)).clamp(0.001, 10000.);
-            }
-        } else if self.handle == Grip::Tip {
-            let v = sub(add(self.tip, offset), self.center);
-            match s.shape {
-                Shape::Plane | Shape::Panel => {
-                    if norm(v) > 1e-5 {
-                        s.normal = unit(v)
-                    }
-                }
-                Shape::Box => s.half = v.map(|x| x.abs().clamp(0.01, 10000.)),
-                _ => s.radius = norm(v).clamp(0.01, 10000.),
-            }
-        } else {
-            s.center = add(self.original.center, offset).map(|x| (x * 10000.).round() / 10000.);
-        }
-    }
-}
-fn render(p: &Painter, camera: Camera, r: Rect, s: &Surface, c: V, active: bool) {
-    let map = |v| project(camera, r, add(c, v));
+fn render(p: &Painter, camera: Camera, r: Rect, s: &Surface, pose: Pose, active: bool) {
+    let map = |v| project(camera, r, pose.point(v));
     let stroke = Stroke::new(
         if active { 1.4 } else { 0.7_f32 },
         if active {
@@ -148,8 +116,13 @@ fn render(p: &Painter, camera: Camera, r: Rect, s: &Surface, c: V, active: bool)
             let size = if curve { s.radius.sqrt().min(3.) } else { 3. };
             let f = |a: f64, b: f64| {
                 if curve {
-                    [a, -(a * a + b * b) / s.radius, b]
-                } else if s.shape == Shape::Panel {
+                    let (u, v) = if s.design.is_some() {
+                        (a * s.half[0] / size, b * s.half[2] / size)
+                    } else {
+                        (a, b)
+                    };
+                    [u, -(u * u + v * v) / s.radius, v]
+                } else if s.shape == Shape::Panel || s.design.is_some() {
                     add(mul(x, a * s.half[0] / size), mul(z, b * s.half[2] / size))
                 } else {
                     add(mul(x, a), mul(z, b))
@@ -208,13 +181,13 @@ fn render(p: &Painter, camera: Camera, r: Rect, s: &Surface, c: V, active: bool)
     }
     if active {
         let origin = map([0.; 3]);
-        let t = project(camera, r, tip(s, c));
+        let t = map(tip(s, [0.; 3]));
         if s.shape != Shape::Terrain {
             p.arrow(origin, t - origin, (2., BLUE));
             p.circle_filled(t, 5., BLUE);
         }
-        if s.shape == Shape::Panel {
-            p.circle_filled(project(camera, r, panel_corner(s, c)), 5.5, MINT);
+        if let Some(at) = gizmos::corner(s) {
+            p.circle_filled(map(at), 5.5, MINT);
         }
         p.circle_filled(origin, 6., GOLD);
         p.circle_stroke(origin, 8., (1., Color32::WHITE));
@@ -238,42 +211,69 @@ impl Studio {
             self.contact.cancelled = down;
             return;
         }
+        if self.surface_editing() && self.contact.hide_surfaces {
+            self.camera.navigate(r, self.invert_x);
+            return;
+        }
         if pressed
+            && self.surface_editing()
             && let Some(pos) = start.filter(|p| rect.contains(*p))
-            && matches!(self.contact.page, 0 | independent::SURFACE)
-            && let Some((s, c)) = self.effect.contact_surface(self.contact.surface, self.tick)
         {
-            let handle = [
-                (Grip::Center, c),
-                (Grip::Tip, tip(s, c)),
-                (Grip::PanelCorner, panel_corner(s, c)),
-            ]
-            .into_iter()
-            .filter(|(grip, _)| match grip {
-                Grip::Center => true,
-                Grip::Tip => s.shape != Shape::Terrain,
-                Grip::PanelCorner => s.shape == Shape::Panel,
-            })
-            .find(|(_, v)| project(self.camera, rect, *v).distance(pos) < 10.);
-            if let Some((handle, tip)) = handle {
+            let active = self.contact.surface;
+            let motion = self.design_motion_open();
+            let picked = self
+                .effect
+                .contact_surface(active, self.tick)
+                .and_then(|(s, _)| {
+                    let pose = self.effect.surface_pose(active, self.tick)?;
+                    gizmos::pick(self.camera, rect, pos, pose, s, motion)
+                        .map(|grip| (s, pose, grip))
+                });
+            if let Some((s, pose, handle)) = picked {
+                let mut rest = s.clone();
+                if let Some(d) = &mut rest.design {
+                    d.keys.clear();
+                    d.angle = 0.;
+                }
+                let base = self
+                    .effect
+                    .surface_pose_for(&rest, self.tick)
+                    .unwrap_or(pose);
                 self.running = false;
                 self.contact.drag = Some(Drag {
                     start: pos,
-                    center: c,
-                    tip,
+                    last: pos,
+                    angle: 0.,
+                    pose,
+                    base,
+                    tick: self.tick,
+                    motion,
                     original: s.clone(),
                     next: s.clone(),
                     handle,
-                    slot: self.contact.surface,
+                    slot: active,
                 });
+            } else if let Some(i) = (0..32).find(|&i| {
+                self.effect
+                    .surface_pose(i, self.tick)
+                    .is_some_and(|pose| project(self.camera, rect, pose.center).distance(pos) < 10.)
+            }) {
+                self.running = false;
+                self.contact.surface = i;
             }
         }
         if let Some(d) = &mut self.contact.drag {
             if let Some(pos) = pos {
-                d.update(self.camera, rect, pos)
+                d.update(self.camera, rect, pos, ui.input(|i| i.modifiers.shift))
             }
             if !down {
                 let d = self.contact.drag.take().unwrap();
+                if r.double_clicked()
+                    && d.handle == Grip::Center
+                    && d.original.shape != Shape::Terrain
+                {
+                    self.contact.design.page = design::Page::Look;
+                }
                 if d.next != d.original
                     && self
                         .effect
@@ -286,7 +286,14 @@ impl Studio {
             }
             return;
         }
-        if self.independent_open() {
+        let attach = self.surface_editing()
+            && ui.input(|i| i.modifiers.shift)
+            && r.clicked()
+            && self
+                .effect
+                .contact_surface(self.contact.surface, self.tick)
+                .is_some_and(|(s, _)| s.design.is_some());
+        if self.independent_open() && !attach {
             self.physics_input(ui, r);
             return;
         }
@@ -304,11 +311,35 @@ impl Studio {
             .filter_map(|s| {
                 let i = (s.index & !PROTECTED_INDEX) as usize;
                 let v = self.effect.probe_position(s.emitter, i, self.tick)?;
-                let d = project(self.camera, rect, s.position).distance(mouse);
+                let d =
+                    project(self.camera, rect, if attach { v } else { s.position }).distance(mouse);
                 (d < 11.).then_some((d, s.emitter.to_owned(), i, v))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0));
         if let Some((_, id, i, _)) = picked {
+            if attach {
+                let slot = self.contact.surface;
+                let Some((surface, _)) = self.effect.contact_surface(slot, self.tick) else {
+                    return;
+                };
+                let mut next = surface.clone();
+                if let Some(d) = &mut next.design {
+                    d.orient = false;
+                }
+                next.bind = Some(id.clone());
+                next.anchor = Some(i);
+                if let Some(after) = self.effect.surface_pose_for(&next, self.tick)
+                    && let Some(before) = self.effect.surface_pose(slot, self.tick)
+                {
+                    next.center = add(surface.center, sub(before.center, after.center));
+                    self.doc["contacts"]["surfaces"][slot] = json!(next);
+                    self.message =
+                        format!("已跟随 {id} 的点 {i}，在面板中可开启朝向跟随或解除绑定");
+                    self.running = false;
+                    self.finish_edit();
+                }
+                return;
+            }
             self.message = format!("已拾取 {id} · 点 {i}，可添加规则或替换当前来源");
             self.contact.pick = Some((id, i));
             self.contact.page = 1;
@@ -316,31 +347,56 @@ impl Studio {
         }
     }
     pub(in crate::studio) fn contact_overlay(&self, ui: &Ui, rect: Rect, camera: Camera) {
+        if self.surface_editing() && self.contact.hide_surfaces {
+            return;
+        }
         let painter = ui.painter_at(rect);
         let project = |p| project(camera, rect, p);
         for i in 0..32 {
-            let Some((s, c)) = self.effect.contact_surface(i, self.tick) else {
+            let Some((saved, _)) = self.effect.contact_surface(i, self.tick) else {
                 break;
             };
-            if let Some(d) = self.contact.drag.as_ref().filter(|d| d.slot == i) {
-                render(
-                    &painter,
-                    camera,
-                    rect,
-                    &d.next,
-                    add(c, sub(d.next.center, s.center)),
-                    true,
-                );
-            } else {
-                render(
-                    &painter,
-                    camera,
-                    rect,
-                    s,
-                    c,
-                    i == self.contact.surface
-                        && matches!(self.contact.page, 0 | independent::SURFACE),
-                )
+            let active = i == self.contact.surface && self.surface_editing();
+            let draft = self
+                .contact
+                .drag
+                .as_ref()
+                .filter(|d| d.slot == i)
+                .map(|d| &d.next)
+                .or_else(|| self.contact.draft.as_ref()?.surfaces.get(i));
+            let s = draft.unwrap_or(saved);
+            let Some(pose) = self.effect.surface_pose_for(s, self.tick) else {
+                continue;
+            };
+            render(&painter, camera, rect, s, pose, active);
+            if !active {
+                if self.surface_editing() {
+                    painter.circle_stroke(project(pose.center), 4., (1.4, DIM));
+                }
+                continue;
+            }
+            if let Some(d) = &s.design {
+                if self.contact.design.page == design::Page::Motion {
+                    let angle = d.angle + d.at(self.tick.into()).angle;
+                    let axis = project(add(pose.pivot, pose.direction(unit(d.axis))));
+                    gizmos::Dial::new(camera, rect, pose).paint(&painter, axis, angle, pose.scale);
+                }
+                if draft.is_some() || self.contact.design.page == design::Page::Check {
+                    let preview = s.outline(pose, self.tick);
+                    let step = preview.len().div_ceil(1024).max(1);
+                    for (i, m) in preview.iter().enumerate() {
+                        if m.corner {
+                            painter.circle_stroke(project(m.position), 5., (1.6, GOLD));
+                        } else if draft.is_some() && i % step == 0 {
+                            let [r, g, b] = m.color.map(|x| (x * 255.) as u8);
+                            painter.circle_filled(
+                                project(m.position),
+                                2.,
+                                Color32::from_rgb(r, g, b),
+                            );
+                        }
+                    }
+                }
             }
         }
         if self.independent_open() {

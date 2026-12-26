@@ -29,7 +29,9 @@ impl Studio {
         let plume = self.tab == Tab::Bones && self.rig.page == 12 && !self.tools.load;
         let adapting = self.tab == Tab::Bones && self.rig.page == 11 && !self.tools.load;
         let posed = self.tab == Tab::Bones && matches!(self.rig.page, 8..=10) && !self.tools.load;
-        let graph_height = if adapting {
+        let graph_height = if self.design_motion_open() && !self.tools.load {
+            (ctx.content_rect().height() * 0.13).clamp(82., 134.)
+        } else if adapting {
             66.
         } else if posed || plume {
             (ctx.content_rect().height() * 0.19).clamp(105., 180.)
@@ -123,6 +125,7 @@ impl Studio {
                                 let r=&self.doc["emitters"][self.selected]["emission"]["events"]["rules"][self.channels.events.rule];
                                 ui.colored_label(MINT,if r["pattern"].is_object(){"色条调延迟 · 白点调时长"}else{"点击定位 · 拖动色条改延迟"});return;
                             }
+                            if self.design_motion_open(){ui.colored_label(MINT,"交互面转角   ·   拖菱形改时刻   ·   双击加帧");return;}
                             if self.independent_open(){ui.colored_label(MINT,"碰撞时刻   ·   点标记定位   ·   滚轮缩放");return;}
                             if self.contact_open(){ui.colored_label(MINT,"接触时刻   ·   点标记检查   ·   滚轮缩放");return;}
                             if self.formation_open(){

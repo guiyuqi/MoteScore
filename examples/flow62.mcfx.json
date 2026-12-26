@@ -1,0 +1,309 @@
+{
+  "contacts": {
+    "budget": 42,
+    "max_events": 256,
+    "merge": 0.15,
+    "per_tick": 12,
+    "simulation": {
+      "emitters": [
+        {
+          "center": [
+            -2.46,
+            6.07,
+            0.0
+          ],
+          "color": [
+            0.73,
+            0.94,
+            1.0
+          ],
+          "drag": 0.008,
+          "end": 70,
+          "gravity": 0.013,
+          "half": [
+            0.15,
+            0.0,
+            0.34
+          ],
+          "interval": 31,
+          "kind": "rain",
+          "life": 118,
+          "overrides": [
+            {
+              "action": "slide",
+              "friction": 0.009,
+              "hold": 2,
+              "style": "none",
+              "surface": "high"
+            },
+            {
+              "action": "slide",
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "count": 4,
+              "friction": 0.01,
+              "hold": 4,
+              "life": 5,
+              "radius": 0.2,
+              "style": "flash",
+              "surface": "low"
+            },
+            {
+              "action": "vanish",
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "count": 9,
+              "life": 17,
+              "radius": 1.25,
+              "style": "ripple",
+              "surface": "water"
+            }
+          ],
+          "radius": 0.078,
+          "scale": 0.89,
+          "seed": 26,
+          "source": "bridge",
+          "start": 0,
+          "trail": 2,
+          "velocity": [
+            0.005,
+            -0.03,
+            0.0
+          ]
+        }
+      ],
+      "max_depth": 1,
+      "max_impacts": 6,
+      "max_live": 96,
+      "max_tests": 80000
+    },
+    "surfaces": [
+      {
+        "center": [
+          -1.85,
+          4.61,
+          0.0
+        ],
+        "design": {
+          "accent": [
+            1.0,
+            0.72,
+            0.31
+          ],
+          "back": [
+            0.09,
+            0.56,
+            0.47
+          ],
+          "color": [
+            0.35,
+            0.88,
+            0.49
+          ],
+          "divisions": 6,
+          "interval": 4,
+          "mode": "rails",
+          "size": 0.61,
+          "source": "bridge"
+        },
+        "half": [
+          1.5618588412529475,
+          1.0,
+          0.53
+        ],
+        "id": "high",
+        "material": "stone",
+        "normal": [
+          0.38,
+          1.0,
+          0.0
+        ],
+        "shape": "panel"
+      },
+      {
+        "center": [
+          1.24,
+          2.62,
+          0.0
+        ],
+        "design": {
+          "accent": [
+            1.0,
+            0.72,
+            0.31
+          ],
+          "back": [
+            0.09,
+            0.56,
+            0.47
+          ],
+          "color": [
+            0.35,
+            0.88,
+            0.49
+          ],
+          "divisions": 6,
+          "interval": 4,
+          "mode": "rails",
+          "size": 0.61,
+          "source": "bridge"
+        },
+        "half": [
+          2.1435902686847594,
+          1.0,
+          0.53
+        ],
+        "id": "low",
+        "material": "stone",
+        "normal": [
+          0.47,
+          1.0,
+          0.0
+        ],
+        "shape": "panel"
+      },
+      {
+        "center": [
+          0.0,
+          0.93,
+          0.0
+        ],
+        "id": "water",
+        "material": "water",
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "bridge",
+      "label": "渠头 · 三星",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 3,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                -2.73,
+                6.17,
+                0.0
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.35,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.46,
+                6.07,
+                0.0
+              ],
+              "color": [
+                0.73,
+                0.94,
+                1.0
+              ],
+              "grain": 0.55,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.19,
+                6.17,
+                0.0
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.35,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "flow62",
+  "label": "两段引流",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

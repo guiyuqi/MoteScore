@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 mod geometry;
 pub mod independent;
+pub mod surface;
 use geometry::{add, basis, mul};
 mod visuals;
 
@@ -29,6 +30,8 @@ pub enum Shape {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Surface {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub design: Option<surface::Design>,
     pub id: String,
     pub shape: Shape,
     #[serde(skip_serializing_if = "independent::Material::is_stone")]
@@ -44,6 +47,7 @@ pub struct Surface {
 impl Default for Surface {
     fn default() -> Self {
         Self {
+            design: None,
             id: "water".into(),
             shape: Shape::Plane,
             material: Default::default(),
@@ -305,6 +309,10 @@ impl Program {
                     && (s.shape != Shape::Terrain || !s.boxes.is_empty()),
                 "交互地形需要有效的实体方块"
             );
+            if let Some(d) = &s.design {
+                d.validate(e, s)?;
+                sources.insert(&d.source);
+            }
             if let Some(id) = &s.bind {
                 let i = idx(e, id)?;
                 ensure!(
@@ -449,10 +457,18 @@ impl Rule {
                     self.mark(changes.entry(key).or_default());
                     continue;
                 }
-                let (a, b) = (s.origin(e, tick - 1), s.origin(e, tick));
+                // Animated surfaces integrate free motion in world space. Only
+                // attached points are stored in the rotating local frame.
+                let motion = s.moving_frame().then(|| surface::Motion::new(s, e, tick));
+                let (a, b) = if motion.is_some() {
+                    ([0.; 3], [0.; 3])
+                } else {
+                    (s.origin(e, tick - 1), s.origin(e, tick))
+                };
                 let (p, v) = if let Some(d) = &mut body {
                     if self.response == Response::Stick {
-                        changes.entry(key).or_default().position = Some(add(b, d.pos));
+                        changes.entry(key).or_default().position =
+                            Some(motion.map_or_else(|| add(b, d.pos), |m| m.b.point(d.pos)));
                         continue;
                     }
                     d.velocity[1] -= self.gravity;
@@ -461,20 +477,25 @@ impl Rule {
                     let p = delta(probe.at(e, tick - 1), a);
                     (p, delta(delta(probe.at(e, tick), b), p))
                 };
-                report.tests += 1;
-                let hit = s.hit(
-                    p,
-                    v,
-                    if body.is_some() {
-                        Trigger::Touch
-                    } else {
-                        self.on
-                    },
-                    self.near,
+                report.tests += motion.map_or(1, |m| m.steps);
+                ensure!(
+                    report.tests <= 2_000_000,
+                    "旋转交互面检测过多，请减少检测点或缩短时段"
                 );
+                let trigger = if body.is_some() {
+                    Trigger::Touch
+                } else {
+                    self.on
+                };
+                let hit = match motion {
+                    Some(m) => m.probe(s, p, v, trigger, self.near),
+                    None => s.hit(p, v, trigger, self.near),
+                };
                 if let Some((fraction, local, normal)) = hit {
                     let position = add(add(a, mul(delta(b, a), fraction)), local);
-                    let strength = dot(v, normal).abs();
+                    let carrier = motion.map_or([0.; 3], |m| m.velocity(position, fraction));
+                    let relative = delta(v, carrier);
+                    let strength = dot(relative, normal).abs();
                     // Resting contacts still block penetration. They are not
                     // fresh impacts and must not emit sparks on every gravity step.
                     if tick >= next
@@ -492,7 +513,7 @@ impl Rule {
                             rule: number,
                             point,
                             position,
-                            velocity: v,
+                            velocity: relative,
                             normal,
                             strength,
                             accepted: false,
@@ -509,7 +530,16 @@ impl Rule {
                                 left: self.bounces,
                             });
                             d.pos = add(local, mul(normal, 1e-7));
+                            d.velocity = relative;
                             self.react(d, normal);
+                            if let Some(m) = motion {
+                                if self.response == Response::Stick {
+                                    d.pos = m.at(fraction).local(d.pos);
+                                } else {
+                                    let inherit = s.design.as_ref().unwrap().inherit;
+                                    d.velocity = add(d.velocity, mul(carrier, inherit));
+                                }
+                            }
                             d.pos = add(d.pos, mul(d.velocity, 1. - fraction));
                         }
                     }
@@ -517,7 +547,10 @@ impl Rule {
                     d.pos = add(p, v)
                 }
                 if let Some(d) = &body {
-                    changes.entry(key).or_default().position = Some(add(b, d.pos));
+                    changes.entry(key).or_default().position = Some(match motion {
+                        Some(m) if self.response == Response::Stick => m.b.point(d.pos),
+                        _ => add(b, d.pos),
+                    });
                 }
                 if permanent {
                     self.mark(changes.entry(key).or_default());
@@ -537,11 +570,19 @@ impl Effect {
             r.evaluate(self, s, i, &mut report, &mut changes)?;
         }
         let mut rows = visuals::bake(self, &program, &mut report, &changes)?;
-        let simulation = program
-            .simulation
-            .as_ref()
-            .map(|sim| independent::bake(self, &program, sim, &mut rows))
-            .transpose()?;
+        let simulation = if program.simulation.is_some()
+            || program.surfaces.iter().any(|s| s.design.is_some())
+        {
+            let empty = independent::Simulation::default();
+            Some(independent::bake(
+                self,
+                &program,
+                program.simulation.as_ref().unwrap_or(&empty),
+                &mut rows,
+            )?)
+        } else {
+            None
+        };
         self.counts = SiteCounts {
             peak: rows.iter().map(Vec::len).max().unwrap_or_default(),
             events: rows.iter().filter(|r| !r.is_empty()).count(),
@@ -563,7 +604,7 @@ impl Effect {
             return None;
         }
         let s = self.contacts.as_ref()?.program.surfaces.get(i)?;
-        Some((s, s.origin(self, t)))
+        Some((s, s.pose(self, t).center))
     }
     pub fn probe_position(&self, id: &str, point: usize, t: u32) -> Option<Vec3> {
         let layer = idx(self, id).ok()?;

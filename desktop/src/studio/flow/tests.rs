@@ -828,7 +828,15 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "yanyu"
+            "tingzhu"
+                | "yiqing"
+                | "slip_a"
+                | "slip_b"
+                | "slip_c"
+                | "edge62"
+                | "spin62"
+                | "flow62"
+                | "yanyu"
                 | "yudi"
                 | "pond_a"
                 | "pond_b"

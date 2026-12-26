@@ -744,7 +744,8 @@ impl Studio {
                                         self.toggle_focus();
                                     }
                                     if assembly::hit(ui.selectable_label(self.contact_open() && !self.independent_open(), "空间交互").on_hover_text("编辑接触面、关联响应和触发时刻"),"空间交互"){self.toggle_contact();}
-                                    if assembly::hit(ui.selectable_label(self.independent_open(), "粒子物理").on_hover_text("连续发射，设置材质，跟踪单颗粒子的碰撞与运动"), "粒子物理"){self.toggle_independent();}
+                                    if assembly::hit(ui.selectable_label(self.independent_open() && !self.design_active(), "粒子物理").on_hover_text("连续发射，设置材质，跟踪单颗粒子的碰撞与运动"), "粒子物理"){self.toggle_independent();}
+                                    if assembly::hit(ui.selectable_label(self.design_active(), "交互造型").on_hover_text("绘制交互面、绑定图层与编辑转动动画"),"交互造型"){self.toggle_design();}
                                 });
                                 group(ui, "镜头", |ui| {
                                     if ui.button("复位").clicked() {
@@ -769,7 +770,11 @@ impl Studio {
                                 group(ui, "辅助显示", |ui| {
                                     ui.checkbox(&mut self.ghost, "近似残影");
                                     ui.checkbox(&mut self.guide, "轨迹");
-                                    ui.checkbox(&mut self.editor.observe, "隐藏手柄");
+                                    if self.surface_editing() {
+                                        assembly::hit(ui.checkbox(&mut self.contact.hide_surfaces,"隐藏手柄").on_hover_text("临时隐藏交互面和编辑辅助线"),"隐藏交互面手柄");
+                                    } else {
+                                        ui.checkbox(&mut self.editor.observe, "隐藏手柄");
+                                    }
                                 });
                                 group(ui, "姿势参照", |ui| self.pose_picker(ui));
                             }

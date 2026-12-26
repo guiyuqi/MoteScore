@@ -188,3 +188,6 @@ fn dropped_terrain_keeps_observer_profiles_and_undo_restores_the_water() -> Resu
 
 #[path = "tests61.rs"]
 mod independent61;
+
+#[path = "tests62.rs"]
+mod surface62;

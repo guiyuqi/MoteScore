@@ -2,6 +2,7 @@
 //! templates are read: rigging, contact and focus all use the normal tools.
 use super::*;
 use serde::Serialize;
+mod bamboo;
 mod eaves;
 mod water;
 const GOLD: V = [1., 0.72, 0.31];
@@ -402,17 +403,14 @@ impl Studio {
         self.rig.rest = false;
         self.rig.page = 2;
         self.jump(tick);
-        self.camera.target = [0., 3.15, 0.];
-        self.camera.zoom = 0.8;
-        self.camera.yaw = 0.;
-        self.camera.pitch = 0.07;
+        self.camera = self.mirror_camera();
         self.message = "视图 → 视觉焦点   ·   F6 检查构图   ·   Ctrl+Z 撤销这一步".into();
     }
     pub(super) fn mirror_guide(&mut self, ui: &mut Ui) -> bool {
         if self.parent.is_some() || self.rig.page == 11 {
             return false;
         }
-        if self.eaves_guide(ui) || self.water_guide(ui) {
+        if self.bamboo_guide(ui) || self.eaves_guide(ui) || self.water_guide(ui) {
             return true;
         }
         let len = self.doc["timeline"]["duration_ticks"].as_u64().unwrap_or(0);

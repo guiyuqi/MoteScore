@@ -7,6 +7,7 @@ use super::{
 use eframe::egui::{self, Color32, DragValue, Rect, Ui};
 use mcfx::effect::contact::{Program, Report, Response, Rule, Shape, Style, Surface, Trigger};
 use serde_json::{Value, json};
+mod design;
 mod independent;
 mod viewport;
 type V = [f64; 3];
@@ -14,6 +15,7 @@ type V = [f64; 3];
 pub(super) struct Panel {
     pub open: bool,
     pub page: usize,
+    pub hide_surfaces: bool,
     surface: usize,
     rule: usize,
     pick: Option<(String, usize)>,
@@ -21,6 +23,7 @@ pub(super) struct Panel {
     cancelled: bool,
     drag: Option<viewport::Drag>,
     physics: independent::Inspector,
+    design: design::Editor,
 }
 fn read(doc: &Value) -> Program {
     doc.get("contacts")
@@ -114,25 +117,19 @@ fn shape(s: Shape) -> &'static str {
     }
 }
 impl Panel {
-    fn surface_panel(&mut self, ui: &mut Ui, doc: &Value, p: &mut Program) {
-        ui.horizontal_wrapped(|ui| {
-            if p.surfaces.len() < 32 && button(ui, "添加交互面") {
-                self.surface = p.surfaces.len();
-                p.surfaces.push(fresh(p, [0., 1., 0.]));
-            }
-            for (i, s) in p.surfaces.iter().enumerate() {
-                ui.selectable_value(
-                    &mut self.surface,
-                    i,
-                    format!("{} · {}", i + 1, shape(s.shape)),
-                );
-            }
-        });
-        ui.small("金点移动，蓝点调法线或范围。拖入 .terrain.json 添加场地。");
+    fn geometry_panel(
+        &mut self,
+        ui: &mut Ui,
+        doc: &Value,
+        p: &mut Program,
+        effect: &mcfx::effect::Effect,
+        tick: u32,
+    ) {
         let Some(s) = p.surfaces.get_mut(self.surface) else {
+            ui.small("拖入 .terrain.json 可添加实机场地。");
             return;
         };
-        ui.separator();
+        ui.small("金点移动，蓝点调法线或范围。Shift 拖动吸附。");
         let mut shapes = vec![
             Shape::Plane,
             Shape::Panel,
@@ -141,7 +138,7 @@ impl Panel {
             Shape::Cylinder,
             Shape::Curve,
         ];
-        if !s.boxes.is_empty() {
+        if !s.boxes.is_empty() && s.design.is_none() {
             shapes.push(Shape::Terrain)
         }
         menu(
@@ -176,10 +173,14 @@ impl Panel {
                         s.normal = s.normal.map(|v| -v);
                     }
                 });
-                if s.shape == Shape::Panel {
+                if s.shape == Shape::Panel || s.design.is_some() {
                     field(ui, "半宽", &mut s.half[0], 0.001, 10000.);
                     field(ui, "半长", &mut s.half[2], 0.001, 10000.);
-                    ui.small("绿点调半宽与半长，滑出边沿后可继续下落。");
+                    ui.small(if s.shape == Shape::Panel {
+                        "绿点调半宽与半长，滑出边沿后可继续下落。"
+                    } else {
+                        "半宽与半长只限制绘制范围。物理判定延伸至整个平面。"
+                    });
                 } else {
                     ui.small("法线朝外，另一侧视为内部。");
                 }
@@ -202,33 +203,17 @@ impl Panel {
                 );
                 if shape == Shape::Cylinder {
                     field(ui, "半高", &mut s.half[1], 0.001, 10000.);
+                } else if shape == Shape::Curve && s.design.is_some() {
+                    field(ui, "绘制半宽", &mut s.half[0], 0.001, 10000.);
+                    field(ui, "绘制半长", &mut s.half[2], 0.001, 10000.);
+                    ui.small("弧面判定延伸到绘制范围之外。");
                 }
             }
         }
         if self.page == independent::SURFACE {
             self.physics.response_panel(ui, &mut p.simulation, s);
         }
-        let mut options = vec![(None, "固定")];
-        options.extend(
-            labels(doc)
-                .into_iter()
-                .filter(|(id, _)| !p.rules.iter().any(|r| r.template.as_ref() == Some(id)))
-                .map(|(id, title)| (Some(id), title)),
-        );
-        let prev = s.bind.clone();
-        menu(ui, "跟随", &mut s.bind, &options);
-        if prev != s.bind {
-            s.anchor = None
-        }
-        if s.bind.is_some() {
-            let mut point = s.anchor.is_some();
-            if ui.checkbox(&mut point, "跟随单个造型点").changed() {
-                s.anchor = point.then_some(0)
-            }
-            if let Some(i) = &mut s.anchor {
-                ui.add(DragValue::new(i).prefix("点号 ").range(0..=16383));
-            }
-        }
+        design::binding(ui, doc, s, &p.rules, effect, tick);
         let used = p.rules.iter().filter(|r| r.surface == s.id).count();
         ui.separator();
         if used > 0 {
@@ -571,6 +556,7 @@ impl Studio {
         self.focus.open = false;
         self.contact = Panel {
             open: !self.contact.open || self.independent_open(),
+            surface: self.contact.surface,
             ..Default::default()
         };
         if self.contact.open {
@@ -631,7 +617,7 @@ impl Studio {
         self.contact.rule = self.contact.rule.min(p.rules.len().saturating_sub(1));
         self.contact.surface = self.contact.surface.min(p.surfaces.len().saturating_sub(1));
         match self.contact.page {
-            0 | independent::SURFACE => self.contact.surface_panel(ui, &self.doc, &mut p),
+            0 | independent::SURFACE => self.surface_panel(ui, &mut p, duration),
             1 => self
                 .contact
                 .rule_panel(ui, &self.doc, &mut p, self.tick, duration, self.selected),
@@ -683,6 +669,10 @@ impl Studio {
         }
     }
     pub(super) fn contact_timeline(&mut self, ui: &Ui, rect: Rect, response: &egui::Response) {
+        if self.design_motion_open() {
+            self.design_timeline(ui, rect, response);
+            return;
+        }
         if self.independent_open() {
             self.physics_timeline(ui, rect, response);
             return;
@@ -747,6 +737,22 @@ pub(super) fn prune(doc: &mut Value) {
         if s.bind.as_ref().is_some_and(|n| !ids.contains(n)) {
             s.bind = None;
             s.anchor = None;
+            if let Some(d) = &mut s.design {
+                d.orient = false;
+            }
+        }
+        if let Some(d) = &mut s.design
+            && !ids.contains(&d.source)
+        {
+            if let Some(source) = ids
+                .iter()
+                .find(|id| !p.rules.iter().any(|r| r.template.as_ref() == Some(*id)))
+            {
+                d.source = source.clone();
+                d.replace = false;
+            } else {
+                s.design = None;
+            }
         }
     }
     doc["contacts"] = json!(p);

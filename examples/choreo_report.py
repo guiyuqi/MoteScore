@@ -2,7 +2,9 @@
 import argparse
 import hashlib
 import json
+import re
 import shutil
+from collections import Counter
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 from rig_report import ROOT, DIST, VIEWS, corpus, timing_report
@@ -56,24 +58,36 @@ EAVES_TITLES = dict(yanyu='檐雨', yudi='余滴', pond_a='雨落池塘 · 原�
                     wall61='火星撞墙', slip61='水珠滑落', leaf61='落叶归根')
 
 
+BAMBOO = [('reed', ('tingzhu', 'yiqing')),
+          ('ramp', ('slip_a', 'slip_b', 'slip_c')),
+          ('practice', ('edge62', 'spin62', 'flow62'))]
+BAMBOO_TITLES = dict(tingzhu='听竹', yiqing='一倾', slip_a='水珠滑落 · 原版',
+                     slip_b='水珠滑落 · 绑定', slip_c='水珠滑落 · 倾转',
+                     edge62='斜面描边', spin62='旋盾弹火', flow62='两段引流')
+
+
 def contact_resume(directory, archive):
     """Verify the paused camera pass against the final archive, including images."""
     def read(file):
         return json.loads((directory / file).read_bytes())
 
-    start = read("pass-one.json")
+    interrupted = (directory / "interrupted.json").is_file()
+    start = read("interrupted.json" if interrupted else "pass-one.json")
     finish = read("checkpoint.json")
     pause = read("pause.json")
     resumed = read("resumed.json")
     confirmed = read("verified.json")
-    first = "A/front/exact"
-    if (set(start["passes"]) != {first} or len(finish["passes"]) != 24
-            or start["passes"][first] != finish["passes"][first]
+    kept = start["passes"]
+    remaining = set(finish["passes"]) - set(kept)
+    if (not kept or not remaining or len(finish["passes"]) != 24
+            or (not interrupted and set(kept) != {"A/front/exact"})
+            or any(finish["passes"].get(phase) != evidence for phase, evidence in kept.items())
             or start["plan"] != finish["plan"]
-            or pause["verified"] != 1 or len(pause["pending"]) != 23
-            or resumed["verified"] != 24 or resumed["reused"] != 1
-            or confirmed["verified"] != 24 or confirmed["pending"]
-            or any(step["needsRollback"] for step in (pause, resumed, confirmed))):
+            or pause["verified"] != len(kept) or pause["pending"] != sorted(remaining)
+            or pause["needsRollback"] != interrupted
+            or resumed["verified"] != 24 or resumed["reused"] != len(kept)
+            or confirmed["verified"] != 24
+            or any(step["needsRollback"] or step["pending"] for step in (resumed, confirmed))):
         raise ValueError("续测前后已提交的轮次或采集计划不一致")
     with ZipFile(archive) as z:
         if hashlib.sha256(z.read("plan.json")).hexdigest() != start["plan"]:
@@ -90,6 +104,9 @@ def contact_samples(archive, group, *, timeline=False):
         plan = json.loads(z.read("plan.json"))
         if plan["version"] != "1.21.8" or plan["lighting"] != "studio" or plan["aim"] != 3.15:
             raise ValueError("接触实测版本、灯光或瞄准高度不同")
+        if timeline and (len(plan["shots"]) != 27 or plan["shots"] != sorted(set(plan["shots"]))
+                         or plan["shots"][0] < 0 or plan["shots"][-1] >= plan["length"]):
+            raise ValueError("采样画面须有 27 个按时间排列且不重复的刻")
         for key, item, pack in zip("ABC", group["ids"], plan["packs"]):
             expected = None
             for view in VIEWS:
@@ -97,6 +114,8 @@ def contact_samples(archive, group, *, timeline=False):
                     raw = json.loads(z.read(f"{key}/{view}/{phase}/raw.json"))
                     if (raw["width"], raw["height"], raw["maxFps"]) != (1280, 720, 120):
                         raise ValueError("实机画面尺寸或帧率设置不符")
+                    if timeline and any(f["tick"] != i for i, f in enumerate(raw["fences"])):
+                        raise ValueError(f"{item['id']} / {view} / {phase} 收包时间轴缺帧或错位")
                     counts = [(f["packets"], f["requested"]) for f in raw["fences"]]
                     if len(counts) != plan["length"] or (expected is not None and counts != expected):
                         raise ValueError(f"{item['id']} 不同机位逐刻发射不一致")
@@ -109,13 +128,74 @@ def contact_samples(archive, group, *, timeline=False):
                     if phase == "exact":
                         if timeline:
                             ticks = list(range(plan["length"]))
-                            if any([row["tick"] for row in raw[field]] != ticks
-                                   for field in ("samples", "fences")):
+                            if [row["tick"] for row in raw["samples"]] != ticks:
                                 raise ValueError(f"{item['id']} 逐刻回放的时间轴缺帧或错位")
                             item["packets"] = packets
                             item["views"][view]["alive"] = [sample["alive"] for sample in raw["samples"]]
                         item["views"][view]["at"] = [
                             [counts[t][0], raw["samples"][t]["alive"]] for t in plan["shots"]]
+
+
+def emission_track(archive, run):
+    """Compare fenced emissions, not the random lifetime of client dust."""
+    raw = json.loads(archive.read(f"{run}/raw.json"))
+    samples = raw["samples"]
+    if (not samples or any(s["evicted"] for s in samples)
+            or samples[-1]["alive"] or samples[-1]["pending"]):
+        raise ValueError(f"{run} 发现粒子驱逐或尾段残留")
+    fences = raw["fences"]
+    if any(f["tick"] != i for i, f in enumerate(fences)):
+        raise ValueError(f"{run} 逐刻记录缺帧或错位")
+    return [(f["tick"], f["packets"], f["requested"]) for f in fences]
+
+
+def slip_reference(reference, current):
+    """The same effect changed from slot B in the 0.61 exercises to slot A."""
+    with ZipFile(reference) as old, ZipFile(current) as new:
+        a, b = [json.loads(z.read("plan.json")) for z in (old, new)]
+        for field in ("version", "views", "shots", "length", "runs", "lighting", "aim"):
+            if a[field] != b[field]:
+                raise ValueError(f"水珠滑落两版的采集设置不同 · {field}")
+        before, after = a["packs"][1], b["packs"][0]
+        if (before["id"], after["id"]) != ("slip61", "slip_a") or before["costs"] != after["costs"]:
+            raise ValueError("基准应为 0.61 练习组的水珠滑落，且命令预算应与原版相同")
+        for view in VIEWS:
+            for phase in ("exact", "live-1"):
+                run = f"{view}/{phase}"
+                if emission_track(old, f"B/{run}") != emission_track(new, f"A/{run}"):
+                    raise ValueError(f"水珠滑落与 0.61 的逐刻发射不同 · {run}")
+    print("水珠滑落与 0.61 四机位的逐刻、实时收包及发射数量一致")
+
+
+def verify_static_binding(folder, variants):
+    """Binding may reorder layers. Each tick must still emit identical particles."""
+    def particles(item):
+        name, packets = item["id"], item["packets"]
+        rows = Counter()
+        with ZipFile(pack_path(folder, name)) as pack:
+            # Several ticks may share a compiled frame, including non-adjacent ticks.
+            ns = json.loads(pack.read("mcfx-manifest.json"))["namespace"]
+            root = f"data/{ns}/function"
+            schedule = pack.read(f"{root}/tick.mcfunction").decode("utf-8")
+            rule = re.compile(r"matches (\d+)(?:\.\.(\d+))? run function "
+                              + re.escape(ns) + r":frames/(\d+)$", re.MULTILINE)
+            for start, end, frame in rule.findall(schedule):
+                if not 0 <= int(start) <= int(end or start) < len(packets):
+                    raise ValueError(f"{name} 帧调度范围越界")
+                commands = pack.read(f"{root}/frames/{frame}.mcfunction").splitlines()
+                for tick in range(int(start), int(end or start) + 1):
+                    rows.update((tick, line) for line in commands if line.startswith(b"particle "))
+        counts = [0] * len(packets)
+        for (tick, _), count in rows.items():
+            counts[tick] += count
+        if counts != packets:
+            raise ValueError(f"{name} 逐刻调度与实收包数不同")
+        return rows
+
+    source, bound = map(particles, variants[:2])
+    if source != bound:
+        raise ValueError("水珠滑落绑定前后的逐刻粒子指令不一致")
+    print(f"水珠滑落原版与静态绑定版逐刻一致，共 {sum(source.values())} 条粒子指令")
 
 
 def pack_path(folder, name):
@@ -133,12 +213,16 @@ def main():
     parser.add_argument('--retarget',action='store_true')
     parser.add_argument('--contact', action='store_true')
     parser.add_argument('--eaves', action='store_true')
+    parser.add_argument('--bamboo', action='store_true')
+    parser.add_argument('--slip61', type=Path, help='为 --bamboo 指定 0.61 练习组的 profile.zip，逐刻核对水珠滑落')
     parser.add_argument('--mirror', action='store_true')
     parser.add_argument('--wind',action='store_true')
     parser.add_argument('--fall',action='store_true')
     parser.add_argument('--feather',action='store_true')
     parser.add_argument('--plume',action='store_true')
     args=parser.parse_args()
+    if args.slip61 and not args.bamboo:
+        parser.error('--slip61 需配合 --bamboo')
     version,kind,durations,passes=("0.53.0","pose",[240,260],8) if args.pose else ("0.52.0","choreo",[260,184],9)
     GROUPS,TITLES=(POSE,POSE_TITLES) if args.pose else (CHOREO,OLD_TITLES)
     if args.retarget:
@@ -165,6 +249,11 @@ def main():
     if args.eaves:
         version, kind, durations, passes = "0.61.0", "eaves", [240, 184, 184], 8
         GROUPS, TITLES = EAVES, EAVES_TITLES
+    if args.bamboo:
+        version, kind, durations, passes = "0.62.0", "bamboo", [240, 184, 184], 8
+        GROUPS, TITLES = BAMBOO, BAMBOO_TITLES
+    contact_study = kind in {"contact", "eaves", "bamboo"}
+    timeline_study = kind in {"eaves", "bamboo"}
     HERE=DIST/"studies"/kind
     GALLERY=HERE/"gallery"
     if len(args.profiles) not in (0,len(GROUPS)):
@@ -175,7 +264,7 @@ def main():
         home.mkdir(exist_ok=True,parents=True)
         if args.profiles:
             files = ["profile.zip", "plan.json", "summary.json"]
-            if (args.eaves or args.contact) and (args.profiles[i] / "checkpoint.json").exists():
+            if contact_study and (args.profiles[i] / "checkpoint.json").exists():
                 files.append("checkpoint.json")
             for file in files:
                 src=args.profiles[i]/file
@@ -186,13 +275,17 @@ def main():
                     shutil.copyfile(src,home/file)
         archives.append(home/"profile.zip")
         # The last lamp spark can survive 72 ticks at a grain multiplier of 1.8.
-        tail = 80 if args.eaves or args.contact or (args.mirror and name == "practice") else 40
+        tail = 80 if contact_study or (args.mirror and name == "practice") else 40
         groups.append(corpus(name, ids, archives[-1], home=HERE, titles=TITLES,
                              duration=durations[i], tail=tail))
-        if args.eaves or args.contact:
-            contact_samples(archives[-1], groups[-1], timeline=args.eaves)
-            if (home / "pass-one.json").is_file():
+        if contact_study:
+            contact_samples(archives[-1], groups[-1], timeline=timeline_study)
+            if (home / "pass-one.json").is_file() or (home / "interrupted.json").is_file():
                 contact_resume(home, archives[-1])
+    if args.bamboo:
+        verify_static_binding(HERE / "ramp", groups[1]["ids"])
+    if args.slip61:
+        slip_reference(args.slip61, HERE / "ramp" / "profile.zip")
     timing_report.report(HERE,archives)
     rows=json.loads((HERE/'diagnosis.json').read_bytes())
     for g in groups:
@@ -213,7 +306,7 @@ def main():
                 b=json.loads(first.read("plan.json"))
                 if a["packs"]!=b["packs"] or a["runs"]!=2:
                     raise ValueError("复测与首测数据包不同")
-                if args.eaves:
+                if timeline_study:
                     # Only camera selection and repeat count may differ. Preserve
                     # the original lighting, timeline and shot list for comparison.
                     if (not a["views"] or not set(a["views"]) <= set(b["views"])
@@ -225,10 +318,15 @@ def main():
                         file=f"{key}/{view}/exact/raw.json"
                         if z.read(file)!=first.read(file):
                             raise ValueError("精确基准改变")
+                        if args.bamboo:
+                            expected = emission_track(first, f"{key}/{view}/exact")
+                            for repeat in (1, 2):
+                                run = f"{key}/{view}/live-{repeat}"
+                                if emission_track(z, run) != expected:
+                                    raise ValueError(f"{group}/{run} 与首测的逐刻发射不同")
             archives.append(extra)
             timing_report.report(HERE/group/stage,[extra])
             rows.extend(json.loads((HERE/group/stage/"diagnosis.json").read_bytes()))
-    from collections import Counter
     counts=Counter((r['id'],phase) for r in rows for phase in {s['phase'] for s in r['stalls']})
     repeated=[dict(id=k[0],phase=k[1],runs=v) for k,v in counts.items() if v>=2]
     (HERE/'gaps.json').write_text(json.dumps(dict(blocked=bool(repeated),repeated=repeated,runs=rows),ensure_ascii=False,indent=2))
@@ -242,6 +340,22 @@ def main():
                 continue
             notes.append(f"{TITLES[r['id']]} · {r['view']} · {r['test']} #{r['trial']}　最长标记间隔 {r['longest']['elapsedMs']} ms　最长帧 {r['maxFrame']} ms")
     template=Path(__file__).with_name(kind+"_gallery.html").read_text()
+    if args.bamboo:
+        trials = []
+        for test, title in (("profile", "首测"), ("recheck", "正逆序复测"),
+                            ("quiet", "追加复测"), ("client", "客户端复核")):
+            runs = [r for r in rows if r["test"] == test]
+            if runs:
+                trials.append(dict(title=title, runs=len(runs),
+                                   gaps=sum(len(r["stalls"]) for r in runs),
+                                   frames=sum(r["clientFrames"]["over"][0] for r in runs)))
+        warnings = []
+        for issue in repeated:
+            first = next(r for r in rows if r["id"] == issue["id"]
+                         and any(s["phase"] == issue["phase"] for s in r["stalls"]))
+            warnings.append(dict(issue, view=first["view"]))
+        history = dict(warnings=warnings, trials=trials)
+        template = template.replace("/*HISTORY*/{}", json.dumps(history, ensure_ascii=False))
     if args.mirror:
         # Keep the complete first take, which ended before the last large
         # particles had expired. Never splice independent Observer sessions.
@@ -283,14 +397,14 @@ def main():
     film=json.loads((HERE/"film.json").read_text())
     if film["sha256"]!=groups[0]["ids"][0]["sha"] or len(film["ticks"])!=32*passes or len(film["passes"])!=passes:
         raise ValueError("录制版本或时长不同")
-    if args.eaves or args.contact:
+    if contact_study:
         with ZipFile(archives[0]) as first:
             live = json.loads(first.read("A/front/live-1/raw.json"))
         expected = [[f["packets"], f["requested"]] for f in live["fences"][:32 * passes]]
         if (film["view"], film["aim"], film["fps"], film["ticks"]) != ("front", 3.15, 20, expected):
             raise ValueError(f"{TITLES[GROUPS[0][1][0]]}短片与实时首测的拍摄设置或逐刻发射数不一致")
         for name, _ in GROUPS:
-            for record in ("checkpoint", "pass-one", "pause", "resumed", "verified"):
+            for record in ("checkpoint", "pass-one", "interrupted", "pause", "resumed", "verified"):
                 evidence = HERE / name / f"{record}.json"
                 if evidence.is_file():
                     archives.append(evidence)
@@ -314,16 +428,16 @@ def main():
                 guide=guide.replace(f"../dist/studies/{kind}/gallery/","")
                 guide=guide.replace("../dist/studies/frames/","frames/")
                 guide=guide.replace("../../servers/observer/README.md","OBSERVER.md")
-                if args.eaves or args.contact:
-                    tool = "INDEPENDENT" if args.eaves else "CONTACT"
+                if contact_study:
+                    tool = {"contact": "CONTACT", "eaves": "INDEPENDENT", "bamboo": "SURFACE"}[kind]
                     handbook = f"{kind.upper()}-TOOLS.md"
                     guide = guide.replace(f"../docs/{tool}.md", handbook)
                     manual = (ROOT / f"docs/{tool}.md").read_text(encoding="utf-8")
                     manual = manual.replace(f"../examples/{kind.upper()}.md", f"{kind.upper()}.md")
-                    if args.eaves:
+                    if timeline_study:
                         # The portable gallery only ships this study's assets.
-                        manual = manual.replace("[空间交互](CONTACT.md)", "「空间交互」")
-                        guide = guide.replace("../dist/studies/eaves/", "measurements/")
+                        manual = re.sub(r"\[([^\]]+)\]\((?:CONTACT|INDEPENDENT)\.md\)", r"「\1」", manual)
+                        guide = guide.replace(f"../dist/studies/{kind}/", "measurements/")
                     out.writestr(handbook, manual.replace(f"../dist/studies/{kind}/gallery/", ""))
                     for resource in (f"images/{kind}.png", "RECOVERY.md"):
                         out.write(ROOT / "docs" / resource, resource)

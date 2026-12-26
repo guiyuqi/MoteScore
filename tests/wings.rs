@@ -344,8 +344,28 @@ fn check_alternating_replay(
     packs: &[(&str, &[u8])],
     views: &[&str],
 ) -> Result<()> {
+    let gaps = replay_gaps(folder, report, packs, views, "recheck.zip")?;
+    if packs[0].0 == "edge62" {
+        // The recorded reverse pass had a server-write pause. Preserve the
+        // failing measurement and require a separate clean pair for this view.
+        assert_eq!(gaps, [json!(["edge62", "top", 2, 102, 177547, 181750])]);
+        assert!(replay_gaps(folder, report, packs, &["top"], "quiet.zip")?.is_empty());
+    } else {
+        assert!(gaps.is_empty(), "{gaps:?}");
+    }
+    Ok(())
+}
+
+fn replay_gaps(
+    folder: &Path,
+    report: &mcfx::observer::Report,
+    packs: &[(&str, &[u8])],
+    views: &[&str],
+    archive: &str,
+) -> Result<Vec<Value>> {
+    let mut gaps = vec![];
     let mut first = zip::ZipArchive::new(fs::File::open(folder.join("profile.zip"))?)?;
-    let mut replay = zip::ZipArchive::new(fs::File::open(folder.join("recheck.zip"))?)?;
+    let mut replay = zip::ZipArchive::new(fs::File::open(folder.join(archive))?)?;
     let original: Value = serde_json::from_reader(first.by_name("plan.json")?)?;
     let plan: Value = serde_json::from_reader(replay.by_name("plan.json")?)?;
     for field in ["packs", "length", "version", "lighting", "aim"] {
@@ -376,7 +396,19 @@ fn check_alternating_replay(
                 for pair in data["fences"].as_array().unwrap().windows(2) {
                     let dt = pair[1]["elapsedMs"].as_f64().unwrap()
                         - pair[0]["elapsedMs"].as_f64().unwrap();
-                    assert!((0.0..=100.).contains(&dt), "{id} {phase} gap {dt}");
+                    assert!(dt.is_finite() && dt >= 0.);
+                    if dt > 100. {
+                        let write = pair[1]["writeMs"].as_f64().unwrap()
+                            - pair[0]["writeMs"].as_f64().unwrap();
+                        gaps.push(json!([
+                            id,
+                            view,
+                            trial,
+                            pair[1]["tick"],
+                            (dt * 1000.).round() as u64,
+                            (write * 1000.).round() as u64
+                        ]));
+                    }
                 }
                 let frames = data["frames"].as_array().unwrap();
                 assert!(
@@ -391,12 +423,12 @@ fn check_alternating_replay(
             }
         }
     }
-    Ok(())
+    Ok(gaps)
 }
 
 // Preserve the measured outliers. Every affected camera must also have a
 // trace for all variants in both playback orders using the same ZIP hashes.
-fn check_eaves_timing(
+fn check_environment_timing(
     folder: &Path,
     report: &mcfx::observer::Report,
     packs: &[(&str, &[u8])],
@@ -428,6 +460,46 @@ fn check_eaves_timing(
             .all(|w| w.contains("刻标记间隔超过") || w.contains("帧超过 50 ms"))
     );
     match packs[0].0 {
+        "slip_a" => {
+            assert_eq!(
+                gaps,
+                [
+                    ("slip_b", "side", 118, "写包至网络回调"),
+                    ("slip_b", "side", 121, "写包至网络回调"),
+                    ("slip_c", "side", 133, "写包至网络回调"),
+                    ("slip_b", "detail", 89, "写包至网络回调"),
+                    ("slip_a", "top", 13, "服务端推进"),
+                    ("slip_b", "top", 4, "写包至网络回调"),
+                    ("slip_b", "top", 202, "服务端写包"),
+                    ("slip_b", "top", 205, "服务端写包"),
+                    ("slip_b", "top", 217, "发射与调度"),
+                    ("slip_b", "top", 220, "服务端推进"),
+                ]
+            );
+            assert_eq!(
+                frames,
+                [
+                    ("slip_b", "top", 201, 119.769, "渲染区间"),
+                    ("slip_b", "top", 216, 109.446, "渲染区间"),
+                ]
+            );
+        }
+        "edge62" => {
+            assert_eq!(
+                gaps,
+                [
+                    ("edge62", "side", 28, "发射与调度"),
+                    ("flow62", "side", 80, "写包至网络回调"),
+                    ("flow62", "side", 202, "服务端推进"),
+                    ("spin62", "detail", 12, "服务端推进"),
+                    ("spin62", "detail", 186, "写包至网络回调"),
+                    ("spin62", "detail", 217, "服务端推进"),
+                    ("flow62", "detail", 251, "发射与调度"),
+                    ("spin62", "top", 98, "发射与调度"),
+                ]
+            );
+            assert_eq!(frames, [("flow62", "detail", 250, 109.041, "渲染区间"),]);
+        }
         "wall61" => {
             assert_eq!(
                 gaps,
@@ -495,8 +567,11 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
                 assert!(clock.server && clock.network && clock.client_frames.is_some());
             }
         }
-    } else if matches!(packs[0].0, "pond_a" | "wall61" | "yanyu") {
-        check_eaves_timing(folder, &report, &packs)?;
+    } else if matches!(
+        packs[0].0,
+        "pond_a" | "wall61" | "yanyu" | "tingzhu" | "slip_a" | "edge62"
+    ) {
+        check_environment_timing(folder, &report, &packs)?;
     } else if packs
         .iter()
         .any(|(id, _)| matches!(*id, "liuyu" | "luoyu" | "yuyu" | "mz_a" | "spark60"))
@@ -846,13 +921,14 @@ fn validate_release_study<const N: usize>(
     let source = fs::read(format!("examples/{}.mcfx.json", pairs[0].2))?;
     // Pair order in the archive follows the Observer UI. The tuple above
     // always keeps the filmed source in the last slot of the first pair.
-    let birds = matches!(pairs[0].0, "birds" | "water" | "roof");
+    let birds = matches!(pairs[0].0, "birds" | "water" | "roof" | "reed");
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
-            "water" | "swallow" | "roof" => 320,
+            "water" | "swallow" | "roof" | "reed" => 320,
+            "ramp" | "practice" if env == "MCFX_BAMBOO_STUDY" => 264,
             "pond" | "practice" if env == "MCFX_EAVES_STUDY" => 264,
             "practice" if env == "MCFX_CONTACT_STUDY" => 264,
             "birds" => 280,
@@ -862,6 +938,15 @@ fn validate_release_study<const N: usize>(
         };
         assert_eq!(plan.length, expected_length);
         assert_eq!(plan.shots.len(), 27);
+        if env == "MCFX_BAMBOO_STUDY" {
+            let marks: &[usize] = match name {
+                "reed" => &[39, 41, 87, 111, 114, 120, 155, 169, 199, 207, 233],
+                "ramp" => &[16, 51, 57, 73, 123, 175],
+                "practice" => &[12, 13, 45, 55, 57, 83, 129, 176],
+                _ => anyhow::bail!("Unexpected bamboo study {name}"),
+            };
+            assert!(marks.iter().all(|t| plan.shots.contains(t)));
+        }
         if env == "MCFX_EAVES_STUDY" {
             let marks: &[usize] = match name {
                 "roof" => &[12, 13, 37, 39, 44, 47, 66, 71, 87, 202, 219, 224],
@@ -893,6 +978,8 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_BAMBOO_STUDY", "practice") => Some("spin62"),
+            ("MCFX_BAMBOO_STUDY", "ramp") => Some("slip_b"),
             ("MCFX_EAVES_STUDY", "practice") => Some("slip61"),
             ("MCFX_EAVES_STUDY", "pond") => Some("pond_b"),
             ("MCFX_CONTACT_STUDY", "practice") => Some("rain60"),
@@ -1061,6 +1148,35 @@ fn eaves61_four_views_and_movie_verify_every_emission() -> Result<()> {
             ("pond", "pond_a", "pond_c"),
             ("practice", "wall61", "leaf61"),
         ],
-        "../../yanyu-1.21.8.zip",
+        "roof/legacy/yanyu-1.21.8.zip",
+    )
+}
+
+#[test]
+fn bamboo62_four_views_and_movie_verify_every_emission() -> Result<()> {
+    if let Some(root) = std::env::var_os("MCFX_BAMBOO_STUDY") {
+        // A clean follow-up must never clear the aggregate timing warning.
+        let timing: Value =
+            serde_json::from_slice(&fs::read(PathBuf::from(root).join("gaps.json"))?)?;
+        assert_eq!(timing["blocked"], true);
+        let repeated = timing["repeated"].as_array().unwrap();
+        assert_eq!(repeated.len(), 4);
+        for (id, phase, runs) in [
+            ("slip_b", "播放", 3),
+            ("spin62", "播放", 2),
+            ("flow62", "尾段", 2),
+            ("edge62", "播放", 2),
+        ] {
+            assert!(repeated.contains(&json!({"id":id,"phase":phase,"runs":runs})));
+        }
+    }
+    validate_release_study(
+        "MCFX_BAMBOO_STUDY",
+        [
+            ("reed", "yiqing", "tingzhu"),
+            ("ramp", "slip_a", "slip_c"),
+            ("practice", "edge62", "flow62"),
+        ],
+        "../../tingzhu-1.21.8.zip",
     )
 }

@@ -60,6 +60,13 @@ use std::{
 
 fn mirror_preview(id: &str) -> Option<u32> {
     match id {
+        "tingzhu" => Some(110),
+        "yiqing" => Some(95),
+        "slip_a" | "slip_b" => Some(51),
+        "slip_c" => Some(88),
+        "edge62" => Some(44),
+        "spin62" => Some(56),
+        "flow62" => Some(83),
         "yanyu" => Some(102),
         "yudi" => Some(81),
         "pond_a" | "pond_b" | "pond_c" => Some(85),
@@ -1012,16 +1019,28 @@ impl Studio {
         .into();
         Ok(())
     }
+    fn mirror_camera(&self) -> Camera {
+        // A little elevation separates the near and far rims of the channel.
+        // The shield sits on edge in a frontal view, so look along the sparks.
+        let (yaw, pitch, zoom) = match self.doc["id"].as_str() {
+            Some("spin62") => (0.55, 0.33, 0.91),
+            Some("tingzhu" | "yiqing" | "slip_a" | "slip_b" | "slip_c" | "edge62" | "flow62") => {
+                (0.21, 0.33, 0.91)
+            }
+            _ => (0., 0.07, 0.8),
+        };
+        Camera {
+            target: [0., 3.15, 0.],
+            yaw,
+            pitch,
+            zoom,
+        }
+    }
     fn reset_camera(&mut self) {
         self.camera = if self.doc["id"].as_str().and_then(mirror_preview).is_some()
             && !matches!(self.doc["id"].as_str(), Some("mingzhu" | "mz_a" | "mz_b"))
         {
-            Camera {
-                target: [0., 3.15, 0.],
-                yaw: 0.,
-                pitch: 0.07,
-                zoom: 0.8,
-            }
+            self.mirror_camera()
         } else if matches!(
             self.doc["id"].as_str(),
             Some(
@@ -1692,6 +1711,7 @@ impl Studio {
             && self.sketch.is_none()
         {
             self.stream_shortcuts(ctx);
+            self.design_shortcuts(ctx);
             if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
                 self.toggle(duration, looping);
             }
@@ -1922,6 +1942,7 @@ impl Studio {
                         self.tools.load && self.tools.layers,
                         self.focus_page(),
                         self.contact_open().then_some(self.contact.page),
+                        self.design_page(),
                     ))
                     .show(ui, |ui| self.inspect(ui));
             });
@@ -2344,6 +2365,9 @@ mod tests {
                         app.choose_tab(Tab::View);
                         app.toggle_contact();
                         app.contact.page = page.parse().unwrap_or(0);
+                    } else if mode == "surface62" {
+                        app.choose_tab(Tab::View);
+                        app.surface_preview();
                     } else if mode == "independent" {
                         app.choose_tab(Tab::View);
                         app.independent_preview();

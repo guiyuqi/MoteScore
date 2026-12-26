@@ -2,12 +2,18 @@
 //! emitters. Every step works from the live document, never a finished file.
 use super::*;
 
-const SLATE: V = [0.25, 0.53, 0.76];
-const JADE: V = [0.28, 0.97, 0.85];
-const ICE: V = [0.73, 0.94, 1.];
-const AMBER: V = [1., 0.43, 0.12];
+pub(super) const SLATE: V = [0.25, 0.53, 0.76];
+pub(super) const JADE: V = [0.28, 0.97, 0.85];
+pub(super) const ICE: V = [0.73, 0.94, 1.];
+pub(super) const AMBER: V = [1., 0.43, 0.12];
 
-fn drawing(id: &str, name: &str, duration: u32, interval: u32, points: &[(V, V, f64)]) -> Value {
+pub(super) fn drawing(
+    id: &str,
+    name: &str,
+    duration: u32,
+    interval: u32,
+    points: &[(V, V, f64)],
+) -> Value {
     let mut s = forms::empty();
     s.points.clear();
     for &(at, color, grain) in points {
@@ -18,10 +24,10 @@ fn drawing(id: &str, name: &str, duration: u32, interval: u32, points: &[(V, V, 
     layer["schedule"]["interval_ticks"] = json!(interval);
     layer
 }
-fn plane(id: &str, y: f64, material: &str) -> Value {
+pub(super) fn plane(id: &str, y: f64, material: &str) -> Value {
     json!({"id":id,"material":material,"shape":"plane","center":[0.,y,0.]})
 }
-fn step_box(id: &str, center: V, half: V) -> Value {
+pub(super) fn step_box(id: &str, center: V, half: V) -> Value {
     json!({"id":id,"material":"stone","shape":"box","center":center,"half":half})
 }
 fn step_light(id: &str, name: &str, end: u32, stone: &Value) -> Value {
@@ -37,7 +43,7 @@ fn step_light(id: &str, name: &str, end: u32, stone: &Value) -> Value {
     line.push(([x, y + b, z + c], ICE, 0.33));
     drawing(id, name, end, 4, &line)
 }
-fn surface_set(budget: usize, surfaces: Vec<Value>, emitters: Vec<Value>) -> Value {
+pub(super) fn surface_set(budget: usize, surfaces: Vec<Value>, emitters: Vec<Value>) -> Value {
     json!({"surfaces":surfaces,"budget":budget,"per_tick":12,"max_events":256,"merge":0.15,
       "simulation":{"emitters":emitters,"max_live":96,"max_depth":1,"max_impacts":6,"max_tests":80000}})
 }
@@ -96,7 +102,14 @@ fn rebound() -> Value {
 
 // The tangent of the panel in the x-y plane is (1, -slope). A common
 // construction keeps the geometry and collider coincident at all angles.
-fn panel(id: &str, center: V, width: f64, depth: f64, slope: f64, material: &str) -> Value {
+pub(super) fn panel(
+    id: &str,
+    center: V,
+    width: f64,
+    depth: f64,
+    slope: f64,
+    material: &str,
+) -> Value {
     json!({"id":id,"shape":"panel","material":material,"center":center,
        "normal":[slope,1.,0.],"half":[width*(1.+slope*slope).sqrt(),1.,depth]})
 }

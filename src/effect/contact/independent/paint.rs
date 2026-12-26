@@ -5,6 +5,7 @@ use std::f64::consts::TAU;
 struct Candidate {
     priority: u8,
     body: Option<usize>,
+    surface: Option<usize>,
     dot: Dot,
 }
 fn grain(color: Vec3, scale: f64) -> ParticleIR {
@@ -80,6 +81,7 @@ pub(super) fn render(
                     } else {
                         2
                     },
+                    surface: None,
                     body: (k == 0).then_some(track.id),
                     dot: Dot {
                         layer,
@@ -156,6 +158,7 @@ pub(super) fn render(
                 let position = add(h.position, mul(diff, style.radius));
                 frame.push(Candidate {
                     priority: if age == 0 && j == 0 { 1 } else { 3 },
+                    surface: None,
                     body: None,
                     dot: Dot {
                         layer: layers[emitter],
@@ -165,6 +168,52 @@ pub(super) fn render(
                             style.color,
                             sim.emitters[emitter].scale * (1. - 0.8 * u * u),
                         ),
+                    },
+                });
+            }
+        }
+    }
+    r.surfaces.resize_with(p.surfaces.len(), Default::default);
+    for (i, s) in p.surfaces.iter().enumerate() {
+        let Some(d) = &s.design else { continue };
+        if d.mode == super::super::surface::Mode::Hidden {
+            continue;
+        }
+        let layer = idx(e, &d.source)?;
+        let mut last = s.pose(e, 0);
+        let mut previous = 0;
+        for (t, frame) in pending.iter_mut().enumerate() {
+            let pose = s.pose(e, t as u32);
+            let moved = last.motion(&pose, kinematics::norm(s.half).max(s.radius));
+            if t > 0
+                && t - previous < d.interval as usize
+                && !(d.adaptive && (moved >= 0.14 || d.keys.iter().any(|k| k.tick == t as u32)))
+            {
+                continue;
+            }
+            previous = t;
+            last = pose;
+            let marks = s.outline(pose, t as u32);
+            candidates += marks.len();
+            ensure!(
+                candidates <= 1_000_000,
+                "表面造型与物理视觉候选超过百万，请降低分段或缩短时间轴"
+            );
+            for (j, mark) in marks.into_iter().enumerate() {
+                let protect = if mark.corner {
+                    crate::effect::PROTECTED_INDEX
+                } else {
+                    0
+                };
+                frame.push(Candidate {
+                    priority: if mark.corner { 1 } else { 3 },
+                    body: None,
+                    surface: Some(i),
+                    dot: Dot {
+                        layer,
+                        index: CHILD_INDEX | (1 << 24) | ((i as u32) << 18) | j as u32 | protect,
+                        position: mark.position,
+                        dust: grain(mark.color, mark.size),
                     },
                 });
             }
@@ -185,14 +234,26 @@ pub(super) fn render(
                 )
             })
         }
+        let mut counts = [0usize; 32];
         for mut item in frame {
             if row.len() >= budget {
+                if let Some(i) = item.surface {
+                    r.surfaces[i].dropped += 1;
+                    r.surfaces[i].missed += usize::from(item.priority == 1);
+                    continue;
+                }
                 r.budget_dropped += 1;
                 r.trail_dropped += usize::from(item.priority == 5);
                 r.key_dropped += usize::from(item.priority <= 1);
                 continue;
             }
-            ensure!(r.emitted < 500_000, "独立物理视觉输出超过 50 万");
+            if let Some(i) = item.surface {
+                counts[i] += 1;
+                r.surfaces[i].protected += usize::from(item.priority == 1);
+            } else {
+                ensure!(r.emitted < 500_000, "独立物理视觉输出超过 50 万");
+                r.emitted += 1;
+            }
             if let Some(id) = item.body {
                 let tr = &mut r.tracks[id];
                 tr.samples[t - tr.birth as usize].visible = true;
@@ -201,7 +262,14 @@ pub(super) fn render(
             item.dot.position = delta(item.dot.position, offset);
             validate_point(item.dot.position, offset)?;
             row.push(item.dot);
-            r.emitted += 1;
+        }
+        for (n, stat) in counts.into_iter().zip(&mut r.surfaces) {
+            if n > stat.peak {
+                stat.peak = n;
+                stat.peak_tick = t;
+            }
+            stat.refresh += usize::from(n > 0);
+            stat.emitted += n;
         }
     }
     Ok(())

@@ -63,7 +63,7 @@ fn color(ui: &mut Ui, value: &mut V) {
         }
     });
 }
-fn control(ui: &mut Ui, title: &str, v: &mut u32, min: u32, max: u32) -> bool {
+pub(super) fn control(ui: &mut Ui, title: &str, v: &mut u32, min: u32, max: u32) -> bool {
     let r = ui.add(
         DragValue::new(v)
             .prefix(format!("{title} "))
@@ -317,13 +317,21 @@ impl Studio {
         self.contact_open() && self.contact.page >= EMIT
     }
     pub(in crate::studio) fn contact_dragging(&self) -> bool {
-        self.contact_open() && (self.contact.drag.is_some() || self.contact.physics.drag.is_some())
+        self.contact_open()
+            && (self.contact.design.retime.is_some()
+                || self.contact.drag.is_some()
+                || self.contact.physics.drag.is_some())
     }
     pub(in crate::studio) fn toggle_independent(&mut self) {
+        if self.design_active() && self.independent_open() {
+            self.contact.page = EMIT;
+            return;
+        }
         let open = !self.independent_open();
         self.contact = Panel {
             open,
             page: EMIT,
+            surface: self.contact.surface,
             ..Default::default()
         };
         if open {

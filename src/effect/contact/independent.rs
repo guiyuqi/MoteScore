@@ -176,6 +176,8 @@ impl Track {
 }
 #[derive(Debug, Default, Serialize)]
 pub struct Report {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub surfaces: Vec<super::surface::Stats>,
     pub tracks: Vec<Track>,
     pub peak_live: usize,
     pub tests: usize,
@@ -200,6 +202,7 @@ pub struct Report {
 }
 impl Effect {
     pub fn simulation_report(&self) -> Option<&Report> {
+        self.contacts.as_ref()?.program.simulation.as_ref()?;
         self.contacts.as_ref()?.simulation.as_ref()
     }
 }

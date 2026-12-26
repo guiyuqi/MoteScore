@@ -11,6 +11,15 @@ fn main() -> Result<()> {
     if let Some(r) = e.simulation_report() {
         out["simulation"] = json!(r);
     }
+    if let Some(surfaces) = doc["contacts"]["surfaces"].as_array() {
+        for (i, s) in surfaces.iter().enumerate() {
+            if let Some(stats) = e.surface_stats(i)
+                && s.get("design").is_some()
+            {
+                out["surfaces"][s["id"].as_str().unwrap_or("surface")] = json!(stats);
+            }
+        }
+    }
     if let Some(r) = e.contact_report() {
         out["contacts"] = json!(r);
     }

@@ -1,4 +1,4 @@
-use super::super::{Dot, geometry::basis};
+use super::super::{Dot, geometry::basis, surface::Motion};
 use super::*;
 use crate::effect::{
     array::dot,
@@ -43,6 +43,7 @@ struct Clock {
     t: u32,
     from: Vec<Vec3>,
     motion: Vec<Vec3>,
+    moves: Vec<Option<Motion>>,
 }
 impl Clock {
     fn origin(&self, s: usize, part: f64) -> Vec3 {
@@ -107,6 +108,51 @@ fn support_distance(s: &Surface, at: Vec3, v: Vec3, n: Vec3) -> f64 {
     }
     distance.max(0.)
 }
+impl Clock {
+    fn carrier(&self, i: usize, p: Vec3, u: f64) -> Vec3 {
+        self.moves[i].map_or(self.motion[i], |m| m.velocity(p, u))
+    }
+    fn hold(&self, b: &mut Body, u: f64) {
+        let k = b.support.as_mut().unwrap();
+        if let Some(m) = self.moves[k.surface] {
+            (b.pos, k.n) = m.carry(b.pos, k.n, b.radius, u);
+            b.v = m.velocity(delta(b.pos, mul(k.n, b.radius)), 1.);
+        } else {
+            b.v = self.motion[k.surface];
+            b.pos = add(b.pos, mul(b.v, 1. - u));
+        }
+    }
+}
+struct Ride {
+    m: Motion,
+    start: f64,
+    at: Vec3,
+    n: Vec3,
+    slide: Vec3,
+}
+impl Ride {
+    fn new(k: Support, b: &Body, c: &Clock, part: f64) -> Option<Self> {
+        let m = c.moves[k.surface]?;
+        let pose = m.at(part);
+        let foot = delta(b.pos, mul(k.n, b.radius));
+        let rel = delta(b.v, m.velocity(foot, part));
+        Some(Self {
+            m,
+            start: part,
+            at: pose.local(foot),
+            n: pose.inverse_direction(k.n),
+            slide: mul(pose.inverse_direction(rel), 1. / pose.scale),
+        })
+    }
+    fn sample(&self, u: f64, r: f64) -> (Vec3, Vec3, Vec3) {
+        let p = self.m.at(self.start + u);
+        let n = p.direction(self.n);
+        let foot = p.point(add(self.at, mul(self.slide, u)));
+        let v = add(self.m.velocity(foot, self.start + u), p.vector(self.slide));
+        (add(foot, mul(n, r)), v, n)
+    }
+}
+
 struct Collision {
     surface: usize,
     dt: f64,
@@ -126,12 +172,26 @@ impl Scene<'_> {
             if b.support.is_some_and(|x| x.surface == i) {
                 continue;
             }
-            report.tests += self.test_cost[i];
+            report.tests += self.test_cost[i] * clock.moves[i].map_or(1, |m| m.steps);
             ensure!(
                 report.tests <= self.sim.max_tests as usize,
                 "独立粒子物理检测超过 {} 次，请减少发射数或提高检测预算",
                 self.sim.max_tests
             );
+            if let Some(m) = clock.moves[i] {
+                let pose = m.at(part);
+                if b.released == Some(i)
+                    && s.distance(pose.local(b.pos)).0 * pose.scale <= b.radius + EPS
+                {
+                    continue;
+                }
+                if let Some((dt, n)) = m.cast(s, b.pos, b.v, b.radius, part, remaining)
+                    && best.as_ref().is_none_or(|k| dt < k.dt - 1e-10)
+                {
+                    best = Some(Collision { surface: i, dt, n });
+                }
+                continue;
+            }
             let p = delta(b.pos, clock.origin(i, part));
             // A drop released exactly on a lip must be allowed to cross its
             // support, even when gravity points straight back into the plane.
@@ -191,13 +251,20 @@ impl Scene<'_> {
         if let Some(k) = b.support
             && b.asleep()
         {
-            b.v = c.motion[k.surface];
             if k.until.is_some_and(|end| tick >= end) {
+                let inherit = self.p.surfaces[k.surface]
+                    .design
+                    .as_ref()
+                    .map_or(1., |d| d.inherit);
+                b.v = mul(
+                    c.carrier(k.surface, delta(b.pos, mul(k.n, b.radius)), 0.),
+                    inherit,
+                );
                 b.note(track, tick, 0., Event::Detach);
                 b.released = Some(k.surface);
                 b.support = None;
             } else {
-                b.pos = add(b.pos, b.v);
+                c.hold(b, 0.);
                 return Ok([0.; 3]);
             }
         }
@@ -222,9 +289,15 @@ impl Scene<'_> {
         );
         let force = mul(delta(b.v, old), cfg.mass);
         if let Some(k) = b.support {
-            let carrier = c.motion[k.surface];
+            let carrier = c.carrier(k.surface, delta(b.pos, mul(k.n, b.radius)), 0.);
             let rel = delta(b.v, carrier);
-            if dot(rel, k.n) > 1e-6 && k.action != Action::Float {
+            if dot(rel, k.n) > 1e-6
+                && k.action != Action::Float
+                && (c.moves[k.surface].is_none() || dot(delta(b.v, old), k.n) > 1e-6)
+            {
+                if let Some(d) = &self.p.surfaces[k.surface].design {
+                    b.v = add(b.v, mul(carrier, d.inherit - 1.));
+                }
                 b.note(track, tick, 0., Event::Detach);
                 b.support = None;
             } else {
@@ -242,22 +315,52 @@ impl Scene<'_> {
             }
             let mut remaining = 1. - part;
             let mut edge = None;
+            let ride = b.support.and_then(|k| Ride::new(k, b, c, part));
             if let Some(k) = b.support {
-                let at = delta(delta(b.pos, c.origin(k.surface, part)), mul(k.n, b.radius));
-                let t = support_distance(
-                    &self.p.surfaces[k.surface],
-                    at,
-                    delta(b.v, c.motion[k.surface]),
-                    k.n,
-                );
+                let (at, rel, n) = if let Some(path) = &ride {
+                    (path.at, path.slide, path.n)
+                } else {
+                    (
+                        delta(delta(b.pos, c.origin(k.surface, part)), mul(k.n, b.radius)),
+                        delta(b.v, c.motion[k.surface]),
+                        k.n,
+                    )
+                };
+                let t = support_distance(&self.p.surfaces[k.surface], at, rel, n);
                 if t <= remaining {
                     remaining = t;
                     edge = Some(k);
                 }
             }
-            let Some(hit) = self.first(b, c, part, remaining, r)? else {
-                b.pos = add(b.pos, mul(b.v, remaining));
-                part += remaining;
+            // Sweep the carried arc in short chords, then resolve the actual
+            // end pose so attached points never accumulate integration drift.
+            let pieces = ride.as_ref().map_or(1, |path| path.m.steps);
+            let mut impact = None;
+            let elapsed = part;
+            let span = remaining / pieces as f64;
+            for j in 0..pieces {
+                let finish = ride
+                    .as_ref()
+                    .map(|path| path.sample((j + 1) as f64 * span, b.radius));
+                if let Some((pos, _, _)) = finish
+                    && span > 1e-12
+                {
+                    b.v = mul(delta(pos, b.pos), 1. / span);
+                }
+                if let Some(hit) = self.first(b, c, part, span, r)? {
+                    impact = Some(hit);
+                    break;
+                }
+                if let Some((pos, vel, n)) = finish {
+                    b.pos = pos;
+                    b.v = vel;
+                    b.support.as_mut().unwrap().n = n;
+                } else {
+                    b.pos = add(b.pos, mul(b.v, span));
+                }
+                part = elapsed + (j + 1) as f64 * span;
+            }
+            let Some(hit) = impact else {
                 let Some(k) = edge else { break };
                 let track = &mut r.tracks[b.id];
                 b.note(track, tick, part, Event::Edge);
@@ -265,12 +368,19 @@ impl Scene<'_> {
                 if hold != 0 {
                     b.support = Some(Support {
                         until: Some(tick + hold),
-                        ..k
+                        ..b.support.unwrap()
                     });
-                    b.v = c.motion[k.surface];
-                    b.pos = add(b.pos, mul(b.v, 1. - part));
+                    c.hold(b, part);
                     part = 1.;
                     break;
+                }
+                if let Some(d) = &self.p.surfaces[k.surface].design {
+                    let vel = c.carrier(
+                        k.surface,
+                        delta(b.pos, mul(b.support.unwrap().n, b.radius)),
+                        part,
+                    );
+                    b.v = add(b.v, mul(vel, d.inherit - 1.));
                 }
                 b.note(track, tick, part, Event::Detach);
                 b.released = Some(k.surface);
@@ -281,7 +391,15 @@ impl Scene<'_> {
             b.released = None;
             let surface = hit.surface;
             let n = hit.n;
-            let carrier = c.motion[surface];
+            let contact = delta(add(b.pos, mul(b.v, hit.dt)), mul(n, b.radius));
+            let carrier = c.carrier(surface, contact, part);
+            let inherited = mul(
+                carrier,
+                self.p.surfaces[surface]
+                    .design
+                    .as_ref()
+                    .map_or(1., |d| d.inherit),
+            );
             let rel = delta(b.v, carrier);
             let normal = mul(n, dot(rel, n));
             let resp = &self.responses[i][surface];
@@ -325,7 +443,7 @@ impl Scene<'_> {
                         children.push(Seed {
                             position: add(point, mul(n, b.radius * 0.5 + EPS)),
                             velocity: add(
-                                carrier,
+                                inherited,
                                 add(mul(out, scale * 0.7), mul(n, scale * (0.7 + rand() * 0.6))),
                             ),
                             parent: Some(track.id),
@@ -347,7 +465,7 @@ impl Scene<'_> {
                 body.v = add(carrier, vel);
                 if action == Action::Stick {
                     body.note(track, tick, part, Event::Sleep);
-                    body.pos = add(body.pos, mul(carrier, 1. - part));
+                    c.hold(body, part);
                     part = 1.;
                 }
             };
@@ -367,7 +485,7 @@ impl Scene<'_> {
                         attach(b, Action::Slide, tangent)
                     } else {
                         b.support = None;
-                        b.v = add(carrier, rebound);
+                        b.v = add(inherited, rebound);
                         b.pos = add(b.pos, mul(n, EPS));
                     }
                 }
@@ -384,14 +502,17 @@ impl Scene<'_> {
             b.constrain(&self.p.surfaces[k.surface], c, k);
             // Only settle a spent bounce. A deliberate slide or floating
             // object may start moving again under the animated wind field.
+            let n = b.support.unwrap().n;
+            let carrier = c.carrier(k.surface, delta(b.pos, mul(n, b.radius)), 1.);
             if self.responses[i][k.surface].action == Action::Bounce
-                && norm(delta(b.v, c.motion[k.surface])) <= self.sim.sleep
+                && norm(delta(b.v, carrier)) <= self.sim.sleep
             {
                 b.support = Some(Support {
                     action: Action::Stick,
+                    n,
                     ..k
                 });
-                b.v = c.motion[k.surface];
+                b.v = carrier;
                 b.note(&mut r.tracks[b.id], tick, 1., Event::Sleep);
             }
         }
@@ -405,6 +526,25 @@ impl Body {
         if !matches!(s.shape, Shape::Curve | Shape::Sphere | Shape::Cylinder)
             || (s.shape == Shape::Cylinder && k.n[1].abs() > 0.99)
         {
+            return;
+        }
+        if let Some(m) = c.moves[k.surface] {
+            let local = m.b.local(self.pos);
+            let (d, n) = s.distance(local);
+            let h = self.radius / m.b.scale - d;
+            let difference = if s.shape == Shape::Curve {
+                [0., h, 0.]
+            } else {
+                mul(n, h)
+            };
+            self.pos = m.b.point(add(local, difference));
+            k.n = m.b.direction(n);
+            let rel = delta(
+                self.v,
+                m.velocity(delta(self.pos, mul(k.n, self.radius)), 1.),
+            );
+            self.v = delta(self.v, mul(k.n, dot(rel, k.n)));
+            self.support = Some(k);
             return;
         }
         let center = c.origin(k.surface, 1.);
@@ -560,7 +700,17 @@ pub(in crate::effect::contact) fn bake(
     for t in 0..e.duration {
         let to: Vec<_> = p.surfaces.iter().map(|s| s.origin(e, t)).collect();
         let motion = to.iter().zip(&from).map(|(&a, &b)| delta(a, b)).collect();
-        let clock = Clock { t, from, motion };
+        let moves = p
+            .surfaces
+            .iter()
+            .map(|s| s.moving_frame().then(|| Motion::new(s, e, t)))
+            .collect();
+        let clock = Clock {
+            t,
+            from,
+            motion,
+            moves,
+        };
         from = to;
         let initial_tests = report.tests;
         let mut children = vec![];

@@ -1035,7 +1035,7 @@ impl Effect {
                 })
                 .collect());
         }
-        self.base_frame(tick, optimized, None, &[])
+        self.base_frame(tick, optimized, None, &[], &[])
     }
     fn base_frame(
         &self,
@@ -1043,6 +1043,7 @@ impl Effect {
         optimized: bool,
         changes: Option<&contact::Changes>,
         takeover: &[usize],
+        hidden: &[usize],
     ) -> Result<Vec<Site<'_>>> {
         let limit = if optimized { 65536 } else { 16384 };
         ensure!(tick < self.duration, "tick outside timeline");
@@ -1099,7 +1100,7 @@ impl Effect {
                 }
                 continue;
             }
-            if !r.show_source() || !r.schedule.hits(tick) {
+            if hidden.contains(&layer) || !r.show_source() || !r.schedule.hits(tick) {
                 continue;
             }
             let len = r.geometry.samples.len();

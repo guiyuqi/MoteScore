@@ -122,10 +122,38 @@
     "contactLayer":{"anyOf":[{"$ref":"#/$defs/id"},{"type":"null"}]},
     "contactFactor":{"type":"number","minimum":0,"maximum":1},
     "contactVoxel":{"type":"array","items":{"type":"integer","minimum":-64,"maximum":64},"minItems":3,"maxItems":3},
+    "surfaceVector":{"$ref":"#/$defs/vec3","items":{"minimum":-10000,"maximum":10000}},
+    "surfaceAngle":{"type":"number","minimum":-36000,"maximum":36000},
+    "surfaceDesign":{
+      "type":["object","null"],"additionalProperties":false,"required":["source"],
+      "properties":{
+        "source":{"$ref":"#/$defs/id"},
+        "mode":{"enum":["hidden","rails","outline","grid","fill"]},
+        "divisions":{"type":"integer","minimum":1,"maximum":128},
+        "interval":{"type":"integer","minimum":1,"maximum":60},
+        "color":{"$ref":"#/$defs/rgb"},"back":{"$ref":"#/$defs/rgb"},"accent":{"$ref":"#/$defs/rgb"},
+        "size":{"type":"number","minimum":0.01,"maximum":4},
+        "glow":{"type":"integer","minimum":0,"maximum":240},
+        "adaptive":{"type":"boolean"},"replace":{"type":"boolean"},
+        "pivot":{"$ref":"#/$defs/surfaceVector"},
+        "axis":{"$ref":"#/$defs/surfaceVector","not":{"const":[0,0,0]}},
+        "angle":{"$ref":"#/$defs/surfaceAngle"},
+        "inherit":{"$ref":"#/$defs/contactFactor"},"orient":{"type":"boolean"},
+        "keys":{"type":"array","maxItems":256,"items":{
+          "type":"object","additionalProperties":false,"properties":{
+            "tick":{"type":"integer","minimum":0,"maximum":71999},
+            "angle":{"$ref":"#/$defs/surfaceAngle"},
+            "scale":{"type":"number","minimum":0.05,"maximum":20},
+            "offset":{"$ref":"#/$defs/surfaceVector"},"smooth":{"type":"boolean"}
+          }
+        }}
+      }
+    },
     "contactSurface":{
       "type":"object","additionalProperties":false,
       "properties":{
         "id":{"$ref":"#/$defs/id"},
+        "design":{"$ref":"#/$defs/surfaceDesign"},
         "shape":{"enum":["plane","panel","sphere","cylinder","box","curve","terrain"]},
         "material":{"enum":["stone","water","ice","metal","mud","leaf","shield"]},
         "center":{"$ref":"#/$defs/vec3"},"normal":{"$ref":"#/$defs/vec3"},

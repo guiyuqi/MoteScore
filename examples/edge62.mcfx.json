@@ -1,0 +1,260 @@
+{
+  "contacts": {
+    "budget": 36,
+    "max_events": 256,
+    "merge": 0.15,
+    "per_tick": 12,
+    "simulation": {
+      "emitters": [
+        {
+          "center": [
+            -2.46,
+            6.07,
+            0.0
+          ],
+          "color": [
+            0.96,
+            1.0,
+            1.0
+          ],
+          "end": 87,
+          "gravity": 0.014,
+          "half": [
+            0.18,
+            0.0,
+            0.65
+          ],
+          "interval": 41,
+          "kind": "rain",
+          "life": 88,
+          "overrides": [
+            {
+              "action": "slide",
+              "color": [
+                0.28,
+                0.97,
+                0.85
+              ],
+              "count": 3,
+              "friction": 0.012,
+              "hold": 5,
+              "life": 6,
+              "radius": 0.2,
+              "style": "flash",
+              "surface": "tile"
+            },
+            {
+              "action": "vanish",
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "count": 9,
+              "life": 20,
+              "radius": 1.21,
+              "style": "ripple",
+              "surface": "water"
+            }
+          ],
+          "radius": 0.08,
+          "scale": 0.96,
+          "seed": 17,
+          "source": "mist",
+          "start": 0,
+          "trail": 2,
+          "velocity": [
+            0.0,
+            -0.04,
+            0.0
+          ]
+        }
+      ],
+      "max_depth": 1,
+      "max_impacts": 6,
+      "max_live": 96,
+      "max_tests": 80000
+    },
+    "surfaces": [
+      {
+        "center": [
+          -0.5,
+          3.5,
+          0.0
+        ],
+        "design": {
+          "accent": [
+            1.0,
+            0.72,
+            0.31
+          ],
+          "back": [
+            0.25,
+            0.53,
+            0.76
+          ],
+          "color": [
+            0.33,
+            0.77,
+            1.0
+          ],
+          "divisions": 6,
+          "glow": 52,
+          "interval": 4,
+          "mode": "outline",
+          "size": 0.54,
+          "source": "mist"
+        },
+        "half": [
+          2.9281001092858827,
+          1.0,
+          1.28
+        ],
+        "id": "tile",
+        "material": "ice",
+        "normal": [
+          0.47,
+          1.0,
+          0.0
+        ],
+        "shape": "panel"
+      },
+      {
+        "center": [
+          0.0,
+          0.93,
+          0.0
+        ],
+        "id": "water",
+        "material": "water",
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "mist",
+      "label": "檐头 · 悬珠",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 3,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                -2.73,
+                6.17,
+                0.0
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.35,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.46,
+                6.07,
+                0.0
+              ],
+              "color": [
+                0.73,
+                0.94,
+                1.0
+              ],
+              "grain": 0.55,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.19,
+                6.17,
+                0.0
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.35,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "edge62",
+  "label": "斜面描边",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

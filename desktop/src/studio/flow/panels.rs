@@ -97,12 +97,15 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("yanyu","水镜 · 檐雨"),("yudi","水镜 · 余滴"),("wall61","火星撞墙")]{
+                            for (id,name) in [("tingzhu","水镜 · 听竹"),("yiqing","水镜 · 一倾"),("flow62","两段引流")]{
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                             ui.menu_button("水镜…",|ui|{
                                 for (group,ids) in [
-                                    ("檐雨与余滴",&["yanyu","yudi"][..]),
+                                    ("听竹与一倾",&["tingzhu","yiqing"][..]),
+                                    ("水珠滑落对照",&["slip_a","slip_b","slip_c"]),
+                                    ("交互面练习",&["edge62","spin62","flow62"]),
+                                    ("檐雨与余滴",&["yanyu","yudi"]),
                                     ("雨落池塘对照",&["pond_a","pond_b","pond_c"]),
                                     ("碰撞练习",&["wall61","slip61","leaf61"]),
                                     ("点波与一滴",&["dianbo","yidi"]),
