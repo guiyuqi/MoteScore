@@ -266,3 +266,22 @@ fn invalid_inputs_fail_closed_even_when_disabled() {
     emitter(&mut v)["events"]["rules"][0]["pattern"]["source"] = source("shoal");
     assert!(parse(&v).is_err());
 }
+
+#[test]
+fn wind58_pattern_holds_then_accelerates_as_one_body() -> Result<()> {
+    let mut v = dynamic(json!({"attach":"position","release":3,"coast":0.25}));
+    let base = parse(&v)?;
+    emitter(&mut v)["events"]["rules"][0]["pattern"]["motion"]["physics"] = json!({
+ "stages":[{"op":"accelerate","axis":[0,0,1],"curve":[0.25,0.25,0.25]}]});
+    let test = parse(&v)?;
+    let a = &base.particle_events(ID)[0].instances[0].poses;
+    let b = &test.particle_events(ID)[0].instances[0].poses;
+    assert!(b.len() > 4);
+    for (j, (v, w)) in a.iter().zip(b).enumerate() {
+        let n = j.saturating_sub(3) as f64;
+        near(w.position[2] - v.position[2], 0.125 * n * n);
+        assert_eq!(v.attached, w.attached);
+    }
+    assert_eq!(test.counts.total, base.counts.total);
+    Ok(())
+}

@@ -1,4 +1,4 @@
-//! One logical Pattern instance per track and array copy. The source clock
+//! Shared pose integration for single and repeating Pattern instances. The source clock
 //! starts on mount, crosses the release fence once and never consults LOD.
 use super::*;
 
@@ -64,6 +64,10 @@ pub struct Pattern {
 #[serde(default, deny_unknown_fields)]
 pub struct Instance {
     pub pattern: Option<Pattern>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stream: Option<Stream>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub physics: Option<Program>,
     /// First permitted trigger on the parent clock. None means stay attached.
     pub depart: Option<u32>,
     pub charge: u32,
@@ -84,6 +88,8 @@ impl Default for Instance {
     fn default() -> Self {
         Self {
             pattern: None,
+            stream: None,
+            physics: None,
             depart: None,
             charge: 8,
             fade_ticks: 10,
@@ -103,6 +109,7 @@ impl Default for Instance {
 }
 #[derive(Clone, Copy, Debug)]
 pub struct InstancePose {
+    pub motion: physics::Reading,
     pub center: Vec3,
     pub source_tick: u32,
     pub released: Option<u32>,
@@ -138,6 +145,9 @@ impl Instance {
                 && self.bindings.len() <= 6,
             "随动实例参数或脱离刻无效"
         );
+        if let Some(r) = &self.stream {
+            r.check(self, d)?;
+        }
         for (i, c) in self.bindings.iter().enumerate() {
             ensure!(
                 c.range.iter().all(|v| v.abs() <= 1e6)
@@ -217,6 +227,34 @@ impl Instance {
         } else {
             &trace[released.unwrap() as usize].sample
         };
+        // Freeze the driving joint's readings on departure. Source time continues.
+        let frozen = if age > 0 {
+            trace[released.unwrap() as usize].pose.unwrap().bend
+        } else {
+            bend
+        };
+        self.evaluate(
+            a,
+            t,
+            birth,
+            released,
+            last.map(|p| p.progress),
+            frozen,
+            frames,
+        )
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn evaluate(
+        &self,
+        a: &Track,
+        t: u32,
+        birth: &MotionSample,
+        released: Option<u32>,
+        previous: Option<f64>,
+        frozen: f64,
+        frames: usize,
+    ) -> InstancePose {
+        let age = released.map_or(0, |r| t - r);
         let k = age as f64;
         let dt = 0.5 * k * k;
         let v = birth.basis.vector(a.vector);
@@ -227,12 +265,6 @@ impl Instance {
                 + dt * (self.wind[i] - if i == 1 { a.gravity } else { 0. })
                 + if i == 0 { self.sway * wave } else { 0. }
         });
-        // Freeze the driving joint's readings on departure. Source time continues.
-        let frozen = if age > 0 {
-            trace[released.unwrap() as usize].pose.unwrap().bend
-        } else {
-            bend
-        };
         let factor = |target| {
             self.bindings
                 .iter()
@@ -242,7 +274,7 @@ impl Instance {
         let progress = if t <= a.start {
             self.phase as f64
         } else {
-            last.unwrap().progress + self.rate * factor(Output::Rate)
+            previous.unwrap() + self.rate * factor(Output::Rate)
         };
         let charge = if let Some(at) = self.depart.filter(|_| self.charge > 0) {
             smooth(1. - at.saturating_sub(t).min(self.charge) as f64 / self.charge as f64)
@@ -270,6 +302,7 @@ impl Instance {
             && t >= a.start
             && released.map_or_else(|| a.end.is_none_or(|end| t < end), |_| age < a.life);
         InstancePose {
+            motion: Default::default(),
             center,
             source_tick: progress.floor() as u32 % frames as u32,
             released,
@@ -283,5 +316,54 @@ impl Instance {
             density: factor(Output::Density),
             trail: ((self.trail as f64 * factor(Output::Tail)).round() as usize).min(24),
         }
+    }
+}
+
+impl InstancePose {
+    /// The inspector also measures legacy motion and the attached phase.
+    /// A departure opens a new clock. Never count the attachment jump as speed.
+    pub(super) fn measure(&mut self, previous: Option<Self>) {
+        if let Some(last) =
+            previous.filter(|p| p.visible && self.visible && p.released == self.released)
+        {
+            self.motion.velocity = sub(self.center, last.center);
+            self.motion.turn =
+                crate::effect::kinematics::angle(last.motion.velocity, self.motion.velocity);
+        }
+    }
+
+    pub(super) fn integrate(
+        &mut self,
+        solver: &mut Solver,
+        program: &Program,
+        t: u32,
+        life: u32,
+        src: &MotionSample,
+        zones: &[physics::Zone],
+    ) {
+        let Some(b) = self.released else { return };
+        if !self.visible {
+            return;
+        }
+        solver.step(
+            program,
+            self.center,
+            Step {
+                t,
+                age: t - b,
+                life,
+                source: physics::Frame {
+                    center: src.position,
+                    basis: src.basis,
+                },
+                shared: zones,
+            },
+        );
+        self.center = solver.center;
+        self.axes = solver.oriented(self.axes, program.align);
+        self.size *= solver.size;
+        self.light *= solver.light;
+        self.grain *= solver.size;
+        self.motion = solver.reading;
     }
 }

@@ -1,0 +1,948 @@
+{
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "skeleton_1",
+      "label": "落叶回旋 1",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "plume": {
+            "budget": 32,
+            "hide_body": true,
+            "memory": 7,
+            "smart": true,
+            "tracks": [
+              {
+                "color": [
+                  0.72,
+                  1.0,
+                  0.22
+                ],
+                "drive": "always",
+                "enabled": true,
+                "end": null,
+                "fade": [
+                  1.0,
+                  0.39,
+                  0.05
+                ],
+                "grain": 0.8,
+                "gravity": 0.0023,
+                "inherit": 0.0,
+                "instance": {
+                  "angles": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bindings": [],
+                  "burst": 0,
+                  "charge": 0,
+                  "depart": null,
+                  "fade_ticks": 11,
+                  "flip": false,
+                  "pattern": {
+                    "linked": false,
+                    "source": {
+                      "emitters": [
+                        {
+                          "enabled": true,
+                          "id": "mark_0",
+                          "label": "羽纹 1",
+                          "output": {
+                            "config": {
+                              "color": {
+                                "const": [
+                                  1.0,
+                                  0.97,
+                                  0.74
+                                ]
+                              },
+                              "scale": {
+                                "const": 0.78
+                              }
+                            },
+                            "count": {
+                              "const": 1
+                            },
+                            "delta": {
+                              "const": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "particle": "minecraft:dust",
+                            "point_color": "ignore",
+                            "speed": {
+                              "const": 0.0
+                            },
+                            "visibility": "normal"
+                          },
+                          "schedule": {
+                            "end_tick": 17,
+                            "interval_ticks": 1,
+                            "start_tick": 0,
+                            "type": "repeating"
+                          },
+                          "source": {
+                            "points": [
+                              {
+                                "position": [
+                                  0.0,
+                                  0.0,
+                                  0.0
+                                ]
+                              }
+                            ],
+                            "type": "points"
+                          },
+                          "transform": {
+                            "rotation_deg": {
+                              "keyframes": [
+                                {
+                                  "easing": "smooth",
+                                  "tick": 0,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 4,
+                                  "value": [
+                                    28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 8,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 12,
+                                  "value": [
+                                    -28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 16,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "enabled": true,
+                          "id": "mark_1",
+                          "label": "羽纹 2",
+                          "output": {
+                            "config": {
+                              "color": {
+                                "const": [
+                                  0.68,
+                                  0.97,
+                                  1.0
+                                ]
+                              },
+                              "scale": {
+                                "const": 0.48
+                              }
+                            },
+                            "count": {
+                              "const": 1
+                            },
+                            "delta": {
+                              "const": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "particle": "minecraft:dust",
+                            "point_color": "ignore",
+                            "speed": {
+                              "const": 0.0
+                            },
+                            "visibility": "normal"
+                          },
+                          "schedule": {
+                            "end_tick": 17,
+                            "interval_ticks": 1,
+                            "start_tick": 0,
+                            "type": "repeating"
+                          },
+                          "source": {
+                            "points": [
+                              {
+                                "position": [
+                                  -1.16,
+                                  0.14,
+                                  0.0
+                                ]
+                              }
+                            ],
+                            "type": "points"
+                          },
+                          "transform": {
+                            "rotation_deg": {
+                              "keyframes": [
+                                {
+                                  "easing": "smooth",
+                                  "tick": 0,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 4,
+                                  "value": [
+                                    28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 8,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 12,
+                                  "value": [
+                                    -28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 16,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "enabled": true,
+                          "id": "mark_2",
+                          "label": "羽纹 3",
+                          "output": {
+                            "config": {
+                              "color": {
+                                "const": [
+                                  1.0,
+                                  0.74,
+                                  0.21
+                                ]
+                              },
+                              "scale": {
+                                "const": 0.64
+                              }
+                            },
+                            "count": {
+                              "const": 1
+                            },
+                            "delta": {
+                              "const": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "particle": "minecraft:dust",
+                            "point_color": "ignore",
+                            "speed": {
+                              "const": 0.0
+                            },
+                            "visibility": "normal"
+                          },
+                          "schedule": {
+                            "end_tick": 17,
+                            "interval_ticks": 1,
+                            "start_tick": 0,
+                            "type": "repeating"
+                          },
+                          "source": {
+                            "points": [
+                              {
+                                "position": [
+                                  -0.64,
+                                  0.045,
+                                  0.0
+                                ]
+                              }
+                            ],
+                            "type": "points"
+                          },
+                          "transform": {
+                            "rotation_deg": {
+                              "keyframes": [
+                                {
+                                  "easing": "smooth",
+                                  "tick": 0,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 4,
+                                  "value": [
+                                    28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 8,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 12,
+                                  "value": [
+                                    -28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 16,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "enabled": true,
+                          "id": "mark_3",
+                          "label": "羽纹 4",
+                          "output": {
+                            "config": {
+                              "color": {
+                                "const": [
+                                  1.0,
+                                  0.74,
+                                  0.21
+                                ]
+                              },
+                              "scale": {
+                                "const": 0.57
+                              }
+                            },
+                            "count": {
+                              "const": 1
+                            },
+                            "delta": {
+                              "const": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "particle": "minecraft:dust",
+                            "point_color": "ignore",
+                            "speed": {
+                              "const": 0.0
+                            },
+                            "visibility": "normal"
+                          },
+                          "schedule": {
+                            "end_tick": 17,
+                            "interval_ticks": 1,
+                            "start_tick": 0,
+                            "type": "repeating"
+                          },
+                          "source": {
+                            "points": [
+                              {
+                                "position": [
+                                  -0.61,
+                                  0.27,
+                                  0.0
+                                ]
+                              }
+                            ],
+                            "type": "points"
+                          },
+                          "transform": {
+                            "rotation_deg": {
+                              "keyframes": [
+                                {
+                                  "easing": "smooth",
+                                  "tick": 0,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 4,
+                                  "value": [
+                                    28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 8,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 12,
+                                  "value": [
+                                    -28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 16,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "enabled": true,
+                          "id": "mark_4",
+                          "label": "羽纹 5",
+                          "output": {
+                            "config": {
+                              "color": {
+                                "const": [
+                                  1.0,
+                                  0.74,
+                                  0.21
+                                ]
+                              },
+                              "scale": {
+                                "const": 0.55
+                              }
+                            },
+                            "count": {
+                              "const": 1
+                            },
+                            "delta": {
+                              "const": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "particle": "minecraft:dust",
+                            "point_color": "ignore",
+                            "speed": {
+                              "const": 0.0
+                            },
+                            "visibility": "normal"
+                          },
+                          "schedule": {
+                            "end_tick": 17,
+                            "interval_ticks": 1,
+                            "start_tick": 0,
+                            "type": "repeating"
+                          },
+                          "source": {
+                            "points": [
+                              {
+                                "position": [
+                                  -0.69,
+                                  -0.13,
+                                  0.0
+                                ]
+                              }
+                            ],
+                            "type": "points"
+                          },
+                          "transform": {
+                            "rotation_deg": {
+                              "keyframes": [
+                                {
+                                  "easing": "smooth",
+                                  "tick": 0,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 4,
+                                  "value": [
+                                    28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 8,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 12,
+                                  "value": [
+                                    -28.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                },
+                                {
+                                  "easing": "smooth",
+                                  "tick": 16,
+                                  "value": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ],
+                      "format": "mc-particle-effect",
+                      "id": "quill",
+                      "label": "轻翎",
+                      "minecraft_version": "1.21.8",
+                      "schema_version": 1,
+                      "seed": 0,
+                      "timeline": {
+                        "duration_ticks": 17,
+                        "loop": true
+                      }
+                    }
+                  },
+                  "phase": 0,
+                  "physics": {
+                    "adaptive": false,
+                    "align": false,
+                    "heading": 0.0,
+                    "links": [
+                      0,
+                      1
+                    ],
+                    "max_speed": 0.235,
+                    "spacing": 0.0,
+                    "stages": [
+                      {
+                        "axis": [
+                          0.0,
+                          1.0,
+                          0.0
+                        ],
+                        "curve": [
+                          0.0,
+                          0.068,
+                          0.02
+                        ],
+                        "enabled": true,
+                        "end": 92,
+                        "op": "drag",
+                        "start": 12
+                      },
+                      {
+                        "axis": [
+                          0.0,
+                          1.0,
+                          0.0
+                        ],
+                        "curve": [
+                          0.25,
+                          1.28,
+                          0.05
+                        ],
+                        "enabled": true,
+                        "end": 100,
+                        "op": "influence",
+                        "start": 0
+                      },
+                      {
+                        "axis": [
+                          0.0,
+                          1.0,
+                          0.0
+                        ],
+                        "curve": [
+                          -0.2,
+                          4.0,
+                          -0.8
+                        ],
+                        "enabled": true,
+                        "end": 96,
+                        "op": "spin",
+                        "start": 8
+                      },
+                      {
+                        "axis": [
+                          0.0,
+                          1.0,
+                          0.0
+                        ],
+                        "curve": [
+                          0.0,
+                          0.005,
+                          0.006
+                        ],
+                        "enabled": true,
+                        "end": 100,
+                        "op": "gravity",
+                        "start": 70
+                      },
+                      {
+                        "axis": [
+                          0.0,
+                          1.0,
+                          0.0
+                        ],
+                        "curve": [
+                          1.0,
+                          1.22,
+                          0.51
+                        ],
+                        "enabled": true,
+                        "end": 100,
+                        "op": "light",
+                        "start": 78
+                      }
+                    ],
+                    "zones": []
+                  },
+                  "rate": 1.0,
+                  "size": 1.5,
+                  "stream": {
+                    "cone": 38.0,
+                    "count": [
+                      1,
+                      1
+                    ],
+                    "edits": [],
+                    "max_live": 5,
+                    "radius": 1.8,
+                    "rate": [
+                      12.0,
+                      5.0,
+                      10.0
+                    ],
+                    "region": "disk",
+                    "scale": [
+                      1.0,
+                      1.0
+                    ],
+                    "seed": 57,
+                    "shorter": 5,
+                    "spacing": 0.3,
+                    "speed": [
+                      0.004,
+                      0.018
+                    ],
+                    "spin": 0.0,
+                    "timing": "pulse",
+                    "tint": 0.55
+                  },
+                  "sway": 0.0,
+                  "trail": 0,
+                  "tumble": [
+                    1.2,
+                    0.0,
+                    2.5
+                  ],
+                  "wind": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ]
+                },
+                "interval": 18,
+                "life": 72,
+                "markers": [],
+                "mode": "locked",
+                "motif": null,
+                "name": "落叶回旋",
+                "offset": [
+                  0.0,
+                  2.0,
+                  0.0
+                ],
+                "period": 36,
+                "points": false,
+                "priority": 2,
+                "quota": 5,
+                "route": [
+                  0
+                ],
+                "spread": 0.04,
+                "start": 0,
+                "threshold": 0.04,
+                "u": 1.0,
+                "vector": [
+                  0.0,
+                  -0.026,
+                  0.0
+                ],
+                "width": 0.22
+              }
+            ],
+            "zones": [
+              {
+                "aspect": 1.25,
+                "enabled": true,
+                "falloff": 0.55,
+                "guide": [
+                  [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  [
+                    1.0,
+                    1.0,
+                    0.0
+                  ]
+                ],
+                "keys": [
+                  {
+                    "axis": [
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 5.0,
+                    "strength": 0.009,
+                    "tick": 0
+                  },
+                  {
+                    "axis": [
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    "center": [
+                      0.6,
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 5.0,
+                    "strength": 0.016,
+                    "tick": 68
+                  },
+                  {
+                    "axis": [
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 5.0,
+                    "strength": 0.006,
+                    "tick": 159
+                  }
+                ],
+                "kind": "vortex",
+                "name": "秋风",
+                "shape": "cylinder",
+                "space": "world"
+              },
+              {
+                "aspect": 1.25,
+                "enabled": true,
+                "falloff": 0.55,
+                "guide": [
+                  [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  [
+                    1.0,
+                    1.0,
+                    0.0
+                  ]
+                ],
+                "keys": [
+                  {
+                    "axis": [
+                      0.0,
+                      1.0,
+                      0.0
+                    ],
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "radius": 6.0,
+                    "strength": 0.012,
+                    "tick": 0
+                  }
+                ],
+                "kind": "attract",
+                "name": "归拢",
+                "shape": "sphere",
+                "space": "world"
+              }
+            ]
+          },
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.96,
+                0.77
+              ],
+              "grain": 0.76,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.15,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "leaf58",
+  "label": "落叶回旋",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

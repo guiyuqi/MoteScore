@@ -1,0 +1,275 @@
+{
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "skeleton_1",
+      "label": "剑锋火星 1",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": [
+                {
+                  "angle": [
+                    0.0,
+                    -17.94,
+                    -69.0
+                  ],
+                  "tick": 0
+                },
+                {
+                  "angle": [
+                    0.0,
+                    18.72,
+                    72.0
+                  ],
+                  "tick": 17
+                },
+                {
+                  "angle": [
+                    0.0,
+                    14.040000000000001,
+                    54.0
+                  ],
+                  "tick": 47
+                },
+                {
+                  "angle": [
+                    0.0,
+                    -15.860000000000001,
+                    -61.0
+                  ],
+                  "tick": 62
+                },
+                {
+                  "angle": [
+                    0.0,
+                    -12.74,
+                    -49.0
+                  ],
+                  "tick": 90
+                },
+                {
+                  "angle": [
+                    0.0,
+                    20.8,
+                    80.0
+                  ],
+                  "tick": 109
+                },
+                {
+                  "angle": [
+                    0.0,
+                    15.08,
+                    58.0
+                  ],
+                  "tick": 145
+                },
+                {
+                  "angle": [
+                    0.0,
+                    -19.76,
+                    -76.0
+                  ],
+                  "tick": 161
+                }
+              ]
+            }
+          ],
+          "plume": {
+            "budget": 32,
+            "hide_body": true,
+            "memory": 7,
+            "smart": true,
+            "tracks": [
+              {
+                "color": [
+                  1.0,
+                  0.84,
+                  0.31
+                ],
+                "drive": "always",
+                "enabled": true,
+                "end": null,
+                "fade": [
+                  1.0,
+                  0.26,
+                  0.06
+                ],
+                "grain": 0.86,
+                "gravity": 0.008,
+                "inherit": 0.17,
+                "instance": {
+                  "angles": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bindings": [],
+                  "burst": 0,
+                  "charge": 0,
+                  "depart": null,
+                  "fade_ticks": 6,
+                  "flip": false,
+                  "pattern": null,
+                  "phase": 0,
+                  "rate": 1.0,
+                  "size": 1.0,
+                  "stream": {
+                    "cone": 22.0,
+                    "count": [
+                      1,
+                      1
+                    ],
+                    "edits": [],
+                    "max_live": 32,
+                    "radius": 0.038,
+                    "rate": [
+                      4.0,
+                      4.0,
+                      4.0
+                    ],
+                    "region": "sphere",
+                    "scale": [
+                      1.0,
+                      1.0
+                    ],
+                    "seed": 57,
+                    "shorter": 5,
+                    "spacing": 0.19,
+                    "speed": [
+                      0.012,
+                      0.06
+                    ],
+                    "spin": 0.0,
+                    "timing": "distance",
+                    "tint": 0.0
+                  },
+                  "sway": 0.0,
+                  "trail": 0,
+                  "tumble": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "wind": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ]
+                },
+                "interval": 1,
+                "life": 14,
+                "markers": [],
+                "mode": "locked",
+                "motif": null,
+                "name": "剑锋火星",
+                "offset": [
+                  2.3,
+                  0.0,
+                  0.0
+                ],
+                "period": 36,
+                "points": false,
+                "priority": 2,
+                "quota": 1,
+                "route": [
+                  0
+                ],
+                "spread": 0.04,
+                "start": 0,
+                "threshold": 0.04,
+                "u": 1.0,
+                "vector": [
+                  0.0,
+                  0.015,
+                  0.0
+                ],
+                "width": 0.22
+              }
+            ]
+          },
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.96,
+                0.77
+              ],
+              "grain": 0.76,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.15,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "edge57",
+  "label": "剑锋火星",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

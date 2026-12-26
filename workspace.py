@@ -14,7 +14,7 @@ import build_cache
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT.parent
 CACHE = TOOLS / ".research"
-EXAMPLES = ("ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall", "petal", "petal_s", "wing", "airwing", "flora", "glow", "glint", "pollen", "luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "line", "even", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo")
+EXAMPLES = ("ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall", "petal", "petal_s", "wing", "airwing", "flora", "glow", "glint", "pollen", "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "line", "even", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo")
 EXAMPLE = ROOT / "examples/ring.mcfx.json"
 ASTRAL_PATTERNS = ("dial", "plume", "facet")
 TWINS = {"twins": "fxtwins", "twins_shift": "fxshift", "twins_smart": "fxsmart"}
@@ -63,7 +63,7 @@ def archive_pack(pack):
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for p in sorted(pack.rglob("*")):
             if p.is_file():
-                if pack.name in ("luoyu-1.21.8","yiling-1.21.8","tuzhu_a-1.21.8","tuzhu_b-1.21.8","tuzhu-1.21.8","liuyu-1.21.8","yihen-1.21.8","orb_a-1.21.8","orb_b-1.21.8","orb-1.21.8","luan-1.21.8","suling-1.21.8","whelp_a-1.21.8","whelp_b-1.21.8","whelp-1.21.8","crane-1.21.8","egret-1.21.8","glanceb-1.21.8","glance-1.21.8","coil-1.21.8","brush-1.21.8","tide_r-1.21.8","tide-1.21.8","dragon-1.21.8","inkline-1.21.8","carp_n-1.21.8","carp-1.21.8","petal-1.21.8", "petal_s-1.21.8","wing-1.21.8","airwing-1.21.8","flora-1.21.8","glow-1.21.8","glint-1.21.8","pollen-1.21.8","jin_p-1.21.8","bai_p-1.21.8","wake_p-1.21.8","jin-1.21.8","bai-1.21.8","wake-1.21.8","shoal-1.21.8","koi-1.21.8","nectar-1.21.8","starlet-1.21.8","eddy-1.21.8","aroma-1.21.8","rain-1.21.8","twinkle-1.21.8","scent-1.21.8","meteor-1.21.8","vesper-1.21.8","zephyr-1.21.8","ever-1.21.8","six-1.21.8","gleam-1.21.8","aster-1.21.8","bow-1.21.8","pearl-1.21.8","crown-1.21.8","lune-1.21.8","dew-1.21.8","tempo-1.21.8","even-1.21.8","line-1.21.8","chime-1.21.8","river-1.21.8","reed-1.21.8","home-1.21.8","drift-1.21.8","firefly-1.21.8","ember-1.21.8","stars-1.21.8","gilt-1.21.8","fleck-1.21.8","scales-1.21.8","fan-1.21.8","silk-1.21.8","halo-1.21.8"):
+                if pack.name in ("huifeng-1.21.8","breeze-1.21.8","orbs_a-1.21.8","orbs_b-1.21.8","orbs-1.21.8","wind58-1.21.8","leaf58-1.21.8","pull58-1.21.8","yuyu-1.21.8","shuyu-1.21.8","beads_a-1.21.8","beads_b-1.21.8","beads-1.21.8","pop57-1.21.8","ember57-1.21.8","edge57-1.21.8","luoyu-1.21.8","yiling-1.21.8","tuzhu_a-1.21.8","tuzhu_b-1.21.8","tuzhu-1.21.8","liuyu-1.21.8","yihen-1.21.8","orb_a-1.21.8","orb_b-1.21.8","orb-1.21.8","luan-1.21.8","suling-1.21.8","whelp_a-1.21.8","whelp_b-1.21.8","whelp-1.21.8","crane-1.21.8","egret-1.21.8","glanceb-1.21.8","glance-1.21.8","coil-1.21.8","brush-1.21.8","tide_r-1.21.8","tide-1.21.8","dragon-1.21.8","inkline-1.21.8","carp_n-1.21.8","carp-1.21.8","petal-1.21.8", "petal_s-1.21.8","wing-1.21.8","airwing-1.21.8","flora-1.21.8","glow-1.21.8","glint-1.21.8","pollen-1.21.8","jin_p-1.21.8","bai_p-1.21.8","wake_p-1.21.8","jin-1.21.8","bai-1.21.8","wake-1.21.8","shoal-1.21.8","koi-1.21.8","nectar-1.21.8","starlet-1.21.8","eddy-1.21.8","aroma-1.21.8","rain-1.21.8","twinkle-1.21.8","scent-1.21.8","meteor-1.21.8","vesper-1.21.8","zephyr-1.21.8","ever-1.21.8","six-1.21.8","gleam-1.21.8","aster-1.21.8","bow-1.21.8","pearl-1.21.8","crown-1.21.8","lune-1.21.8","dew-1.21.8","tempo-1.21.8","even-1.21.8","line-1.21.8","chime-1.21.8","river-1.21.8","reed-1.21.8","home-1.21.8","drift-1.21.8","firefly-1.21.8","ember-1.21.8","stars-1.21.8","gilt-1.21.8","fleck-1.21.8","scales-1.21.8","fan-1.21.8","silk-1.21.8","halo-1.21.8"):
                     # Keep the byte identity used by the Observer captures on rebuild.
                     entry = zipfile.ZipInfo(p.relative_to(pack).as_posix())
                     entry.create_system = 3
@@ -110,7 +110,7 @@ def build_examples(exe, names, dist, force=False):
 def windows_guide(path):
     """Make relative links portable for both the notes and the comparison page."""
     text = path.read_text(encoding="utf-8").replace("../../servers/observer/README.md", "OBSERVER.md")
-    for group in ("choreo", "retarget", "pose", "plume", "feather"):
+    for group in ("choreo", "retarget", "pose", "plume", "feather", "fall","wind"):
         text = text.replace(f"../dist/studies/{group}/gallery/", f"../observation/{group}/")
     return text.replace("../dist/studies/frames/", "../observation/frames/")
 
@@ -212,6 +212,20 @@ def windows_bundle(args):
         files[f"samples/bounds/{name}.replay.json"] = dist/f"bounds/{name}.replay.json"
     for name in BOUNDS_PACKS:
         files[f"samples/bounds/{name}-1.21.8.zip"] = dist/f"bounds/{name}-1.21.8.zip"
+    files["examples/WIND.md"]=EXAMPLE.with_name("WIND.md")
+    files["workflow/wind.png"]=ROOT/"docs/images/wind.png"
+    wind_gallery=dist/"studies/wind/gallery"
+    for name in ("index.html","wind.mp4"):
+        files["observation/wind/"+name]=wind_gallery/name
+    for frame in (wind_gallery/"frames").glob("*/*/*.png"):
+        files[f"observation/wind/{frame.relative_to(wind_gallery).as_posix()}"]=frame
+    files["examples/FALL.md"]=EXAMPLE.with_name("FALL.md")
+    files["workflow/fall.png"]=ROOT/"docs/images/fall.png"
+    fall_gallery=dist/"studies/fall/gallery"
+    for name in ("index.html","fall.mp4"):
+        files["observation/fall/"+name]=fall_gallery/name
+    for frame in (fall_gallery/"frames").glob("*/*/*.png"):
+        files[f"observation/fall/{frame.relative_to(fall_gallery).as_posix()}"]=frame
     files["examples/FEATHER.md"]=EXAMPLE.with_name("FEATHER.md")
     files["workflow/feather.png"]=ROOT/"docs/images/feather.png"
     feather_gallery=dist/"studies/feather/gallery"
@@ -470,7 +484,7 @@ def windows_bundle(args):
         staged = Path(tmp) / bundle.name
         with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for name, path in files.items():
-                if name in ("docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/retarget_reference.html"):
+                if name in ("docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/retarget_reference.html"):
                     z.writestr(name, windows_guide(path))
                 elif name == "docs/CLOCK.md":
                     notes = path.read_text(encoding="utf-8").replace("../../servers/observer/README.md","OBSERVER.md")
@@ -519,11 +533,11 @@ def demo_project(exe):
         for tag, func in (("load", "init"), ("tick", "dispatch")):
             write(pack / f"data/minecraft/tags/function/{tag}.json",
                   {"values": [f"constellation:pose/{func}"]})
-        for name in (*ASTRAL_PATTERNS, "luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "minnow", "moth", "tidelet", "moonlet", "petalpair", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "even", "line", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo", "glow", "glint", "pollen", "wing", "airwing", "flora", "petal", "petal_s", "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
+        for name in (*ASTRAL_PATTERNS, "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "minnow", "moth", "tidelet", "moonlet", "petalpair", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "even", "line", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo", "glow", "glint", "pollen", "wing", "airwing", "flora", "petal", "petal_s", "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
             shutil.copy2(EXAMPLE.with_name(f"{name}.mcfx.json"), sources)
         # Resolve shared patterns in the project, keeping the standalone
         # examples portable. Never let two different snapshots claim one ID.
-        for name in ("luoyu", "yiling", "tuzhu_b", "tuzhu"):
+        for name in ("huifeng","breeze","orbs_a","orbs_b","orbs","leaf58","yuyu","shuyu","beads_a","beads_b","beads","luoyu", "yiling", "tuzhu_b", "tuzhu"):
             path = sources / f"{name}.mcfx.json"
             effect = json.loads(path.read_bytes())
             for track in effect["emitters"][0]["source"]["settings"]["plume"]["tracks"]:
@@ -536,7 +550,7 @@ def demo_project(exe):
                     pattern["linked"] = True
             write(path, effect)
         shutil.copytree(EXAMPLE.with_name("rigs"),root/"content/mcfx-rigs")
-        for name, template in (("luoyu", "luan"), ("yiling", "suling"), ("tuzhu", "whelp")):
+        for name, template in (("huifeng","luan"),("breeze","suling"),("orbs","whelp"),("yuyu","luan"),("shuyu","suling"),("beads","whelp"),("luoyu", "luan"), ("yiling", "suling"), ("tuzhu", "whelp")):
             effect = json.loads((sources / f"{name}.mcfx.json").read_bytes())
             rig = json.loads((EXAMPLE.parent / f"rigs/{template}.rig.json").read_bytes())["rig"]
             rig["plume"] = effect["emitters"][0]["source"]["settings"]["plume"]
@@ -681,7 +695,7 @@ def demo_project(exe):
         alternate.update(id="abyss_lod", label="归墟 · 预算对照")
         write(sources / "abyss_lod.mcfx.json", alternate)
         shutil.copy2(ABYSS_POLICY, sources / "abyss_lod.budget.json")
-        write(root / "mcfx-preview.json", {"format": "mcfx-preview-v1", "effect": "luoyu"})
+        write(root / "mcfx-preview.json", {"format": "mcfx-preview-v1", "effect": "huifeng"})
         cmd = [exe, "project", "--project", root]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
@@ -742,8 +756,10 @@ def smoke(exe, temp, name, looping=True):
             commands.extend([f"scoreboard players set @e[scores={{fxring.id=1}}] fxring.t {tick}", step])
             score(1, (tick + 1) % 160, hits, label)
         commands.append("function fxring:kill {id:1}")
-    elif name in ("petal", "petal_s","wing","airwing","flora","glow","glint","pollen","fan","silk","halo","gilt","fleck","scales","firefly","ember","stars","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma","rain","twinkle","scent","meteor","vesper","zephyr","ever","six","gleam","aster","bow","pearl","crown","lune","dew","tempo","chime","line","even","river","reed","home","drift"):
-        for index, tick in enumerate((1 if name in ("tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet","eddy","rain","twinkle","meteor","vesper","ever","six","aster","bow","crown","lune","tempo","even","line","river","reed","drift") else 0, 28, 54, 90, 121), 1):
+    elif name in ("petal", "petal_s","wing","airwing","flora","glow","glint","pollen","fan","silk","halo","gilt","fleck","scales","firefly","ember","stars","huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma","rain","twinkle","scent","meteor","vesper","zephyr","ever","six","gleam","aster","bow","pearl","crown","lune","dew","tempo","chime","line","even","river","reed","home","drift"):
+        ticks = {"wind58":(1,28,54,90,121),"leaf58":(0,10,24,74,118),"pull58":(0,12,25,67,131),"pop57": (0, 4, 8, 12, 18), "ember57": (1, 28, 54, 90, 121),
+                 "edge57": (2, 10, 14, 54, 101)}
+        for index, tick in enumerate(ticks.get(name, (1 if name in ("tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet","eddy","rain","twinkle","meteor","vesper","ever","six","aster","bow","crown","lune","tempo","even","line","river","reed","drift") else 0, 28, 54, 90, 121)), 1):
             commands.extend([f"scoreboard players set @e[scores={{fxring.id=1}}] fxring.t {tick}", step])
             score(1, tick+1, index, f"pose_{tick}")
         last=doc["timeline"]["duration_ticks"]-1
@@ -816,7 +832,7 @@ def smoke(exe, temp, name, looping=True):
         commands.append(step)
     expect("unless entity @e[type=minecraft:marker,tag=fxring.instance]", "cleanup")
     commands.extend([spawn, "tick step 1"])
-    delayed = name in ("rise", "abyss", "tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet", "eddy", "rain", "twinkle", "meteor", "vesper", "ever", "six", "aster", "bow", "crown", "lune", "tempo", "even", "line", "river", "reed", "drift")
+    delayed = name in ("wind58","ember57","edge57","rise", "abyss", "tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet", "eddy", "rain", "twinkle", "meteor", "vesper", "ever", "six", "aster", "bow", "crown", "lune", "tempo", "even", "line", "river", "reed", "drift")
     score(4 if looping and name == "ring" else 2, 1, 0 if delayed else 1, "tick_tag")
     if name in ("tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet", "eddy", "rain", "twinkle", "meteor", "vesper", "ever", "six", "aster", "bow", "crown", "lune", "tempo", "even", "line", "river", "reed", "drift"):
         commands.append("tick step 1")

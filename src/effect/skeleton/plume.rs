@@ -2,14 +2,17 @@
 //! Animation and birth decisions are evaluated in effect-world space before
 //! deciding which samples to emit. Decorations never feed back into motion.
 use super::*;
+use crate::effect::physics::{self, Program, Solver, Step};
 use crate::effect::{EmitterIR, MotionSample, PROTECTED_INDEX, Parents, ParticleIR, kinematics};
 use anyhow::Context;
 use retarget::{Bind, Mapping};
 use std::collections::VecDeque;
 mod bake;
 mod instance;
+mod stream;
 pub(in crate::effect) use bake::plan;
 pub use instance::{Input, Instance, InstancePose, Output, Pattern, Response};
+pub use stream::{Edit, Grade, Key, Member, Region, Stream, Timing, transverse};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
@@ -138,8 +141,12 @@ impl Default for Track {
 pub struct Settings {
     /// Per copy. Zero uses the original number of sites as a ceiling.
     pub budget: usize,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hide_body: bool,
     pub smart: bool,
     pub memory: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zones: Vec<physics::Zone>,
     pub tracks: Vec<Track>,
 }
 impl Default for Settings {
@@ -148,7 +155,9 @@ impl Default for Settings {
             smart: true,
             memory: 7,
             budget: 0,
+            hide_body: false,
             tracks: vec![],
+            zones: vec![],
         }
     }
 }
@@ -161,6 +170,10 @@ impl Settings {
             self.budget <= 512 && self.memory <= 24 && self.tracks.len() <= 24,
             "随动预算、余辉窗口或轨道数越界"
         );
+        ensure!(self.zones.len() <= 16, "每组最多16个共享力场");
+        for z in &self.zones {
+            z.validate()?
+        }
         let mut frames = 0;
         for (i, a) in self.tracks.iter().enumerate() {
             ensure!(
@@ -205,6 +218,9 @@ impl Settings {
             );
             if let Some(x) = &a.instance {
                 x.check(a, d)?;
+                if let Some(m) = &x.physics {
+                    m.validate(self.zones.len())?
+                }
             }
             if let Some(m) = &a.motif {
                 frames += m.frames.iter().map(Vec::len).sum::<usize>();
@@ -256,7 +272,8 @@ impl Settings {
             .tracks
             .iter()
             .map(|a| {
-                a.quota
+                a.stream().map_or(0, |r| r.max_live * (a.quota + 3))
+                    + a.quota
                     + a.route.len()
                     + if a.instance.is_some() { 64 } else { 0 }
                     + if a.mode == Follow::Release {
@@ -305,6 +322,9 @@ impl Settings {
     }
 }
 impl Track {
+    pub fn stream(&self) -> Option<&Stream> {
+        self.instance.as_ref()?.stream.as_ref()
+    }
     fn remap(
         &mut self,
         src: &Skeleton,
@@ -366,6 +386,14 @@ impl Track {
                 x.tumble[k] *= -1.;
             }
             x.wind[2] *= -1.;
+            if let Some(r) = &mut x.stream {
+                for item in &mut r.edits {
+                    item.offset[2] *= -1.;
+                    item.velocity[2] *= -1.;
+                    item.angle[0] *= -1.;
+                    item.angle[1] *= -1.;
+                }
+            }
         }
         if let Some(m) = &mut a.motif {
             for (p, _, _) in m.frames.iter_mut().flatten() {
@@ -458,10 +486,14 @@ pub struct Signal {
 #[derive(Default)]
 pub struct Report {
     pub signals: Vec<Signal>,
+    pub members: Vec<Member>,
+    pub skipped: usize,
     pub body: usize,
     pub accents: usize,
     pub rejected: usize,
     pub overlaps: [usize; 3],
+    pub evaluations: usize,
+    pub saved: usize,
     pub hot: Vec<(Vec3, [u8; 3])>,
 }
 pub(in crate::effect) struct Dot {
@@ -472,4 +504,134 @@ pub(in crate::effect) struct Dot {
 pub(in crate::effect) struct Plan {
     pub rows: Vec<Vec<Dot>>,
     pub reports: Vec<Report>,
+    stats: Vec<std::sync::OnceLock<FlightStats>>,
+}
+pub const INTEGRATION_LIMIT: usize = 8_000_000;
+fn charge(left: &mut usize, program: &Program, shared: &[physics::Zone], ticks: u32) -> Result<()> {
+    *left = left
+        .checked_sub(program.cost(shared) * ticks as usize)
+        .context("骨架与所有副本的动力学估算超过 800 万单位，请降低频率或简化引导线")?;
+    Ok(())
+}
+
+/// Measurements of solved centers, independent of camera and native dust life.
+#[derive(Default, Debug, Clone, serde::Serialize)]
+pub struct FlightStats {
+    pub instances: usize,
+    pub simultaneous: usize,
+    pub fastest: f64,
+    pub fastest_tick: u32,
+    pub duration: u32,
+    /// Bounded peak speed / peak emitted points per interval for timeline display.
+    pub graph: Vec<(f64, usize)>,
+    pub closest: Option<f64>,
+    pub closest_tick: u32,
+    pub projected: [usize; 3],
+    pub sharp_turns: usize,
+    pub limited: usize,
+    pub evaluations: usize,
+    pub saved: usize,
+    pub samples: usize,
+    pub peak: usize,
+    pub hot: [usize; 3],
+    pub skipped: usize,
+}
+impl crate::effect::Effect {
+    /// Compare members of one track in the editable (first) array copy. Output
+    /// volume and computational totals are for the full skeleton including copies.
+    pub fn flight_stats(&self, id: &str, track: usize) -> Option<FlightStats> {
+        let plan = self
+            .emitters
+            .iter()
+            .find(|e| e.id == id)?
+            .accents
+            .as_ref()?;
+        Some(
+            plan.stats
+                .get(track)?
+                .get_or_init(|| FlightStats::measure(&plan.reports, track))
+                .clone(),
+        )
+    }
+}
+impl FlightStats {
+    fn measure(rows: &[Report], track: usize) -> Self {
+        let mut info = Self {
+            duration: rows.len() as u32,
+            graph: vec![(0., 0); rows.len().min(150)],
+            ..Default::default()
+        };
+        for (t, r) in rows.iter().enumerate() {
+            let idx = t * info.graph.len() / rows.len();
+            let bin = &mut info.graph[idx];
+            bin.1 = bin.1.max(r.body + r.accents);
+            let t = t as u32;
+            info.evaluations += r.evaluations;
+            info.saved += r.saved;
+            info.samples += r.body + r.accents;
+            info.peak = info.peak.max(r.body + r.accents);
+            for (a, n) in info.hot.iter_mut().zip(r.overlaps) {
+                *a += n;
+            }
+            let mut active = vec![];
+            for m in &r.members {
+                if m.track != track || m.key.copy != 0 {
+                    continue;
+                }
+                if !m.grade.active() {
+                    info.skipped += 1;
+                    continue;
+                }
+                if t < m.key.tick {
+                    continue;
+                }
+                info.instances += usize::from(t == m.key.tick);
+                let p = m.pose.center;
+                let speed = length(m.pose.motion.velocity);
+                bin.0 = bin.0.max(speed);
+                if speed > info.fastest {
+                    info.fastest = speed;
+                    info.fastest_tick = t;
+                }
+                info.limited += usize::from(m.pose.motion.capped);
+                info.sharp_turns += usize::from(m.pose.motion.turn > 80. && speed > 0.08);
+                for &q in &active {
+                    let d = sub(p, q);
+                    let gap = length(d);
+                    if info.closest.is_none_or(|old| gap < old) {
+                        info.closest = Some(gap);
+                        info.closest_tick = t;
+                    }
+                    let [x, y, z] = d;
+                    for (n, dist) in
+                        info.projected
+                            .iter_mut()
+                            .zip([x * x + y * y, z * z + y * y, x * x + z * z])
+                    {
+                        *n += usize::from(dist < 0.49)
+                    }
+                }
+                active.push(p);
+            }
+            if let Some(p) = r
+                .signals
+                .get(track)
+                .and_then(|s| s.pose)
+                .filter(|p| p.visible && p.released.is_some())
+            {
+                info.instances += usize::from(p.released == Some(t));
+                active.push(p.center);
+                let speed = length(p.motion.velocity);
+                bin.0 = bin.0.max(speed);
+                if speed > info.fastest {
+                    info.fastest = speed;
+                    info.fastest_tick = t
+                }
+                info.limited += usize::from(p.motion.capped);
+                info.sharp_turns += usize::from(p.motion.turn > 80. && speed > 0.08);
+            }
+            info.simultaneous = info.simultaneous.max(active.len());
+        }
+        info
+    }
 }

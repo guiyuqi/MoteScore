@@ -103,6 +103,10 @@ impl Studio {
                     if ui.available_width() > 105.0 {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if plume{
+                                if self.selected_is_stream(){
+                                    ui.colored_label(MINT,if ui.available_width()>235.{"点轨名展开 · Ctrl 多选实例"}else{"点轨名展开"}).on_hover_text("青色为完整发射，金色为降级，红色为未入场。展开后，蓝色表示蓄能，绿条表示飞行。");
+                                    return;
+                                }
                                 let mounted=self.doc["emitters"][self.selected]["source"]["settings"]["plume"]["tracks"].as_array().is_some_and(|v|v.iter().any(|a|a["instance"].is_object()));
                                 let wide=ui.available_width()>230.;
                                 ui.colored_label(MINT,match (mounted,wide){

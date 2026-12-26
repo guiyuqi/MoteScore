@@ -6,23 +6,25 @@ import tempfile
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from choreo_report import DIST, VIEWS, CHOREO, POSE, pack_path, timing_report
+from choreo_report import DIST, VIEWS, CHOREO, POSE, FALL, pack_path, timing_report
 import lab
 import sampling
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--wind',action='store_true')
+    parser.add_argument('--fall',action='store_true')
     parser.add_argument('--feather',action='store_true')
     parser.add_argument('--plume',action='store_true')
     parser.add_argument('--retarget',action='store_true')
     parser.add_argument('--pose',action='store_true')
-    parser.add_argument('group',choices=sorted({g[0] for g in CHOREO+POSE}))
+    parser.add_argument('group',choices=sorted({g[0] for g in CHOREO+POSE+FALL}))
     parser.add_argument('--client',action='store_true',help='带客户端 GC 计数的独立复核')
     parser.add_argument('--quiet',action='store_true',help='在构建完成后另存两轮，优先避开自动存档')
     parser.add_argument('views',choices=VIEWS,nargs='+')
     args=parser.parse_args()
-    home=DIST/"studies"/("feather" if args.feather else "plume" if args.plume else "retarget" if args.retarget else "pose" if args.pose else "choreo")/args.group
+    home=DIST/"studies"/("wind" if args.wind else "fall" if args.fall else "feather" if args.feather else "plume" if args.plume else "retarget" if args.retarget else "pose" if args.pose else "choreo")/args.group
     result='client' if args.client else 'quiet' if args.quiet else 'recheck'
     if args.quiet or args.client:
         import os

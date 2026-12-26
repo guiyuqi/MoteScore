@@ -260,36 +260,75 @@ pub(in crate::effect) fn plan(
     let mut result = Plan {
         rows: (0..duration).map(|_| Vec::new()).collect(),
         reports: (0..duration).map(|_| Report::default()).collect(),
+        stats: (0..p.tracks.len()).map(|_| Default::default()).collect(),
     };
+    let mut integration_budget = INTEGRATION_LIMIT;
     let gap = s.gap * 1.6;
     for copy in 0..copies {
+        for a in &p.tracks {
+            if let Some(program) = a
+                .instance
+                .as_ref()
+                .filter(|x| x.stream.is_none())
+                .and_then(|x| x.physics.as_ref())
+            {
+                charge(
+                    &mut integration_budget,
+                    program,
+                    &p.zones,
+                    a.life.min(duration),
+                )?;
+            }
+        }
         let mut history = History::default();
         let mut traces: Vec<Vec<Signal>> = p.tracks.iter().map(|_| vec![]).collect();
+        let mut solvers: Vec<_> = p.tracks.iter().map(|_| Solver::default()).collect();
         let mut previous = vec![[0.; 3]; n];
         let mut last = vec![None; n];
-        for t in 0..duration {
-            let f = &rig.frames[t as usize];
-            let map = kinematics::world(e, parents, offsets, copy, t).0;
-            let report = &mut result.reports[t as usize];
-            let mut candidates = Vec::new();
-            let dust = ParticleIR {
-                scale: e.appearance.scale.at(t),
-                ..e.dust
+        let maps: Vec<_> = (0..duration)
+            .map(|t| kinematics::world(e, parents, offsets, copy, t).0)
+            .collect();
+        let mut room = vec![];
+        let pins = if p.hide_body {
+            0
+        } else {
+            s.points.iter().filter(|q| q.pin).count()
+        };
+        for (t, &map) in maps.iter().enumerate() {
+            let f = &rig.frames[t];
+            let t = t as u32;
+            let cap = (e.selection(t).indices(copy as usize).count() * limit).div_ceil(n);
+            let protected = p
+                .tracks
+                .iter()
+                .filter(|a| {
+                    a.enabled && a.priority == 3 && a.stream().is_none() && a.mode != Follow::Paint
+                })
+                .count();
+            let body = if p.hide_body {
+                0
+            } else {
+                pins.max((cap * 3 / 5).min(n))
             };
-            let visible = e.schedule.hits(t) && e.show_source();
+            room.push(cap.saturating_sub(body + protected));
             // Even inactive ticks advance kinematics and the trigger clock.
             for (i, (a, trace)) in p.tracks.iter().zip(&mut traces).enumerate() {
                 let before = trace.last().map(|b| &b.sample);
                 let sample = MotionSample::at(map.compose(f.sockets[i]), a.offset, before);
-                let pose = a.instance.as_ref().map(|x| {
-                    x.pose(
+                let pose = a.instance.as_ref().filter(|x| x.stream.is_none()).map(|x| {
+                    let mut pose = x.pose(
                         a,
                         t,
                         &sample,
                         trace,
                         Instance::bend(a, s, f),
                         patterns[i].as_ref().unwrap().frames.len(),
-                    )
+                    );
+                    pose.measure(trace.last().and_then(|s| s.pose));
+                    if let Some(m) = &x.physics {
+                        pose.integrate(&mut solvers[i], m, t, a.life, &sample, &p.zones);
+                    }
+                    pose
                 });
                 let fired = pose.map_or_else(|| a.fires(t, &sample, before), |u| u.visible);
                 let sig = Signal {
@@ -298,17 +337,137 @@ pub(in crate::effect) fn plan(
                     fired,
                     emitted: 0,
                 };
-                if copy == 0 {
-                    report.signals.push(sig.clone());
-                }
                 trace.push(sig);
-                if visible {
-                    if let Some(m) = &patterns[i] {
-                        draw_instance(a, m, trace, i, dust, &mut candidates);
-                    } else {
-                        a.generate(t, i, trace, dust, &mut candidates);
-                    }
+            }
+        }
+        let fleet = stream::ScheduleContext {
+            rig: s,
+            frames: &rig.frames,
+            maps: &maps,
+            copy,
+            patterns,
+        }
+        .schedule(&mut traces, room, remaining, &mut integration_budget)?;
+        for (ti, &map) in maps.iter().enumerate() {
+            let t = ti as u32;
+            let f = &rig.frames[ti];
+            let report = &mut result.reports[t as usize];
+            report.evaluations += fleet.evaluations[ti];
+            let mut candidates = Vec::new();
+            let dust = ParticleIR {
+                scale: e.appearance.scale.at(t),
+                ..e.dust
+            };
+            let visible = e.schedule.hits(t) && e.show_source();
+            for (i, (a, trace)) in p.tracks.iter().zip(&traces).enumerate() {
+                let trace = &trace[..=ti];
+                if copy == 0 {
+                    report.signals.push(trace[ti].clone())
                 }
+                if let Some(program) = a.instance.as_ref().and_then(|x| x.physics.as_ref())
+                    && trace[ti]
+                        .pose
+                        .is_some_and(|q| q.visible && q.released.is_some())
+                {
+                    report.evaluations += program.cost(&p.zones);
+                }
+                if !visible || a.stream().is_some() {
+                    continue;
+                }
+                if let Some(m) = &patterns[i] {
+                    let pose = trace[ti].pose.unwrap();
+                    draw_instance(
+                        a,
+                        m,
+                        Playback {
+                            index: i,
+                            pose,
+                            elapsed: pose.released.map_or(0, |b| ti - b as usize),
+                            life: a.life,
+                            slot: None,
+                            tint: 0.,
+                            counts: None,
+                        },
+                        |j| trace[ti - j].pose.unwrap().center,
+                        dust,
+                        &mut candidates,
+                    );
+                } else {
+                    a.generate(t, i, trace, dust, &mut candidates)
+                }
+            }
+            for &j in &fleet.rows[ti] {
+                let r = &fleet.runs[j];
+                let i = r.track;
+                let a = &p.tracks[i];
+                let m = patterns[i].as_ref().unwrap();
+                let x = a.instance.as_ref().unwrap();
+                let active = r.grade.active();
+                let k = if active { ti - r.start as usize } else { 0 };
+                let pose = r.poses[k];
+                let before = candidates.len();
+                if active && visible {
+                    let mut counts = r.counts(m, x, k, r.grade);
+                    if let Some(program) = &x.physics
+                        && pose.released.is_some()
+                    {
+                        let v = &pose.motion;
+                        if program.adaptive
+                            && t > r.key.tick
+                            && k + 1 < r.poses.len()
+                            && v.turn < 20.
+                            && k % 2 == 1
+                            && length(v.velocity) < 0.22
+                        {
+                            let old = counts;
+                            counts[1] = 0;
+                            if counts[0] > 6 && length(v.velocity) < 0.105 {
+                                counts[0] = (counts[0] * 2).div_ceil(3);
+                            }
+                            report.saved +=
+                                old.iter().sum::<usize>() - counts.iter().sum::<usize>();
+                        }
+                    }
+                    let player = Playback {
+                        index: i,
+                        pose,
+                        elapsed: t.saturating_sub(r.key.tick) as usize,
+                        life: r.life,
+                        slot: Some(r.slot),
+                        tint: r.tint,
+                        counts: Some(counts),
+                    };
+                    draw_instance(
+                        a,
+                        m,
+                        player,
+                        |age| r.poses[k - age].center,
+                        dust,
+                        &mut candidates,
+                    );
+                }
+                if !active {
+                    report.skipped += 1;
+                }
+                let cost = candidates.len() - before;
+                let wanted = if active {
+                    r.counts(m, x, k, Grade::Full).iter().sum()
+                } else {
+                    0
+                };
+                report.members.push(Member {
+                    track: i,
+                    key: r.key,
+                    slot: r.slot,
+                    seed: r.seed,
+                    start: r.start,
+                    end: (r.key.tick + r.life).min(duration),
+                    life: r.life,
+                    grade: r.grade,
+                    pose,
+                    cost,
+                    wanted,
+                });
             }
             let selection = e.selection(t);
             let count = selection.indices(copy as usize).count();
@@ -318,7 +477,7 @@ pub(in crate::effect) fn plan(
                 0
             };
             let mut body = vec![false; n];
-            if visible {
+            if visible && !p.hide_body {
                 for slot in selection.indices(copy as usize) {
                     body[e.geometry.order.get(slot).copied().unwrap_or(slot)] = true;
                 }
@@ -432,16 +591,33 @@ pub(in crate::effect) fn plan(
 
 // Extra points use the same cap and priority queue as the rig. A sparse
 // instance keeps its first (pivot) site. Tail and sparks are expendable.
+struct Playback {
+    index: usize,
+    pose: InstancePose,
+    elapsed: usize,
+    life: u32,
+    slot: Option<u32>,
+    tint: f64,
+    counts: Option<[usize; 3]>,
+}
 fn draw_instance(
     track: &Track,
     m: &Motif,
-    trace: &[Signal],
-    index: usize,
+    player: Playback,
+    prior: impl Fn(usize) -> Vec3,
     base: ParticleIR,
     out: &mut Vec<Choice>,
 ) {
     let x = track.instance.as_ref().unwrap();
-    let pose = trace.last().unwrap().pose.unwrap();
+    let Playback {
+        index,
+        pose,
+        elapsed,
+        life,
+        slot,
+        tint: amount,
+        counts,
+    } = player;
     if !pose.visible
         || pose.size <= 1e-6
         || pose.grain <= 1e-6
@@ -450,13 +626,15 @@ fn draw_instance(
     {
         return;
     }
-    let now = trace.len() - 1;
-    let elapsed = pose.released.map_or(0, |r| now - r as usize);
     let row = &m.frames[pose.source_tick as usize];
     let n = ((row.len() as f64 * pose.density).ceil() as usize).min(row.len());
+    let [n, trail, burst] = counts.unwrap_or([n, pose.trail, x.burst as usize]);
     let mut push = |ordinal: usize, pos: Vec3, color: Vec3, grain: f64, score: i32| {
         let pin = track.priority == 3 && ordinal == 0;
         let idx = (1 << 25) | ((index as u32) << 10) | ordinal as u32;
+        // 7..9, 15 and 26..27 are outside the track/copy fields.
+        let k = slot.unwrap_or(0);
+        let idx = idx | ((k & 7) << 7) | ((k & 8) << 12) | ((k & 48) << 22);
         out.push(Choice {
             dot: Dot {
                 position: pos,
@@ -467,18 +645,44 @@ fn draw_instance(
                     ..base
                 },
             },
-            mandatory: pin,
+            mandatory: pin || slot.is_some(),
             track: Some(index),
             score: score + 22 * track.priority as i32,
         });
     };
     let tinting = mix(
-        track.color,
+        if amount == 0. {
+            track.color
+        } else {
+            mix(track.color, track.fade, amount)
+        },
         track.fade,
-        (elapsed as f64 / track.life as f64).powi(2),
+        (elapsed as f64 / life as f64).powi(2),
     );
+    // Start with the authored pivot. When detail is reduced, cover the
+    // farthest remaining silhouette point rather than clipping the tail.
+    let sparse = n < row.len() && x.physics.as_ref().is_some_and(|p| p.adaptive);
+    let mut dist = [f64::INFINITY; 32];
+    let mut next = 0;
     for j in 0..n {
-        let k = j * row.len() / n;
+        let k = if sparse {
+            let index = next;
+            let mut far = -1.;
+            for (i, pt) in row.iter().enumerate() {
+                let d = sub(pt.0, row[index].0);
+                dist[i] = dist[i].min(d.into_iter().map(|x| x * x).sum::<f64>());
+                if i == index {
+                    dist[i] = -1.;
+                }
+                if dist[i] > far {
+                    far = dist[i];
+                    next = i;
+                }
+            }
+            index
+        } else {
+            j * row.len() / n
+        };
         let (p, c, g) = row[k];
         push(
             k,
@@ -488,31 +692,31 @@ fn draw_instance(
             if j == 0 { 150 } else { 94 - (j as i32).min(24) },
         );
     }
-    for age in 1..=pose.trail.min(elapsed) {
-        let old = trace[now - age].pose.unwrap();
+    for age in 1..=trail.min(elapsed) {
+        let old = prior(age);
         let f = age as f64 / (pose.trail + 1) as f64;
         push(
             32 + age,
-            old.center,
+            old,
             mix(tinting, track.fade, f),
             0.8 - 0.56 * f,
             60 - age as i32,
         );
     }
-    if pose.released.is_some() && x.burst > 0 {
-        let span = track.life.min(x.fade_ticks.max(2)) as usize;
-        let age = (elapsed + span).saturating_sub(track.life as usize);
+    if pose.released.is_some() && burst > 0 {
+        let span = life.min(x.fade_ticks.max(2)) as usize;
+        let age = (elapsed + span).saturating_sub(life as usize);
         if age > 0 {
-            let old = trace[now - age].pose.unwrap();
+            let old = prior(age);
             let t = age as f64;
-            for j in 0..x.burst as usize {
+            for j in 0..burst {
                 let (sn, cs) = libm::sincos(j as f64 * 2.399963229728653);
                 let v = [
                     cs * track.spread,
                     (j as f64 / x.burst as f64 - 0.25) * track.spread,
                     sn * track.spread,
                 ];
-                let center = mix(old.center, pose.center, 0.55);
+                let center = mix(old, pose.center, 0.55);
                 push(
                     64 + j,
                     add(

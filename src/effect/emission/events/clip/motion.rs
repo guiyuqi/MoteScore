@@ -1,6 +1,7 @@
 //! Attached Pattern instances are baked from the same paid traces as the parent.
 //! The playback clock and transport frame are independent of sampling quality.
 use super::*;
+use crate::effect::physics;
 
 #[derive(Deserialize, Clone, Copy, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -92,6 +93,7 @@ struct Edit {
 pub(in crate::effect::emission::events) struct Motion {
     #[serde(default)]
     attach: Attach,
+    physics: Option<physics::Program>,
     #[serde(default)]
     release: u32,
     #[serde(default = "one")]
@@ -136,6 +138,8 @@ pub struct Pose {
     pub direction: Vec3,
     pub side: Vec3,
     pub attached: bool,
+    light: f64,
+    spin: Vec3,
     pub source_tick: u32,
     frame: usize,
     scale: f64,
@@ -182,7 +186,16 @@ impl Instance {
             let t = self.start + age as u32;
             let f = &c.frames[p.frame];
             let axes = [p.side, p.direction, cross(p.side, p.direction)];
-            let basis = local.map(|u| transform(axes, u));
+            let basis = local.map(|u| {
+                transform(
+                    axes,
+                    if p.spin == [0.; 3] {
+                        u
+                    } else {
+                        crate::effect::LayerMap::rotation(p.spin).vector(u)
+                    },
+                )
+            });
             let indices = f.select(self.quality);
             for ray in 0..f.len(self.quality) {
                 let ix = indices.map_or(ray, |v| v[ray]);
@@ -192,7 +205,7 @@ impl Instance {
                 let mut dust = d.dust;
                 dust.color = lerp(dust.color, o.color, p.tint);
                 for (v, k) in dust.color.iter_mut().zip(self.color) {
-                    *v = (*v * k).clamp(0., 1.);
+                    *v = (*v * k * p.light).clamp(0., 1.);
                 }
                 plan.frames.entry(t).or_default().push(Sample {
                     batch: plan.batches.len(),
@@ -329,6 +342,9 @@ impl Context<'_> {
 
 impl Motion {
     pub(super) fn validate(&self) -> Result<()> {
+        if let Some(p) = &self.physics {
+            p.validate(0)?;
+        }
         let rgb = |v: Vec3| v.iter().all(|n| (0.0..=1.).contains(n));
         ensure!(
             (1..=128).contains(&self.copies)
@@ -463,6 +479,8 @@ impl Motion {
             }
             p = plus(last, scale(velocity, self.coast * (delay - n) as f64));
         }
+        let mut solver = physics::Solver::default();
+        let mut depart = None;
         for age in 0..duration {
             let t = delay + age as usize;
             let mut attached = false;
@@ -546,6 +564,35 @@ impl Motion {
                     },
                 ),
             );
+            let mut light = 1.;
+            let mut spin = [0.; 3];
+            let mut position = position;
+            if let Some(prog) = &self.physics
+                && !attached
+            {
+                let b = *depart.get_or_insert(age);
+                solver.step(
+                    prog,
+                    position,
+                    physics::Step {
+                        source: physics::Frame::at(p),
+                        t: instance.start + age,
+                        age: age - b,
+                        life: duration - b,
+                        shared: &[],
+                    },
+                );
+                position = solver.center;
+                size *= solver.size;
+                light = solver.light;
+                spin = solver.spin;
+                if prog.align && dot(solver.reading.velocity, solver.reading.velocity) > 1e-12 {
+                    let dir = unit(solver.reading.velocity, axis);
+                    side = transport(side, axis, dir);
+                    axis = dir;
+                }
+            }
+
             ensure!(valid_vec(position), "实例位置超限");
             let den = c.frames.len().saturating_sub(1).max(1) as u32;
             instance.poses.push(Pose {
@@ -553,6 +600,8 @@ impl Motion {
                 direction: axis,
                 side,
                 attached,
+                light,
+                spin,
                 scale: size,
                 tint,
                 frame: idx,
@@ -613,7 +662,7 @@ impl Motion {
             let len = edit.and_then(|a| a.duration).unwrap_or(ctx.rule.ticks);
             ensure!(d + len <= 320, "错峰后单批超过 320 刻，请减少间隔或副本");
             span = span.max(d + len);
-            ctx.charge(len as usize)?;
+            ctx.charge(len as usize * self.physics.as_ref().map_or(1, |p| p.cost(&[])))?;
         }
         let track = if self.attach == Attach::Center {
             Some(ctx.track(ctx.origins, span as usize)?)
@@ -676,10 +725,9 @@ impl Motion {
         let mut totals = vec![0usize; span as usize];
         let start = ctx.start;
         let fail = |rates: &[usize]| {
-            rates
-                .iter()
-                .enumerate()
-                .position(|(t, &n)| ctx.room.get(t).is_none_or(|r| r.1 < n))
+            crate::effect::instances::first_short(rates.iter().copied(), |t| {
+                ctx.room.get(t).map(|r| r.1)
+            })
         };
         let mut chosen = Outcome::Full;
         let mut all = false;
@@ -723,11 +771,14 @@ impl Motion {
                     if self.keep_shape && level != Outcome::Full {
                         break;
                     }
-                    if let Some((t, _)) = u.poses.iter().enumerate().find(|(i, p)| {
-                        ctx.room
-                            .get(base + i)
-                            .is_none_or(|r| totals[base + i] + c.frames[p.frame].len(level) > r.1)
-                    }) {
+                    if let Some(t) = crate::effect::instances::first_short(
+                        u.poses.iter().map(|p| c.frames[p.frame].len(level)),
+                        |i| {
+                            ctx.room
+                                .get(base + i)
+                                .map(|r| r.1.saturating_sub(totals[base + i]))
+                        },
+                    ) {
                         result.short.get_or_insert(u.start + t as u32);
                         continue;
                     }

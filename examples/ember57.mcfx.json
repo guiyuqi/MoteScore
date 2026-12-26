@@ -1,0 +1,210 @@
+{
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "skeleton_1",
+      "label": "篝火余烬 1",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "plume": {
+            "budget": 32,
+            "hide_body": true,
+            "memory": 7,
+            "smart": true,
+            "tracks": [
+              {
+                "color": [
+                  1.0,
+                  0.84,
+                  0.31
+                ],
+                "drive": "always",
+                "enabled": true,
+                "end": null,
+                "fade": [
+                  1.0,
+                  0.086,
+                  0.015
+                ],
+                "grain": 0.8,
+                "gravity": -0.0004,
+                "inherit": 0.0,
+                "instance": {
+                  "angles": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bindings": [],
+                  "burst": 0,
+                  "charge": 0,
+                  "depart": null,
+                  "fade_ticks": 11,
+                  "flip": false,
+                  "pattern": null,
+                  "phase": 0,
+                  "rate": 1.0,
+                  "size": 1.0,
+                  "stream": {
+                    "cone": 38.0,
+                    "count": [
+                      1,
+                      1
+                    ],
+                    "edits": [],
+                    "max_live": 24,
+                    "radius": 0.5,
+                    "rate": [
+                      12.0,
+                      5.0,
+                      10.0
+                    ],
+                    "region": "cone",
+                    "scale": [
+                      1.0,
+                      1.0
+                    ],
+                    "seed": 57,
+                    "shorter": 16,
+                    "spacing": 0.3,
+                    "speed": [
+                      0.017,
+                      0.055
+                    ],
+                    "spin": 0.0,
+                    "timing": "continuous",
+                    "tint": 0.55
+                  },
+                  "sway": 0.0,
+                  "trail": 0,
+                  "tumble": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "wind": [
+                    0.0007,
+                    0.0,
+                    0.0
+                  ]
+                },
+                "interval": 1,
+                "life": 45,
+                "markers": [],
+                "mode": "locked",
+                "motif": null,
+                "name": "篝火余烬",
+                "offset": [
+                  0.0,
+                  -1.5,
+                  0.0
+                ],
+                "period": 36,
+                "points": false,
+                "priority": 2,
+                "quota": 1,
+                "route": [
+                  0
+                ],
+                "spread": 0.04,
+                "start": 0,
+                "threshold": 0.04,
+                "u": 1.0,
+                "vector": [
+                  0.0,
+                  0.04,
+                  0.0
+                ],
+                "width": 0.22
+              }
+            ]
+          },
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.96,
+                0.77
+              ],
+              "grain": 0.76,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.15,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "ember57",
+  "label": "篝火余烬",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

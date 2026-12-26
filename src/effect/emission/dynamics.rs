@@ -4,17 +4,7 @@ use super::*;
 use crate::effect::{valid_id, valid_vec};
 use std::{collections::HashSet, sync::OnceLock};
 
-#[derive(Deserialize, PartialEq)]
-#[serde(rename_all = "snake_case")]
-enum Kind {
-    Attract,
-    Repel,
-    Vortex,
-    Wind,
-    Turbulence,
-    Guide,
-}
-
+use crate::effect::physics::{self, Kind, Solver, Step};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::effect) struct Field {
@@ -36,6 +26,10 @@ pub(in crate::effect) fn validate_fields(fields: &[Field], duration: u32) -> Res
     let mut ids = HashSet::new();
     for f in fields {
         ensure!(valid_id(&f.id) && ids.insert(&f.id), "力场 ID 无效或重复");
+        ensure!(
+            !matches!(f.kind, Kind::Resistance | Kind::Lift),
+            "请在动力学力场中使用阻力和上升气流"
+        );
         f.center.validate(duration, "field.center", valid_vec)?;
         f.radius
             .validate(duration, "field.radius", |x| (0.01..=1e6).contains(&x))?;
@@ -94,21 +88,7 @@ impl Field {
         if d >= radius {
             return [0.; 3];
         }
-        let dir = match self.kind {
-            Kind::Attract => unit(scale(r, -1.), [0.; 3]),
-            Kind::Repel => unit(r, [0.; 3]),
-            Kind::Vortex => unit(cross(axis, r), [0.; 3]),
-            Kind::Wind => axis,
-            Kind::Turbulence => {
-                // A continuous, divergence-free flow, invariant to evaluation order.
-                let time = f64::from(t) * 0.105;
-                std::array::from_fn(|i| {
-                    0.5 * (libm::sin(2.1 * r[(i + 1) % 3] + time + i as f64 * 2.)
-                        + libm::cos(1.7 * r[(i + 2) % 3] - time))
-                })
-            }
-            Kind::Guide => unit(minus(axis, scale(r, 3. / radius)), axis),
-        };
+        let dir = self.kind.direction(r, axis, radius, t, [0.; 3]);
         let falloff = if self.falloff == 1. {
             1. - d / radius
         } else {
@@ -243,6 +223,7 @@ impl EmitterIR {
             .collect();
         if s.settings.mode == Mode::Native
             || (fields.is_empty()
+                && s.settings.physics.is_none()
                 && l.is_none()
                 && s.plan.is_none()
                 && s.settings.behaviors.is_empty()
@@ -260,13 +241,23 @@ impl EmitterIR {
                     "动态轨迹超过一百万点，请降低发射量或缩短寿命"
                 );
                 *remaining -= len as usize;
+                if let Some(p) = &s.settings.physics {
+                    *remaining = remaining
+                        .checked_sub((len as usize * p.cost(&[])).div_ceil(16))
+                        .ok_or_else(|| anyhow::anyhow!("粒子动力学计算超限"))?;
+                }
                 for age in 0..len {
                     let at = t + age;
                     let size = l.map_or_else(
                         || self.appearance.scale.at(at),
                         |l| (l.size.sample(a.percent(age)) * a.variation).clamp(0.01, 4.),
                     );
-                    scales[at as usize].push(behavior::size(&s.settings.behaviors, age, a, size));
+                    let mut size = behavior::size(&s.settings.behaviors, age, a, size);
+                    if let Some(p) = &s.settings.physics {
+                        size =
+                            (size * p.appearance(physics::Op::Size, age, a.ticks)).clamp(0.01, 4.);
+                    }
+                    scales[at as usize].push(size);
                 }
             }
         }
@@ -296,8 +287,24 @@ impl Effect {
         let mut force_velocity = [0.; 3];
         let mut force_offset = [0.; 3];
         let mut relative = minus(shot.origin, shot.center);
+        let mut solver = Solver::default();
         for age in 0..len {
-            path.push(pos);
+            if let Some(p) = &s.settings.physics {
+                solver.step(
+                    p,
+                    pos,
+                    Step {
+                        source: physics::Frame::at(shot.origin),
+                        t: t + age,
+                        age,
+                        life: shot.traits.ticks,
+                        shared: &[],
+                    },
+                );
+                path.push(solver.center)
+            } else {
+                path.push(pos);
+            }
             if age + 1 == len {
                 break;
             }
@@ -413,7 +420,13 @@ impl Effect {
                     position: minus(pos, offset),
                     dust: ParticleIR {
                         color: held.and_then(|p| p.color).unwrap_or_else(|| {
-                            behavior::color(&s.settings.behaviors, age, shot.traits, color)
+                            let c = behavior::color(&s.settings.behaviors, age, shot.traits, color);
+                            if let Some(p) = &s.settings.physics {
+                                let k = p.appearance(physics::Op::Light, age, shot.traits.ticks);
+                                c.map(|x| (x * k).clamp(0., 1.))
+                            } else {
+                                c
+                            }
                         }),
                         scale: *sizes.next().unwrap(),
                         ..dust

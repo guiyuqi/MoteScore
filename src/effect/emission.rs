@@ -63,6 +63,7 @@ enum Region {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Emission {
+    physics: Option<super::physics::Program>,
     enabled: bool,
     draw_source: bool,
     mode: Mode,
@@ -158,6 +159,10 @@ impl Emission {
                 && (-360.0..=360.).contains(&self.spin_deg),
             "发射器运动参数超出范围"
         );
+        if let Some(p) = &self.physics {
+            p.validate(0)?;
+            ensure!(self.mode != Mode::Native, "动力学需要轨迹或混合发射");
+        }
         if let Some(b) = &self.events {
             b.validate()?;
             ensure!(
@@ -423,15 +428,10 @@ impl EmitterIR {
 }
 impl Stream {
     fn birth_seed(&self, t: u32) -> u64 {
-        self.seed
-            ^ if self.settings.reroll {
-                u64::from(t).wrapping_mul(0xd6e8feb86659fd93)
-            } else {
-                0
-            }
+        super::instances::birth(self.seed, if self.settings.reroll { t } else { 0 })
     }
     fn shot_seed(&self, t: u32, k: usize) -> u64 {
-        self.birth_seed(t) ^ (k as u64 + 1).wrapping_mul(0x94d049bb133111eb)
+        super::instances::member(self.birth_seed(t), k)
     }
     fn amount(&self, t: u32) -> usize {
         let t = t as usize;

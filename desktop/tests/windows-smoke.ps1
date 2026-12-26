@@ -4,7 +4,7 @@ $root = (Resolve-Path -LiteralPath $Directory).ProviderPath
 $cli = Join-Path $root 'mcfx.exe'
 $studio = Join-Path $root 'mcfx-studio.exe'
 if (!$WindowOnly) {
-foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'luoyu', 'yiling', 'tuzhu', 'tuzhu_a', 'tuzhu_b', 'liuyu', 'yihen', 'orb', 'orb_a', 'orb_b', 'luan', 'suling', 'whelp', 'whelp_a', 'whelp_b', 'crane', 'egret', 'glanceb', 'glance', 'coil', 'warning', 'petal', 'petal_s', 'wing', 'airwing', 'flora', 'glow', 'glint', 'pollen', 'fan', 'silk', 'halo', 'gilt', 'fleck', 'scales', 'firefly', 'ember', 'stars', 'river', 'reed', 'home', 'drift') {
+foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'huifeng', 'breeze', 'orbs', 'orbs_a', 'orbs_b', 'wind58', 'leaf58', 'pull58', 'yuyu', 'shuyu', 'beads', 'beads_a', 'beads_b', 'pop57', 'ember57', 'edge57', 'luoyu', 'yiling', 'tuzhu', 'tuzhu_a', 'tuzhu_b', 'liuyu', 'yihen', 'orb', 'orb_a', 'orb_b', 'luan', 'suling', 'whelp', 'whelp_a', 'whelp_b', 'crane', 'egret', 'glanceb', 'glance', 'coil', 'warning', 'petal', 'petal_s', 'wing', 'airwing', 'flora', 'glow', 'glint', 'pollen', 'fan', 'silk', 'halo', 'gilt', 'fleck', 'scales', 'firefly', 'ember', 'stars', 'river', 'reed', 'home', 'drift') {
     $source = Join-Path $root "examples\$name.mcfx.json"
     & $cli frame $source 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
@@ -13,6 +13,22 @@ foreach ($name in 'ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'b
 
 # Exercise every tick with the Windows compiler, including the two controls.
 $plumeCosts = @{
+    huifeng = @(91,18418)
+    breeze = @(26,5846)
+    orbs = @(97,18606)
+    orbs_a = @(97,18719)
+    orbs_b = @(97,18664)
+    wind58 = @(19,2424)
+    leaf58 = @(20,3040)
+    pull58 = @(22,3026)
+    yuyu = @(91,18423)
+    shuyu = @(26,5846)
+    beads_a = @(97,18229)
+    beads_b = @(97,25220)
+    beads = @(97,18719)
+    pop57 = @(32,653)
+    ember57 = @(19,2424)
+    edge57 = @(26,1381)
     luoyu = @(91,18167)
     yiling = @(26,5737)
     tuzhu_a = @(97,18017)
@@ -32,7 +48,24 @@ foreach ($name in $plumeCosts.Keys) {
         throw "Plume budget mismatch: $name"
     }
 }
-Write-Output 'Verified all 10 rig-mounted particle budgets'
+Write-Output "Verified all $($plumeCosts.Count) rig-mounted particle budgets"
+# Identical counts do not catch a different launch position or rotation.
+# Compare every file of each new capture against a native Windows compilation.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$checkedSamples = @('huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
+foreach ($name in $checkedSamples) {
+    $sample = Join-Path $root "samples\$name-1.21.8.zip"
+    $source = Join-Path $root "examples\$name.mcfx.json"
+    $scratch = Join-Path ([IO.Path]::GetTempPath()) ("mcfx-check-" + [guid]::NewGuid().ToString('N'))
+    try {
+        [IO.Compression.ZipFile]::ExtractToDirectory($sample, $scratch)
+        & $cli build $source --namespace "fx$name" --out $scratch --check | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Emission data differs on Windows: $name" }
+    } finally {
+        if ([IO.Directory]::Exists($scratch)) { [IO.Directory]::Delete($scratch, $true) }
+    }
+}
+Write-Output "Verified every file of $($checkedSamples.Count) continuous emission and dynamics packs"
 $profilePath = Join-Path $root 'examples\profiles\abyss.budget.json'
 $case = & $cli analyze (Join-Path $root 'examples\abyss.mcfx.json') --budget $profilePath --instances 4 --spacing auto | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $case.spacing -ne 40 -or $case.after.peak_sites -ne 1009) { throw 'Budget forecast mismatch' }

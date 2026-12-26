@@ -103,7 +103,8 @@ fn dragon(s: &Skeleton, kind: usize) -> Vec<Track> {
         }
     }
 }
-pub(super) fn show(ui: &mut Ui, s: &Skeleton, d: u32) -> Vec<Track> {
+pub(super) fn show(ui: &mut Ui, s: &mut Skeleton, d: u32) -> Vec<Track> {
+    let mut weather = None;
     let mut tracks = vec![];
     let Some(anim) = &s.animation else {
         return tracks;
@@ -117,6 +118,27 @@ pub(super) fn show(ui: &mut Ui, s: &Skeleton, d: u32) -> Vec<Track> {
         && s.points.iter().any(|p| p.joint == 15)
     {
         ui.horizontal_wrapped(|ui| {
+            if button(
+                ui,
+                if s.points.len() == 26 {
+                    "单翼轻风"
+                } else {
+                    "双翼回风"
+                },
+            ) {
+                tracks = shower(s);
+                weather = Some(usize::from(s.points.len() == 26));
+            }
+            if button(
+                ui,
+                if s.points.len() == 26 {
+                    "疏羽"
+                } else {
+                    "双翼羽雨"
+                },
+            ) {
+                tracks = shower(s);
+            }
             if button(
                 ui,
                 if s.points.len() == 26 {
@@ -176,6 +198,15 @@ pub(super) fn show(ui: &mut Ui, s: &Skeleton, d: u32) -> Vec<Track> {
         && s.points.iter().any(|p| p.joint == 9)
     {
         ui.horizontal_wrapped(|ui| {
+            for (i, label) in ["引力环珠", "疏影环珠"].into_iter().enumerate() {
+                if d >= 177 && button(ui, label) {
+                    tracks = vec![beads(s)];
+                    weather = Some(i + 2)
+                }
+            }
+            if d >= 177 && button(ui, "三珠连发") {
+                tracks = vec![beads(s)];
+            }
             if d >= 164 && button(ui, "琉璃吐珠") {
                 tracks = vec![spit(s)];
             }
@@ -187,12 +218,21 @@ pub(super) fn show(ui: &mut Ui, s: &Skeleton, d: u32) -> Vec<Track> {
             }
         });
     }
+    if let Some(i) = weather
+        && !weather::assign(s, &mut tracks, i)
+    {
+        ui.colored_label(
+            egui::Color32::GOLD,
+            "最多 16 个力场和 24 条轨，请先移除闲置内容。",
+        );
+        tracks.clear();
+    }
     tracks
 }
 
 // The teaching strokes construct ordinary, editable point layers. Order the
 // pivot, tip and silhouette first so reducing the quota still reads clearly.
-fn jewel(pearl: bool, sparse: bool) -> Pattern {
+pub(super) fn jewel(pearl: bool, sparse: bool) -> Pattern {
     let mut dots: Vec<(V, V, f64)> =
         vec![([0.; 3], [1., 0.97, 0.74], if pearl { 1.35 } else { 0.78 })];
     if pearl {
@@ -357,5 +397,77 @@ fn spit(s: &Skeleton) -> Track {
         ],
         ..Default::default()
     }));
+    a
+}
+
+fn shower(s: &Skeleton) -> Vec<Track> {
+    let sparse = s.points.len() == 26;
+    let mut list = fallen(s);
+    list.truncate(2);
+    for (i, a) in list.iter_mut().enumerate() {
+        a.name = if sparse {
+            "疏羽"
+        } else if i == 0 {
+            "羽雨 · 左翼"
+        } else {
+            "羽雨 · 右翼"
+        }
+        .into();
+        a.start = if i == 0 { 73 } else { 87 };
+        a.end = Some(186);
+        a.interval = if sparse { 38 } else { 28 };
+        a.life = 50;
+        a.quota = if sparse { 5 } else { 8 };
+        a.gravity = 0.0031;
+        a.inherit = 0.17;
+        let x = a.instance.as_mut().unwrap();
+        x.depart = None;
+        x.charge = 7;
+        x.trail = if sparse { 0 } else { 1 };
+        x.burst = if sparse { 0 } else { 2 };
+        x.stream = Some(Stream {
+            timing: Timing::Pulse,
+            region: Region::Cone,
+            seed: 179 + i as u64,
+            radius: 0.13,
+            cone: 58.,
+            speed: [0.009, 0.034],
+            scale: [0.81, 1.16],
+            shorter: 6,
+            spin: 2.7,
+            tint: 0.22,
+            max_live: 3,
+            ..Default::default()
+        });
+    }
+    list
+}
+fn beads(s: &Skeleton) -> Track {
+    let mut a = spit(s);
+    a.name = "三珠连发".into();
+    a.start = 78;
+    a.end = Some(152);
+    a.life = 46;
+    a.vector = [0.102, 0.088, 0.01];
+    a.gravity = 0.005;
+    a.markers = vec![97, 114, 131];
+    let x = a.instance.as_mut().unwrap();
+    x.charge = 8;
+    x.depart = None;
+    x.trail = 3;
+    x.burst = 4;
+    x.stream = Some(Stream {
+        timing: Timing::Marker,
+        seed: 101,
+        region: Region::Cone,
+        radius: 0.03,
+        cone: 34.,
+        max_live: 3,
+        speed: [0.012, 0.036],
+        scale: [0.85, 1.12],
+        spin: 1.8,
+        tint: 0.12,
+        ..Default::default()
+    });
     a
 }

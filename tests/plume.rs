@@ -425,3 +425,395 @@ fn feather56_shared_source_preflight_and_safe_asset_round_trip() -> Result<()> {
     fs::remove_dir_all(root)?;
     Ok(())
 }
+
+fn streams(r: Value) -> Value {
+    let mut v = miniature(
+        json!({"mode":"locked","vector":[0,0,0],"inherit":0,"life":3,"gravity":0,"instance":{"charge":0,"fade_ticks":0,"stream":r}}),
+    );
+    v["emitters"][0]["source"]["settings"]["plume"]["hide_body"] = json!(true);
+    v
+}
+#[test]
+fn fall57_cadences_and_distance_crossings_are_subtick_and_stateless() -> Result<()> {
+    for (r, births) in [
+        (json!({"timing":"pulse"}), vec![0, 2, 4]),
+        (json!({"timing":"marker"}), vec![1, 4]),
+        (json!({"timing":"motion"}), vec![1, 3, 5]),
+        (
+            json!({"timing":"continuous","rate":[10,10,10]}),
+            vec![1, 3, 5],
+        ),
+        (json!({"timing":"burst"}), vec![0]),
+    ] {
+        let mut v = streams(r);
+        let tr = &mut v["emitters"][0]["source"]["settings"]["plume"]["tracks"][0];
+        tr["interval"] = json!(2);
+        tr["markers"] = json!([1, 4]);
+        tr["drive"] = json!("speed");
+        tr["threshold"] = json!(1.5);
+        let effect = compile(&v)?;
+        let observed: Vec<_> = (0..6)
+            .filter(|&t| effect.accents("rig", t).unwrap().signals[0].fired)
+            .collect();
+        assert_eq!(observed, births);
+    }
+    let v = streams(json!({"timing":"distance","spacing":0.75}));
+    let e = compile(&v)?;
+    let mut n = 0;
+    for t in 0..6 {
+        for m in e
+            .accents("rig", t)
+            .unwrap()
+            .members
+            .iter()
+            .filter(|m| m.key.tick == t)
+        {
+            n += 1;
+            near(m.pose.center, [0.75 * n as f64, 0., 0.]);
+        }
+    }
+    assert_eq!(n, 13);
+    assert!(compile(&streams(json!({"timing":"distance","spacing":0.01}))).is_err());
+    Ok(())
+}
+#[test]
+fn fall57_budgets_use_whole_lifetimes_and_never_reseed_siblings() -> Result<()> {
+    let mut v = streams(
+        json!({"timing":"burst","count":[4,4],"region":"sphere","speed":[0.1,0.4],"radius":2.0}),
+    );
+    let original = compile(&v)?;
+    let old = &original.accents("rig", 0).unwrap().members;
+    assert_eq!(old.len(), 4);
+    let seed = old[3].seed;
+    let p = &mut v["emitters"][0]["source"]["settings"]["plume"];
+    p["budget"] = json!(2);
+    let r = &mut p["tracks"][0]["instance"]["stream"];
+    r["seed"] = json!(64);
+    r["edits"] =
+        json!([{"key":old[3].key,"protect":true,"seed":seed},{"key":old[1].key,"hidden":true}]);
+    let e = compile(&v)?;
+    let r = e.accents("rig", 0).unwrap();
+    assert_eq!(r.skipped, 2);
+    assert_eq!(
+        r.members
+            .iter()
+            .find(|m| m.key == old[1].key)
+            .unwrap()
+            .grade,
+        Grade::Hidden
+    );
+    assert_eq!(
+        r.members
+            .iter()
+            .find(|m| m.key == old[2].key)
+            .unwrap()
+            .grade,
+        Grade::Budget
+    );
+    for t in [2, 1, 0, 2] {
+        let row = e.frame(t)?;
+        assert_eq!(row.len(), 2);
+        let m = e
+            .accents("rig", t)
+            .unwrap()
+            .members
+            .iter()
+            .find(|m| m.key == old[3].key)
+            .unwrap();
+        assert_eq!(m.seed, seed);
+        near(
+            m.pose.center,
+            original.accents("rig", t).unwrap().members[3].pose.center,
+        );
+        near(
+            m.pose.center,
+            row.iter().find(|d| m.includes(d.index)).unwrap().position,
+        );
+    }
+    assert!(e.frame(3)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn fall57_all_eight_studies_match_their_bills_and_fixed_control() -> Result<()> {
+    let mut a = doc("beads_a");
+    let mut b = doc("beads_b");
+    let c = doc("beads");
+    let old = doc("tuzhu");
+    for k in ["id", "label"] {
+        a[k] = old[k].clone();
+        b[k] = c[k].clone();
+    }
+    assert!(a == old);
+    b["emitters"][0]["source"]["settings"]["plume"]["smart"] = json!(true);
+    assert!(b == c);
+    for (name, cap, total, births) in [
+        ("yuyu", 91, 18423, 9),
+        ("shuyu", 26, 5846, 3),
+        ("beads_a", 97, 18229, 0),
+        ("beads_b", 97, 25220, 3),
+        ("beads", 97, 18719, 3),
+        ("pop57", 32, 653, 32),
+        ("ember57", 19, 2424, 0),
+        ("edge57", 26, 1381, 0),
+    ] {
+        let v = doc(name);
+        let e = compile(&v)?;
+        let mut born = 0;
+        let mut peak = 0;
+        let mut overlap = 0;
+        let mut ids = std::collections::BTreeSet::new();
+        for t in 0..v["timeline"]["duration_ticks"].as_u64().unwrap() as u32 {
+            let r = e.accents("skeleton_1", t).unwrap();
+            let row = e.frame(t)?;
+            peak = peak.max(row.len());
+            assert_eq!(row.len(), r.body + r.accents);
+            let mut seen = std::collections::BTreeSet::new();
+            assert!(row.iter().all(|q| seen.insert(q.index)));
+            for m in &r.members {
+                assert!(m.grade.active(), "{name} {t} {:?} {:?}", m.key, m.grade);
+                if t == m.key.tick {
+                    born += 1;
+                }
+                assert_eq!(m.cost, row.iter().filter(|d| m.includes(d.index)).count());
+                assert!(t >= m.start && t < m.end);
+                if t == m.start {
+                    assert!(ids.insert((m.track, m.key)));
+                } else {
+                    assert!(ids.contains(&(m.track, m.key)));
+                }
+            }
+            overlap = overlap.max(
+                r.members
+                    .iter()
+                    .filter(|m| m.pose.released.is_some())
+                    .count(),
+            );
+        }
+        if births != 0 || name == "beads_a" {
+            assert_eq!(born, births, "{name}")
+        }
+        assert_eq!(peak, cap);
+        assert_eq!(e.counts.total, total);
+        if name == "beads" || name == "beads_b" {
+            assert_eq!(overlap, 3);
+        }
+        println!("{name}   releases {born}   in flight {overlap}");
+    }
+    Ok(())
+}
+
+#[test]
+fn fall57_shared_budget_preserves_siblings_and_later_capacity_recovers() -> Result<()> {
+    let mut v = streams(json!({"timing":"pulse","count":[3,3],"max_live":3}));
+    let p = &mut v["emitters"][0]["source"]["settings"]["plume"];
+    p["budget"] = json!(8);
+    p["smart"] = json!(true);
+    let a = &mut p["tracks"][0];
+    a["quota"] = json!(7);
+    a["instance"]["pattern"] = doc("beads")["emitters"][0]["source"]["settings"]["plume"]["tracks"]
+        [0]["instance"]["pattern"]
+        .clone();
+    let e = compile(&v)?;
+    for t in 0..6 {
+        let row = e.accents("rig", t).unwrap();
+        let active: Vec<_> = row.members.iter().filter(|m| m.grade.active()).collect();
+        assert_eq!(active.len(), 3);
+        assert!(row.accents <= 8 && active.iter().all(|m| m.cost >= 1));
+        assert!(active.iter().all(|m| m.key.tick == t / 3 * 3));
+        if t % 3 != 0 {
+            assert_eq!(
+                row.members
+                    .iter()
+                    .filter(|m| m.grade == Grade::Capacity)
+                    .count(),
+                3
+            );
+        }
+    }
+    Ok(())
+}
+#[test]
+fn fall57_regions_and_invalid_input_limits() -> Result<()> {
+    for region in ["line", "disk", "sphere", "contour", "point", "cone"] {
+        let mut v = streams(json!({"timing":"burst","region":region,"count":[6,6],"radius":0.8}));
+        v["emitters"][0]["source"]["settings"]["plume"]["tracks"][0]["route"] = json!([0, 1]);
+        let e = compile(&v)?;
+        let r = e.accents("rig", 0).unwrap();
+        for m in &r.members {
+            let [x, y, z] = m.pose.center;
+            if region == "contour" {
+                assert!((0.0..=2.).contains(&x));
+                assert_eq!([y, z], [0.; 2]);
+            } else {
+                assert!((x - 2.).powi(2) + y * y + z * z <= 0.64 + 1e-7);
+                if region != "sphere" {
+                    assert_eq!(y, 0.);
+                }
+                if region == "line" {
+                    assert_eq!(z, 0.);
+                }
+            }
+        }
+    }
+    for bad in [
+        json!({"count":[3,1]}),
+        json!({"rate":[1,1,641]}),
+        json!({"spacing":0}),
+        json!({"max_live":65}),
+        json!({"speed":[1,-1]}),
+        json!({"cone":190}),
+        json!({"edits":[{"key":{"copy":0,"tick":3,"ordinal":0}},{"key":{"copy":0,"tick":3,"ordinal":0}}]}),
+    ] {
+        assert!(compile(&streams(bad)).is_err());
+    }
+    let mut mixed = streams(json!({}));
+    mixed["emitters"][0]["source"]["settings"]["plume"]["tracks"][0]["instance"]["depart"] =
+        json!(2);
+    assert!(compile(&mixed).is_err());
+    Ok(())
+}
+
+#[test]
+fn fall57_distance_applies_the_release_rotation_only_once() -> Result<()> {
+    // The arm turns 90 degrees and travels two blocks in one tick. The first
+    // crossing must be exactly one block behind a same-seed marker release.
+    let mut doc =
+        streams(json!({"timing":"distance","spacing":1.0,"region":"sphere","radius":0.5}));
+    let distance = compile(&doc)?;
+    let tr = &mut doc["emitters"][0]["source"]["settings"]["plume"]["tracks"][0];
+    tr["instance"]["stream"]["timing"] = json!("marker");
+    tr["markers"] = json!([1]);
+    let marker = compile(&doc)?;
+    let shot = &distance.accents("rig", 1).unwrap().members[0];
+    let reference = &marker.accents("rig", 1).unwrap().members[0];
+    assert_eq!(shot.seed, reference.seed);
+    let mut expected = reference.pose.center;
+    expected[0] -= 1.;
+    near(shot.pose.center, expected);
+    Ok(())
+}
+#[test]
+fn wind58_study_caps_clocks_and_instance_accounting() -> Result<()> {
+    for (name, cap, total, count) in [
+        ("huifeng", 91, 18418, 9),
+        ("breeze", 26, 5846, 3),
+        ("orbs_a", 97, 18719, 3),
+        ("orbs_b", 97, 18664, 3),
+        ("orbs", 97, 18606, 3),
+        ("wind58", 19, 2424, 73),
+        ("leaf58", 20, 3040, 11),
+        ("pull58", 22, 3026, 88),
+    ] {
+        let v = doc(name);
+        let e = compile(&v)?;
+        let mut births = 0;
+        let mut contacts = 0;
+        let mut peak = 0;
+        for t in 0..v["timeline"]["duration_ticks"].as_u64().unwrap() as u32 {
+            let r = e.accents("skeleton_1", t).unwrap();
+            let frame = e.frame(t)?;
+            assert_eq!(frame.len(), r.body + r.accents);
+            peak = peak.max(frame.len());
+            let mut distinct = std::collections::BTreeSet::new();
+            assert!(frame.iter().all(|dot| distinct.insert(dot.index)));
+            for m in &r.members {
+                assert_eq!(m.cost, frame.iter().filter(|p| m.includes(p.index)).count());
+                if !m.grade.active() {
+                    continue;
+                }
+                assert!(t < m.key.tick + m.life);
+                if t == m.key.tick {
+                    assert_eq!(m.pose.motion.velocity, [0.; 3]);
+                    births += 1;
+                }
+                contacts += m.pose.motion.contacts.count_ones();
+            }
+        }
+        assert_eq!(
+            (peak, e.counts.total, births),
+            (cap, total, count),
+            "{name}"
+        );
+        assert_eq!(contacts > 0, name != "orbs_a", "{name}");
+    }
+    Ok(())
+}
+
+#[test]
+fn wind58_controls_motion_and_sampling_are_independent() -> Result<()> {
+    let mut a = doc("orbs_a");
+    let old = doc("beads");
+    let mut b = doc("orbs_b");
+    let mut c = doc("orbs");
+    for key in ["id", "label"] {
+        a[key] = old[key].clone();
+        b[key] = c[key].clone();
+    }
+    assert!(a == old);
+    // The unmodified control still needs useful motion readings in the inspector.
+    let legacy = compile(&a)?;
+    let first = |t| legacy.accents("skeleton_1", t).unwrap().members[0].pose;
+    near(
+        first(138).motion.velocity,
+        std::array::from_fn(|i| first(138).center[i] - first(137).center[i]),
+    );
+    assert!(legacy.flight_stats("skeleton_1", 0).unwrap().fastest > 0.);
+    let path = "/emitters/0/source/settings/plume/tracks/0/instance/physics";
+    let solve = |v: &Value| -> Result<_> {
+        let e = compile(v)?;
+        let stats = e.flight_stats("skeleton_1", 0).unwrap();
+        Ok((e, stats))
+    };
+    let (_, control) = solve(&b)?;
+    let (smart, final_stats) = solve(&c)?;
+    for k in ["adaptive", "spacing", "heading"] {
+        b.pointer_mut(path).unwrap()[k] = c.pointer(path).unwrap()[k].clone();
+    }
+    assert!(b == c);
+    assert!(final_stats.closest.unwrap() > control.closest.unwrap() + 0.2);
+    assert_eq!(control.projected, [5, 10, 0]);
+    assert_eq!(final_stats.projected, [0, 2, 0]);
+    assert_eq!(final_stats.simultaneous, 3);
+    assert_eq!(final_stats.saved, 76);
+    assert!(final_stats.fastest <= 0.34000001);
+    c.pointer_mut(path).unwrap()["adaptive"] = json!(false);
+    let (dense, no_lod) = solve(&c)?;
+    assert_eq!(no_lod.saved, 0);
+    assert!(no_lod.samples > final_stats.samples);
+    for t in 0..260 {
+        let center = |e: &Effect| {
+            e.accents("skeleton_1", t)
+                .unwrap()
+                .members
+                .iter()
+                .map(|m| (m.key, m.pose.center, m.pose.motion.velocity))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(center(&smart), center(&dense));
+    }
+    Ok(())
+}
+
+#[test]
+fn wind58_rejects_orphans_and_invalid_keys_before_baking() {
+    let doc = doc("orbs");
+    for (path, bad) in [
+        ("tracks/0/instance/physics/links", json!([0, 0])),
+        ("tracks/0/instance/physics/links", json!([2])),
+        ("zones/0/keys/1/tick", json!(97)),
+        ("zones/1/keys/0/radius", json!(0.0)),
+        ("zones/0/keys/0/axis", json!([0, 0, 0])),
+        ("zones/0/guide", json!([[1, 1, 1], [1, 1, 1]])),
+        (
+            "tracks/0/instance/physics/stages",
+            json!([{"op":"drag","curve":[0,2,0]}]),
+        ),
+    ] {
+        let mut bad_doc = doc.clone();
+        *bad_doc
+            .pointer_mut(&format!("/emitters/0/source/settings/plume/{path}"))
+            .unwrap() = bad;
+        assert!(compile(&bad_doc).is_err(), "{path}");
+    }
+}

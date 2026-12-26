@@ -22,6 +22,15 @@ PLUME_TITLES = dict(liuyu='流羽', yihen='一痕', orb_a='衔光 · 原版', or
 FEATHER = [('birds',('luoyu','yiling')),('dragons',('tuzhu_a','tuzhu_b','tuzhu'))]
 FEATHER_TITLES = dict(luoyu='落羽', yiling='一翎', tuzhu_a='吐珠 · 衔光', tuzhu_b='吐珠 · 固定配额', tuzhu='吐珠 · 智能调配')
 
+FALL = [('birds', ('yuyu','shuyu')), ('dragons', ('beads_a','beads_b','beads')),
+        ('practice', ('pop57','ember57','edge57'))]
+FALL_TITLES = dict(yuyu='羽雨', shuyu='疏羽', beads_a='连珠 · 吐珠原版', beads_b='连珠 · 固定配额',
+                   beads='连珠 · 智能调配', pop57='白色爆破', ember57='篝火余烬', edge57='剑锋火星')
+
+WIND = [('birds', ('huifeng','breeze')), ('dragons', ('orbs_a','orbs_b','orbs')),
+        ('practice', ('wind58','leaf58','pull58'))]
+WIND_TITLES = dict(huifeng='回风',breeze='轻风',orbs_a='环珠 · 连珠原版',orbs_b='环珠 · 引力',orbs='环珠 · 智能调配',wind58='风吹余烬',leaf58='落叶回旋',pull58='灵气归心')
+
 def pack_path(folder, name):
     for path in [folder/"legacy",DIST]:
         file=path/f"{name}-1.21.8.zip"
@@ -35,6 +44,8 @@ def main():
     parser.add_argument('--archive',action='store_true')
     parser.add_argument('--pose',action='store_true')
     parser.add_argument('--retarget',action='store_true')
+    parser.add_argument('--wind',action='store_true')
+    parser.add_argument('--fall',action='store_true')
     parser.add_argument('--feather',action='store_true')
     parser.add_argument('--plume',action='store_true')
     args=parser.parse_args()
@@ -49,10 +60,16 @@ def main():
     if args.feather:
         version,kind,durations,passes="0.56.0","feather",[240,260],8
         GROUPS,TITLES=FEATHER,FEATHER_TITLES
+    if args.wind:
+        version,kind,durations,passes="0.58.0","wind",[240,260,184],8
+        GROUPS,TITLES=WIND,WIND_TITLES
+    if args.fall:
+        version,kind,durations,passes="0.57.0","fall",[240,260,184],8
+        GROUPS,TITLES=FALL,FALL_TITLES
     HERE=DIST/"studies"/kind
     GALLERY=HERE/"gallery"
-    if len(args.profiles) not in (0,2):
-        parser.error("请按顺序提供两个系列的实测目录")
+    if len(args.profiles) not in (0,len(GROUPS)):
+        parser.error(f"请按顺序提供 {len(GROUPS)} 个系列的实测目录")
     archives,groups=[],[]
     for i,(name,ids) in enumerate(GROUPS):
         home=HERE/name
@@ -102,7 +119,7 @@ def main():
     notes=[]
     for r in rows:
         if r["stalls"] or r["maxFrame"]>50 or r["test"]!="profile":
-            if args.pose or args.retarget or args.plume or args.feather:
+            if args.pose or args.retarget or args.plume or args.feather or args.fall or args.wind:
                 notes.append(dict(id=r["id"],view=r["view"],test=r["test"],trial=r["trial"],
                                   gap=r["longest"]["elapsedMs"],frame=r["maxFrame"],
                                   stalls=[f"第 {h['tick']} 刻 · {h['stage']}" for h in r["stalls"]]))
@@ -124,14 +141,14 @@ def main():
                     out.write(path,path.relative_to(GALLERY))
             for path in [*archives,*[HERE/name for name in ["art.json","gaps.json","diagnosis.csv","diagnosis.json","film.json"]]]:
                 out.write(path,"measurements/"+str(path.relative_to(HERE)))
-            for path in ([] if args.pose or args.retarget or args.plume or args.feather else (DIST/"studies/frames").rglob("*")):
+            for path in ([] if args.pose or args.retarget or args.plume or args.feather or args.fall or args.wind else (DIST/"studies/frames").rglob("*")):
                 if path.is_file():
                     out.write(path,path.relative_to(DIST/"studies"))
             for name in TITLES:
                 path=pack_path(HERE/next(g for g,ids in GROUPS if name in ids),name)
                 out.write(path,"packs/"+path.name)
                 out.write(ROOT/f"examples/{name}.mcfx.json",f"sources/{name}.mcfx.json")
-            for path in (["examples/FEATHER.md"] if args.feather else ["examples/PLUME.md"] if args.plume else ["examples/RETARGET.md"] if args.retarget else ["examples/POSE.md"] if args.pose else ["examples/CHOREO.md","docs/FRAMES.md"]):
+            for path in (["examples/WIND.md"] if args.wind else ["examples/FALL.md"] if args.fall else ["examples/FEATHER.md"] if args.feather else ["examples/PLUME.md"] if args.plume else ["examples/RETARGET.md"] if args.retarget else ["examples/POSE.md"] if args.pose else ["examples/CHOREO.md","docs/FRAMES.md"]):
                 guide=(ROOT/path).read_text(encoding="utf-8")
                 guide=guide.replace(f"../dist/studies/{kind}/gallery/","")
                 guide=guide.replace("../dist/studies/frames/","frames/")

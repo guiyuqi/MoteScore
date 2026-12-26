@@ -280,7 +280,13 @@ fn check_plume_recheck(
     report: &mcfx::observer::Report,
     packs: &[(&str, &[u8])],
 ) -> Result<()> {
-    let (view, warning, expected) = if packs[0].0 == "luoyu" {
+    let (view, warning, expected) = if packs[0].0 == "yuyu" {
+        (
+            "side",
+            "side yuyu 第 1 轮有 1 次刻标记间隔超过 100 ms",
+            vec![("yuyu", "side", 16, "写包至网络回调")],
+        )
+    } else if packs[0].0 == "luoyu" {
         (
             "detail",
             "detail luoyu 第 1 轮有 1 次刻标记间隔超过 100 ms",
@@ -375,7 +381,10 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
                 assert!(clock.server && clock.network && clock.client_frames.is_some());
             }
         }
-    } else if packs.iter().any(|(id, _)| matches!(*id, "liuyu" | "luoyu")) {
+    } else if packs
+        .iter()
+        .any(|(id, _)| matches!(*id, "liuyu" | "luoyu" | "yuyu"))
+    {
         check_plume_recheck(folder, &report, &packs)?;
     } else if packs.iter().any(|(id, _)| *id == "carp") {
         // Preserve the first outlier and require the original paired clock evidence.
@@ -731,6 +740,8 @@ fn validate_release_study<const N: usize>(
                     | "MCFX_RETARGET_STUDY"
                     | "MCFX_PLUME_STUDY"
                     | "MCFX_FEATHER_STUDY"
+                    | "MCFX_FALL_STUDY"
+                    | "MCFX_WIND_STUDY"
             ) && name == "birds"
             {
                 280
@@ -741,6 +752,8 @@ fn validate_release_study<const N: usize>(
                     | "MCFX_RETARGET_STUDY"
                     | "MCFX_PLUME_STUDY"
                     | "MCFX_FEATHER_STUDY"
+                    | "MCFX_FALL_STUDY"
+                    | "MCFX_WIND_STUDY"
             ) && name == "dragons"
             {
                 300
@@ -751,12 +764,30 @@ fn validate_release_study<const N: usize>(
         assert_eq!(plan.shots.len(), 27);
         let a_bytes = fs::read(format!("examples/{a}.mcfx.json"))?;
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
-        if matches!(
+        if env == "MCFX_WIND_STUDY" && name == "practice" {
+            let middle = fs::read("examples/leaf58.mcfx.json")?;
+            check_archive(&folder, [(a, &a_bytes), ("leaf58", &middle), (b, &b_bytes)])?;
+        } else if env == "MCFX_FALL_STUDY" && name == "practice" {
+            let middle = fs::read("examples/ember57.mcfx.json")?;
+            check_archive(
+                &folder,
+                [(a, &a_bytes), ("ember57", &middle), (b, &b_bytes)],
+            )?;
+        } else if matches!(
             env,
-            "MCFX_POSE_STUDY" | "MCFX_RETARGET_STUDY" | "MCFX_PLUME_STUDY" | "MCFX_FEATHER_STUDY"
+            "MCFX_POSE_STUDY"
+                | "MCFX_RETARGET_STUDY"
+                | "MCFX_PLUME_STUDY"
+                | "MCFX_FEATHER_STUDY"
+                | "MCFX_FALL_STUDY"
+                | "MCFX_WIND_STUDY"
         ) && name == "dragons"
         {
-            let key = if env == "MCFX_FEATHER_STUDY" {
+            let key = if env == "MCFX_WIND_STUDY" {
+                "orbs_b"
+            } else if env == "MCFX_FALL_STUDY" {
+                "beads_b"
+            } else if env == "MCFX_FEATHER_STUDY" {
                 "tuzhu_b"
             } else if env == "MCFX_PLUME_STUDY" {
                 "orb_b"
@@ -769,7 +800,12 @@ fn validate_release_study<const N: usize>(
             check_archive(&folder, [(a, &a_bytes), (key, &middle), (b, &b_bytes)])?;
         } else if matches!(
             env,
-            "MCFX_POSE_STUDY" | "MCFX_RETARGET_STUDY" | "MCFX_PLUME_STUDY" | "MCFX_FEATHER_STUDY"
+            "MCFX_POSE_STUDY"
+                | "MCFX_RETARGET_STUDY"
+                | "MCFX_PLUME_STUDY"
+                | "MCFX_FEATHER_STUDY"
+                | "MCFX_FALL_STUDY"
+                | "MCFX_WIND_STUDY"
         ) {
             check_archive(&folder, [(b, &b_bytes), (a, &a_bytes)])?;
         } else if env == "MCFX_CHOREO_STUDY" && name == "koi" {
@@ -797,7 +833,12 @@ fn validate_release_study<const N: usize>(
     );
     let passes = if matches!(
         env,
-        "MCFX_POSE_STUDY" | "MCFX_RETARGET_STUDY" | "MCFX_PLUME_STUDY" | "MCFX_FEATHER_STUDY"
+        "MCFX_POSE_STUDY"
+            | "MCFX_RETARGET_STUDY"
+            | "MCFX_PLUME_STUDY"
+            | "MCFX_FEATHER_STUDY"
+            | "MCFX_FALL_STUDY"
+            | "MCFX_WIND_STUDY"
     ) {
         8
     } else if env == "MCFX_CHOREO_STUDY" {
@@ -870,6 +911,32 @@ fn feather56_four_views_and_movie_verify_every_emission() -> Result<()> {
             ("birds", "yiling", "luoyu"),
             ("dragons", "tuzhu_a", "tuzhu"),
         ],
-        "../../luoyu-1.21.8.zip",
+        "birds/legacy/luoyu-1.21.8.zip",
+    )
+}
+
+#[test]
+fn fall57_four_views_and_movie_verify_every_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_FALL_STUDY",
+        [
+            ("birds", "shuyu", "yuyu"),
+            ("dragons", "beads_a", "beads"),
+            ("practice", "pop57", "edge57"),
+        ],
+        "birds/legacy/yuyu-1.21.8.zip",
+    )
+}
+
+#[test]
+fn wind58_four_views_and_movie_verify_every_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_WIND_STUDY",
+        [
+            ("birds", "breeze", "huifeng"),
+            ("dragons", "orbs_a", "orbs"),
+            ("practice", "wind58", "pull58"),
+        ],
+        "../../huifeng-1.21.8.zip",
     )
 }

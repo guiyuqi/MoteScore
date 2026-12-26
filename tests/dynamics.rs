@@ -218,3 +218,27 @@ fn preview_excludes_native_and_preserves_age_when_clipped() {
     doc["emitters"][0]["emission"]["mode"] = json!("native");
     assert!(effect(&doc).trail_guides(&id, 4).is_empty());
 }
+
+#[test]
+fn wind58_dynamic_wind_overlays_existing_trails_without_affecting_native_particles() {
+    let mut doc = fixture();
+    let f = &mut doc["emitters"][0]["emission"];
+    f["physics"] = json!({"zones":[{"kind":"wind","falloff":0,"keys":[
+ {"tick":0,"axis":[1,0,0],"center":[0,0,0],"strength":0,"radius":10},
+ {"tick":2,"axis":[1,0,0],"center":[0,0,0],"strength":0.2,"radius":10}]}],
+ "stages":[{"op":"light","curve":[0.5,1,0.25]},{"op":"size","curve":[1,2,1]}]});
+    let e = effect(&doc);
+    close(e.frame(1).unwrap()[0].position, [1., 0.875, 0.5]);
+    let row = e.frame(2).unwrap();
+    close(row[0].position, [1.05, 1.5, 2.]);
+    close(row[0].dust.color, [0., 0., 0.25]);
+    close(row[1].dust.color, [0.5, 0., 0.]);
+    assert_eq!(e.frame(1).unwrap()[0].dust.scale, 1.5);
+    close(e.frame(3).unwrap()[0].position, [1.1, 0.875, 0.5]);
+    close(
+        e.emission_guides("spiral", 2)[0].1[1],
+        e.frame(3).unwrap()[0].position,
+    );
+    doc["emitters"][0]["emission"]["mode"] = json!("native");
+    assert!(Effect::parse(&serde_json::to_vec(&doc).unwrap()).is_err());
+}

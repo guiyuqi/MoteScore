@@ -200,32 +200,39 @@ pub(super) fn instance(
             }
         });
     }
-    let end = a.end.unwrap_or(d);
-    ui.horizontal_wrapped(|ui| {
-        if button(ui, "本刻脱离") {
-            x.depart = Some(t.clamp(a.start, end - 1));
-            a.drive = Drive::Always;
-            a.interval = 1;
-        }
-        if let Some(when) = &mut x.depart {
-            ui.add(
-                DragValue::new(when)
-                    .prefix("最早 ")
-                    .range(a.start..=end - 1),
-            );
-            if ui.small_button("始终跟随").clicked() {
-                x.depart = None;
+    if x.stream.is_none() {
+        let end = a.end.unwrap_or(d);
+        ui.horizontal_wrapped(|ui| {
+            if button(ui, "本刻脱离") {
+                x.depart = Some(t.clamp(a.start, end - 1));
+                a.drive = Drive::Always;
+                a.interval = 1;
             }
+            if let Some(when) = &mut x.depart {
+                ui.add(
+                    DragValue::new(when)
+                        .prefix("最早 ")
+                        .range(a.start..=end - 1),
+                );
+                if ui.small_button("始终跟随").clicked() {
+                    x.depart = None;
+                }
+            }
+        });
+        if let Some(at) = x.depart {
+            if at + a.life > d {
+                ui.colored_label(Color32::GOLD, "作品结束会截断飞行，请提前脱离或缩短寿命。");
+            }
+            ui.small("最早脱离刻后首次满足驱动条件时离开。");
         }
-    });
-    if let Some(at) = x.depart {
-        if at + a.life > d {
-            ui.colored_label(Color32::GOLD, "作品结束会截断飞行，请提前脱离或缩短寿命。");
-        }
-        ui.small("最早脱离刻后首次满足驱动条件时离开。");
     }
+    let max_charge = if x.stream.is_some() { d.min(128) } else { d };
     ui.horizontal_wrapped(|ui| {
-        ui.add(DragValue::new(&mut x.charge).prefix("蓄能 ").range(0..=d));
+        ui.add(
+            DragValue::new(&mut x.charge)
+                .prefix("蓄能 ")
+                .range(0..=max_charge),
+        );
         ui.add(
             DragValue::new(&mut x.fade_ticks)
                 .prefix("淡出 ")

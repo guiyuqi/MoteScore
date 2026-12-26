@@ -3769,3 +3769,260 @@ fn feather56_linked_source_returns_to_all_owners_and_detects_external_changes() 
     fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+#[test]
+fn gui_only_from_blank_fall57() -> Result<()> {
+    for (id, title, rig, motion, steps) in [
+        (
+            "yuyu",
+            "云汀 · 羽雨",
+            "青鸾骨架",
+            "惊鸿起飞",
+            &["双翼流金", "双翼羽雨", "翼尖光迹", "尾翎余辉", "心口呼吸"][..],
+        ),
+        ("shuyu", "云汀 · 疏羽", "素翎骨架", "惊鸿起飞", &["疏羽"]),
+        (
+            "beads_a",
+            "云海 · 连珠 · 吐珠原版",
+            "幼龙骨架",
+            "回眸动作",
+            &["琉璃吐珠", "龙须微光", "脊背游光"],
+        ),
+        (
+            "beads_b",
+            "云海 · 连珠 · 固定",
+            "幼龙骨架",
+            "回眸动作",
+            &["三珠连发", "龙须微光", "脊背游光", "固定配额"],
+        ),
+        (
+            "beads",
+            "云海 · 连珠",
+            "幼龙骨架",
+            "回眸动作",
+            &["三珠连发", "龙须微光", "脊背游光"],
+        ),
+    ] {
+        let mut path = vec!["骨架", "适配", rig, motion, "C 接触保护", "随动特效"];
+        path.extend_from_slice(steps);
+        exercise(id, title, &path)?;
+    }
+    for (id, title) in [
+        ("pop57", "白色爆破"),
+        ("ember57", "篝火余烬"),
+        ("edge57", "剑锋火星"),
+    ] {
+        exercise(id, title, &["骨架", title])?;
+    }
+    Ok(())
+}
+
+#[test]
+fn fall57_drag_one_flying_member_and_enter_its_own_source_time() -> Result<()> {
+    let mut r = motion41_session(BEADS)?;
+    r.app.jump(137);
+    r.draw(vec![]);
+    let original = r.app.snapshot.clone();
+    let first = r.app.effect.accents("skeleton_1", 137).unwrap().members[0].clone();
+    let center = first.pose.center;
+    let from = r
+        .app
+        .camera
+        .project(r.app.editor.rect.unwrap(), center.map(|k| k as f32))
+        .0;
+    let to = from + vec2(-21., 15.);
+    motion41_drag(&mut r, from, to, true);
+    assert!(r.app.snapshot == original);
+    motion41_drag(&mut r, from, to, false);
+    let edits = &r.app.doc["emitters"][0]["source"]["settings"]["plume"]["tracks"][0]["instance"]["stream"]
+        ["edits"];
+    assert_eq!(edits.as_array().unwrap().len(), 1, "{}", r.app.message);
+    assert_eq!(edits[0]["key"], json!(first.key));
+    assert_ne!(
+        center,
+        r.app.effect.accents("skeleton_1", 137).unwrap().members[0]
+            .pose
+            .center
+    );
+    r.app.enter_mount(0)?;
+    assert_eq!(r.app.tick, first.pose.source_tick);
+    r.app.return_choice = Some(false);
+    r.draw(vec![]);
+    assert_eq!(r.app.tick, 137);
+    r.app.history(true);
+    assert!(r.app.snapshot == original);
+    Ok(())
+}
+
+#[test]
+fn fall57_move_marker_with_personal_edits_and_undo() -> Result<()> {
+    let mut v: Value = serde_json::from_slice(BEADS)?;
+    v["emitters"][0]["source"]["settings"]["plume"]["tracks"][0]["instance"]["stream"]["edits"] = json!([
+        {"key":{"copy":0,"tick":114,"ordinal":0},"seed":438,"offset":[0.1,0.,0.]}
+    ]);
+    let mut r = motion41_session(&source_bytes(&v)?)?;
+    r.app.jump(113);
+    r.draw(vec![]);
+    let before = r.app.snapshot.clone();
+    let from = r
+        .ctx
+        .data(|d| d.get_temp::<Pos2>(egui::Id::new(("stream-marker", 0usize, 114u32))))
+        .unwrap();
+    motion41_drag(&mut r, from, from + vec2(25., 0.), false);
+    let a = &r.app.doc["emitters"][0]["source"]["settings"]["plume"]["tracks"][0];
+    let t = a["markers"][1].as_u64().unwrap() as u32;
+    assert!((115..131).contains(&t));
+    assert_eq!(a["instance"]["stream"]["edits"][0]["key"]["tick"], t);
+    let frame = r.app.effect.accents("skeleton_1", t).unwrap();
+    assert!(
+        frame
+            .members
+            .iter()
+            .any(|m| m.key.tick == t && m.seed == 438)
+    );
+    r.app.history(true);
+    assert!(r.app.snapshot == before);
+    r.app.history(false);
+    assert_ne!(r.app.snapshot, before);
+    Ok(())
+}
+#[test]
+fn gui_only_from_blank_wind58() -> Result<()> {
+    for (id, title, rig, motion, steps) in [
+        (
+            "huifeng",
+            "云汀 · 回风",
+            "青鸾骨架",
+            "惊鸿起飞",
+            &["双翼流金", "双翼回风", "翼尖光迹", "尾翎余辉", "心口呼吸"][..],
+        ),
+        (
+            "breeze",
+            "云汀 · 轻风",
+            "素翎骨架",
+            "惊鸿起飞",
+            &["单翼轻风"],
+        ),
+        (
+            "orbs_a",
+            "云海 · 环珠 · 连珠原版",
+            "幼龙骨架",
+            "回眸动作",
+            &["三珠连发", "龙须微光", "脊背游光"],
+        ),
+        (
+            "orbs_b",
+            "云海 · 环珠 · 引力",
+            "幼龙骨架",
+            "回眸动作",
+            &["引力环珠", "龙须微光", "脊背游光"],
+        ),
+        (
+            "orbs",
+            "云海 · 环珠",
+            "幼龙骨架",
+            "回眸动作",
+            &["疏影环珠", "龙须微光", "脊背游光"],
+        ),
+    ] {
+        let mut path = vec!["骨架", "适配", rig, motion, "C 接触保护", "随动特效"];
+        path.extend_from_slice(steps);
+        exercise(id, title, &path)?;
+    }
+    for (id, title) in [
+        ("wind58", "风吹余烬"),
+        ("leaf58", "落叶回旋"),
+        ("pull58", "灵气归心"),
+    ] {
+        exercise(id, title, &["骨架", title])?;
+    }
+    Ok(())
+}
+
+#[test]
+fn wind58_field_key_drag_cancel_undo_and_life_tab() -> Result<()> {
+    let mut r = motion41_session(ORBS)?;
+    r.app.jump(137);
+    r.draw(vec![]);
+    let before = r.app.snapshot.clone();
+    let count = r.app.undo.len();
+    let s: mcfx::effect::skeleton::Skeleton =
+        serde_json::from_value(r.app.doc["emitters"][0]["source"]["settings"].clone())?;
+    let p = r
+        .app
+        .wind_handles(&s, r.app.editor.rect.unwrap())
+        .unwrap()
+        .0[0];
+    let from = r
+        .app
+        .camera
+        .project(r.app.editor.rect.unwrap(), p.map(|x| x as f32))
+        .0;
+    let to = from + vec2(28., -15.);
+    motion41_drag(&mut r, from, to, true);
+    assert!(r.app.snapshot == before);
+    motion41_drag(&mut r, from, to, false);
+    let keys = &r.app.doc["emitters"][0]["source"]["settings"]["plume"]["zones"][0]["keys"];
+    assert_eq!(keys[2]["tick"], 137, "{}", r.app.message);
+    assert_eq!(count + 1, r.app.undo.len());
+    r.app.history(true);
+    assert!(r.app.snapshot == before);
+    r.click("寿命");
+    r.draw(vec![]);
+    r.click("加行为");
+    r.draw(vec![]);
+    assert!(r.app.snapshot != before);
+    r.click("分析");
+    r.draw(vec![]);
+    r.click("定位最近");
+    r.draw(vec![]);
+    assert!((114..190).contains(&r.app.tick));
+    Ok(())
+}
+
+#[test]
+fn wind58_radius_direction_strength_and_presets_preserve_source_until_edited() -> Result<()> {
+    let mut r = motion41_session(WIND58)?;
+    r.app.jump(38);
+    r.draw(vec![]);
+    let original = r.app.snapshot.clone();
+    let s: mcfx::effect::skeleton::Skeleton =
+        serde_json::from_value(r.app.doc["emitters"][0]["source"]["settings"].clone())?;
+    let (points, _) = r.app.wind_handles(&s, r.app.editor.rect.unwrap()).unwrap();
+    let rect = r.app.editor.rect.unwrap();
+    let screen = |p: [f64; 3], cam: crate::view::Camera| cam.project(rect, p.map(|x| x as f32)).0;
+    for (i, key) in [(1, "axis"), (2, "radius"), (3, "strength")] {
+        let from = screen(points[i], r.app.camera);
+        let delta = if i == 2 {
+            (from - screen(points[0], r.app.camera)).normalized() * -21.
+        } else {
+            vec2(3., -22.)
+        };
+        let before = s.plume.as_ref().unwrap().zones[0].at(38);
+        assert!(rect.contains(from), "{key}");
+        motion41_drag(&mut r, from, from + delta, false);
+        let keys = r.app.doc["emitters"][0]["source"]["settings"]["plume"]["zones"][0]["keys"]
+            .as_array()
+            .unwrap();
+        let found = keys
+            .iter()
+            .find(|v| v["tick"] == 38)
+            .unwrap_or_else(|| panic!("{key} 没有写入当前刻"));
+        assert_ne!(found[key], json!(before)[key]);
+        r.app.history(true);
+        r.draw(vec![]);
+        assert!(original == r.app.snapshot);
+    }
+    for name in ["分析", "寿命", "力场"] {
+        r.click(name);
+        r.draw(vec![]);
+        assert!(original == r.app.snapshot, "{name}");
+    }
+    r.click("新力场");
+    r.draw(vec![]);
+    assert!(original != r.app.snapshot);
+    r.click("删场");
+    r.draw(vec![]);
+    assert!(original == r.app.snapshot);
+    Ok(())
+}

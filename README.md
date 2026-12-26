@@ -4,17 +4,33 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.56.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.58.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.56.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.58.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
 
+## 云汀 · 回风与云海 · 环珠
+
+从首页打开「风吹余烬」，停在第 38 刻。拖动蓝点转动阵风，点「重播」看同一阵风如何吹动先后升起的火星。在「云海 · 环珠」的「分析」中定位三颗珠子最接近的一刻，调整散开距离，再从侧面看。
+
+![在 Studio 拖动回风的力场](docs/images/wind.png)
+
+[从空白制作五份作品和三个练习](examples/WIND.md) · [四机位对照](dist/studies/wind/gallery/index.html) · [回风实机短片](dist/studies/wind/gallery/wind.mp4) · [动力学格式](docs/EFFECT-SCHEMA.md)
+
+## 云汀 · 羽雨与云海 · 连珠
+
+从「示例与教程」点「白色爆破」，拖动紫色半径柄后重播。想看多个图案如何各自飞行，可以打开「云海 · 连珠」。第 137 刻三颗琉璃珠同时在空中，点轨名展开实例，单独拖动一颗，再双击它修改源图案。带标记的发射器可双击轨道增删标记。完整示范工程里的左右翼共用金羽图案。
+
+![在 Studio 查看羽雨的发射轨与实例](docs/images/fall.png)
+
+[从空白制作五份作品与三个练习](examples/FALL.md) · [四机位对照](dist/studies/fall/gallery/index.html) · [羽雨实机短片](dist/studies/fall/gallery/fall.mp4) · [发射器格式](docs/EFFECT-SCHEMA.md)
+
 ## 云汀 · 落羽与云海 · 吐珠
 
-从首页打开「云汀 · 落羽」，暂停到第 120 刻，选中「金羽 · 起」。拖动底轨的金色菱形改脱离时刻，拖蓝点改抛出方向。双击羽毛进入源图案，改一笔再返回。想从简单的动作开始，可以打开「云汀 · 一翎」。
+从「示例与教程」打开「云汀 · 落羽」，暂停到第 120 刻，选中「金羽 · 起」。拖动底轨的金色菱形改脱离时刻，拖蓝点改抛出方向。双击羽毛进入源图案，改一笔再返回。想从简单的动作开始，可以打开「云汀 · 一翎」。
 
 工程中可共用带动画的图案，也能将整组挂点、运动联动和外观存为预设。「云海 · 吐珠」保留「衔光」原版、固定配额和智能调配三版。第 114 刻光珠离口，试着从近景比较第 145 刻的光珠与龙首。
 

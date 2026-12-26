@@ -11,13 +11,20 @@ use mcfx::effect::{
     },
 };
 mod controls;
+mod lanes;
 mod library;
 mod recipes;
+mod stream;
 mod view;
+pub(super) mod weather;
+mod wind;
+pub(in crate::studio) use wind::inline_physics;
 
 #[derive(Default)]
 pub(super) struct Editor {
     selected: usize,
+    air: wind::Desk,
+    members: stream::Selection,
     open: Option<usize>,
     library: library::Shelf,
     refresh: bool,
@@ -40,6 +47,8 @@ pub(super) struct Grip {
     layer: usize,
     time: u32,
     handle: usize,
+    pivot: V,
+    keys: Vec<Key>,
     tool: usize,
     lock: usize,
     axis: usize,
@@ -129,43 +138,45 @@ fn controls(ui: &mut Ui, a: &mut Track, t: u32, d: u32, points: usize, joints: u
             ],
         );
     }
-    menu(
-        ui,
-        "驱动",
-        &mut a.drive,
-        &[
-            (Drive::Always, "持续"),
-            (Drive::Speed, "移动速度"),
-            (Drive::Spin, "旋转速度"),
-            (Drive::Turn, "转向角"),
-            (Drive::Contact, "落地接触"),
-            (Drive::Marker, "动作标记"),
-        ],
-    );
-    match a.drive {
-        Drive::Always => (),
-        Drive::Marker => {
-            let at = a.markers.binary_search(&t);
-            if button(
-                ui,
-                if at.is_ok() {
-                    "移除本刻标记"
-                } else {
-                    "添加本刻标记"
-                },
-            ) {
-                match at {
-                    Ok(i) => {
-                        a.markers.remove(i);
+    if a.stream().is_none() {
+        menu(
+            ui,
+            "驱动",
+            &mut a.drive,
+            &[
+                (Drive::Always, "持续"),
+                (Drive::Speed, "移动速度"),
+                (Drive::Spin, "旋转速度"),
+                (Drive::Turn, "转向角"),
+                (Drive::Contact, "落地接触"),
+                (Drive::Marker, "动作标记"),
+            ],
+        );
+        match a.drive {
+            Drive::Always => (),
+            Drive::Marker => {
+                let at = a.markers.binary_search(&t);
+                if button(
+                    ui,
+                    if at.is_ok() {
+                        "移除本刻标记"
+                    } else {
+                        "添加本刻标记"
+                    },
+                ) {
+                    match at {
+                        Ok(i) => {
+                            a.markers.remove(i);
+                        }
+                        Err(i) => a.markers.insert(i, t),
                     }
-                    Err(i) => a.markers.insert(i, t),
                 }
+                ui.small(format!("标记 {:?}", a.markers));
             }
-            ui.small(format!("标记 {:?}", a.markers));
+            Drive::Contact => number(ui, "地面高度 · 格", &mut a.threshold, -1024., 1024.),
+            Drive::Speed => number(ui, "最低速度 · 格/刻", &mut a.threshold, 0., 64.),
+            _ => number(ui, "最低角度 · °/刻", &mut a.threshold, 0., 180.),
         }
-        Drive::Contact => number(ui, "地面高度 · 格", &mut a.threshold, -1024., 1024.),
-        Drive::Speed => number(ui, "最低速度 · 格/刻", &mut a.threshold, 0., 64.),
-        _ => number(ui, "最低角度 · °/刻", &mut a.threshold, 0., 180.),
     }
     ui.horizontal_wrapped(|ui| {
         let mut end = a.end.unwrap_or(d);
@@ -184,7 +195,7 @@ fn controls(ui: &mut Ui, a: &mut Track, t: u32, d: u32, points: usize, joints: u
         {
             a.end = (end != d).then_some(end);
         }
-        if !matches!(a.drive, Drive::Marker | Drive::Contact) {
+        if a.stream().is_none() && !matches!(a.drive, Drive::Marker | Drive::Contact) {
             ui.add(
                 DragValue::new(&mut a.interval)
                     .prefix("每 ")
@@ -235,6 +246,11 @@ fn controls(ui: &mut Ui, a: &mut Track, t: u32, d: u32, points: usize, joints: u
 }
 
 impl Studio {
+    pub(in crate::studio) fn selected_is_stream(&self) -> bool {
+        self.doc["emitters"][self.selected]["source"]["settings"]["plume"]["tracks"]
+            [self.rig.glow.selected]["instance"]["stream"]
+            .is_object()
+    }
     pub(in crate::studio) fn select_accent(&mut self) {
         if let Some(s) = self.rig_current()
             && let Some(p) = s.plume
@@ -242,9 +258,20 @@ impl Studio {
             let j = p
                 .tracks
                 .iter()
-                .position(|a| a.mode != Follow::Paint)
+                .position(|a| a.instance.as_ref().is_some_and(|x| x.physics.is_some()))
+                .or_else(|| p.tracks.iter().position(|a| a.mode != Follow::Paint))
                 .unwrap_or(0);
             self.rig.glow.selected = j;
+            self.rig.glow.air = wind::Desk::for_zones(!p.zones.is_empty());
+            self.rig.glow.members = Default::default();
+            if let Some(r) = p.tracks.get(j).and_then(Track::stream) {
+                self.rig.glow.members.track = j;
+                self.rig.glow.members.compact = true;
+                self.rig.glow.members.paths = r.max_live <= 6;
+                if r.max_live <= 6 {
+                    self.rig.glow.members.expanded = Some(j);
+                }
+            }
             self.rig.glow.points = p.tracks.get(j).is_some_and(|a| a.points);
         }
     }
@@ -266,14 +293,32 @@ impl Studio {
     }
     pub(super) fn plume_panel(&mut self, ui: &mut Ui, s: &mut Skeleton) {
         let d = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
-        let id = self.doc["emitters"][self.selected]["id"].as_str().unwrap();
-        let r = self.effect.accents(id, self.tick);
+        if self.physics_panel(ui, s, d) {
+            return;
+        }
+        let id = self.doc["emitters"][self.selected]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let is_stream = self.selected_is_stream();
+        if is_stream {
+            ui.horizontal_wrapped(|ui| {
+                if button(ui, "重播") {
+                    self.seek(0);
+                    self.running = true;
+                }
+                ui.selectable_value(&mut self.rig.glow.members.compact, true, "发射参数");
+                ui.selectable_value(&mut self.rig.glow.members.compact, false, "添加与素材");
+            });
+        }
+        let compact = is_stream && self.rig.glow.members.compact;
+        let r = self.effect.accents(&id, self.tick);
         let reading = r
             .and_then(|v| v.signals.get(self.rig.glow.selected))
             .cloned();
         let reading = if let Some(t) = reading.as_ref().and_then(|v| v.pose?.released) {
             self.effect
-                .accents(id, t)
+                .accents(&id, t)
                 .and_then(|r| r.signals.get(self.rig.glow.selected))
                 .cloned()
         } else {
@@ -287,6 +332,18 @@ impl Studio {
                     r.body, r.accents, r.rejected
                 ),
             );
+            if !r.members.is_empty() {
+                let count = r.members.iter().filter(|m| m.grade.active()).count();
+                let saved: usize = r
+                    .members
+                    .iter()
+                    .map(|m| m.wanted.saturating_sub(m.cost))
+                    .sum();
+                ui.small(format!(
+                    "在场 {count}   分级节省 {saved}   未入场 {}",
+                    r.skipped
+                ));
+            }
             if let Some(a) = r.signals.get(self.rig.glow.selected) {
                 if let Some(pose) = a.pose {
                     ui.horizontal_wrapped(|ui| {
@@ -325,27 +382,29 @@ impl Studio {
             }
         }
         let ed = &mut self.rig.glow;
-        ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut ed.points, false, "关节");
-            ui.selectable_value(&mut ed.points, true, "造型点");
-            ui.toggle_value(&mut ed.append, "接续选点");
-            ui.toggle_value(&mut ed.heat, "余辉热图");
-        });
-        if ed.heat {
-            if let Some(r) = r {
-                ui.small(format!(
-                    "与历史重叠 · 正 {} 侧 {} 顶 {}",
-                    r.overlaps[0], r.overlaps[1], r.overlaps[2]
-                ));
-            }
-            ui.horizontal(|ui| {
-                for (i, v) in ["正面", "侧面", "俯视"].into_iter().enumerate() {
-                    ui.selectable_value(&mut ed.plane, i, v);
-                }
+        if !compact {
+            ui.horizontal_wrapped(|ui| {
+                ui.selectable_value(&mut ed.points, false, "关节");
+                ui.selectable_value(&mut ed.points, true, "造型点");
+                ui.toggle_value(&mut ed.append, "接续选点");
+                ui.toggle_value(&mut ed.heat, "余辉热图");
             });
+            if ed.heat {
+                if let Some(r) = r {
+                    ui.small(format!(
+                        "与历史重叠 · 正 {} 侧 {} 顶 {}",
+                        r.overlaps[0], r.overlaps[1], r.overlaps[2]
+                    ));
+                }
+                ui.horizontal(|ui| {
+                    for (i, v) in ["正面", "侧面", "俯视"].into_iter().enumerate() {
+                        ui.selectable_value(&mut ed.plane, i, v);
+                    }
+                });
+            }
+            let items = recipes::show(ui, s, d);
+            add(s, items, ed);
         }
-        let items = recipes::show(ui, s, d);
-        add(s, items, ed);
         let inst = s
             .plume
             .as_ref()
@@ -367,76 +426,82 @@ impl Studio {
         } else {
             ui.small("金点调位置，蓝点调方向，绿方块调扩散。");
         }
-        ui.horizontal_wrapped(|ui| {
-            for (name, mode) in [
-                ("光珠", Follow::Locked),
-                ("光迹", Follow::Trail),
-                ("碎光", Follow::Release),
-                ("流光", Follow::Paint),
-            ] {
-                let res = ui.add(egui::Button::new(name).sense(Sense::click_and_drag()));
-                res.dnd_set_drag_payload(Payload {
-                    name: name.into(),
-                    mode,
-                    pattern: false,
-                });
-                if hit(res, name) {
-                    let i = if ed.points {
-                        self.rig.dot
-                    } else {
-                        self.rig.joint
-                    };
-                    add(
-                        s,
-                        vec![Track {
-                            name: name.into(),
-                            mode,
-                            points: ed.points,
-                            route: vec![i],
-                            ..Default::default()
-                        }],
-                        ed,
-                    );
-                }
-            }
-        });
         let mut replace = None;
-        if let Some(project) = &self.workspace.project {
-            ui.collapsing("工程图案 · 拖到挂点", |ui| {
-                ui.small("拖动创建关联实例，单击替换选中轨。最多 256 刻，每刻按配额采样静止彩尘。");
-                egui::ScrollArea::vertical()
-                    .max_height(118.)
-                    .show(ui, |ui| {
-                        for name in &project.effects {
-                            if self.doc["id"] == *name {
-                                continue;
-                            }
-                            let r = ui.add(egui::Button::new(name).sense(Sense::click_and_drag()));
-                            if r.clicked() {
-                                replace = Some(name.clone());
-                            }
-                            r.dnd_set_drag_payload(Payload {
-                                name: name.clone(),
-                                mode: Follow::Locked,
-                                pattern: true,
-                            });
-                        }
+        if !compact {
+            ui.horizontal_wrapped(|ui| {
+                for (name, mode) in [
+                    ("光珠", Follow::Locked),
+                    ("光迹", Follow::Trail),
+                    ("碎光", Follow::Release),
+                    ("流光", Follow::Paint),
+                ] {
+                    let res = ui.add(egui::Button::new(name).sense(Sense::click_and_drag()));
+                    res.dnd_set_drag_payload(Payload {
+                        name: name.into(),
+                        mode,
+                        pattern: false,
                     });
+                    if hit(res, name) {
+                        let i = if ed.points {
+                            self.rig.dot
+                        } else {
+                            self.rig.joint
+                        };
+                        add(
+                            s,
+                            vec![Track {
+                                name: name.into(),
+                                mode,
+                                points: ed.points,
+                                route: vec![i],
+                                ..Default::default()
+                            }],
+                            ed,
+                        );
+                    }
+                }
             });
-        }
-        ui.horizontal_wrapped(|ui| {
-            if s.plume.is_some() && button(ui, "复制随动轨") {
-                ed.clip = Some(s.clone());
-                ed.message = "切换图层后可适配粘贴".into();
+
+            if let Some(project) = &self.workspace.project {
+                ui.collapsing("工程图案 · 拖到挂点", |ui| {
+                    ui.small(
+                        "拖动创建关联实例，单击替换选中轨。最多 256 刻，每刻按配额采样静止彩尘。",
+                    );
+                    egui::ScrollArea::vertical()
+                        .max_height(118.)
+                        .show(ui, |ui| {
+                            for name in &project.effects {
+                                if self.doc["id"] == *name {
+                                    continue;
+                                }
+                                let r =
+                                    ui.add(egui::Button::new(name).sense(Sense::click_and_drag()));
+                                if r.clicked() {
+                                    replace = Some(name.clone());
+                                }
+                                r.dnd_set_drag_payload(Payload {
+                                    name: name.clone(),
+                                    mode: Follow::Locked,
+                                    pattern: true,
+                                });
+                            }
+                        });
+                });
             }
-        });
-        if self.rig.glow.clip.is_some() && button(ui, "适配粘贴 · 替换随动轨") {
-            self.rig.glow.message = match self.transfer_tracks(s, d) {
-                Ok(()) => "随动轨已适配，可撤销".into(),
-                Err(e) => format!("{e:#}"),
-            };
+            ui.horizontal_wrapped(|ui| {
+                if s.plume.is_some() && button(ui, "复制随动轨") {
+                    ed.clip = Some(s.clone());
+                    ed.message = "切换图层后可适配粘贴".into();
+                }
+            });
+            if self.rig.glow.clip.is_some() && button(ui, "适配粘贴 · 替换随动轨") {
+                self.rig.glow.message = match self.transfer_tracks(s, d) {
+                    Ok(()) => "随动轨已适配，可撤销".into(),
+                    Err(e) => format!("{e:#}"),
+                };
+            }
+            self.shelf_panel(ui, s, d);
         }
-        self.shelf_panel(ui, s, d);
         let ed = &mut self.rig.glow;
         if !ed.message.is_empty() {
             ui.colored_label(MINT, &ed.message);
@@ -495,7 +560,10 @@ impl Studio {
             );
         });
         let cap = if p.budget == 0 { s.count() } else { p.budget };
-        let pinned = s.points.iter().filter(|a| a.pin).count()
+        if !compact {
+            ui.checkbox(&mut p.hide_body, "只发射，不绘制骨架本体");
+        }
+        let pinned = usize::from(!p.hide_body) * s.points.iter().filter(|a| a.pin).count()
             + p.tracks
                 .iter()
                 .filter(|a| a.enabled && a.mode != Follow::Paint && a.priority == 3)
@@ -536,6 +604,7 @@ impl Studio {
             });
         }
         if let Some(a) = p.tracks.get_mut(ed.selected) {
+            stream::panel(ui, ed, a, self.tick, d, self.effect.accents(&id, self.tick));
             if a.instance.is_none() && a.motif.is_none() && button(ui, "转为随动实例") {
                 a.mode = Follow::Locked;
                 a.instance = Some(Box::default());
@@ -602,4 +671,105 @@ impl Studio {
             }
         }
     }
+}
+
+/// A hidden origin allows a standalone generator to use the same animation,
+/// motion sampling, transforms and scheduler as a bone-mounted one.
+pub(super) fn exercise(i: usize) -> Skeleton {
+    let mut s = forms::empty();
+    let mut a = Track {
+        mode: Follow::Locked,
+        quota: 1,
+        inherit: 0.,
+        ..Default::default()
+    };
+    let mut r = Stream::default();
+    match i {
+        0 => {
+            a.name = "白色爆破".into();
+            a.vector = [0.; 3];
+            a.color = [1.; 3];
+            a.fade = [0.68, 0.78, 1.];
+            a.life = 24;
+            a.gravity = 0.0025;
+            a.grain = 0.96;
+            r.timing = Timing::Burst;
+            r.region = Region::Sphere;
+            r.radius = 0.06;
+            r.speed = [0.085, 0.215];
+            r.max_live = 32;
+            r.count = [32; 2];
+            r.shorter = 7;
+        }
+        1 => {
+            a.name = "篝火余烬".into();
+            a.vector = [0., 0.04, 0.];
+            a.offset = [0., -1.5, 0.];
+            a.gravity = -0.0004;
+            a.life = 45;
+            a.grain = 0.8;
+            a.fade = [1., 0.086, 0.015];
+            r.rate = [12., 5., 10.];
+            r.region = Region::Cone;
+            r.radius = 0.5;
+            r.cone = 38.;
+            r.speed = [0.017, 0.055];
+            r.shorter = 16;
+            r.max_live = 24;
+            r.tint = 0.55;
+        }
+        3 => {
+            a.name = "连续发射".into();
+            a.vector = [0., 0.065, 0.];
+            a.gravity = 0.001;
+            a.life = 35;
+            r.rate = [8.; 3];
+            r.region = Region::Disk;
+        }
+        _ => {
+            a.name = "剑锋火星".into();
+            a.offset = [2.3, 0., 0.];
+            a.vector = [0., 0.015, 0.];
+            a.inherit = 0.17;
+            a.life = 14;
+            a.gravity = 0.008;
+            a.grain = 0.86;
+            s.joints[0].poses = [
+                (0, -69.),
+                (17, 72.),
+                (47, 54.),
+                (62, -61.),
+                (90, -49.),
+                (109, 80.),
+                (145, 58.),
+                (161, -76.),
+            ]
+            .map(|(tick, v)| Pose {
+                tick,
+                angle: [0., v * 0.26, v],
+            })
+            .to_vec();
+            r.timing = Timing::Distance;
+            r.spacing = 0.19;
+            r.region = Region::Sphere;
+            r.radius = 0.038;
+            r.speed = [0.012, 0.06];
+            r.max_live = 32;
+            r.shorter = 5;
+        }
+    }
+    a.instance = Some(Box::new(Instance {
+        charge: 0,
+        stream: Some(r),
+        fade_ticks: if i == 2 { 6 } else { 11 },
+        wind: if i == 1 { [0.0007, 0., 0.] } else { [0.; 3] },
+        ..Default::default()
+    }));
+    s.plume = Some(Box::new(Settings {
+        hide_body: true,
+        budget: 32,
+        tracks: vec![a],
+        ..Default::default()
+    }));
+    s
 }

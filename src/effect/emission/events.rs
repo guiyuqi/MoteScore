@@ -868,10 +868,11 @@ impl Effect {
             } else if let Some(c) = &r.pattern {
                 for quality in [Outcome::Full, Outcome::Reduced, Outcome::Outline] {
                     let need = c.rates(quality);
-                    if let Some(k) = need.iter().enumerate().position(|(k, &want)| {
-                        room.get(k)
-                            .is_none_or(|&(_, cap)| cap / anchors.len() < want)
-                    }) {
+                    if let Some(k) =
+                        crate::effect::instances::first_short(need.iter().copied(), |k| {
+                            room.get(k).map(|&(_, cap)| cap / anchors.len())
+                        })
+                    {
                         short.get_or_insert(start + k as u32);
                         outcome = if k >= room.len() {
                             Outcome::End

@@ -1,6 +1,6 @@
 use super::*;
-const GOLD: Color32 = Color32::from_rgb(252, 192, 89);
-const BLUE: Color32 = Color32::from_rgb(95, 191, 255);
+pub(super) const GOLD: Color32 = Color32::from_rgb(252, 192, 89);
+pub(super) const BLUE: Color32 = Color32::from_rgb(95, 191, 255);
 const HANDLE: f64 = 8.;
 fn node_positions(s: &Skeleton, t: u32, points: bool) -> Vec<V> {
     let f = s.frame(t);
@@ -14,7 +14,7 @@ fn instance_at(index: u32) -> Option<usize> {
     (index & (1 << 25) != 0).then_some(((index >> 10) & 31) as usize)
 }
 impl Studio {
-    fn apply_track(&mut self, s: Skeleton, commit: bool) {
+    pub(super) fn apply_track(&mut self, s: Skeleton, commit: bool) {
         self.doc["emitters"][self.selected]["source"]["settings"] = json!(s);
         if let Ok(Some(before)) = self.validate_edit()
             && commit
@@ -22,12 +22,15 @@ impl Studio {
             self.remember(before)
         }
     }
-    fn plume_id(&self) -> &str {
+    pub(super) fn plume_id(&self) -> &str {
         self.doc["emitters"][self.selected]["id"]
             .as_str()
             .unwrap_or("")
     }
-    fn handles_at(&self, s: &Skeleton) -> Option<(Vec<V>, LayerMap)> {
+    fn handles_at(&self, s: &Skeleton, rect: egui::Rect) -> Option<(Vec<V>, LayerMap)> {
+        if self.rig.glow.air.page == 1 {
+            return self.wind_handles(s, rect);
+        }
         let j = self.rig.glow.selected;
         let a = s.plume.as_ref()?.tracks.get(j)?;
         let sample = self
@@ -77,6 +80,12 @@ impl Studio {
                 v[i] = 0.72;
                 list.push(at(v));
             }
+            if let Some(r) = a.stream()
+                && !matches!(r.region, Region::Point | Region::Contour)
+            {
+                let [u, _] = transverse(a.vector);
+                list.push(at(u.map(|c| c * (r.radius + 0.2))));
+            }
             return Some((list, basis));
         }
         let mut points = vec![sample.position];
@@ -117,16 +126,20 @@ impl Studio {
         let camera = self.camera;
         let screen = |v: V| camera.project(rect, v.map(|v| v as f32)).0;
         if !self.running
+            && self.rig.glow.air.page != 1
             && res.hovered()
             && let Some(pos) = mouse
             && ui.input(|i| {
                 i.pointer
                     .button_double_clicked(egui::PointerButton::Primary)
             })
-            && let Some(j) = self.mount_pick(pos, rect)
+            && let Some((j, member)) = self.mount_pick(pos, rect)
         {
             self.rig.glow.grip = None;
             self.rig.glow.selected = j;
+            if let Some(key) = member {
+                self.rig.glow.members.select(j, key, false);
+            }
             self.rig.glow.open = Some(j);
             return;
         }
@@ -148,8 +161,82 @@ impl Studio {
                 return;
             }
             if let Some(pos) = mouse {
+                if g.handle >= 10 {
+                    self.drag_wind(&g, pos, rect, snap);
+                    self.rig.glow.grip = Some(g);
+                    return;
+                }
                 let mut next = g.original.clone();
                 let a = &mut next.plume.as_mut().unwrap().tracks[g.index];
+                if g.handle >= 5
+                    && let Some(r) = a.instance.as_mut().and_then(|x| x.stream.as_mut())
+                {
+                    let delta = pos - g.pos;
+                    let change = f64::from(delta.x - delta.y);
+                    let round = |u: f64, h: f64| if snap { (u / h).round() * h } else { u };
+                    if g.handle == 5 {
+                        let [u, _] = transverse(a.vector);
+                        let origin = g.basis.point(a.offset);
+                        let v = g.basis.vector(u);
+                        let axis =
+                            screen(std::array::from_fn(|i| origin[i] + v[i])) - screen(origin);
+                        if axis.length_sq() > 1. {
+                            r.radius = round(
+                                r.radius + f64::from(delta.dot(axis) / axis.length_sq()),
+                                0.05,
+                            )
+                            .clamp(0., 128.);
+                        } else {
+                            self.message = "半径与视线重合，请转动视口".into()
+                        }
+                    } else {
+                        let plane = |p| -> Option<V> {
+                            let depth = map.local(g.pivot)?[g.axis] as f32;
+                            let a = Sketch::on_plane(g.axis, depth, camera, rect, p, map)?;
+                            Some(map.point(a.map(f64::from)))
+                        };
+                        let k = if g.lock > 0 { g.lock - 1 } else { g.axis };
+                        for &key in &g.keys {
+                            let e = r.edit(key);
+                            match g.tool {
+                                1 => {
+                                    e.angle[k] =
+                                        round(e.angle[k] + change * 0.8, 5.).clamp(-3600., 3600.)
+                                }
+                                2 => {
+                                    e.scale = Some(
+                                        round(e.scale.unwrap_or(1.) * (change * 0.009).exp(), 0.05)
+                                            .clamp(0.01, 16.),
+                                    )
+                                }
+                                _ if g.lock != 0 => {
+                                    let mut pt = g.pivot;
+                                    pt[k] += 1.;
+                                    let axis = screen(pt) - screen(g.pivot);
+                                    if axis.length_sq() > 1. {
+                                        e.offset[k] = round(
+                                            e.offset[k]
+                                                + f64::from(delta.dot(axis) / axis.length_sq()),
+                                            0.05,
+                                        )
+                                    }
+                                }
+                                _ => {
+                                    if let (Some(from), Some(to)) = (plane(g.pos), plane(pos)) {
+                                        e.offset = std::array::from_fn(|i| {
+                                            round(e.offset[i] + to[i] - from[i], 0.05)
+                                        });
+                                    } else {
+                                        self.message = "平面与视线平行，请切换编辑平面".into()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    self.apply_track(next, false);
+                    self.rig.glow.grip = Some(g);
+                    return;
+                }
                 if let Some(x) = &mut a.instance
                     && g.handle != 1
                     && (g.handle >= 2 || g.tool != 0 || g.lock != 0)
@@ -234,8 +321,19 @@ impl Studio {
         let ed = &self.rig.glow;
         if payload.is_none()
             && !ed.append
-            && let Some((points, basis)) = self.handles_at(s)
-            && let Some(handle) = points.iter().position(|&p| screen(p).distance(pos) < 9.)
+            && let Some((points, basis)) = self.handles_at(s, res.rect)
+            && let Some(handle) = points
+                .iter()
+                .enumerate()
+                .filter_map(|(i, &p)| {
+                    if ed.air.page == 1 && ed.air.drawing && i < 4 {
+                        return None;
+                    }
+                    let dist = screen(p).distance(pos);
+                    (dist < 9.).then_some((i, dist))
+                })
+                .min_by(|l, r| l.1.total_cmp(&r.1))
+                .map(|(i, _)| i)
         {
             self.rig.glow.grip = Some(Grip {
                 original: s.clone(),
@@ -243,20 +341,81 @@ impl Studio {
                 before: self.snapshot.clone(),
                 time: self.tick,
                 pos,
-                handle,
+                handle: if ed.air.page == 1 {
+                    10 + handle
+                } else {
+                    handle
+                },
+                pivot: points[handle],
+                keys: vec![],
                 tool: ed.tool,
                 lock: ed.axis,
                 basis,
-                index: ed.selected,
+                index: if ed.air.page == 1 {
+                    ed.air.zone
+                } else {
+                    ed.selected
+                },
                 axis: [2, 0, 1][self.rig.plane],
             });
             return;
         }
+        if ed.air.page == 1 && payload.is_none() {
+            if ed.air.drawing {
+                self.draw_guide(s, pos, rect)
+            } else {
+                self.camera.navigate(res, self.invert_x);
+            }
+            return;
+        }
         if payload.is_none()
             && !ed.append
-            && let Some(j) = self.mount_pick(pos, rect)
+            && let Some(r) = self.effect.accents(self.plume_id(), self.tick)
+            && let Some(m) = r
+                .members
+                .iter()
+                .filter(|m| m.grade.active())
+                .filter_map(|m| {
+                    let distance = screen(m.pose.center).distance(pos);
+                    (distance < 11.).then_some((distance, m))
+                })
+                .min_by(|l, r| l.0.total_cmp(&r.0))
+                .map(|(_, m)| m)
+        {
+            let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
+            let ed = &mut self.rig.glow;
+            ed.selected = m.track;
+            ed.points = s.plume.as_ref().unwrap().tracks[m.track].points;
+            if ctrl || !ed.members.has(m.track, m.key) {
+                ed.members.select(m.track, m.key, ctrl);
+            }
+            if !ctrl {
+                ed.grip = Some(Grip {
+                    original: s.clone(),
+                    layer: self.selected,
+                    before: self.snapshot.clone(),
+                    time: self.tick,
+                    pos,
+                    handle: 6,
+                    pivot: m.pose.center,
+                    keys: ed.members.keys.iter().copied().collect(),
+                    tool: ed.tool,
+                    lock: ed.axis,
+                    basis: map,
+                    index: m.track,
+                    axis: [2, 0, 1][self.rig.plane],
+                });
+            }
+            return;
+        }
+        if payload.is_none()
+            && !ed.append
+            && let Some((j, member)) = self.mount_pick(pos, rect)
         {
             self.rig.glow.selected = j;
+            if let Some(key) = member {
+                self.rig.glow.members.select(j, key, false);
+            }
             self.rig.glow.points = s.plume.as_ref().unwrap().tracks[j].points;
             return;
         }
@@ -342,7 +501,7 @@ impl Studio {
         }
         self.apply_track(next, true);
     }
-    fn mount_pick(&self, pos: Pos2, rect: egui::Rect) -> Option<usize> {
+    fn mount_pick(&self, pos: Pos2, rect: egui::Rect) -> Option<(usize, Option<Key>)> {
         let layer = self.plume_id();
         let tracks = self.doc["emitters"][self.selected]["source"]["settings"]["plume"]["tracks"]
             .as_array()?;
@@ -360,10 +519,18 @@ impl Studio {
                     .project(rect, site.position.map(|v| v as f32))
                     .0
                     .distance(pos);
-                (dist < 10.).then_some((dist, j))
+                (dist < 10.).then_some((dist, j, site.index))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|x| x.1)
+            .map(|(_, j, index)| {
+                (
+                    j,
+                    self.effect
+                        .accents(layer, self.tick)
+                        .and_then(|r| r.members.iter().find(|m| m.includes(index)))
+                        .map(|m| m.key),
+                )
+            })
     }
     pub(in crate::studio::bones) fn plume_overlay(
         &self,
@@ -376,7 +543,9 @@ impl Studio {
         let screen = |v: V| self.camera.project(res.rect, v.map(|x| x as f32)).0;
         let ed = &self.rig.glow;
         let id = self.plume_id();
-        if ed.focus
+        let solo =
+            ed.members.solo && !ed.members.keys.is_empty() && ed.members.track == ed.selected;
+        if (ed.focus || solo)
             && s.plume
                 .as_ref()
                 .and_then(|p| p.tracks.get(ed.selected))
@@ -388,6 +557,15 @@ impl Studio {
                     .iter()
                     .filter(|v| v.emitter == id && instance_at(v.index) == Some(ed.selected))
                 {
+                    if solo
+                        && !self.effect.accents(id, self.tick).is_some_and(|r| {
+                            r.members
+                                .iter()
+                                .any(|m| ed.members.has(m.track, m.key) && m.includes(v.index))
+                        })
+                    {
+                        continue;
+                    }
                     let [r, g, b] = v.dust.color.map(|c| (c * 255.) as u8);
                     painter.circle_filled(screen(v.position), 3., Color32::from_rgb(r, g, b));
                 }
@@ -405,6 +583,12 @@ impl Studio {
                         (1.2, if h < 4 { GOLD } else { Color32::LIGHT_RED }),
                     );
                 }
+            }
+        }
+        if ed.air.page > 0 {
+            self.wind_overlay(ui, res, s);
+            if ed.air.page == 1 {
+                return;
             }
         }
         if self.running {
@@ -433,7 +617,9 @@ impl Studio {
             }
         }
         let mut last = None;
-        let range = if let Some(x) = &a.instance {
+        let range = if a.stream().is_some() {
+            self.tick.saturating_sub(12)..=self.tick + 12
+        } else if let Some(x) = &a.instance {
             // Thresholds can delay a release far beyond the earliest eligible tick.
             let center = self
                 .effect
@@ -488,6 +674,63 @@ impl Studio {
                 last = Some(at);
             }
         }
+        if let Some(r) = self.effect.accents(id, self.tick) {
+            for m in &r.members {
+                let picked = ed.members.has(m.track, m.key);
+                if !m.grade.active() || solo && !picked {
+                    continue;
+                }
+                let at = screen(m.pose.center);
+                let color = if picked {
+                    GOLD
+                } else if m.track == ed.selected {
+                    MINT
+                } else {
+                    DIM
+                };
+                painter.circle_stroke(at, if picked { 9. } else { 5. }, (1.4, color));
+                if picked || res.hover_pos().is_some_and(|p| p.distance(at) < 10.) {
+                    painter.text(
+                        at + vec2(10., 7.),
+                        Align2::LEFT_TOP,
+                        format!(
+                            "{}t · #{}  {}",
+                            m.key.tick,
+                            m.key.ordinal + 1,
+                            stream::label(m.grade)
+                        ),
+                        FontId::proportional(12.),
+                        color,
+                    );
+                }
+                if picked || ed.members.paths && m.track == ed.selected && m.key.ordinal < 8 {
+                    let mut old = None;
+                    for t in m.start..m.end {
+                        if let Some(pos) = self
+                            .effect
+                            .accents(id, t)
+                            .and_then(|p| {
+                                p.members
+                                    .iter()
+                                    .find(|q| q.track == m.track && q.key == m.key)
+                            })
+                            .map(|q| screen(q.pose.center))
+                        {
+                            if let Some(prev) = old {
+                                painter.line_segment(
+                                    [prev, pos],
+                                    (1.2, if t > self.tick { DIM } else { color }),
+                                );
+                            }
+                            if t == m.key.tick {
+                                painter.circle_stroke(pos, 4., (1.5, GOLD));
+                            }
+                            old = Some(pos);
+                        }
+                    }
+                }
+            }
+        }
         if a.mode == Follow::Release
             && let Some(signal) = self
                 .effect
@@ -503,7 +746,7 @@ impl Studio {
                 }
             }
         }
-        if let Some((handles, basis)) = self.handles_at(s) {
+        if let Some((handles, basis)) = self.handles_at(s, res.rect) {
             let (p, q) = (handles[0], handles[1]);
             let start = screen(p);
             let end = screen(q);
@@ -533,6 +776,53 @@ impl Studio {
                 painter.line_segment([start, at], (1., MINT));
                 painter.rect_filled(egui::Rect::from_center_size(at, vec2(9., 9.)), 1., MINT);
             }
+            if let (Some(r), Some(tip)) = (a.stream(), handles.get(5)) {
+                let color = Color32::from_rgb(207, 148, 255);
+                let [u, v] = transverse(a.vector);
+                let at = |q: V| screen(basis.point(std::array::from_fn(|i| a.offset[i] + q[i])));
+                let ring = |b: V, c: V, radius: f64, offset: V| {
+                    let pts = (0..=40)
+                        .map(|j| {
+                            let (sn, cs) = (j as f64 * std::f64::consts::TAU / 40.).sin_cos();
+                            at(std::array::from_fn(|i| {
+                                offset[i] + radius * (cs * b[i] + sn * c[i])
+                            }))
+                        })
+                        .collect();
+                    painter.add(egui::Shape::line(pts, (1.2, color.gamma_multiply(0.8))));
+                };
+                if r.region == Region::Line {
+                    painter.line_segment(
+                        [at(u.map(|k| -k * r.radius)), at(u.map(|k| k * r.radius))],
+                        (1.5, color),
+                    );
+                } else {
+                    ring(u, v, r.radius, [0.; 3]);
+                }
+                if r.region == Region::Sphere {
+                    ring([1., 0., 0.], [0., 1., 0.], r.radius, [0.; 3]);
+                    ring([0., 0., 1.], [0., 1., 0.], r.radius, [0.; 3]);
+                }
+                if r.region == Region::Cone {
+                    let axis: V = std::array::from_fn(|i| {
+                        u[(i + 1) % 3] * v[(i + 2) % 3] - u[(i + 2) % 3] * v[(i + 1) % 3]
+                    });
+                    let (sn, cs) = r.cone.to_radians().sin_cos();
+                    let end = axis.map(|k| k * cs * 1.2);
+                    ring(u, v, sn * 1.2, end);
+                    for q in [u, v, u.map(|k| -k), v.map(|k| -k)] {
+                        painter.line_segment(
+                            [start, at(std::array::from_fn(|i| end[i] + sn * 1.2 * q[i]))],
+                            (1., color),
+                        );
+                    }
+                }
+                painter.rect_filled(
+                    egui::Rect::from_center_size(screen(*tip), vec2(10., 10.)),
+                    1.,
+                    color,
+                );
+            }
             painter.circle_filled(start, 6., GOLD);
             painter.text(
                 start
@@ -546,193 +836,6 @@ impl Studio {
                 FontId::proportional(14.),
                 GOLD,
             );
-        }
-    }
-    pub(in crate::studio) fn plume_lane(&mut self, ui: &mut Ui, height: f32, d: u32) {
-        let Some(s) = self.rig_current() else { return };
-        let Some(p) = s.plume else {
-            ui.label("请从右侧拖放特效，或点击视口中的关节建立挂点。");
-            return;
-        };
-        let width = (ui.available_width() - 14.).max(150.);
-        let mut key = None;
-        let (r, head) = ui.allocate_exact_size(vec2(width, 20.), Sense::click_and_drag());
-        let x = |t: u32| r.left() + 128. + (width - 128.) * t as f32 / d as f32;
-        let painter = ui.painter_at(r);
-        painter.text(
-            r.left_center(),
-            Align2::LEFT_CENTER,
-            "随动轨  /  刻",
-            FontId::proportional(12.),
-            DIM,
-        );
-        let steps = ((width - 128.) / 80.).max(1.) as u32;
-        for i in 0..steps {
-            let t = i * d / steps;
-            painter.text(
-                Pos2::new(x(t), r.center().y),
-                Align2::LEFT_CENTER,
-                t.to_string(),
-                FontId::proportional(12.),
-                DIM,
-            );
-        }
-        let to_tick =
-            |xpos: f32| (((xpos - x(0)) / (width - 128.) * d as f32).round() as u32).min(d - 1);
-        let mut jump = head
-            .interact_pointer_pos()
-            .filter(|p| p.x >= x(0) && (head.clicked() || head.dragged()))
-            .map(|p| to_tick(p.x));
-        egui::ScrollArea::vertical()
-            .id_salt("follow_lanes")
-            .max_height(height)
-            .show(ui, |ui| {
-                for (i, a) in p.tracks.iter().enumerate() {
-                    let (rect, r) =
-                        ui.allocate_exact_size(vec2(width, 22.), Sense::click_and_drag());
-                    let painter = ui.painter_at(rect);
-
-                    let active = self.rig.glow.selected == i || self.rig.glow.batch.contains(&i);
-                    painter.text(
-                        rect.left_center(),
-                        Align2::LEFT_CENTER,
-                        a.name.chars().take(9).collect::<String>(),
-                        FontId::proportional(13.),
-                        if active { GOLD } else { DIM },
-                    );
-                    let mut bar = rect;
-                    bar.min.x = x(a.start);
-                    bar.max.x = x(a.end.unwrap_or(d));
-                    painter.rect_filled(
-                        bar,
-                        3.,
-                        if active {
-                            Color32::from_rgb(38, 81, 90)
-                        } else {
-                            Color32::from_rgb(33, 50, 68)
-                        },
-                    );
-                    let n = d.min(width as u32);
-                    for k in 0..n {
-                        let t = k * d / n;
-                        if let Some(signal) = self
-                            .effect
-                            .accents(self.plume_id(), t)
-                            .and_then(|r| r.signals.get(i))
-                            && signal.fired
-                        {
-                            let tip = rect.bottom() - 3.;
-                            painter.line_segment(
-                                [
-                                    Pos2::new(x(t), tip),
-                                    Pos2::new(x(t), tip - 3. - signal.emitted.min(12) as f32),
-                                ],
-                                (1., MINT),
-                            );
-                        }
-                    }
-                    if let Some(t) = a.instance.as_ref().and_then(|x| x.depart) {
-                        let id = r.id.with("release");
-                        let marker = Pos2::new(x(t), rect.center().y);
-                        #[cfg(test)]
-                        ui.data_mut(|m| {
-                            m.insert_temp(egui::Id::new(("release-marker", i)), marker)
-                        });
-                        let near = |p: Pos2| (p.x - marker.x).abs() <= 7.;
-                        if r.hovered() && ui.input(|v| v.pointer.hover_pos().is_some_and(near)) {
-                            ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
-                        }
-                        if r.drag_started() {
-                            let held = ui.input(|v| v.pointer.press_origin().is_some_and(near));
-                            ui.data_mut(|m| m.insert_temp(id, held));
-                        }
-                        if ui.input(|v| v.key_pressed(egui::Key::Escape) || !v.focused) {
-                            ui.data_mut(|m| m.remove::<bool>(id));
-                        }
-                        let dragging = (r.dragged() || r.drag_stopped())
-                            && ui.data(|m| m.get_temp::<bool>(id).unwrap_or(false));
-                        let show = if dragging && let Some(at) = r.interact_pointer_pos() {
-                            let tick = to_tick(at.x).clamp(a.start, a.end.unwrap_or(d) - 1);
-                            if r.drag_stopped() {
-                                key = Some((i, tick, true));
-                                ui.data_mut(|m| m.remove::<bool>(id));
-                            }
-                            tick
-                        } else {
-                            t
-                        };
-                        let center = Pos2::new(x(show), marker.y);
-                        painter.vline(center.x, rect.y_range(), (1.5, GOLD));
-                        painter.add(egui::Shape::convex_polygon(
-                            [vec2(0., -6.), vec2(5., 0.), vec2(0., 6.), vec2(-5., 0.)]
-                                .map(|v| center + v)
-                                .to_vec(),
-                            GOLD,
-                            egui::Stroke::NONE,
-                        ));
-                        if dragging {
-                            self.rig.glow.selected = i;
-                            self.rig.glow.points = a.points;
-                            jump = Some(show);
-                            continue;
-                        }
-                    }
-                    for &t in &a.markers {
-                        painter.circle_filled(Pos2::new(x(t), rect.center().y), 3., GOLD);
-                    }
-                    painter.vline(x(self.tick), rect.y_range(), (1.5, Color32::WHITE));
-                    if (r.clicked() || r.dragged())
-                        && let Some(pos) = r.interact_pointer_pos()
-                    {
-                        if r.clicked()
-                            && ui.input(|inp| inp.modifiers.command || inp.modifiers.ctrl)
-                        {
-                            if !self.rig.glow.batch.insert(i) {
-                                self.rig.glow.batch.remove(&i);
-                            }
-                            continue;
-                        }
-                        if r.double_clicked() && pos.x < x(0) && a.instance.is_some() {
-                            self.rig.glow.open = Some(i);
-                        }
-                        self.rig.glow.selected = i;
-                        self.rig.glow.points = a.points;
-                        if pos.x >= x(0) {
-                            let t = to_tick(pos.x);
-                            jump = Some(t);
-                            if r.double_clicked() {
-                                key = Some((i, t, false));
-                            }
-                        }
-                    }
-                }
-            });
-        if let Some((i, t, keep_drive)) = key {
-            let mut next = self.rig_current().unwrap();
-            let a = &mut next.plume.as_mut().unwrap().tracks[i];
-            if t >= a.start && t < a.end.unwrap_or(d) {
-                if let Some(x) = &mut a.instance {
-                    x.depart = Some(t);
-                    if !keep_drive {
-                        a.drive = Drive::Always;
-                        a.interval = 1;
-                    }
-                } else {
-                    a.drive = Drive::Marker;
-                    match a.markers.binary_search(&t) {
-                        Ok(k) => {
-                            a.markers.remove(k);
-                        }
-                        Err(k) => a.markers.insert(k, t),
-                    }
-                }
-                self.apply_track(next, true);
-            } else {
-                self.message = "标记需位于轨道的启用区间内".into();
-            }
-        }
-        if let Some(t) = jump {
-            self.jump(t)
         }
     }
 }

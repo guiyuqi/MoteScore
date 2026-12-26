@@ -23,6 +23,7 @@ mod bird;
 pub(in crate::studio) mod forms;
 mod handles;
 mod plume;
+pub(super) use plume::inline_physics;
 mod pose;
 mod score;
 
@@ -464,6 +465,24 @@ impl Studio {
             group(ui, "新建点线图层", |ui| add(ui, 0..3, false));
             group(ui, "云汀", |ui| add(ui, 3..5, false));
         }
+        if self.doc["emitters"][0]["id"] == "empty_canvas" {
+            group(ui, "发射练习", |ui| {
+                for (i, title) in ["白色爆破", "篝火余烬", "剑锋火星", "连续发射器"]
+                    .iter()
+                    .enumerate()
+                {
+                    if button(ui, title) {
+                        self.rig_add(title, plume::exercise(i));
+                        self.rig.page = 12;
+                        self.rig.rest = false;
+                        self.select_accent();
+                        self.jump([10, 36, 10, 28][i].min(
+                            self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1,
+                        ));
+                    }
+                }
+            });
+        }
         group(ui, "局部编辑", |ui| {
             for (n, label) in [
                 "点线",
@@ -528,6 +547,30 @@ impl Studio {
             self.target_shapes(ui);
         }
         let Some(mut s) = self.rig_current() else {
+            if self.rig.page != 11 && self.doc["emitters"][0]["id"] == "empty_canvas" {
+                ui.heading("动力学练习");
+                for (i, label) in ["风吹余烬", "落叶回旋", "灵气归心"].into_iter().enumerate()
+                {
+                    if button(ui, label) {
+                        self.rig_add(label, plume::weather::exercise(i));
+                        self.rig.page = 12;
+                        self.rig.rest = false;
+                        self.select_accent();
+                        self.jump([38, 49, 14][i].min(
+                            self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1,
+                        ));
+                        return;
+                    }
+                    ui.small(
+                        [
+                            "拖动风向，观察火星转弯",
+                            "移动旋眼，观察落叶随风翻转",
+                            "改变阻力，看光点如何停在中心",
+                        ][i],
+                    );
+                    ui.add_space(9.);
+                }
+            }
             ui.label("选择骨架图层，或用上方「单点起稿」开始。");
             for (n, l) in self.doc["emitters"].as_array().unwrap().iter().enumerate() {
                 if l["source"]["kind"] == "skeleton"

@@ -54,6 +54,22 @@ use std::{
     time::{Duration, Instant},
 };
 
+const HUIFENG: &[u8] = include_bytes!("../../examples/huifeng.mcfx.json");
+const BREEZE: &[u8] = include_bytes!("../../examples/breeze.mcfx.json");
+const ORBS: &[u8] = include_bytes!("../../examples/orbs.mcfx.json");
+const ORBS_A: &[u8] = include_bytes!("../../examples/orbs_a.mcfx.json");
+const ORBS_B: &[u8] = include_bytes!("../../examples/orbs_b.mcfx.json");
+const WIND58: &[u8] = include_bytes!("../../examples/wind58.mcfx.json");
+const LEAF58: &[u8] = include_bytes!("../../examples/leaf58.mcfx.json");
+const PULL58: &[u8] = include_bytes!("../../examples/pull58.mcfx.json");
+const YUYU: &[u8] = include_bytes!("../../examples/yuyu.mcfx.json");
+const SHUYU: &[u8] = include_bytes!("../../examples/shuyu.mcfx.json");
+const BEADS: &[u8] = include_bytes!("../../examples/beads.mcfx.json");
+const BEADS_A: &[u8] = include_bytes!("../../examples/beads_a.mcfx.json");
+const BEADS_B: &[u8] = include_bytes!("../../examples/beads_b.mcfx.json");
+const POP57: &[u8] = include_bytes!("../../examples/pop57.mcfx.json");
+const EMBER57: &[u8] = include_bytes!("../../examples/ember57.mcfx.json");
+const EDGE57: &[u8] = include_bytes!("../../examples/edge57.mcfx.json");
 const LUOYU: &[u8] = include_bytes!("../../examples/luoyu.mcfx.json");
 const YILING: &[u8] = include_bytes!("../../examples/yiling.mcfx.json");
 const TUZHU: &[u8] = include_bytes!("../../examples/tuzhu.mcfx.json");
@@ -466,7 +482,39 @@ impl Studio {
         self.tools = Default::default();
         self.tab = Tab::Home;
         self.lesson = None;
-        self.namespace = if doc["id"] == "luoyu" {
+        self.namespace = if doc["id"] == "huifeng" {
+            "fxhuifeng"
+        } else if doc["id"] == "breeze" {
+            "fxbreeze"
+        } else if doc["id"] == "orbs" {
+            "fxorbs"
+        } else if doc["id"] == "orbs_a" {
+            "fxorbs_a"
+        } else if doc["id"] == "orbs_b" {
+            "fxorbs_b"
+        } else if doc["id"] == "wind58" {
+            "fxwind58"
+        } else if doc["id"] == "leaf58" {
+            "fxleaf58"
+        } else if doc["id"] == "pull58" {
+            "fxpull58"
+        } else if doc["id"] == "yuyu" {
+            "fxyuyu"
+        } else if doc["id"] == "shuyu" {
+            "fxshuyu"
+        } else if doc["id"] == "beads" {
+            "fxbeads"
+        } else if doc["id"] == "beads_a" {
+            "fxbeads_a"
+        } else if doc["id"] == "beads_b" {
+            "fxbeads_b"
+        } else if doc["id"] == "pop57" {
+            "fxpop57"
+        } else if doc["id"] == "ember57" {
+            "fxember57"
+        } else if doc["id"] == "edge57" {
+            "fxedge57"
+        } else if doc["id"] == "luoyu" {
             "fxluoyu"
         } else if doc["id"] == "yiling" {
             "fxyiling"
@@ -721,10 +769,22 @@ impl Studio {
                 self.rig.page = 12;
                 self.select_accent();
             }
+            let preview = match self.doc["id"].as_str() {
+                Some("wind58") => Some(38),
+                Some("leaf58") => Some(49),
+                Some("pull58") => Some(14),
+                Some("pop57" | "edge57") => Some(10),
+                Some("ember57") => Some(36),
+                Some("huifeng" | "breeze" | "yuyu" | "shuyu") => Some(120),
+                Some("orbs" | "orbs_a" | "orbs_b" | "beads" | "beads_a" | "beads_b") => Some(137),
+                _ => None,
+            };
             self.seek(
-                42.min((self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32) - 1),
+                preview
+                    .unwrap_or(42)
+                    .min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),
             );
-            self.running = true;
+            self.running = preview.is_none();
         } else if self.doc["emitters"][0]["source"]["kind"] == "surface" {
             self.tab = Tab::Draw;
             self.motion_tab = false;
@@ -916,7 +976,23 @@ impl Studio {
         self.camera = if matches!(
             self.doc["id"].as_str(),
             Some(
-                "luoyu"
+                "huifeng"
+                    | "breeze"
+                    | "orbs"
+                    | "orbs_a"
+                    | "orbs_b"
+                    | "wind58"
+                    | "leaf58"
+                    | "pull58"
+                    | "yuyu"
+                    | "shuyu"
+                    | "beads"
+                    | "beads_a"
+                    | "beads_b"
+                    | "pop57"
+                    | "ember57"
+                    | "edge57"
+                    | "luoyu"
                     | "yiling"
                     | "tuzhu"
                     | "tuzhu_a"
@@ -945,7 +1021,14 @@ impl Studio {
                 target: [0., 3.15, 0.],
                 yaw: 0.18,
                 pitch: 0.12,
-                zoom: 0.92,
+                zoom: if matches!(
+                    self.doc["id"].as_str(),
+                    Some("huifeng" | "breeze" | "yuyu" | "shuyu")
+                ) {
+                    0.73
+                } else {
+                    0.92
+                },
             }
         } else if matches!(
             self.doc["id"].as_str(),
@@ -2189,7 +2272,23 @@ mod tests {
                 .unwrap_or(85);
             if matches!(
                 tab.as_str(),
-                "luoyu"
+                "huifeng"
+                    | "breeze"
+                    | "orbs"
+                    | "orbs_a"
+                    | "orbs_b"
+                    | "wind58"
+                    | "leaf58"
+                    | "pull58"
+                    | "yuyu"
+                    | "shuyu"
+                    | "beads"
+                    | "beads_a"
+                    | "beads_b"
+                    | "pop57"
+                    | "ember57"
+                    | "edge57"
+                    | "luoyu"
                     | "yiling"
                     | "tuzhu"
                     | "tuzhu_a"
@@ -2259,6 +2358,22 @@ mod tests {
                     | "stars"
             ) {
                 app.load(match tab.as_str() {
+                    "huifeng" => HUIFENG,
+                    "breeze" => BREEZE,
+                    "orbs" => ORBS,
+                    "orbs_a" => ORBS_A,
+                    "orbs_b" => ORBS_B,
+                    "wind58" => WIND58,
+                    "leaf58" => LEAF58,
+                    "pull58" => PULL58,
+                    "yuyu" => YUYU,
+                    "shuyu" => SHUYU,
+                    "beads" => BEADS,
+                    "beads_a" => BEADS_A,
+                    "beads_b" => BEADS_B,
+                    "pop57" => POP57,
+                    "ember57" => EMBER57,
+                    "edge57" => EDGE57,
                     "luoyu" => LUOYU,
                     "yiling" => YILING,
                     "tuzhu" => TUZHU,

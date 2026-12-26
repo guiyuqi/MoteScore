@@ -186,6 +186,49 @@
         }
       }
     },
+    "fieldKey": {
+      "type":"object","additionalProperties":false,"required":["tick","center","axis","radius","strength"],
+      "properties":{
+        "tick":{"type":"integer","minimum":0,"maximum":71999},
+        "center":{"$ref":"#/$defs/vec3"},"axis":{"$ref":"#/$defs/vec3"},
+        "radius":{"type":"number","minimum":0.01,"maximum":1024},
+        "strength":{"type":"number","minimum":-1,"maximum":1}
+      }
+    },
+    "forceZones": {
+      "type":"array","maxItems":16,"items":{
+        "type":"object","additionalProperties":false,
+        "properties":{
+          "enabled":{"type":"boolean"},"name":{"type":"string","maxLength":48},
+          "kind":{"enum":["wind","repel","attract","vortex","guide","lift","turbulence","resistance"]},
+          "shape":{"enum":["sphere","box","cylinder"]},"space":{"enum":["world","socket","local"]},
+          "falloff":{"type":"number","minimum":0,"maximum":8},
+          "aspect":{"type":"number","minimum":0.05,"maximum":16},
+          "keys":{"type":"array","minItems":1,"maxItems":128,"items":{"$ref":"#/$defs/fieldKey"}},
+          "guide":{"type":"array","minItems":2,"maxItems":32,"items":{"$ref":"#/$defs/vec3"}}
+        }
+      }
+    },
+    "lifeStage": {
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "enabled":{"type":"boolean"},"axis":{"$ref":"#/$defs/vec3"},
+        "op":{"enum":["accelerate","gravity","drag","influence","float","spin","size","light"]},
+        "start":{"type":"integer","minimum":0,"maximum":99},"end":{"type":"integer","minimum":1,"maximum":100},
+        "curve":{"$ref":"#/$defs/vec3"}
+      }
+    },
+    "physics": {
+      "type":["object","null"],"additionalProperties":false,
+      "properties":{
+        "zones":{"$ref":"#/$defs/forceZones"},
+        "links":{"type":"array","uniqueItems":true,"maxItems":16,"items":{"type":"integer","minimum":0,"maximum":15}},
+        "stages":{"type":"array","maxItems":24,"items":{"$ref":"#/$defs/lifeStage"}},
+        "max_speed":{"type":"number","minimum":0,"maximum":32},
+        "align":{"type":"boolean"},"adaptive":{"type":"boolean"},
+        "spacing":{"type":"number","minimum":0,"maximum":8},"heading":{"type":"number","minimum":-360,"maximum":360}
+      }
+    },
     "field": {
       "type":"object","additionalProperties":false,
       "required":["id","kind","enabled","center","axis","radius","strength","falloff"],
@@ -403,6 +446,7 @@
     "instance_motion": {
       "type":"object","additionalProperties":false,
       "properties":{
+        "physics":{"$ref":"#/$defs/physics"},
         "attach":{"enum":["world","velocity","position","heading","center"]},
         "release":{"type":"integer","minimum":0,"maximum":80},
         "coast":{"type":"number","minimum":-4,"maximum":4},
@@ -490,6 +534,7 @@
       "type":"object","additionalProperties":false,
       "required":["enabled","draw_source","mode","timing","delay","interval","period","width","direction","axis","region","extent","rate","speed","cone_deg","variation","seed","reroll","trail_ticks","gravity","drag","spin_deg"],
       "properties":{
+        "physics":{"$ref":"#/$defs/physics"},
         "events":{"$ref":"#/$defs/particle_events"},
         "behavior_link":{"type":"object","additionalProperties":false,"required":["id","base"],"properties":{"id":{"$ref":"#/$defs/id"},"base":{"type":"array","minItems":1,"maxItems":32,"items":{"$ref":"#/$defs/behavior"}}}},
         "behaviors":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/behavior"}},
@@ -920,9 +965,48 @@
         "values":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0,"maximum":4}}
       }
     },
-    "mountInstance": {
+    "streamEdit": {
+      "type":"object","additionalProperties":false,"required":["key"],
+      "properties":{
+        "key":{"type":"object","additionalProperties":false,"required":["copy","tick","ordinal"],
+          "properties":{"copy":{"type":"integer","minimum":0,"maximum":255},
+            "tick":{"type":"integer","minimum":0,"maximum":71999},
+            "ordinal":{"type":"integer","minimum":0,"maximum":1023}}},
+        "seed":{"type":["integer","null"],"minimum":0,"maximum":18446744073709551615},
+        "hidden":{"type":"boolean"},"protect":{"type":"boolean"},
+        "offset":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}},
+        "velocity":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-64,"maximum":64}},
+        "angle":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-3600,"maximum":3600}},
+        "scale":{"type":["number","null"],"minimum":0.01,"maximum":16}
+      }
+    },
+    "instanceStream": {
       "type":["object","null"],"additionalProperties":false,
       "properties":{
+        "timing":{"enum":["continuous","pulse","burst","distance","motion","marker"]},
+        "region":{"enum":["point","cone","sphere","disk","line","contour"]},
+        "seed":{"type":"integer","minimum":0,"maximum":18446744073709551615},
+        "max_live":{"type":"integer","minimum":1,"maximum":64},
+        "count":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":1,"maximum":32}},
+        "rate":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0,"maximum":640}},
+        "spacing":{"type":"number","minimum":0.001,"maximum":1024},
+        "radius":{"type":"number","minimum":0,"maximum":128},
+        "cone":{"type":"number","minimum":0,"maximum":180},
+        "speed":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"maximum":32}},
+        "scale":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":0.01,"maximum":16}},
+        "spin":{"type":"number","minimum":0,"maximum":360},
+        "tint":{"type":"number","minimum":0,"maximum":1},
+        "shorter":{"type":"integer","minimum":0,"maximum":127},
+        "edits":{"type":"array","maxItems":2048,"items":{"$ref":"#/$defs/streamEdit"}}
+      }
+    },
+    "mountInstance": {
+      "if":{"type":"object","required":["stream"],"properties":{"stream":{"type":"object"}}},
+      "then":{"properties":{"charge":{"maximum":128},"depart":{"type":"null"}}},
+      "type":["object","null"],"additionalProperties":false,
+      "properties":{
+        "physics":{"$ref":"#/$defs/physics"},
+        "stream":{"$ref":"#/$defs/instanceStream"},
         "pattern":{"type":["object","null"],"additionalProperties":false,"required":["linked","source"],
           "properties":{"linked":{"type":"boolean"},"source":{"$ref":"#"}}},
         "depart":{"type":["integer","null"],"minimum":0,"maximum":71999},
@@ -975,6 +1059,8 @@
       "properties": {
         "plume":{"type":"object","additionalProperties":false,"required":["budget","smart","memory","tracks"],
           "properties":{
+            "zones":{"$ref":"#/$defs/forceZones"},
+            "hide_body":{"type":"boolean"},
             "budget":{"type":"integer","minimum":0,"maximum":512},"smart":{"type":"boolean"},
             "memory":{"type":"integer","minimum":0,"maximum":24},
             "tracks":{"type":"array","maxItems":24,"items":{"$ref":"#/$defs/socketTrack"}}

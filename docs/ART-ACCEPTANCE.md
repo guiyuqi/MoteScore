@@ -480,3 +480,51 @@ python3 examples/choreo_report.py --feather --archive
 重新采集时另存旧档。使用 Java 1.21.8、摄影棚照明、瞄准高度 3.15，正面、侧面、近景和俯视各一轮逐刻、一轮实时，尾段 40 刻。按两份 plan.json 的 shots 各取 27 帧。两组顺序为 luoyu、yiling 以及 tuzhu_a、tuzhu_b、tuzhu。用 `python3 examples/choreo_report.py --feather 云汀目录 云海目录` 导入，`python3 examples/wings_film.py feather` 独立录制短片。如需核查近景，保留首测后用 `MCFX_TIMING=1 MCFX_AVOID_SAVE=1 python3 examples/choreo_recheck.py --feather birds detail` 做交替复测。最后生成归档。
 
 2026-12-25 共 20 轮逐刻和 20 轮实时，540 张采样图，8 段短片采集，另做近景 4 轮实时复测。首测「落羽」近景第 237 刻间隔 126.992 ms，发射与调度阶段已出现延迟。复测最长 58.358 ms。保留这条首测告警并核验原始时钟，逐刻核对收包和请求数。对照回归还覆盖离开时位置和动画进度、延迟触发、飞行寿命、跨骨架引用、外部改写、视口取消拖动、撤销、返回原机位以及时间轴保留驱动条件。
+
+## 0.57　连续发射与多实例
+
+[八份工程的制作步骤与预算](../examples/FALL.md) · [实机对照](../dist/studies/fall/gallery/index.html) · [实例调度回归](../tests/plume.rs)
+
+~~~bash
+cargo test --locked --test plume fall57
+cargo test --locked --manifest-path desktop/Cargo.toml fall57
+MCFX_FEATHER_STUDY="$PWD/dist/studies/feather" MCFX_FALL_STUDY="$PWD/dist/studies/fall" cargo test --locked --test wings
+python3 examples/choreo_report.py --fall --archive
+~~~
+
+使用独立 1.21.8 场地、摄影棚照明、瞄准高度 3.15 和全部粒子。依次采集 yuyu / shuyu、beads_a / beads_b / beads、pop57 / ember57 / edge57。三组各按 plan.json 的 27 个时刻取样，正、侧、近、顶四机位各一轮逐刻和一轮实时。播放长度依次为 240、260、184 刻，另留 40 刻观察余辉。每次重测都另存档案，绑定首轮原始包哈希，不覆盖原始数据。
+
+在无存档的新输出目录，按鸟、龙、练习顺序将三组 profile 目录交给下列脚本。异常机位使用同组包做两轮实时回放，复用首轮逐刻记录。首轮与复测一起归档。短片由八轮各 32 帧的逐刻采集按每秒 20 帧合成。
+
+~~~bash
+python3 examples/choreo_report.py --fall "$BIRDS" "$DRAGONS" "$PRACTICE"
+python3 examples/wings_film.py fall
+python3 examples/choreo_recheck.py --fall birds side
+python3 examples/choreo_report.py --fall --archive
+~~~
+
+2026-12-25 的实测记录包含 32 轮逐刻、32 轮实时、864 张采样图及 4 轮交替复测。首轮仅羽雨侧面第 16 刻的间隔 104.581 ms 超出 100 ms，网络回调间隔 98.739 ms，未观测到同时发生的自动存档或客户端 GC。复测羽雨最长 66.795 ms、疏羽最长 92.059 ms。保留首测，不能据此断言网络停顿已消除。连珠三版和三个基础练习的首测均无告警。
+
+回归会检查同一发射批次的独立时钟和随机覆盖、单刻旋转 90 度时等距出生点、并发上限与整段预算、从空白复做、单片拖动与取消、标记平移与撤销重做，以及 0.56 留档包和同一真源重编后的逐文件等价性。
+
+## 0.58　统一动力学与动态力场
+
+[回风、轻风、环珠和三个基础练习](../examples/WIND.md) 保存八份可编辑真源。回风与轻风对比羽雨与疏羽的点数。环珠 A 继承连珠，B 加入受力，C 在 B 上调整散开距离、起始方位和低速采样。在有分散的同一轨迹上单独开关省采，逐刻检查所有实例的身份、中心和速度。所有 0.57 留档均使用当时的原始包核验。
+
+~~~bash
+cargo test --locked --lib --test dynamics --test attachment --test plume wind58
+cargo test --manifest-path desktop/Cargo.toml --locked wind58
+MCFX_FALL_STUDY="$PWD/dist/studies/fall" MCFX_WIND_STUDY="$PWD/dist/studies/wind" cargo test --locked --test wings
+~~~
+
+按制作手册从「空白造型」复做，保留参数化步骤和独立副本。切换三个检查页不应写入数据。对中心、半径、方向和强度进行鼠标拖动，核对当前刻自动插帧、Esc 取消、单次撤销与场引用修正。引擎还应检查延迟出生、原生模式拦截、退化引导线、共享引用、场空间、实例寿命和降级独立性。
+
+Observer 在正面、侧面、近景和俯视各跑一次逐刻与实时。瞄准高度 3.15 格，统一摄影棚灯光，保留 40 刻尾段，启用双端时钟、自动存档避让和构建互斥。每组的 27 个采样刻保存在其 plan.json。先录完三组，再在同一环境采集短片。短片单独瞄准 4.86 格以容纳上扬的羽尖。
+
+~~~bash
+python3 examples/wings_film.py wind
+python3 examples/choreo_report.py --wind "$BIRDS" "$DRAGONS" "$PRACTICE"
+python3 examples/choreo_report.py --wind --archive
+~~~
+
+若出现长帧或停顿，保留首测。用 python3 examples/choreo_recheck.py --wind birds side 这类命令指定组和机位，复测两轮后再归档。2026-12-26 首次采集进程中断，未完成的记录单独保留在 dist/studies/wind/interrupted.zip。整组重采后，正式档案共 32 轮逐刻、32 轮实时及 864 张采样图。四机位最大帧 16.214 ms，最大收包标记间隔 67.035 ms，无需异常复测。逐刻片段额外采集 8 轮，共 256 帧。

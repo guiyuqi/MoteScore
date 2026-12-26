@@ -149,6 +149,8 @@ impl Studio {
             return;
         }
         let node = Node::Layer(self.selected);
+        let mut jump = None;
+        let duration = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
         let t = self.tick;
         let l = node.get(&self.doc);
         let id = l["id"].as_str().unwrap();
@@ -288,6 +290,7 @@ impl Studio {
                 number(ui, "旋转 ° / tick", &mut p["spin_deg"], -360.0..=360., 0.1);
                 ui.colored_label(DIM, "轨迹使用图层颜色和大小，在效果周期末截断。");
             }
+            jump = super::bones::inline_physics(ui, p, t, duration, true);
         }
         if !self.editor.area && region_settings(ui, l, t) {
             self.running = false;
@@ -301,6 +304,9 @@ impl Studio {
         }
         if ui.button("回到图层调整形状").clicked() {
             self.choose_tab(Tab::Home);
+        }
+        if let Some(time) = jump {
+            self.jump(time)
         }
     }
 }

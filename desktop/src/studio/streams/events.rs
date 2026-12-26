@@ -710,6 +710,7 @@ impl Studio {
                     .then(|| (id.to_owned(), v["label"].as_str().unwrap_or(id).to_owned()))
             })
             .collect::<Vec<_>>();
+        let duration = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
         let stream = &mut self.doc["emitters"][row]["emission"];
         if !stream["events"]["rules"][i].is_object() {
             ui.label("左侧添加规则后，在这里指定触发条件和可用点数。");
@@ -732,6 +733,7 @@ impl Studio {
             }
         });
         ui.separator();
+        let mut jump = None;
         ui.push_id((row, i), |ui| match edit.part {
             0 => trigger_ui(ui, &mut book["rules"][i], i),
             1 if book["rules"][i]["pattern"].is_object() => {
@@ -745,7 +747,18 @@ impl Studio {
             }
             1 => appearance(ui, &mut book["rules"][i]),
             5 => looks::inspector(ui, &mut book["rules"][i], edit, saved),
-            4 => instances::inspector(ui, &mut book["rules"][i], edit, info),
+            4 => {
+                instances::inspector(ui, &mut book["rules"][i], edit, info);
+                if !edit.local
+                    && let Some(motion) = book["rules"][i]["pattern"]
+                        .get_mut("motion")
+                        .filter(|m| m.is_object())
+                    && let Some(t) =
+                        crate::studio::bones::inline_physics(ui, motion, self.tick, duration, false)
+                {
+                    jump = Some(t);
+                }
+            }
             3 => patterns::inspector(
                 ui,
                 &mut book["rules"][i],
@@ -756,6 +769,10 @@ impl Studio {
             ),
             _ => budget(ui, book, &donors),
         });
+        if let Some(t) = jump {
+            self.jump(t);
+            return;
+        }
         if edit.part == 2 {
             ui.separator();
             let id = self.doc["emitters"][row]["id"].as_str().unwrap();

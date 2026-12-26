@@ -1,0 +1,210 @@
+{
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "skeleton_1",
+      "label": "白色爆破 1",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "plume": {
+            "budget": 32,
+            "hide_body": true,
+            "memory": 7,
+            "smart": true,
+            "tracks": [
+              {
+                "color": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "drive": "always",
+                "enabled": true,
+                "end": null,
+                "fade": [
+                  0.68,
+                  0.78,
+                  1.0
+                ],
+                "grain": 0.96,
+                "gravity": 0.0025,
+                "inherit": 0.0,
+                "instance": {
+                  "angles": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bindings": [],
+                  "burst": 0,
+                  "charge": 0,
+                  "depart": null,
+                  "fade_ticks": 11,
+                  "flip": false,
+                  "pattern": null,
+                  "phase": 0,
+                  "rate": 1.0,
+                  "size": 1.0,
+                  "stream": {
+                    "cone": 22.0,
+                    "count": [
+                      32,
+                      32
+                    ],
+                    "edits": [],
+                    "max_live": 32,
+                    "radius": 0.06,
+                    "rate": [
+                      4.0,
+                      4.0,
+                      4.0
+                    ],
+                    "region": "sphere",
+                    "scale": [
+                      1.0,
+                      1.0
+                    ],
+                    "seed": 57,
+                    "shorter": 7,
+                    "spacing": 0.3,
+                    "speed": [
+                      0.085,
+                      0.215
+                    ],
+                    "spin": 0.0,
+                    "timing": "burst",
+                    "tint": 0.0
+                  },
+                  "sway": 0.0,
+                  "trail": 0,
+                  "tumble": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "wind": [
+                    0.0,
+                    0.0,
+                    0.0
+                  ]
+                },
+                "interval": 1,
+                "life": 24,
+                "markers": [],
+                "mode": "locked",
+                "motif": null,
+                "name": "白色爆破",
+                "offset": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "period": 36,
+                "points": false,
+                "priority": 2,
+                "quota": 1,
+                "route": [
+                  0
+                ],
+                "spread": 0.04,
+                "start": 0,
+                "threshold": 0.04,
+                "u": 1.0,
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "width": 0.22
+              }
+            ]
+          },
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.96,
+                0.77
+              ],
+              "grain": 0.76,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.15,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "pop57",
+  "label": "白色爆破",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

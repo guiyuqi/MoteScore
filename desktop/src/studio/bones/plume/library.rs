@@ -42,8 +42,14 @@ impl Studio {
         let t = self
             .effect
             .accents(layer["id"].as_str().unwrap(), self.tick)
-            .and_then(|r| r.signals.get(i))
-            .and_then(|s| s.pose)
+            .and_then(|r| {
+                self.rig
+                    .glow
+                    .members
+                    .member(r, i)
+                    .map(|m| m.pose)
+                    .or_else(|| r.signals.get(i)?.pose)
+            })
             .map_or(0, |p| p.source_tick);
         child.seek(t);
         child.undo.clear();
