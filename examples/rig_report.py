@@ -19,13 +19,13 @@ TITLES = dict(dragon='游龙', inkline='一笔', jin='锦游 · 原版', carp_n=
 VIEWS = ['front', 'side', 'detail', 'top']
 
 
-def corpus(name, ids, archive, *, home=HERE, titles=TITLES, duration=184):
+def corpus(name, ids, archive, *, home=HERE, titles=TITLES, duration=184, tail=40):
     data = []
     with ZipFile(archive) as z:
         plan = json.loads(z.read('plan.json'))
         shots = plan['shots']
         if (tuple(p['id'] for p in plan['packs']) != ids or plan['views'] != VIEWS
-                or plan["length"] != duration+40 or plan['runs'] != 1 or len(set(shots)) != 27):
+                or plan["length"] != duration + tail or plan['runs'] != 1 or len(set(shots)) != 27):
             raise ValueError(f'机位、版本或采样刻不符 {name}')
         for key, p in zip('ABC', plan['packs']):
             effect = p['id']

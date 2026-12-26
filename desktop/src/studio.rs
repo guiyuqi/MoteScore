@@ -3,6 +3,7 @@ mod clips;
 mod dynamics;
 mod emission_ui;
 mod flow;
+mod focus;
 mod groups;
 mod guard;
 mod key_selection;
@@ -53,6 +54,16 @@ use std::{
     sync::mpsc,
     time::{Duration, Instant},
 };
+
+fn mirror_preview(id: &str) -> Option<u32> {
+    match id {
+        "xianyue" | "yuebai" => Some(88),
+        "mingzhu" | "mz_a" | "mz_b" => Some(141),
+        "lamp59" => Some(76),
+        "stars59" | "bird59" => Some(92),
+        _ => None,
+    }
+}
 
 const HUIFENG: &[u8] = include_bytes!("../../examples/huifeng.mcfx.json");
 const BREEZE: &[u8] = include_bytes!("../../examples/breeze.mcfx.json");
@@ -314,6 +325,7 @@ fn save_copy(dir: &Path, doc: &Value, policy: &Policy) -> Result<PathBuf> {
 }
 
 pub struct Studio {
+    focus: focus::Panel,
     rig: bones::Tools,
     assembly: assembly::Panel,
     ink: ink_ui::Tools,
@@ -400,6 +412,7 @@ impl Studio {
         let root = std::env::current_exe()?.parent().unwrap().join("MCFX");
         let doc = serde_json::from_slice(WISP)?;
         Ok(Self {
+            focus: Default::default(),
             rig: Default::default(),
             assembly: Default::default(),
             ink: Default::default(),
@@ -474,6 +487,7 @@ impl Studio {
         let prev = std::mem::replace(&mut self.snapshot, snapshot);
         self.remember(prev);
         self.saved.clone_from(&self.snapshot);
+        self.focus = Default::default();
         self.drag_start = None;
         self.perf = Default::default();
         self.dynamics = Default::default();
@@ -482,7 +496,23 @@ impl Studio {
         self.tools = Default::default();
         self.tab = Tab::Home;
         self.lesson = None;
-        self.namespace = if doc["id"] == "huifeng" {
+        self.namespace = if doc["id"] == "xianyue" {
+            "fxxianyue"
+        } else if doc["id"] == "yuebai" {
+            "fxyuebai"
+        } else if doc["id"] == "mingzhu" {
+            "fxmingzhu"
+        } else if doc["id"] == "mz_a" {
+            "fxmz_a"
+        } else if doc["id"] == "mz_b" {
+            "fxmz_b"
+        } else if doc["id"] == "lamp59" {
+            "fxlamp59"
+        } else if doc["id"] == "stars59" {
+            "fxstars59"
+        } else if doc["id"] == "bird59" {
+            "fxbird59"
+        } else if doc["id"] == "huifeng" {
             "fxhuifeng"
         } else if doc["id"] == "breeze" {
             "fxbreeze"
@@ -777,7 +807,7 @@ impl Studio {
                 Some("ember57") => Some(36),
                 Some("huifeng" | "breeze" | "yuyu" | "shuyu") => Some(120),
                 Some("orbs" | "orbs_a" | "orbs_b" | "beads" | "beads_a" | "beads_b") => Some(137),
-                _ => None,
+                id => id.and_then(mirror_preview),
             };
             self.seek(
                 preview
@@ -973,10 +1003,22 @@ impl Studio {
         Ok(())
     }
     fn reset_camera(&mut self) {
-        self.camera = if matches!(
+        self.camera = if self.doc["id"].as_str().and_then(mirror_preview).is_some()
+            && !matches!(self.doc["id"].as_str(), Some("mingzhu" | "mz_a" | "mz_b"))
+        {
+            Camera {
+                target: [0., 3.15, 0.],
+                yaw: 0.,
+                pitch: 0.07,
+                zoom: 0.8,
+            }
+        } else if matches!(
             self.doc["id"].as_str(),
             Some(
-                "huifeng"
+                "mingzhu"
+                    | "mz_a"
+                    | "mz_b"
+                    | "huifeng"
                     | "breeze"
                     | "orbs"
                     | "orbs_a"
@@ -1276,7 +1318,9 @@ impl Studio {
         if self.tab != Tab::Animate || !self.arrange.sheet {
             self.arrange.multi.clear();
         }
-        if self.tab == Tab::Bones {
+        if self.focus_open() {
+            self.focus_inspect(ui, duration);
+        } else if self.tab == Tab::Bones {
             self.rig_inspect(ui);
         } else if self.tab == Tab::Ink {
             self.ink_panel(ui, duration);
@@ -1312,7 +1356,11 @@ impl Studio {
             let layer = self.node().is_layer();
             let layers = self.doc["emitters"].as_array_mut().unwrap();
             if layer && !(self.tab == Tab::Animate && self.arrange.sheet) {
+                let count = layers.len();
                 layers::list(ui, layers, &mut self.selected, duration, self.tick);
+                if layers.len() < count {
+                    focus::prune_layers(&mut self.doc);
+                }
             }
             if old_selection != self.selected {
                 self.point = 0;
@@ -1322,7 +1370,7 @@ impl Studio {
             } else if !layer {
                 self.parent_inspector(ui);
             } else {
-                let r = &mut layers[self.selected];
+                let r = &mut self.doc["emitters"][self.selected];
                 let path = r["source"]["kind"] == "trajectory";
                 let surface = r["source"]["kind"] == "surface";
                 let mut seek = None;
@@ -1773,7 +1821,9 @@ impl Studio {
                 if self.tab == Tab::Animate {
                     ui.spacing_mut().item_spacing.y = 5.;
                 }
-                if self.tools.load && self.tools.layers {
+                if self.focus_open() {
+                    self.focus_header(ui);
+                } else if self.tools.load && self.tools.layers {
                     ui.horizontal(|ui| {
                         ui.colored_label(MINT, "逐图层分析");
                         if ui.small_button("返回属性").clicked() {
@@ -1851,6 +1901,7 @@ impl Studio {
                         self.motion_tab,
                         self.tab,
                         self.tools.load && self.tools.layers,
+                        self.focus_page(),
                     ))
                     .show(ui, |ui| self.inspect(ui));
             });
@@ -2270,7 +2321,13 @@ mod tests {
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(85);
-            if matches!(
+            if mirror_preview(&tab).is_some() {
+                app.load(flow::builtin_bytes(&tab)?)?;
+                app.jump(tick);
+                if let Ok(mode) = std::env::var("MCFX_FOCUS") {
+                    app.focus_preview(&ctx, &mode);
+                }
+            } else if matches!(
                 tab.as_str(),
                 "huifeng"
                     | "breeze"

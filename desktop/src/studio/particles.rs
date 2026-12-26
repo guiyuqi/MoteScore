@@ -490,19 +490,34 @@ impl Simulation {
         atlas: &Atlas,
         filter: Filter,
     ) {
+        self.projected(ui, rect, atlas, filter, |point| {
+            let depth = camera.depth(point);
+            if depth >= 24.9 {
+                return None;
+            }
+            let (p, k) = camera.project(rect, point);
+            Some((p, k, depth))
+        });
+    }
+    /// Keep the same local textures, depth order and sprites for locked
+    /// composition views as for Studio's free camera.
+    pub(super) fn projected(
+        &self,
+        ui: &egui::Ui,
+        rect: Rect,
+        atlas: &Atlas,
+        filter: Filter,
+        project: impl Fn(V) -> Option<(egui::Pos2, f32, f32)>,
+    ) {
         let mut mesh = Mesh::with_texture(atlas.texture.id());
         let mut order: Vec<_> = self
             .visible
             .iter()
             .filter(|v| filter.accepts(v))
-            .map(|v| (camera.depth(v.point), v))
+            .filter_map(|v| project(v.point).map(|(p, k, z)| (z, p, k, v)))
             .collect();
         order.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-        for (depth, v) in order {
-            if depth >= 24.9 {
-                continue;
-            }
-            let (p, k) = camera.project(rect, v.point);
+        for (_, p, k, v) in order {
             let (tile, local) = atlas.tile(v.kind, v.params);
             let diameter = (k * v.size * if local { 1.25 } else { 1.82 }).clamp(1., 360.);
             let dest = Rect::from_center_size(p, Vec2::splat(diameter));

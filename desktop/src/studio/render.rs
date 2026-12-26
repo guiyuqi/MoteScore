@@ -72,6 +72,7 @@ impl Render {
     }
 }
 pub(super) struct Render {
+    pub(super) review: super::focus::review::Review,
     edit_tick: u32,
     edit_elapsed: u64,
     edit_camera: Camera,
@@ -179,6 +180,7 @@ impl Studio {
             return;
         }
         self.render = Some(Render {
+            review: super::focus::review::Review::new(self),
             edit_tick: self.tick,
             edit_elapsed: self.elapsed,
             edit_camera: self.camera,
@@ -277,10 +279,10 @@ impl Studio {
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         exit |= accent(ui, "返回编辑   Esc");
-                        if ui.button("复位视角").clicked() {
+                        if !render.review.open && ui.button("复位视角").clicked() {
                             self.reset_camera();
                         }
-                        if ui.button("俯视").clicked() {
+                        if !render.review.open && ui.button("俯视").clicked() {
                             self.camera.pitch = std::f32::consts::FRAC_PI_2;
                             self.camera.yaw = 0.;
                         }
@@ -289,7 +291,17 @@ impl Studio {
                     });
                 });
             });
-        if render.original.is_none() {
+        if render.original.is_none() && render.review.available() {
+            egui::TopBottomPanel::top("review")
+                .frame(edge)
+                .show(ctx, |ui| {
+                    render.review.controls(ui, self);
+                    if render.review.open {
+                        render.following = false;
+                    }
+                });
+        }
+        if render.original.is_none() && !render.review.open {
             egui::TopBottomPanel::top("readability")
                 .frame(edge)
                 .show(ctx, |ui| {
@@ -394,6 +406,25 @@ impl Studio {
             .show(ctx, |ui| {
                 let (rect, response) =
                     ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
+                if render.review.open {
+                    if let Err(e) = render.review.draw(
+                        ui,
+                        rect,
+                        self,
+                        &mut render.simulation,
+                        &render.textures.atlas,
+                    ) {
+                        self.running = false;
+                        ui.painter_at(rect).text(
+                            rect.center(),
+                            egui::Align2::CENTER_CENTER,
+                            e.to_string(),
+                            egui::FontId::proportional(16.),
+                            Color32::GOLD,
+                        );
+                    }
+                    return;
+                }
                 self.camera.navigate(&response, self.invert_x);
                 let painter = ui.painter_at(rect);
                 if let Some((raw, sim)) = &mut render.original {

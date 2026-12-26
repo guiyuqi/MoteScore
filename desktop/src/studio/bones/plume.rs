@@ -599,6 +599,7 @@ impl Studio {
                 }
                 if button(ui, "删轨") {
                     p.tracks.remove(ed.selected);
+                    crate::studio::focus::remove_track(&mut self.doc, &id, ed.selected);
                     ed.batch.clear();
                 }
             });

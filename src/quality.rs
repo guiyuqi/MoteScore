@@ -373,9 +373,11 @@ impl Effect {
         Ok(())
     }
     pub fn original_index(&self, t: u32, idx: usize) -> usize {
-        self.output
+        let selected = self
+            .output
             .as_ref()
-            .map_or(idx, |o| o.kept[t as usize][idx] as usize)
+            .map_or(idx, |o| o.kept[t as usize][idx] as usize);
+        self.focus_origin(t, selected)
     }
     /// The loop case covers a complete steady-state period. A one-shot retains
     /// the decay tail and the last delayed instance, even outside the edit range.

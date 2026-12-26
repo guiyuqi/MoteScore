@@ -1,0 +1,342 @@
+{
+  "emitters": [
+    {
+      "id": "lantern",
+      "label": "金灯",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [
+            {
+              "bend": [
+                -0.22,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                1,
+                2
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.22,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                4,
+                5
+              ],
+              "samples": 2
+            }
+          ],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.44,
+                0.07
+              ],
+              "grain": 1.8,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.46,
+                0.38,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.67,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.46,
+                -0.38,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.67,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                -0.44,
+                0.0
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.63,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.46,
+                0.38,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.67,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.46,
+                -0.38,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.67,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                0.44,
+                0.0
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.63,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                -0.88,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.52,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                0.0,
+                2.55,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 76,
+              "value": [
+                0.0,
+                3.36,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 183,
+              "value": [
+                0.0,
+                2.55,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "motes",
+      "label": "浮尘",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.72,
+              0.31
+            ]
+          },
+          "scale": {
+            "const": 0.68
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "random_cloud",
+        "settings": {
+          "count": {
+            "const": 12
+          },
+          "radius": {
+            "const": 2.83
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 183,
+              "value": [
+                70.0,
+                213.0,
+                0.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            0.0,
+            3.15,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "focus": {
+    "budget": 20,
+    "clearance": 0.85,
+    "cues": [
+      {
+        "emitter": "lantern",
+        "end": 184,
+        "role": "subject",
+        "start": 0
+      },
+      {
+        "emitter": "motes",
+        "end": 184,
+        "role": "ambient",
+        "start": 0
+      }
+    ],
+    "smart": true
+  },
+  "format": "mc-particle-effect",
+  "id": "lamp59",
+  "label": "灯下浮尘",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

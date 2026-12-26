@@ -528,3 +528,28 @@ python3 examples/choreo_report.py --wind --archive
 ~~~
 
 若出现长帧或停顿，保留首测。用 python3 examples/choreo_recheck.py --wind birds side 这类命令指定组和机位，复测两轮后再归档。2026-12-26 首次采集进程中断，未完成的记录单独保留在 dist/studies/wind/interrupted.zip。整组重采后，正式档案共 32 轮逐刻、32 轮实时及 864 张采样图。四机位最大帧 16.214 ms，最大收包标记间隔 67.035 ms，无需异常复测。逐刻片段额外采集 8 轮，共 256 帧。
+
+## 0.59　视觉焦点与动态留白
+
+[制作与实测](../examples/MIRROR.md) · [编辑器操作](FOCUS.md) · [八件作品的四机位画廊](../dist/studies/mirror/gallery/index.html)
+
+在引擎目录执行下列检查。留档测试需要完整的本地实测数据、单件数据包和 `MCFX_MIRROR_STUDY` 路径，缺少任一条件时不能把跳过的测试记为实测通过。
+
+~~~bash
+cargo test --manifest-path desktop/Cargo.toml --locked mirror59
+cargo test --manifest-path desktop/Cargo.toml --locked focus59
+cargo test --locked --test focus
+MCFX_MIRROR_STUDY="$PWD/dist/studies/mirror" cargo test --locked --test wings mirror59
+cargo run --release --locked --example visual -- examples/mingzhu.mcfx.json 137 141 145
+python3 examples/choreo_report.py --mirror
+~~~
+
+- 用鼠标及键盘事件从空白执行八次创作，检验导出的真源、命令和重新打开后的时间轴。检查 Shift 点选、切换机位、拖动取消、撤销恢复以及删除轨道或图层后的焦点引用。
+- 明珠 A 使用环珠 C 的原始几何和动力学，B 仅加手工外观，C 仅在 B 上开启智能调配。逐刻比对三版的出生刻、种子、槽位、中心轨迹，以及 B 与 C 中光珠轨道的输出点。每刻峰值不超过 97，全程不超过 18,606。检查低预算保护、循环接缝、出生序号及逐层负载的一致性。
+- 在同一 1.21.8 摄影棚用 1280 × 720、垂直视角 70°、瞄准高度 3.15 格和全部粒子录制。正面、侧面、近景、俯视各取一轮逐刻与实时，每件每机位留 27 张逐刻画面。水镜和明珠组检查 40 刻尾段，练习组在 40 刻首测后延长至 80 刻。超过 100 ms 的收包标记间隔或超过 50 ms 的帧保留首测，并对同组同机位各复测两轮。
+- 对明珠三版侧面再各拍两轮。第 137、141、145 刻按第三颗光珠在原版命令中的中心定位，半径 0.35 格以内为内圈，0.35 至 0.8 格为外圈。RGB 最大通道至少为 128 的像素视为亮点，三轮取中位数。主体本身的随机余辉也会进入外圈，不能将其解读成龙首遮挡率。
+- 0.59 起将实测档案保留在 `dist/studies`，默认不再另存同内容的 Observer 汇总 ZIP。只在 Windows 安装包内附上本期完整画廊和往期短片。发行 ZIP 更新后保留一个有效版本，单件原版包、真源和实测原始记录独立保留。Git 不跟踪这些本地实测。
+
+发行前请从引擎目录执行不带作品名的 `python3 ../mc.py engine examples`。只指定图案时，历史场景和战斗演示的清单会留在旧编译器版本。Windows 构建会检查所有内置数据包的编译器和游戏版本，检查本期作品与采集清单一致，并核对 864 张画面的路径。再从解压后的工具包运行 Windows 验收脚本，覆盖原版数据包重编、历史场景、工程发布及窗口启动与关闭。
+
+本轮真服检查含两项延迟起笔断言。「衔月」第 5 刻、「月白」第 8 刻首次发射，此前时钟前进而已发射帧数保持为零。两件水镜作品各 9 项，其余六件各 8 项，共 66 项通过。

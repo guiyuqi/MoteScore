@@ -104,6 +104,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         "掠影 · 双",
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
+    (
+        "xianyue",
+        "水镜 · 衔月",
+        include_bytes!("../../../examples/xianyue.mcfx.json"),
+    ),
+    (
+        "yuebai",
+        "水镜 · 月白",
+        include_bytes!("../../../examples/yuebai.mcfx.json"),
+    ),
+    (
+        "mingzhu",
+        "云海 · 明珠",
+        include_bytes!("../../../examples/mingzhu.mcfx.json"),
+    ),
+    (
+        "mz_a",
+        "云海 · 明珠 · 环珠原版",
+        include_bytes!("../../../examples/mz_a.mcfx.json"),
+    ),
+    (
+        "mz_b",
+        "云海 · 明珠 · 手工分层",
+        include_bytes!("../../../examples/mz_b.mcfx.json"),
+    ),
+    (
+        "lamp59",
+        "灯下浮尘",
+        include_bytes!("../../../examples/lamp59.mcfx.json"),
+    ),
+    (
+        "stars59",
+        "双星交错",
+        include_bytes!("../../../examples/stars59.mcfx.json"),
+    ),
+    (
+        "bird59",
+        "飞鸟穿月",
+        include_bytes!("../../../examples/bird59.mcfx.json"),
+    ),
     ("huifeng", "云汀 · 回风", HUIFENG),
     ("breeze", "云汀 · 轻风", BREEZE),
     ("orbs", "云海 · 环珠", ORBS),
@@ -214,12 +254,15 @@ const PALETTE: [Color32; 6] = [
 fn hue(i: usize) -> Color32 {
     PALETTE[i % 6]
 }
-fn builtin(id: &str) -> Result<Source> {
+pub(super) fn builtin_bytes(id: &str) -> Result<&'static [u8]> {
     let s = BUILTINS
         .iter()
         .find(|v| v.0 == id)
         .context("内置效果不存在")?;
-    Source::new(id, s.2.to_vec(), Policy::default())
+    Ok(s.2)
+}
+fn builtin(id: &str) -> Result<Source> {
+    Source::new(id, builtin_bytes(id)?.to_vec(), Policy::default())
 }
 fn camera() -> Camera {
     Camera {

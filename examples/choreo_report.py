@@ -31,6 +31,14 @@ WIND = [('birds', ('huifeng','breeze')), ('dragons', ('orbs_a','orbs_b','orbs'))
         ('practice', ('wind58','leaf58','pull58'))]
 WIND_TITLES = dict(huifeng='回风',breeze='轻风',orbs_a='环珠 · 连珠原版',orbs_b='环珠 · 引力',orbs='环珠 · 智能调配',wind58='风吹余烬',leaf58='落叶回旋',pull58='灵气归心')
 
+MIRROR = [('birds', ('xianyue', 'yuebai')),
+          ('dragons', ('mz_a', 'mz_b', 'mingzhu')),
+          ('practice', ('lamp59', 'stars59', 'bird59'))]
+MIRROR_TITLES = dict(xianyue='衔月', yuebai='月白', mz_a='明珠 · 环珠原版',
+                     mz_b='明珠 · 手工分层', mingzhu='明珠 · 动态留白',
+                     lamp59='灯下浮尘', stars59='双星交错', bird59='飞鸟穿月')
+
+
 def pack_path(folder, name):
     for path in [folder/"legacy",DIST]:
         file=path/f"{name}-1.21.8.zip"
@@ -44,6 +52,7 @@ def main():
     parser.add_argument('--archive',action='store_true')
     parser.add_argument('--pose',action='store_true')
     parser.add_argument('--retarget',action='store_true')
+    parser.add_argument('--mirror', action='store_true')
     parser.add_argument('--wind',action='store_true')
     parser.add_argument('--fall',action='store_true')
     parser.add_argument('--feather',action='store_true')
@@ -66,6 +75,9 @@ def main():
     if args.fall:
         version,kind,durations,passes="0.57.0","fall",[240,260,184],8
         GROUPS,TITLES=FALL,FALL_TITLES
+    if args.mirror:
+        version,kind,durations,passes="0.59.0","mirror",[240,260,184],8
+        GROUPS,TITLES=MIRROR,MIRROR_TITLES
     HERE=DIST/"studies"/kind
     GALLERY=HERE/"gallery"
     if len(args.profiles) not in (0,len(GROUPS)):
@@ -78,12 +90,15 @@ def main():
             for file in ["profile.zip","plan.json","summary.json"]:
                 src=args.profiles[i]/file
                 if (home/file).exists():
-                    if (home/file).read_bytes()!=src.read_bytes():
+                    if not (home/file).samefile(src) and (home/file).read_bytes()!=src.read_bytes():
                         raise ValueError("请保留首测，使用复测脚本")
                 else:
                     shutil.copyfile(src,home/file)
         archives.append(home/"profile.zip")
-        groups.append(corpus(name,ids,archives[-1],home=HERE,titles=TITLES,duration=durations[i]))
+        # The last lamp spark can survive 72 ticks at a grain multiplier of 1.8.
+        tail = 80 if args.mirror and name == "practice" else 40
+        groups.append(corpus(name, ids, archives[-1], home=HERE, titles=TITLES,
+                             duration=durations[i], tail=tail))
     timing_report.report(HERE,archives)
     rows=json.loads((HERE/'diagnosis.json').read_bytes())
     for g in groups:
@@ -119,13 +134,47 @@ def main():
     notes=[]
     for r in rows:
         if r["stalls"] or r["maxFrame"]>50 or r["test"]!="profile":
-            if args.pose or args.retarget or args.plume or args.feather or args.fall or args.wind:
+            if kind != "choreo":
                 notes.append(dict(id=r["id"],view=r["view"],test=r["test"],trial=r["trial"],
                                   gap=r["longest"]["elapsedMs"],frame=r["maxFrame"],
                                   stalls=[f"第 {h['tick']} 刻 · {h['stage']}" for h in r["stalls"]]))
                 continue
             notes.append(f"{TITLES[r['id']]} · {r['view']} · {r['test']} #{r['trial']}　最长标记间隔 {r['longest']['elapsedMs']} ms　最长帧 {r['maxFrame']} ms")
     template=Path(__file__).with_name(kind+"_gallery.html").read_text()
+    if args.mirror:
+        # Keep the complete first take, which ended before the last large
+        # particles had expired. Never splice independent Observer sessions.
+        short = HERE / "practice/tail40/profile.zip"
+        with ZipFile(short) as original, ZipFile(HERE / "practice/profile.zip") as longer:
+            first = json.loads(original.read("plan.json"))
+            second = json.loads(longer.read("plan.json"))
+            if (first["length"] != 224 or second["length"] != 264 or
+                    any(first[k] != second[k] for k in ("views", "packs", "lighting", "aim", "version", "runs"))):
+                raise ValueError("练习尾段对照的机位、时长或版本不符")
+            for angle in first["views"]:
+                for key in "ABC":
+                    for phase in ("exact", "live-1"):
+                        path = f"{key}/{angle}/{phase}/raw.json"
+                        a = json.loads(original.read(path))
+                        b = json.loads(longer.read(path))
+                        def trace(run):
+                            return [(t["tick"], t["packets"], t["requested"]) for t in run["fences"]]
+                        if (a["plan"]["id"] == b["plan"]["id"] or len(a["fences"]) != 224 or
+                                trace(a) != trace(b)[:224] or any(t["packets"] or t["requested"] for t in b["fences"][184:])):
+                            raise ValueError(f"练习尾段证据不一致 {path}")
+        archives.append(short)
+        archives.extend((HERE / "dragons/interrupted").glob("*/raw.json"))
+        pixels=HERE/"dragons/pixels.json"
+        if args.archive or pixels.exists():
+            import mirror_pixels
+            with ZipFile(HERE/"dragons/profile.zip") as base:
+                first=json.loads(base.read("plan.json"))
+            mirror_pixels.verify_packs(first)
+            actual=mirror_pixels.audit(first)
+            if actual != json.loads(pixels.read_bytes()):
+                raise ValueError("侧面实拍像素统计已变化，请重新运行 mirror_pixels.py")
+            template=template.replace("/*PIXELS*/[]",json.dumps(actual["summary"]))
+            archives.extend([pixels,HERE/"dragons/side-2.zip",HERE/"dragons/side-3.zip"])
     (GALLERY/"index.html").write_text(template.replace('/*ART*/[]',json.dumps(groups,ensure_ascii=False))
                                     .replace('/*REPEATS*/[]',json.dumps(notes,ensure_ascii=False)))
     if not (HERE/"film.json").exists():
@@ -141,14 +190,14 @@ def main():
                     out.write(path,path.relative_to(GALLERY))
             for path in [*archives,*[HERE/name for name in ["art.json","gaps.json","diagnosis.csv","diagnosis.json","film.json"]]]:
                 out.write(path,"measurements/"+str(path.relative_to(HERE)))
-            for path in ([] if args.pose or args.retarget or args.plume or args.feather or args.fall or args.wind else (DIST/"studies/frames").rglob("*")):
+            for path in ([] if kind != "choreo" else (DIST/"studies/frames").rglob("*")):
                 if path.is_file():
                     out.write(path,path.relative_to(DIST/"studies"))
             for name in TITLES:
                 path=pack_path(HERE/next(g for g,ids in GROUPS if name in ids),name)
                 out.write(path,"packs/"+path.name)
                 out.write(ROOT/f"examples/{name}.mcfx.json",f"sources/{name}.mcfx.json")
-            for path in (["examples/WIND.md"] if args.wind else ["examples/FALL.md"] if args.fall else ["examples/FEATHER.md"] if args.feather else ["examples/PLUME.md"] if args.plume else ["examples/RETARGET.md"] if args.retarget else ["examples/POSE.md"] if args.pose else ["examples/CHOREO.md","docs/FRAMES.md"]):
+            for path in [f"examples/{kind.upper()}.md"] + (["docs/FRAMES.md"] if kind == "choreo" else []):
                 guide=(ROOT/path).read_text(encoding="utf-8")
                 guide=guide.replace(f"../dist/studies/{kind}/gallery/","")
                 guide=guide.replace("../dist/studies/frames/","frames/")

@@ -5,6 +5,37 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.59 视觉焦点与动态留白
+
+在效果根节点设置可选的 `focus`。删除整个字段后恢复原始造型。下面这段适用于 260 刻的「环珠」，以龙珠所在的挂点轨道为主体，龙身主动让位。
+
+~~~json
+{
+  "smart": true,
+  "clearance": 0.61,
+  "softness": 0.33,
+  "history": 12,
+  "recovery": 6,
+  "strength": 0.87,
+  "budget": 97,
+  "cues": [
+    {"emitter":"skeleton_1","role":"secondary","start":88,"end":187,"fade":10,"grain":0.8,"gain":0.72},
+    {"emitter":"skeleton_1","track":0,"role":"subject","start":88,"end":187,"fade":8,"grain":1.08,"gain":1.16}
+  ]
+}
+~~~
+
+`cues` 最多 128 段。按 `emitter` 的稳定 ID 匹配，`[start,end)` 使用整段作品的时间。可附加一个选择条件，`body:true` 仅选本体，`point` 选择几何采样序号，`track` 选择随动轨序号。序号从 0 开始，复制的骨架共享选择。采样密度、点序或轨道顺序改变后请重新核对。相同发射点以最后一条匹配规则为准。
+
+- `subject` 与 `contour` 保护主体和关键轮廓。`secondary`、`decoration`、`ambient`、`glow` 控制附近的次要主体、装饰、环境和余辉。未分配的点不参与自动让位。单独标记一个造型点时，同一图层未指定的本体视为其轮廓的一部分。
+- `gain` 和 `grain` 为亮度、颗粒倍率（0.05 至 2），仅作用于支持相应属性的粒子。`fade` 控制区间两端的渐入与淡出。`allow:true` 保留主动遮挡和手调外观。`smart:false` 只应用手动设置。
+- `views` 可给出 1 至 8 个机位，每个机位含 `name`、`eye`、`target`、垂直视角 `fov` 和画幅 `aspect`。位置以作品原点为基准。省略时使用 Observer 的正面、侧面、近景、俯视，垂直视角 70°，画幅 16∶9。观察点在镜头背后或投影边缘越过画框时，计入出画。
+- `clearance` 和 `softness` 为主体深度处的净空和过渡带宽度，单位为格。`strength` 为 0 到 1 的让位强度。`history` 与 `recovery` 分别为存留预测和让位后恢复的刻数，最多 40。循环作品跨首尾计算。即使当刻附近没有主体，未来会影响主体的历史点也可在发射前主动减弱。
+- `budget` 是每刻的发射点软上限，0 表示没有额外上限。先降低遮挡点的亮度、颗粒或密度，再按角色和投影覆盖削减剩余装饰。保护点超过预算时保留并记录超额刻数。发射时间及实例求解在留白前完成。原有部署预算仍会在后面限制实际命令和请求数。
+- 四机位合并成一份固定结果。风险由投影尺寸、颜色、深度与原版粒子存留权重估计。实际原版粒子可能随机偏移，环境与实体遮挡也会改变画面。请用 Observer 复核。分析限 50 万候选点、100 万图层刻、每次扫描 1.2 亿次投影配对。超出时请降低采样、缩短余辉窗口或减少机位。
+
+使用 `cargo run --release --locked --example visual -- examples/mingzhu.mcfx.json 137 141 145` 可以输出逐机位逐刻的原始分析和选定时刻的光珠中心。手工模式以未调色版本作为对照，智能模式以手工模式作为对照。负载图和导出均基于实际保留的点。
+
 ## 0.58 动力学与动态力场
 
 Schema 1 增加可选的 `physics`，可放在 `emission`、事件规则的 `pattern.motion` 或骨架随动轨的 `instance` 内。下例给单条轨迹加一阵风和渐强阻力。删掉整个字段可使用原轨迹。

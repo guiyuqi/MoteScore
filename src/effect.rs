@@ -17,6 +17,7 @@ pub use array::LayerMap;
 use array::{Modifier, Placement};
 mod emission;
 pub mod finish;
+pub mod focus;
 pub(crate) use emission::check_behavior;
 pub use emission::{Arrival, GuideMotion, GuideSummary, ParticleTrace};
 pub use emission::{events, formation};
@@ -36,6 +37,7 @@ type Vec3 = [f64; 3];
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Document {
+    focus: Option<focus::Program>,
     format: String,
     schema_version: u32,
     minecraft_version: String,
@@ -235,6 +237,7 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    focus: Option<focus::Plan>,
     pub parameters: crate::automation::Definitions,
     pub(crate) output: Option<crate::quality::Output>,
     types: std::sync::OnceLock<serde_json::Value>,
@@ -298,11 +301,7 @@ pub struct ParticleIR {
 impl ParticleIR {
     /// Conservative lifetime used before expanding candidate births in previews.
     pub fn max_age(self) -> u8 {
-        if !self.kind.dust() {
-            self.kind.max_age()
-        } else {
-            ((40. * self.scale).ceil() as u8).max(1)
-        }
+        crate::budget::Demand::from(self).max_age()
     }
 }
 /// Protection takes precedence even on a released surface particle. Both
@@ -545,6 +544,15 @@ impl Effect {
             (1..=128).contains(&doc.emitters.len()),
             "expected 1..128 emitters"
         );
+        if let Some(ref p) = doc.focus {
+            for c in &p.cues {
+                ensure!(
+                    doc.emitters.iter().any(|e| e.id == c.emitter),
+                    "焦点引用的图层不存在 {}",
+                    c.emitter
+                );
+            }
+        }
         let mut mounted = std::collections::HashMap::new();
         let mut rig_work = 80_000_000usize;
         let mut rig_samples = 1_000_000usize;
@@ -703,6 +711,7 @@ impl Effect {
             total: loads.iter().sum(),
         };
         let mut effect = Self {
+            focus: None,
             counts,
             output: None,
             types: Default::default(),
@@ -724,6 +733,9 @@ impl Effect {
         effect.prepare_formations()?;
         effect.prepare_stays(&mut loads)?;
         effect.prepare_events(&mut loads)?;
+        if let Some(p) = doc.focus {
+            effect.prepare_focus(p)?;
+        }
         Ok(effect)
     }
     /// Maximum possible lifetime for a birth at each tick. Rendering can skip
@@ -731,6 +743,12 @@ impl Effect {
     pub fn lifetimes(&self) -> &[u8] {
         self.lives.get_or_init(|| {
             let mut lives = vec![0; self.duration as usize];
+            if let Some(plan) = &self.focus {
+                for (_, t, d) in plan.costs.values().flatten() {
+                    lives[*t as usize] = d.max_age().max(lives[*t as usize]);
+                }
+                return lives;
+            }
             for e in &self.emitters {
                 e.each_tick(self.duration, |t| {
                     e.runs(t, |n, d| {
@@ -758,7 +776,29 @@ impl Effect {
                 d.max(t as u32 + u32::from(life) + 1)
             })
     }
-    /// Build on demand and drop with the compiled effect. No position expansion.
+    fn measure(&self, b: &mut crate::budget::Budget, layer: Option<&EmitterIR>) {
+        if let Some(plan) = &self.focus {
+            let mut measure = |e: &EmitterIR| {
+                if let Some(runs) = plan.costs.get(&e.id) {
+                    for &(n, t, d) in runs {
+                        b.charge(t, n, d);
+                    }
+                }
+            };
+            if let Some(e) = layer {
+                measure(e)
+            } else {
+                self.emitters.iter().for_each(measure)
+            }
+        } else if let Some(e) = layer {
+            e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
+        } else {
+            for e in &self.emitters {
+                e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
+            }
+        }
+    }
+    /// Build on demand and drop with the compiled effect.
     pub fn particles(&self) -> Option<&serde_json::Value> {
         if let Some(out) = &self.output {
             return Some(&out.particles);
@@ -769,9 +809,7 @@ impl Effect {
                 self.duration + if self.looping { 0 } else { 160 },
                 self.looping,
             );
-            for e in &self.emitters {
-                e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
-            }
+            self.measure(&mut b, None);
             b.breakdown()
         }))
     }
@@ -784,9 +822,7 @@ impl Effect {
     pub(crate) fn with_tail(&self) -> Result<Vec<LoadTick>> {
         ensure!(self.source_profile().is_some(), "负载超出分析上限");
         let mut b = crate::budget::Budget::new(self.duration + 160, false);
-        for e in &self.emitters {
-            e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
-        }
+        self.measure(&mut b, None);
         Ok(b.ticks)
     }
     pub fn source_profile(&self) -> Option<&[LoadTick]> {
@@ -809,9 +845,7 @@ impl Effect {
         }
         Some(self.profile.get_or_init(|| {
             let mut b = crate::budget::Budget::new(self.duration, self.looping);
-            for e in &self.emitters {
-                e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
-            }
+            self.measure(&mut b, None);
             b.ticks
         }))
     }
@@ -827,7 +861,7 @@ impl Effect {
         }
         Some(e.profile.get_or_init(|| {
             let mut b = crate::budget::Budget::new(self.duration, self.looping);
-            e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
+            self.measure(&mut b, Some(e));
             b.ticks
         }))
     }
@@ -881,6 +915,13 @@ impl Effect {
     }
     /// Highest one-tick demand by emitter, without generating point positions.
     pub fn busiest(&self, tick: u32) -> Option<(&str, u64)> {
+        if self.focus.is_some() && self.output.is_none() {
+            return self
+                .layer_ids()
+                .filter_map(|id| Some((id, self.layer_profile(id)?.get(tick as usize)?.requested)))
+                .filter(|(_, n)| *n > 0)
+                .max_by_key(|(_, n)| *n);
+        }
         if let Some(out) = &self.output {
             return out
                 .layers
@@ -952,6 +993,13 @@ impl Effect {
         Ok(raw)
     }
     pub(crate) fn raw_frame(&self, tick: u32, optimized: bool) -> Result<Vec<Site<'_>>> {
+        let mut raw = self.source_frame(tick, optimized)?;
+        if let Some(plan) = &self.focus {
+            plan.apply(tick, &mut raw, optimized);
+        }
+        Ok(raw)
+    }
+    fn source_frame(&self, tick: u32, optimized: bool) -> Result<Vec<Site<'_>>> {
         let limit = if optimized { 65536 } else { 16384 };
         ensure!(tick < self.duration, "tick outside timeline");
         let offset = self.offset(tick);

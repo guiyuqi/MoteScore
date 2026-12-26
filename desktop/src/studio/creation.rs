@@ -1,5 +1,7 @@
 //! Black-box creation exercise. Only GUI events are used after opening the
 //! welcome screen. The sole fixture override is a fresh output directory.
+#[path = "focus/tests.rs"]
+mod focus59;
 use super::*;
 use anyhow::Context as _;
 use eframe::egui::{Context, Event, Pos2, Rect, vec2};
@@ -4024,5 +4026,90 @@ fn wind58_radius_direction_strength_and_presets_preserve_source_until_edited() -
     r.click("删场");
     r.draw(vec![]);
     assert!(original == r.app.snapshot);
+    Ok(())
+}
+
+#[test]
+fn gui_only_from_blank_mirror59() -> Result<()> {
+    for (id, title, body, moon) in [
+        ("xianyue", "水镜 · 衔月", "白羽燕", "升起满月"),
+        ("yuebai", "水镜 · 月白", "银线燕", "升起月弧"),
+    ] {
+        exercise(
+            id,
+            title,
+            &[
+                "骨架",
+                body,
+                moon,
+                "翼尖点水",
+                "月 → 燕 → 水 → 月",
+                "启用动态留白",
+            ],
+        )?;
+    }
+    for (id, title, add, cue) in [
+        ("lamp59", "灯下浮尘", "添浮尘", "保护灯芯"),
+        ("stars59", "双星交错", "添晨星", "交接双星"),
+        ("bird59", "飞鸟穿月", "添满月", "保留剪影"),
+    ] {
+        exercise(id, title, &["骨架", title, add, cue, "启用动态留白"])?;
+    }
+    for (id, title, extra) in [
+        ("mz_a", "云海 · 明珠 · 环珠原版", &[][..]),
+        ("mz_b", "云海 · 明珠 · 手工分层", &["龙首交给光珠"]),
+        ("mingzhu", "云海 · 明珠", &["龙首交给光珠", "启用动态留白"]),
+    ] {
+        let mut steps = vec![
+            "骨架",
+            "适配",
+            "幼龙骨架",
+            "回眸动作",
+            "C 接触保护",
+            "随动特效",
+            "疏影环珠",
+            "龙须微光",
+            "脊背游光",
+        ];
+        steps.extend_from_slice(extra);
+        exercise(id, title, &steps)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn mirror59_reopen_scrub_and_return_without_changing_the_work() -> Result<()> {
+    for id in [
+        "xianyue", "yuebai", "lamp59", "stars59", "bird59", "mz_a", "mz_b", "mingzhu",
+    ] {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.namespace, format!("fx{id}"));
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        r.click("视图");
+        r.click("视觉焦点");
+        r.click("机位");
+        let tick = r.app.tick;
+        let from = egui::pos2(280., 929.);
+        motion41_drag(&mut r, from, from + vec2(930., 0.), false);
+        assert_ne!(r.app.tick, tick, "{id}");
+        r.click("角色");
+        r.click("骨架");
+        r.draw(vec![]);
+        assert!(
+            source_bytes(&r.app.doc)? == src,
+            "{id} 检查构图后源文件发生变化"
+        );
+        assert!(!r.app.dirty());
+        if id == "mz_b" {
+            r.click("启用动态留白");
+            let after = r.app.snapshot.clone();
+            assert_eq!(r.app.doc["focus"]["smart"], true);
+            r.app.history(true);
+            assert!(source_bytes(&r.app.doc)? == src);
+            r.app.history(false);
+            assert!(r.app.snapshot == after);
+        }
+    }
     Ok(())
 }

@@ -4,13 +4,25 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.58.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.59.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.58.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.59.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 水镜 · 衔月与云海 · 明珠
+
+初次使用可从首页打开「灯下浮尘」。进入「视图 → 视觉焦点」，让浮尘在靠近灯盏时主动让位。按 F6 打开「构图检查 → 同帧对照」，观察留白前后的差别。打开「明珠」并转到侧面第 141 刻，检查龙首和光珠的层次。
+
+![衔月 · 在机位热条定位遮挡和出画](docs/images/mirror.png)
+
+[操作说明](docs/FOCUS.md) · [八件作品从空白开始](examples/MIRROR.md) · [四机位实机对照](dist/studies/mirror/gallery/index.html) · [衔月实机短片](dist/studies/mirror/gallery/mirror.mp4) · [格式和分析限制](docs/EFFECT-SCHEMA.md)
+
+### 发行包和实测档案
+
+`dist/` 不随 Git 提交。Windows 工具包更新时，构建器会先校验并安装最新 ZIP，再移除本目录下的旧版 Studio 安装包。每期只附上本版完整画廊，过往作品保留可编辑真源和实机短片。各版完整实测在工作区的 `dist/studies/`，请独立备份。执行 `python3 ../mc.py engine archives status` 可查看可清理的旧安装包，改用 `clean` 可清理。工具不会触碰桌面上的应用目录、作品文件、数据包或原始实测。
 
 ## 云汀 · 回风与云海 · 环珠
 

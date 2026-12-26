@@ -162,6 +162,7 @@ impl Studio {
         }
         let old = self.selected;
         self.doc["emitters"].as_array_mut().unwrap().remove(old);
+        super::focus::prune_layers(&mut self.doc);
         self.focus_node(Node::Layer(if root > old { root - 1 } else { root }));
         self.finish_edit();
         self.channels = Panel::default();

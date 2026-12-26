@@ -660,6 +660,17 @@ impl Studio {
     fn apply_timing(&mut self, t: &Timing) -> bool {
         let old = self.doc["timeline"]["duration_ticks"].as_u64().unwrap();
         self.doc["timeline"]["duration_ticks"] = json!(t.duration);
+        if let Some(cues) = self
+            .doc
+            .pointer_mut("/focus/cues")
+            .and_then(Value::as_array_mut)
+        {
+            for cue in cues {
+                if cue["end"] == old {
+                    cue["end"] = json!(t.duration);
+                }
+            }
+        }
         for l in self.doc["emitters"].as_array_mut().unwrap() {
             if l["schedule"]["end_tick"] == old {
                 l["schedule"]["end_tick"] = json!(t.duration);

@@ -22,6 +22,7 @@ mod adapt;
 mod bird;
 pub(in crate::studio) mod forms;
 mod handles;
+mod mirror;
 mod plume;
 pub(super) use plume::inline_physics;
 mod pose;
@@ -543,6 +544,9 @@ impl Studio {
         });
     }
     pub(super) fn rig_inspect(&mut self, ui: &mut Ui) {
+        if self.mirror_guide(ui) {
+            return;
+        }
         if self.rig.page == 11 {
             self.target_shapes(ui);
         }

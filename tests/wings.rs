@@ -280,7 +280,13 @@ fn check_plume_recheck(
     report: &mcfx::observer::Report,
     packs: &[(&str, &[u8])],
 ) -> Result<()> {
-    let (view, warning, expected) = if packs[0].0 == "yuyu" {
+    let (view, warning, expected) = if packs[0].0 == "mz_a" {
+        (
+            "detail",
+            "detail mz_a 第 1 轮客户端 1 帧超过 50 ms，最长 69.515 ms",
+            vec![],
+        )
+    } else if packs[0].0 == "yuyu" {
         (
             "side",
             "side yuyu 第 1 轮有 1 次刻标记间隔超过 100 ms",
@@ -307,7 +313,13 @@ fn check_plume_recheck(
     for r in &report.rows {
         assert_eq!(r.clocks.len(), 1);
         let c = &r.clocks[0];
-        assert!(c.server && c.network && c.client_frames.as_ref().unwrap().over[0] == 0);
+        assert!(c.server && c.network);
+        let long_frame = r.id == "mz_a" && r.view == "detail";
+        let frames = c.client_frames.as_ref().unwrap();
+        assert_eq!(frames.over[0], usize::from(long_frame));
+        if long_frame {
+            assert_eq!(frames.worst, 69.515);
+        }
         for hit in &c.stalls {
             hits.push((r.id.as_str(), r.view.as_str(), hit.tick, hit.stage.as_str()));
         }
@@ -322,7 +334,7 @@ fn check_plume_recheck(
     }
     assert_eq!(plan["runs"], 2);
     assert_eq!(plan["views"], json!([view]));
-    for (key, &(id, bytes)) in ["A", "B"].into_iter().zip(packs) {
+    for (key, &(id, bytes)) in ["A", "B", "C"].into_iter().zip(packs) {
         let e = Effect::parse(bytes)?;
         let path = format!("{key}/{view}/exact/raw.json");
         let old: Value = serde_json::from_reader(first.by_name(&path)?)?;
@@ -383,7 +395,7 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
         }
     } else if packs
         .iter()
-        .any(|(id, _)| matches!(*id, "liuyu" | "luoyu" | "yuyu"))
+        .any(|(id, _)| matches!(*id, "liuyu" | "luoyu" | "yuyu" | "mz_a"))
     {
         check_plume_recheck(folder, &report, &packs)?;
     } else if packs.iter().any(|(id, _)| *id == "carp") {
@@ -728,100 +740,54 @@ fn validate_release_study<const N: usize>(
     };
     let dir = PathBuf::from(d);
     let source = fs::read(format!("examples/{}.mcfx.json", pairs[0].2))?;
+    // Pair order in the archive follows the Observer UI. The tuple above
+    // always keeps the filmed source in the last slot of the first pair.
+    let birds = pairs[0].0 == "birds";
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
-        assert_eq!(
-            plan.length,
-            if matches!(
-                env,
-                "MCFX_POSE_STUDY"
-                    | "MCFX_RETARGET_STUDY"
-                    | "MCFX_PLUME_STUDY"
-                    | "MCFX_FEATHER_STUDY"
-                    | "MCFX_FALL_STUDY"
-                    | "MCFX_WIND_STUDY"
-            ) && name == "birds"
-            {
-                280
-            } else if matches!(
-                env,
-                "MCFX_CHOREO_STUDY"
-                    | "MCFX_POSE_STUDY"
-                    | "MCFX_RETARGET_STUDY"
-                    | "MCFX_PLUME_STUDY"
-                    | "MCFX_FEATHER_STUDY"
-                    | "MCFX_FALL_STUDY"
-                    | "MCFX_WIND_STUDY"
-            ) && name == "dragons"
-            {
-                300
-            } else {
-                224
-            }
-        );
+        let expected_length = match name {
+            "birds" => 280,
+            "practice" if env == "MCFX_MIRROR_STUDY" => 264,
+            "dragons" if birds || env == "MCFX_CHOREO_STUDY" => 300,
+            _ => 224,
+        };
+        assert_eq!(plan.length, expected_length);
         assert_eq!(plan.shots.len(), 27);
+        if env == "MCFX_MIRROR_STUDY" {
+            let marks: &[usize] = match name {
+                "birds" => &[88, 130, 150],
+                "dragons" => &[137, 141, 145],
+                "practice" => &[76, 92, 263],
+                _ => anyhow::bail!("Unexpected mirror study {name}"),
+            };
+            assert!(marks.iter().all(|t| plan.shots.contains(t)));
+        }
         let a_bytes = fs::read(format!("examples/{a}.mcfx.json"))?;
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
-        if env == "MCFX_WIND_STUDY" && name == "practice" {
-            let middle = fs::read("examples/leaf58.mcfx.json")?;
-            check_archive(&folder, [(a, &a_bytes), ("leaf58", &middle), (b, &b_bytes)])?;
-        } else if env == "MCFX_FALL_STUDY" && name == "practice" {
-            let middle = fs::read("examples/ember57.mcfx.json")?;
-            check_archive(
-                &folder,
-                [(a, &a_bytes), ("ember57", &middle), (b, &b_bytes)],
-            )?;
-        } else if matches!(
-            env,
-            "MCFX_POSE_STUDY"
-                | "MCFX_RETARGET_STUDY"
-                | "MCFX_PLUME_STUDY"
-                | "MCFX_FEATHER_STUDY"
-                | "MCFX_FALL_STUDY"
-                | "MCFX_WIND_STUDY"
-        ) && name == "dragons"
-        {
-            let key = if env == "MCFX_WIND_STUDY" {
-                "orbs_b"
-            } else if env == "MCFX_FALL_STUDY" {
-                "beads_b"
-            } else if env == "MCFX_FEATHER_STUDY" {
-                "tuzhu_b"
-            } else if env == "MCFX_PLUME_STUDY" {
-                "orb_b"
-            } else if env == "MCFX_RETARGET_STUDY" {
-                "whelp_b"
-            } else {
-                "glanceb"
-            };
-            let middle = fs::read(format!("examples/{key}.mcfx.json"))?;
-            check_archive(&folder, [(a, &a_bytes), (key, &middle), (b, &b_bytes)])?;
-        } else if matches!(
-            env,
-            "MCFX_POSE_STUDY"
-                | "MCFX_RETARGET_STUDY"
-                | "MCFX_PLUME_STUDY"
-                | "MCFX_FEATHER_STUDY"
-                | "MCFX_FALL_STUDY"
-                | "MCFX_WIND_STUDY"
-        ) {
+        let paint = format!("{b}_p");
+        let middle = match (env, name) {
+            ("MCFX_MIRROR_STUDY", "practice") => Some("stars59"),
+            ("MCFX_WIND_STUDY", "practice") => Some("leaf58"),
+            ("MCFX_FALL_STUDY", "practice") => Some("ember57"),
+            ("MCFX_MIRROR_STUDY", "dragons") => Some("mz_b"),
+            ("MCFX_WIND_STUDY", "dragons") => Some("orbs_b"),
+            ("MCFX_FALL_STUDY", "dragons") => Some("beads_b"),
+            ("MCFX_FEATHER_STUDY", "dragons") => Some("tuzhu_b"),
+            ("MCFX_PLUME_STUDY", "dragons") => Some("orb_b"),
+            ("MCFX_RETARGET_STUDY", "dragons") => Some("whelp_b"),
+            ("MCFX_POSE_STUDY", "dragons") => Some("glanceb"),
+            ("MCFX_CHOREO_STUDY", "koi") => Some("tide_r"),
+            ("MCFX_RIG_STUDY", "koi") => Some("carp_n"),
+            ("MCFX_FIN_STUDY", _) => Some(paint.as_str()),
+            _ => None,
+        };
+        if let Some(id) = middle {
+            let bytes = fs::read(format!("examples/{id}.mcfx.json"))?;
+            check_archive(&folder, [(a, &a_bytes), (id, &bytes), (b, &b_bytes)])?;
+        } else if birds || matches!(env, "MCFX_CHOREO_STUDY" | "MCFX_RIG_STUDY") {
             check_archive(&folder, [(b, &b_bytes), (a, &a_bytes)])?;
-        } else if env == "MCFX_CHOREO_STUDY" && name == "koi" {
-            let middle = fs::read("examples/tide_r.mcfx.json")?;
-            check_archive(&folder, [(a, &a_bytes), ("tide_r", &middle), (b, &b_bytes)])?;
-        } else if env == "MCFX_CHOREO_STUDY" {
-            check_archive(&folder, [(b, &b_bytes), (a, &a_bytes)])?;
-        } else if env == "MCFX_RIG_STUDY" && name == "koi" {
-            let bytes = fs::read("examples/carp_n.mcfx.json")?;
-            check_archive(&folder, [(a, &a_bytes), ("carp_n", &bytes), (b, &b_bytes)])?;
-        } else if env == "MCFX_RIG_STUDY" {
-            check_archive(&folder, [(b, &b_bytes), (a, &a_bytes)])?;
-        } else if env == "MCFX_FIN_STUDY" {
-            let paint = format!("{b}_p");
-            let bytes = fs::read(format!("examples/{paint}.mcfx.json"))?;
-            check_archive(&folder, [(a, &a_bytes), (&paint, &bytes), (b, &b_bytes)])?;
         } else {
             check_archive(&folder, [(a, &a_bytes), (b, &b_bytes)])?;
         }
@@ -831,20 +797,10 @@ fn validate_release_study<const N: usize>(
         movie["sha256"],
         pack::hash(&fs::read(dir.join(movie_pack))?)
     );
-    let passes = if matches!(
-        env,
-        "MCFX_POSE_STUDY"
-            | "MCFX_RETARGET_STUDY"
-            | "MCFX_PLUME_STUDY"
-            | "MCFX_FEATHER_STUDY"
-            | "MCFX_FALL_STUDY"
-            | "MCFX_WIND_STUDY"
-    ) {
-        8
-    } else if env == "MCFX_CHOREO_STUDY" {
-        9
-    } else {
-        6
+    let passes = match (birds, env) {
+        (true, _) => 8,
+        (_, "MCFX_CHOREO_STUDY") => 9,
+        _ => 6,
     };
     assert_eq!(movie["passes"].as_array().unwrap().len(), passes);
     let effect = Effect::parse(&source)?;
@@ -937,6 +893,19 @@ fn wind58_four_views_and_movie_verify_every_emission() -> Result<()> {
             ("dragons", "orbs_a", "orbs"),
             ("practice", "wind58", "pull58"),
         ],
-        "../../huifeng-1.21.8.zip",
+        "birds/legacy/huifeng-1.21.8.zip",
+    )
+}
+
+#[test]
+fn mirror59_four_views_and_movie_verify_every_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_MIRROR_STUDY",
+        [
+            ("birds", "yuebai", "xianyue"),
+            ("dragons", "mz_a", "mingzhu"),
+            ("practice", "lamp59", "bird59"),
+        ],
+        "../../xianyue-1.21.8.zip",
     )
 }

@@ -1,4 +1,6 @@
 import contextlib
+import json
+from zipfile import ZipFile
 import io
 from pathlib import Path
 import tempfile
@@ -9,6 +11,23 @@ import workspace
 
 
 class ExampleCache(unittest.TestCase):
+    def test_windows_bundle_rejects_stale_scene_with_fresh_pattern(self):
+        with tempfile.TemporaryDirectory() as directory:
+            def sample(name, version, game="1.21.8"):
+                path = Path(directory) / name
+                with ZipFile(path, "w") as pack:
+                    pack.writestr("mcfx-manifest.json", json.dumps(
+                        {"compiler_version": version, "minecraft_version": game}))
+                return path
+
+            files = {"samples/new.zip": sample("new.zip", "0.59.0"), "other.md": None}
+            workspace.check_sample_versions(files, "0.59.0")
+            for version, game in [("0.58.0", "1.21.8"), ("0.59.0", "26.3")]:
+                files["samples/scene.zip"] = sample("scene.zip", version, game)
+                with self.assertRaisesRegex(ValueError, "scene.zip"):
+                    workspace.check_sample_versions(files, "0.59.0")
+
+
     def test_examples_and_practice_have_distinct_standalone_namespaces(self):
         patterns = ["fx" + name for name in workspace.EXAMPLES]
         self.assertEqual(len(patterns), len(set(patterns)))

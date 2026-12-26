@@ -44,6 +44,7 @@ impl Studio {
         {
             self.focus_node(Node::Layer(root));
         }
+        self.focus.open = false;
         self.tab = tab;
         if tab == Tab::Bones {
             self.rig_open();
@@ -731,6 +732,15 @@ impl Studio {
                                 });
                             }
                             Tab::View => {
+                                group(ui, "构图", |ui| {
+                                    if assembly::hit(
+                                        ui.selectable_label(self.focus_open(), "视觉焦点")
+                                        .on_hover_text("选中角色，编排留白，从多个机位检查余辉与出画"),
+                                        "视觉焦点",
+                                    ) {
+                                        self.toggle_focus();
+                                    }
+                                });
                                 group(ui, "镜头", |ui| {
                                     if ui.button("复位").clicked() {
                                         self.reset_camera();

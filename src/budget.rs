@@ -55,6 +55,33 @@ pub(crate) struct Budget {
     force_requested: u64,
     kinds: std::collections::BTreeMap<Kind, (u64, u64)>,
 }
+/// Data needed to charge one contiguous run, independent of geometry and color.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct Demand {
+    pub kind: Kind,
+    pub scale: f64,
+    pub count: u32,
+    pub force: bool,
+}
+impl From<ParticleIR> for Demand {
+    fn from(d: ParticleIR) -> Self {
+        Self {
+            kind: d.kind,
+            scale: d.scale,
+            count: d.count,
+            force: d.force,
+        }
+    }
+}
+impl Demand {
+    pub fn max_age(self) -> u8 {
+        if !self.kind.dust() {
+            self.kind.max_age()
+        } else {
+            ((40. * self.scale).ceil() as u8).max(1)
+        }
+    }
+}
 impl Budget {
     pub fn new(duration: u32, looping: bool) -> Self {
         Self {
@@ -76,6 +103,9 @@ impl Budget {
         }
     }
     pub fn emit(&mut self, tick: u32, sites: usize, d: ParticleIR) {
+        self.charge(tick, sites, d.into());
+    }
+    pub(crate) fn charge(&mut self, tick: u32, sites: usize, d: Demand) {
         if sites == 0 {
             return;
         }

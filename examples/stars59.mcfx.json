@@ -1,0 +1,645 @@
+{
+  "emitters": [
+    {
+      "id": "dusk",
+      "label": "昏星",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                1
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                2
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                3
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                4
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                5
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                6
+              ],
+              "samples": 0
+            }
+          ],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 1.54,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.37,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                -0.51,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                0.0,
+                -0.37
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.37,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                0.51,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.37
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 183,
+              "value": [
+                0.0,
+                60.0,
+                225.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                -4.3,
+                1.3499999999999999,
+                -1.3
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 92,
+              "value": [
+                0.0,
+                3.33,
+                0.28
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 183,
+              "value": [
+                4.3,
+                1.65,
+                0.9
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dawn",
+      "label": "晨星",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                1
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                2
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                3
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                4
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                5
+              ],
+              "samples": 1
+            },
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                6
+              ],
+              "samples": 0
+            }
+          ],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 1.54,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.37,
+                0.0,
+                0.0
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                -0.51,
+                0.0
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                0.0,
+                -0.37
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.37,
+                0.0,
+                0.0
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                0.51,
+                0.0
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.37
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 183,
+              "value": [
+                0.0,
+                -60.0,
+                -225.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                4.3,
+                4.95,
+                1.3
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 92,
+              "value": [
+                0.0,
+                2.9699999999999998,
+                -0.28
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 183,
+              "value": [
+                -4.3,
+                4.65,
+                -0.9
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "focus": {
+    "clearance": 0.6,
+    "cues": [
+      {
+        "emitter": "dusk",
+        "end": 96,
+        "fade": 5,
+        "role": "subject",
+        "start": 0
+      },
+      {
+        "emitter": "dawn",
+        "end": 96,
+        "fade": 5,
+        "gain": 0.74,
+        "role": "secondary",
+        "start": 0
+      },
+      {
+        "emitter": "dusk",
+        "end": 184,
+        "fade": 5,
+        "gain": 0.74,
+        "role": "secondary",
+        "start": 96
+      },
+      {
+        "emitter": "dawn",
+        "end": 184,
+        "fade": 5,
+        "role": "subject",
+        "start": 96
+      }
+    ],
+    "smart": true
+  },
+  "format": "mc-particle-effect",
+  "id": "stars59",
+  "label": "双星交错",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}
