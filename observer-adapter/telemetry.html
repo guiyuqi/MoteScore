@@ -137,6 +137,18 @@ function render(){
  table('incidents',['轮次','刻','帧','阶段','间隔 ms','伴随信号','渲染','窗口交换','建粒','更新','主线程 CPU','JVM 心跳','主机延迟','GC 增量'],traces.flatMap(([id,c])=>c.incidents.map(s=>[id,s.tick,s.index,s.phase,s.ms,s.stage,...Object.values(s.parts),s.cpuMs,s.watchdogMs,s.hostMs??'—',s.gcMs??'—'])));
  table('clocks',['版本','服务端推进','入队','写包','网络','主线程','排队耗时','自动存档 ms','客户端 GC 增量 ms','采样等待 s','超限'],clocks.map(([id,c])=>[id,...['serverMs','enqueueMs','writeMs','networkMs','elapsedMs'].map(k=>c.longest[k]??'—'),c.maxQueueMs??'—',c.maxSaveMs??'—',c.maxGcMs??'—',c.window?.seconds??(c.window?.status==='clear'?0:'—'),c.stalls.length]));
  table('serverEvidence',['轮次','提交至完成','记录线程心跳','事件循环','安全点','服务端 GC 暂停','记录丢弃'],clocks.filter(([,c])=>c.serverProbe).map(([id,c])=>[id,...['maxWriteMs','maxHeartbeatMs','maxLoopMs','maxSafepointMs','maxGcMs','dropped'].map(k=>c.serverProbe[k]??'—')]));
+ const threads=clocks.filter(([,c])=>c.serverProbe?.main);
+ $('threadSection').hidden=!threads.length;
+ table('thread',['轮次','整刻 ms','CPU ms','分配 KiB','锁阻塞 ms','等待 ms','函数至标记入口','标记入口至入队','粒子命令','Linux 就绪峰值','每帧最多刻数'],threads.map(([id,c])=>{
+  const p=c.serverProbe.main;
+  return [id,c.maxTickMs,p.maxCpuMs??'—',p.maxAllocatedBytes==null?'—':(p.maxAllocatedBytes/1024).toFixed(1),p.maxBlockedMs??'—',p.maxWaitedMs??'—',p.maxBeforeMarkerMs,p.maxMarkerMs,p.maxParticleMs,p.maxRunQueueMs??'—',p.maxTicksPerFrame??'—']
+ }));
+ const details=threads.flatMap(([id,c])=>c.stalls.filter(s=>s.main).map(s=>{
+  const p=s.main, t=k=>p[k]==null?'—':p[k].toFixed(3);
+  return [id,s.tick,t('tickMs'),t('cpuMs'),p.allocatedBytes??'—',p.blockedMs??'—',p.waitedMs??'—',t('beforeMarkerMs'),t('markerMs'),p.commands,t('particleMs'),s.ticksInFrame??'—']
+ }));
+ $('threadDelays').hidden=!details.length;
+ table('threadDelays',['轮次','超限刻','整刻','CPU','分配字节','锁阻塞','等待','函数至标记入口','标记入口至入队','发射条数','发射耗时','恢复帧内刻数'],details);
  table('delays',['版本','刻','阶段','主要等待','间隔 ms','渲染帧','最长帧 ms','客户端 GC 增量 ms','追赶刻数','完成间隔','安全点重叠','同期记录'],clocks.flatMap(([id,c])=>c.stalls.map(s=>[id,s.tick,s.phase,s.stage,s.intervals.elapsedMs,s.frames,s.longestFrameMs??'—',s.clientGcMs??'—',s.catchUp,s.completionGapMs??'—',s.serverPauseMs??'—',s.evidence?.join(' · ')||'—'])));
  table('rounds',labels,list.flatMap(r=>r.rounds.map((p,j)=>stats(r.id+' #'+(j+1),p))));
  $('note').textContent='按 T 0 至 '+(Math.max(...plan.packs.map(p=>p.duration))-1)+' 合并 '+plan.runs+' 轮原版播放的样本，排除额外余辉观测段。帧间隔和更新耗时越低越好。'

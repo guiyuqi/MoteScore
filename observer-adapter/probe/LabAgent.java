@@ -30,10 +30,13 @@ public final class LabAgent implements ClassFileTransformer {
                 MethodVisitor mv = super.visitMethod(flags,method,desc,signature,exceptions);
                 boolean server = owner.equals("net/minecraft/server/MinecraftServer");
                 boolean saving = server && method.equals("bD") && desc.equals("()V");
-                if (!saving && !desc.equals(target)) return mv;
+                // The top-level data pack function enclosing the lab marker has
+                // a distinct entry point from its nested sample.mcfunction.
+                boolean entry = owner.equals("amt") && method.equals("a") && desc.equals("(Lib;Lek;)V");
+                if (!saving && !entry && !desc.equals(target)) return mv;
                 String hook = switch(owner) {
                     case "wd" -> method.equals("b") ? "enqueue" : method.equals("c") ? "write" : null;
-                    case "amt" -> method.equals("b") ? "functions" : null;
+                    case "amt" -> entry ? "entry" : method.equals("b") ? "functions" : null;
                     case "apf" -> method.equals("a") ? "particle" : null;
                     default -> saving ? "save" : method.equals("a") ? "tick" : null;
                 };

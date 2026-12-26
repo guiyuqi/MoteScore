@@ -1,6 +1,8 @@
 //! Optional, explicitly invoked adapter to the local 1.21.8 Observer workspace.
 //! A profile is data. Never run code, follow paths or extract HTML from it.
+mod cadence;
 use anyhow::{Context, Result, ensure};
+pub use cadence::{Cadence, MainPeaks, MainSample};
 use serde::Deserialize;
 use std::{
     collections::BTreeMap,
@@ -132,6 +134,7 @@ pub struct TickSample {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerProbe {
+    pub main: Option<MainPeaks>,
     pub max_write_ms: f64,
     pub max_heartbeat_ms: f64,
     pub max_loop_ms: f64,
@@ -141,6 +144,9 @@ pub struct ServerProbe {
 }
 #[derive(Deserialize)]
 pub struct Gap {
+    pub main: Option<MainSample>,
+    #[serde(rename = "ticksInFrame")]
+    pub ticks_in_frame: Option<usize>,
     #[serde(rename = "completionGapMs")]
     pub completion_gap_ms: Option<f64>,
     #[serde(rename = "serverPauseMs")]
@@ -181,7 +187,16 @@ pub struct FrameStats {
     pub incidents: Vec<LongFrame>,
 }
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Deployment {
+    pub reloaded: bool,
+    pub policy: String,
+    pub reload_ms: Option<f64>,
+    pub since_reload_ms: Option<f64>,
+}
+#[derive(Deserialize)]
 pub struct ClockRound {
+    pub deployment: Option<Deployment>,
     #[serde(rename = "serverProbe")]
     pub server_probe: Option<ServerProbe>,
     #[serde(rename = "clientFrames")]
@@ -196,9 +211,20 @@ pub struct ClockRound {
 }
 impl ClockRound {
     fn check_server(&self) -> Result<()> {
+        if let Some(d) = &self.deployment {
+            ensure!(
+                matches!(d.policy.as_str(), "auto" | "reload" | "resident")
+                    && [d.reload_ms, d.since_reload_ms]
+                        .into_iter()
+                        .flatten()
+                        .all(|v| v.is_finite() && v >= 0.),
+                "重载证据异常"
+            );
+        }
         if let Some(p) = &self.server_probe {
             ensure!(
                 self.server
+                    && p.main.as_ref().is_none_or(MainPeaks::valid)
                     && [
                         p.max_write_ms,
                         p.max_heartbeat_ms,
@@ -212,6 +238,10 @@ impl ClockRound {
             );
         }
         for gap in &self.stalls {
+            ensure!(
+                gap.main.as_ref().is_none_or(MainSample::valid),
+                "主线程耗时无效"
+            );
             match (
                 &self.server_probe,
                 gap.completion_gap_ms,
@@ -674,6 +704,15 @@ impl Request {
         out: &Path,
         timing: bool,
     ) -> Result<Profile> {
+        self.capture_configured(inputs, out, timing, false)
+    }
+    pub fn capture_configured(
+        &self,
+        inputs: &[PathBuf],
+        out: &Path,
+        timing: bool,
+        reload: bool,
+    ) -> Result<Profile> {
         ensure!(
             self.workspace.starts_with('/')
                 && (1..=3).contains(&inputs.len())
@@ -713,6 +752,9 @@ impl Request {
             "--runs",
             &self.runs.to_string(),
         ]);
+        if reload {
+            cmd.args(["--deployment", "reload"]);
+        }
         if timing {
             ensure!(self.runs > 0, "双端计时需要至少一轮实时播放");
             cmd.arg("--timing");
@@ -1460,6 +1502,16 @@ mod server_probe_tests {
         round["stalls"][0]["completionGapMs"] = json!(101.);
         round["stalls"][0]["evidence"] = json!(["安全点重叠"]);
         check(&round).unwrap();
+        round["deployment"] = json!({"reloaded":false,"policy":"resident","sinceReloadMs":20750.});
+        round["serverProbe"]["main"] = json!({"maxCpuMs":1.,"maxTicksPerFrame":4,"runQueueMs":18.});
+        round["stalls"][0]["main"] = json!({"tickMs":56.,"cpuMs":1.,"particleMs":0.,"commands":0});
+        check(&round).unwrap();
+        round["stalls"][0]["main"]["cpuMs"] = json!(-5.);
+        assert!(check(&round).is_err());
+        round["stalls"][0]["main"]["cpuMs"] = json!(1.);
+        round["deployment"]["sinceReloadMs"] = json!(-3.);
+        assert!(check(&round).is_err());
+        round["deployment"]["sinceReloadMs"] = json!(0.);
         round["stalls"][0]["serverPauseMs"] = json!(120.);
         assert!(check(&round).is_err());
         round["stalls"][0]["serverPauseMs"] = json!(0.);

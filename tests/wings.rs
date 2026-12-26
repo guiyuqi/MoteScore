@@ -1403,6 +1403,6 @@ fn lotus63_four_views_and_movie_verify_every_emission() -> Result<()> {
             ("drop", "pour_a", "pour_c"),
             ("practice", "ring63", "silk63"),
         ],
-        "../../slian-1.21.8.zip",
+        "bloom/legacy/slian-1.21.8.zip",
     )
 }

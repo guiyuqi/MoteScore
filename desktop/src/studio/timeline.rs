@@ -62,6 +62,7 @@ impl Studio {
                     if ui.button("回到开头").clicked() {
                         self.seek(0);
                     }
+                    self.cadence_menu(ui);
                     let mut tick = self.tick;
                     if ui
                         .add(egui::DragValue::new(&mut tick).range(0..=last).suffix(" t"))

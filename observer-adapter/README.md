@@ -14,3 +14,7 @@ done
 python3 -m unittest discover -s ../servers/observer -p 'test_server_probe.py'
 python3 -m unittest discover -s ../servers/observer -p 'test_lab.py'
 ```
+
+## 0.63.1 增补
+
+同步部署、常驻包、续测凭证、主线程探针、JFR 分析与对应测试。使用工作区的完整工具链，先在实验服执行 `start --timing --jfr`，采集完成后趁专用服仍在运行时运行 `python3 mc-tools/servers/observer/jfr_report.py --snapshot sample`。传入 JFR 路径与对应采集 ZIP 或目录即可离线分析。保留时间轴同步误差和缺测，避免将同期事件直接视为根因。JFR 和实测原始数据留在本机。

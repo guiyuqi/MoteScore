@@ -1,4 +1,5 @@
 mod animation;
+mod cadence;
 mod clips;
 mod contact;
 mod dynamics;
@@ -402,6 +403,7 @@ pub struct Studio {
     tick: u32,
     running: bool,
     time: Instant,
+    cadence: Option<cadence::Playback>,
     ghost: bool,
     workspace: project_ui::Workspace,
     motion_tab: bool,
@@ -505,6 +507,7 @@ impl Studio {
             tick: 0,
             running: true,
             time: Instant::now(),
+            cadence: None,
             ghost: true,
             workspace: Default::default(),
             motion_tab: true,
@@ -778,6 +781,7 @@ impl Studio {
         self.workspace.opened = None;
         self.motion_tab = doc.get("motion").is_some();
         self.rig = Default::default();
+        self.cadence = None;
         self.doc = doc;
         self.point = 0;
         self.editor = Default::default();
@@ -1792,7 +1796,9 @@ impl Studio {
                 }
             });
         }
-        if self.running {
+        if self.running && self.step_recorded(duration, looping) {
+            ctx.request_repaint_after(Duration::from_millis(8));
+        } else if self.running {
             let elapsed = (self.time.elapsed().as_millis() / 50) as u32;
             if elapsed > 0 {
                 self.time += Duration::from_millis(u64::from(elapsed) * 50);
@@ -1808,7 +1814,18 @@ impl Studio {
             && self.parent.is_none()
             && let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
         {
-            if p.to_string_lossy().ends_with(".scene.json")
+            if p.extension().is_some_and(|e| e == "zip") {
+                match cadence::Playback::read(&p, &self.doc) {
+                    Ok(play) => {
+                        self.cadence = Some(play);
+                        self.running = false;
+                        self.seek(0);
+                        self.message =
+                            "已载入实测节奏。时间轴切换机位与匀速，按空格播放当前作品。".into();
+                    }
+                    Err(e) => self.message = format!("读取实测节奏失败  {e:#}"),
+                }
+            } else if p.to_string_lossy().ends_with(".scene.json")
                 || p.to_string_lossy().ends_with(".flight.json")
                 || p.to_string_lossy().ends_with(".melee.json")
                 || p.to_string_lossy().ends_with(".trial.json")

@@ -31,6 +31,10 @@ def main():
     parser.add_argument("--lighting", choices=["studio", "day", "night"])
     parser.add_argument("--times", help="相对播放开始的秒数，逗号分隔")
     parser.add_argument("--ticks", help="profile 精确截图的零基 Tick，逗号分隔")
+    parser.add_argument("--jvm", choices=lab.JVM_PRESETS, help="专用实验服初始堆和回收器配置，仅用于 start")
+    parser.add_argument("--jfr", action="store_true", help="start --timing 时启用滚动 JFR")
+    parser.add_argument("--deployment", choices=("auto", "reload", "resident"),
+                        help="profile 部署策略，逐包复用、每轮强制重载或多包常驻")
     parser.add_argument("--timing", action="store_true", help="启用双端时钟，需要从停服状态启动或已带探针")
     parser.add_argument("--avoid-save", action="store_true", help="实时采样前避开即将发生的自动存档，最多等 30 秒，需要实验服计时探针")
     build_policy = parser.add_mutually_exclusive_group()
@@ -52,6 +56,16 @@ def main():
                         help="仅从专用 Observer 已打开的单人世界读取，不连接实验服")
     parser.add_argument("--middle", type=Path, help="profile 两个 ZIP 中间加入一个独立对照包，按 A/B/C 顺序采样")
     args = parser.parse_args()
+    if args.deployment and (args.action != "profile" or args.resume):
+        parser.error("--deployment 只用于新 profile，续测沿用原始条件")
+    if args.jvm or args.jfr:
+        if args.action != "start" or args.pack or args.project:
+            parser.error("--jvm 和 --jfr 只用于单独启动实验服")
+        if args.jfr:
+            if not args.timing:
+                parser.error("--jfr 需要 --timing")
+            os.environ["MCFX_JFR"] = "1"
+            args.jvm = args.jvm or "default"
     if args.compact and args.action != "profile":
         parser.error("--compact 仅用于 profile")
     if args.stop_after is not None and (args.action != "profile" or args.stop_after < 1):
@@ -205,7 +219,7 @@ def main():
         elif args.pack:
             info = lab.deploy(args.pack, args.scene)
         else:
-            lab.start()
+            lab.start(jvm=args.jvm)
             info = lab.current(args.scene)
         if action != "status":
             lab.select(info)

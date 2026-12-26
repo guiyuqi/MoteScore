@@ -50,6 +50,15 @@ def pack_info(path, scene=None):
         for name, digest in m["outputs"].items():
             if hashlib.sha256(z.read(name)).hexdigest() != digest:
                 raise ValueError(f"清单校验失败：{name}")
+        source = None
+        if m["backend"] == "lab-resident":
+            entries = [s for s in m["members"] if not scene or s["id"] == scene]
+            if len(entries) != 1:
+                raise ValueError("临时常驻包需指定唯一作品 ID")
+            source = entries[0]["sourceSha256"]
+            if not re.fullmatch(r"[a-f0-9]{64}", source):
+                raise ValueError("常驻包源校验值无效")
+            m = dict(entries[0], backend="baked")
         if m["backend"] == "scene-bundle":
             entries = [s for s in m["scenes"] if not scene or s["id"] == scene]
             if len(entries) != 1:
@@ -75,6 +84,8 @@ def pack_info(path, scene=None):
                  if isinstance(stats.get(k), int)}
         info = dict(id=key, function=fn, score=score, duration=m.get("duration_ticks"), costs=costs,
                     loop=m.get("loop"), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        if source:
+            info["sourceSha256"] = source
         arena = stats.get("battle")
         if isinstance(arena, dict) and arena.get("version") == 1:
             if (m["backend"] != "scene" or not re.fullmatch(r"[a-z0-9_]{1,9}", score)
@@ -181,8 +192,21 @@ def wait_log(offset, pattern, timeout=180):
     raise RuntimeError(f"服务端未就绪，检查 {LOG}")
 
 
-def start():
+# Opt-in experiment treatments. Never rewrite global Java options.
+JVM_PRESETS = {
+    "default": ("-Xms512M", "-Xmx3072M"),
+    "warm": ("-Xms1536M", "-Xmx3072M"),
+    "fixed": ("-Xms3072M", "-Xmx3072M"),
+    "zgc": ("-Xms3072M", "-Xmx3072M", "-XX:+UseZGC"),
+}
+
+
+def start(*, jvm=None):
+    if jvm is not None and jvm not in JVM_PRESETS:
+        raise ValueError("未知实验服内存配置")
     if running():
+        if jvm is not None:
+            raise RuntimeError("已启动的实验服不能热切换 JVM 参数，请先正常停服")
         return
     profile = versions.profile(VERSION)
     jar = TOOLS / ".research" / profile["server_jar"]
@@ -213,7 +237,7 @@ def start():
     (ROOT / "server.properties").write_text("".join(f"{k}={v}\n" for k,v in props.items()))
     (ROOT / "eula.txt").write_text("eula=true\n")
     LOG.write_bytes(b"")
-    args = ["java", "-Xms512M", "-Xmx3072M", "-jar", str(jar), "--nogui"]
+    args = ["java", *JVM_PRESETS[jvm or "default"], "-jar", str(jar), "--nogui"]
     if os.getenv("MCFX_TIMING") == "1":
         args[1:1] = clocktrace.jvm_options(ROOT, jar)
     subprocess.run([*TMUX, "new-session", "-d", "-s", "lab", "-c", str(ROOT),
@@ -258,26 +282,43 @@ def reload_pack():
     check_enabled()
 
 
-def deploy(path, scene=None):
+def deploy(path, scene=None, *, force=False, receipt=None):
     staged = ROOT / "candidate.zip"
     shutil.copyfile(path, staged)
     info = pack_info(staged, scene)
-    if PACK.exists() and PACK.read_bytes() == staged.read_bytes():
-        start()
-        check_enabled()
-        return info
+    changed = not PACK.exists() or PACK.read_bytes() != staged.read_bytes()
+    was_running = running() if receipt is not None else None
     start()
+
+    def finish(reload_started=None):
+        if receipt is not None:
+            complete = time.monotonic_ns()
+            receipt.update(startedServer=not was_running, sha256=info["sha256"],
+                           changed=changed, force=force, reloaded=reload_started is not None,
+                           readyNs=complete, reloadStartNs=reload_started,
+                           reloadMs=round((complete-reload_started)/1e6, 3) if reload_started else None)
+        return info
+
+    if not changed:
+        if not force:
+            check_enabled()
+            return finish()
+        clear()
+        begin = time.monotonic_ns()
+        reload_pack()
+        return finish(begin)
     clear()
     backup = ROOT / "previous.zip"
     shutil.copyfile(PACK, backup)
     staged.replace(PACK)
+    begin = time.monotonic_ns()
     try:
         reload_pack()
     except Exception:
         backup.replace(PACK)
         reload_pack()
         raise
-    return info
+    return finish(begin)
 
 
 def compile_scene(project, scene, out):

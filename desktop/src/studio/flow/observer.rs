@@ -42,6 +42,7 @@ impl Capture {
         root: PathBuf,
         req: Request,
         timing: bool,
+        reload: bool,
     ) -> Result<Self> {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)?
@@ -93,7 +94,7 @@ impl Capture {
             })
             .collect::<Result<Vec<_>>>()?;
         let path = dir.join("profile.zip");
-        let profile = req.capture_with_timing(&inputs, &path, timing)?;
+        let profile = req.capture_configured(&inputs, &path, timing, reload)?;
         let snapshot = Snapshot {
             dependencies: doc.dependencies(&lib),
             source: doc,
@@ -154,6 +155,7 @@ pub(super) struct Observer {
     selected: [bool; 7],
     runs: u32,
     timing: bool,
+    reload: bool,
     pending: Option<mpsc::Receiver<Result<Capture>>>,
     last: Option<Capture>,
     started: Instant,
@@ -246,6 +248,7 @@ impl Observer {
             selected: [true, false, false, false, false, false, false],
             runs: 0,
             timing: false,
+            reload: false,
             pending: None,
             last: None,
             started: Instant::now(),
@@ -316,7 +319,8 @@ impl Flow {
             self.root.clone(),
         );
         let timing = o.timing && o.runs > 0;
-        o.start(move || Capture::run(doc, lib, mode, root, req, timing))?;
+        let reload = o.reload;
+        o.start(move || Capture::run(doc, lib, mode, root, req, timing, reload))?;
         self.note =
             "正在采集当前快照。可以继续编辑，采样结束前请保持 Studio 和观察客户端运行。".into();
         Ok(())
@@ -409,6 +413,7 @@ impl Flow {
                                 .suffix(" 轮"),
                         );
                     });
+                    ui.checkbox(&mut o.reload,"强制重载对照").on_hover_text("仅用于对照。关闭时复用已部署的同一 ZIP。");
                     ui.add_enabled(
                         o.runs > 0,
                         egui::Checkbox::new(&mut o.timing, "双端计时 · 服务端诊断"),
@@ -437,6 +442,7 @@ impl Flow {
                         start = panels::large(ui, "采集当前快照", true);
                     }
                     section(ui, "离线查看");
+                    ui.small("单件作品可返回编辑器，打开同 ID、同时长的作品后拖入 profile.zip，用实测节奏播放。");
                     ui.add(
                         egui::TextEdit::singleline(&mut o.path)
                             .desired_width(ui.available_width())
@@ -626,6 +632,11 @@ impl Flow {
                                 for (n, clock) in r.clocks.iter().enumerate() {
                                     let ms = |k:&str| clock.longest.get(k).map_or_else(|| "—".into(),|v| format!("{v:.1}"));
                                     ui.small(format!("#{} 最长间隔 ms · 写包 {} / 网络 {} / 主线程 {}",n+1,ms("writeMs"),ms("networkMs"),ms("elapsedMs")));
+                                    if let Some(d)=&clock.deployment {
+                                        let label=match d.policy.as_str() {"resident"=>"多包常驻","reload"=>"强制重载",_=>"自动"};
+                                        let times=|t:Option<f64>| t.map_or_else(||"—".into(),|n|format!("{n:.1}"));
+                                        ui.small(format!("{label} · {} · 重载耗时 {} ms · 距上次重载 {} ms",if d.reloaded {"已重载"}else{"复用"},times(d.reload_ms),times(d.since_reload_ms)));
+                                    }
                                     if !(clock.server && clock.network) {
                                         ui.colored_label(DIM, "缺少双端计时，无法归因");
                                     }
@@ -634,6 +645,17 @@ impl Flow {
                                         .on_hover_text("写入完成指本机 Netty 回调，不能证明客户端已收到。记录线程心跳周期约 20 ms。");
                                         ui.small(format!("安全点 {:.2} ms · GC {:.2} ms",p.max_safepoint_ms,p.max_gc_ms))
                                             .on_hover_text("同一暂停可同时计入安全点和 GC，时长不能相加。");
+                                        if let Some(m)=&p.main {
+                                            let value=|v:Option<f64>| v.map_or_else(|| "—".into(), |x|format!("{x:.2}"));
+                                            if let Some(wait)=m.run_queue_ms{
+                                                ui.small(format!("主线程就绪排队 {wait:.2} ms · 采样峰值 {} ms",value(m.max_run_queue_ms)))
+                                                .on_hover_text("来自 Linux 调度器的区间采样，边界可能跨刻。");
+                                            }
+                                            ui.small(format!("主线程峰值 ms · CPU {} / 阻塞 {} / 等待 {}",value(m.max_cpu_ms),value(m.max_blocked_ms),value(m.max_waited_ms)));
+                                            ui.small(format!("函数至标记 {} / 标记 {} / 粒子 {} ms",value(m.max_before_marker_ms),value(m.max_marker_ms),value(m.max_particle_ms)))
+                                               .on_hover_text("各列是单独的峰值，可能来自不同时刻，粒子执行包含在函数区间内。");
+                                            ui.small(format!("单刻分配峰值 {} KiB · 单帧最多收 {} 刻",value(m.max_allocated_bytes.map(|a|a as f64/1024.)),m.max_ticks_per_frame.map_or_else(|| "—".into(), |x|x.to_string())));
+                                        }
                                         if p.dropped>0 { ui.colored_label(AMBER,format!("记录丢失 {} 条，归因证据不完整",p.dropped)); }
                                     } else if clock.server {
                                         ui.small("本轮没有服务端完成回调及安全点探针");
@@ -665,6 +687,13 @@ impl Flow {
                                             if lines.is_empty() {ui.small("无显著同期信号，原因待查");}
                                             for line in lines {ui.colored_label(AMBER,line).on_hover_text("同期信号不能单独确定根因");}
                                         }
+                                        if let Some(m)=&gap.main {
+                                            let opt=|v:Option<f64>|v.map_or_else(||"—".into(), |x|format!("{x:.2}"));
+                                            ui.small(format!("该刻 {:.2} ms · CPU {} / 阻塞 {} / 等待 {} ms",m.tick_ms,opt(m.cpu_ms),opt(m.blocked_ms),opt(m.waited_ms)))
+                                                .on_hover_text("经过时间减 CPU 时间不能直接作为锁等待或系统调度的证据。");
+                                            ui.small(format!("标记前 {} / 标记 {} ms · {} 条粒子 {:.3} ms · 分配 {} KiB",opt(m.before_marker_ms),opt(m.marker_ms),m.commands,m.particle_ms,opt(m.allocated_bytes.map(|x|x as f64/1024.))));
+                                        }
+                                        if let Some(n)=gap.ticks_in_frame { ui.small(format!("恢复帧内约 {n} 刻 · 20 ms 内继续追赶 {} 刻",gap.catch_up)); }
                                         let label = format!("{} t · {} {:.1} ms · {}",gap.tick,gap.phase,gap.intervals["elapsedMs"],gap.stage);
                                         if ui.link(label).on_hover_text(format!("渲染 {} 帧 · 后续 20 ms 追赶 {} 刻。跳到这次停顿。",gap.frames,gap.catch_up)).clicked() {
                                             *t = gap.tick;
@@ -849,7 +878,7 @@ fn live_capture_when_requested() -> Result<()> {
         aim: 5.5,
         shots: shots(&doc, 85),
     };
-    let mut c = Capture::run(doc.clone(), lib.clone(), 2, dir.into(), req, false)?;
+    let mut c = Capture::run(doc.clone(), lib.clone(), 2, dir.into(), req, false, false)?;
     assert!(c.snapshot.as_ref().unwrap().current(&doc, &lib));
     assert!(c.profile.report.rows[0].exact.packets > c.profile.report.rows[1].exact.packets);
     assert!(c.profile.frame(1, 85)?.starts_with(b"\x89PNG"));

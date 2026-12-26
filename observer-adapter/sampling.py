@@ -22,6 +22,7 @@ import checkpoint
 import client
 import lab
 import review
+import residency
 
 
 def request(path, body=None):
@@ -277,6 +278,11 @@ def create(args):
         length, shots = schedule(packs, args.ticks, 100 if args.tail is None else args.tail)
         plan = dict(version=client.VERSION, date=stamp, views=views, shots=shots, length=length,
                     runs=runs, packs=packs, lighting=args.lighting or "studio", aim=args.aim)
+        policy = getattr(args, "deployment", None)
+        if policy:
+            plan["deployment"] = policy
+        if policy == "resident":
+            plan["residentSha256"] = residency.digest(builds)
         checkpoint.initialize(root, plan, builds, getattr(args, "quiet_builds", False),
                               getattr(args, "compact", False))
     return root
@@ -382,6 +388,7 @@ def measure(plan, builds, root, *, keys="ABC", phases=None, progress=None, stop_
     if len(keys) < len(builds):
         raise ValueError("每个测试包都需要独立的记录编号")
     runs, length, shots = plan["runs"], plan["length"], plan["shots"]
+    deployment = residency.Deployment(plan.get("deployment", "auto"), builds, root, plan.get("residentSha256"))
     # First pass warms the client. Subsequent rounds alternate A/B and B/A.
     for n in (range(runs+1) if phases is None else phases):
         order = list(range(len(builds)))
@@ -394,13 +401,14 @@ def measure(plan, builds, root, *, keys="ABC", phases=None, progress=None, stop_
             views = [v for v in plan["views"] if not progress or f"{key}/{v}/{phase}" in progress.todo]
             if not views:
                 continue
-            lab.select(lab.deploy(source, info["id"]))
             for view in views:
                 print(f"{key} {info['id']} {view} {phase}", file=sys.stderr, flush=True)
                 dest = root / key / view / phase
                 if progress:
                     progress.prepare(dest)
+                receipt = deployment.select(source, info)
                 data = capture_pass(view, plan["aim"], info, shots, length, dest, n)
+                residency.annotate(data, receipt, dest)
                 if progress:
                     progress.complete(dest)
                 print(f"  {len(data['fences'])} ticks, {sum(f['packets'] for f in data['fences'])} packets,"

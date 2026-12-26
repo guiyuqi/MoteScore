@@ -1,4 +1,6 @@
 """Optional local observer clocks. Never subtract clocks from separate VMs."""
+import os
+import re
 import subprocess
 from pathlib import Path
 from zipfile import ZipFile
@@ -18,7 +20,45 @@ def jvm_options(root, jar):
     subprocess.run(["jar", "cf", "trace.jar", "mcfx/lab/Trace.class"], cwd=cache,check=True)
     hooks = sorted(str(p.relative_to(cache)) for p in (cache/"mcfx/lab").glob("LabAgent*.class"))
     subprocess.run(["jar", "cfm", "clock.jar", "manifest", *hooks], cwd=cache, check=True)
-    return ["-javaagent:"+str(cache/"clock.jar"), "-Xlog:gc,safepoint:file=mcfx-gc.log:uptimenanos:filesize=4M,filecount=2"]
+    options = ["-javaagent:"+str(cache/"clock.jar"), "-Xlog:gc,safepoint:file=mcfx-gc.log:uptimenanos:filesize=4M,filecount=2"]
+
+
+    if os.getenv("MCFX_PROBE_BASIC") == "1":
+        options.append("-Dmcfx.basic=true")
+    if os.getenv("MCFX_JFR") == "1":
+        if os.getenv("MCFX_PROBE_BASIC") == "1":
+            raise ValueError("JFR 需要主线程探针与时钟锚点")
+        options.append("-XX:StartFlightRecording=name=mcfx,settings=profile,disk=true,maxage=2m,maxsize=64m")
+    return options
+
+
+def snapshot_jfr(root, name):
+    """Archive once, immediately after a test, never inside a measured run."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}",name):
+        raise ValueError("无效的 JFR 名称")
+    root = root.resolve()
+    path = root / ("mcfx-"+name+".jfr")
+    if path.exists() or path.is_symlink():
+        raise FileExistsError(path)
+    with (root/"mcfx-clock.tsv").open() as f:
+        if f.readline() != "clock 2\n":
+            raise ValueError("需要新版服务端计时记录")
+        tag,pid,kind = f.readline().split()
+    if tag!="proc" or not pid.isdigit() or kind!="main1":
+        raise ValueError("没有服务端进程标记")
+    proc = Path("/proc",pid)
+    command = (proc/"cmdline").read_bytes().decode().split("\0")
+    if ((proc/"cwd").resolve(strict=True)!=root or "--nogui" not in command
+            or "-javaagent:"+str(root/"probe/clock.jar") not in command
+            or not any(s.startswith("-XX:StartFlightRecording=name=mcfx,") for s in command)):
+        raise ValueError("需要当前专用实验服上的 mcfx 录制")
+    subprocess.run(["jcmd",pid,"JFR.dump","name=mcfx","filename="+str(path)],
+                   cwd=root, check=True, timeout=60, capture_output=True)
+    path.chmod(0o600)
+    with path.open("rb") as f:
+        if f.read(4)!=b"FLR\0":
+            raise ValueError("JFR 文件头无效")
+    return path
 
 
 def join(path, plan, fences, data=None):
@@ -27,24 +67,26 @@ def join(path, plan, fences, data=None):
     prefix = plan["id"] + "|"
     expected = set(range(len(fences)))
     for attempt in range(20):
-        rows, ends, completed = {}, {}, {}
+        rows, ends, completed, main = {}, {}, {}, {}
         # The asynchronous writer can be between two records at EOF.
         content = path.read_text()
         modern = content.startswith("clock 2\n")
+        detailed = modern and content.startswith("clock 2\nproc ")
         lines = (content.rpartition("\n")[0] if modern else content).splitlines()
         for line in lines:
             if not line.startswith(prefix):
                 continue
             seq, kind, *values = line[len(prefix):].split()
-            result = {"write":rows, "end":ends, "complete":completed}.get(kind)
+            result = {"write":rows, "end":ends, "complete":completed,"main":main}.get(kind)
             if result is None or int(seq) in result:
                 raise ValueError("重复或未知的服务端时钟标记")
             result[int(seq)] = list(map(int, values))
         # A subsequent non-instrumented JVM may leave an old version-2 TSV
         # untouched. Absence of this nonce is distinct from a partial capture.
-        if not rows and not ends and not completed and (not modern or attempt == 19):
+        if not rows and not ends and not completed and not main and (not modern or attempt == 19):
             return False
-        if set(rows) == set(ends) == expected and (not modern or set(completed)==expected):
+        if (set(rows) == set(ends) == expected and (not modern or set(completed)==expected)
+                and (set(main)==expected if detailed else not main)):
             break
         time.sleep(.025)
     else:
@@ -57,6 +99,8 @@ def join(path, plan, fences, data=None):
         f.update(serverMs=(tick-origin)/1e6, functionToFenceMs=(queued-funcs)/1e6,
                  particleMs=particle/1e6, commands=count, enqueueMs=(queued-origin)/1e6,
                  writeMs=(write-origin)/1e6, tickCostMs=(ends[i][0]-tick)/1e6)
+        if detailed:
+            f["main"] = server_probe.main_thread(rows[i],ends[i],main[i])
         if modern:
             done, success = completed[i]
             if success != 1 or done < write or (i and done < completed[i-1][0]):
@@ -69,6 +113,9 @@ def join(path, plan, fences, data=None):
     if modern and data is not None:
         end=max(completed[len(fences)-1][0],ends[len(fences)-1][0])
         data["serverProbe"]=server_probe.extract(lines,path.with_name("mcfx-gc.log"),origin,end)
+        if detailed:
+            data["serverProbe"]["mainThread"]=1
+            data["serverProbe"]["processId"]=int(lines[1].split()[1])
     return True
 
 
@@ -159,6 +206,11 @@ def analyze(data, duration, threshold=100):
                 maxSaveMs=round(max(f["autoSaveMs"] for f in fs),3) if all("autoSaveMs" in f for f in fs) else None,
                 maxQueueMs=round(max(f["queueMs"] for f in fs),3) if client else None,
                 maxTickMs=round(max(f["tickCostMs"] for f in fs),3) if server else None)
+    if "deployment" in data:
+        result["deployment"]=data["deployment"]
     if "serverProbe" in data:
         result["serverProbe"] = server_probe.analyze(data["serverProbe"], fs, gaps)
+        if data["serverProbe"].get("mainThread")==1:
+            result["serverProbe"]["main"] = server_probe.summarize_main(
+                fs,data["frames"],gaps,data["serverProbe"].get("schedule",[]))
     return result
