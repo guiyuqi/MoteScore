@@ -25,6 +25,8 @@ pub(super) struct Controls {
     pub spacing: u32,
     pub forecast: Option<Forecast>,
     pub error: Option<String>,
+    load: Option<Value>,
+    pending_load: Option<std::sync::mpsc::Receiver<Result<Value>>>,
 }
 impl Default for Controls {
     fn default() -> Self {
@@ -37,6 +39,8 @@ impl Default for Controls {
             spacing: 0,
             forecast: None,
             error: None,
+            load: None,
+            pending_load: None,
         }
     }
 }
@@ -60,6 +64,8 @@ impl Studio {
     }
     pub(super) fn refresh_output(&mut self) {
         self.perf.forecast = None;
+        self.perf.load = None;
+        self.perf.pending_load = None;
         let result = self.effect.set_output(&self.perf.policy, self.perf.band());
         self.perf.error = result.err().map(|e| e.to_string());
         if let Some(msg) = &self.perf.error {
@@ -178,11 +184,79 @@ impl Studio {
         }
         Ok(())
     }
+    fn load_comparison(&mut self, ui: &mut Ui) {
+        if let Some(rx) = &self.perf.pending_load {
+            match rx.try_recv() {
+                Ok(result) => {
+                    self.perf.pending_load = None;
+                    match result {
+                        Ok(value) => self.perf.load = Some(value),
+                        Err(err) => self.message = format!("加载分析失败 · {err:#}"),
+                    }
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    ui.spinner();
+                    ui.ctx()
+                        .request_repaint_after(std::time::Duration::from_millis(80));
+                }
+                Err(_) => {
+                    self.perf.pending_load = None;
+                    self.message = "加载分析已中断".into();
+                }
+            }
+        }
+        if ui
+            .add_enabled(
+                self.perf.pending_load.is_none(),
+                egui::Button::new("比较两种导出"),
+            )
+            .clicked()
+        {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let doc = self.doc.clone();
+            let ns = self.namespace.clone();
+            let policy = self.perf.policy.clone();
+            self.perf.pending_load = Some(rx);
+            self.perf.load = None;
+            std::thread::spawn(move || {
+                let result = super::source_bytes(&doc).and_then(|bytes| {
+                    let mut a = mcfx::pack::compile_compact(&bytes, &ns, &policy)?;
+                    Ok(a.stats["compact"].take())
+                });
+                let _ = tx.send(result);
+            });
+        }
+        if let Some(v) = &self.perf.load {
+            let (a, b) = (&v["before"], &v["after"]);
+            ui.label(format!(
+                "解析命令  {} → {} 条",
+                a["commands"], b["commands"]
+            ));
+            ui.label(format!(
+                "额外堆占用估算  {} → {} MiB",
+                a["additional_heap_mib"], b["additional_heap_mib"]
+            ));
+            ui.label(format!(
+                "共享 {} 个片段，每帧最多多调用 {} 次",
+                v["shared_functions"], v["peak_extra_calls_per_frame"]
+            ));
+            ui.colored_label(
+                DIM,
+                "空世界回收后参考值。加载瞬间与播放停顿请用 Observer 实测。",
+            );
+            if v["shared_functions"].as_u64().unwrap_or_default() > 0 {
+                if ui.add_enabled(self.exporting.is_none(),egui::Button::new("导出轻量副本")).on_hover_text("保持发射顺序，写入 packs-compact。和常规包使用相同命名空间，请只安装一份。").clicked(){self.export_variant(true);}
+            } else {
+                ui.label("无可共享片段，使用常规导出即可。");
+            }
+        }
+    }
     pub(super) fn budget_inspector(&mut self, ui: &mut Ui) {
         let mut p = self.perf.policy.clone();
         if let Some(data) = self.effect.particles() {
             super::palette::breakdown(ui, data);
         }
+        ui.collapsing("加载成本与轻量导出", |ui| self.load_comparison(ui));
         let old = (self.perf.instances, self.perf.spacing, self.perf.band());
         ui.spacing_mut().item_spacing.y = 6.;
         ui.horizontal(|ui| {

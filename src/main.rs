@@ -14,6 +14,7 @@ struct Options<'a> {
     namespace: Option<&'a str>,
     output: Option<&'a str>,
     check: bool,
+    compact: bool,
     instances: Option<u32>,
     spacing: u32,
     auto: bool,
@@ -37,6 +38,10 @@ fn options<'a>(mut args: &[&'a str], command: &str) -> Result<Options<'a>> {
                     "missing --out directory"
                 );
                 out.output = Some(dir);
+                args = tail;
+            }
+            ["--compact", tail @ ..] if command == "build" && !out.compact => {
+                out.compact = true;
                 args = tail;
             }
             ["--check", tail @ ..] if command == "build" && !out.check => {
@@ -604,7 +609,7 @@ fn melee_command(file: &str, mut args: &[&str]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx trial INPUT [--project DIR] [--mode game|practice|solo|score] [--record TAPE.replay.json] [--visual-check] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx melee INPUT [--timeline] [--record TAPE.replay.json] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx accord INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list|--only ID|--all]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--check]";
+    let usage = "mcfx observe PACK.zip [B.zip] --workspace LINUX_ROOT --out PROFILE.zip\nmcfx publish --project DIR --scene ID [--scene ID ...] [--compare] [--heap-mib N] [--revision HASH] [--out FILE.zip|DIR [--check]]\nmcfx mcp --project DIR [--write]\nmcfx trial INPUT [--project DIR] [--mode game|practice|solo|score] [--record TAPE.replay.json] [--visual-check] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx melee INPUT [--timeline] [--record TAPE.replay.json] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx accord INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out FILE.zip|DIR [--check]]\nmcfx ensemble NAME COMMANDS REQUESTS DIR|FILE.zip [--project DIR] SKILL1 SKILL2 ...\nmcfx skill INPUT [--project DIR] [--timeline] [--profile PROFILE.zip] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx flight INPUT [--timeline] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx battle INPUT [--mode full|static|dynamic] [--timeline] [--library DIR] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx scene INPUT [--demo NAME|manual] [--library DIR] [--auto|--smart [--segments]] [--distance N|none] [--namespace NAME --out DIR|FILE.zip [--check]]\nmcfx project --project DIR [--check|--list|--only ID|--all]\nmcfx frame INPUT TICK [--budget PATH] [--distance N|none]\nmcfx analyze INPUT [--budget PATH] [--distance N|none] [--instances N] [--spacing T|auto]\nmcfx build INPUT --namespace NAME --out DIR [--budget PATH] [--compact] [--check]";
     match &args[..] {
         [] | ["--help"] | ["-h"] => println!("{usage}"),
         ["mcp", "--project", dir, opts @ ..] if opts.is_empty() || opts == ["--write"] => {
@@ -734,7 +739,11 @@ fn main() -> Result<()> {
             let out = opts.output.context("missing --out")?;
             let p = policy(file, &opts)?;
             let doc = fs::read(file).with_context(|| file.to_string())?;
-            let artifact = pack::compile_with(&doc, ns, &p)?;
+            let artifact = if opts.compact {
+                pack::compile_compact(&doc, ns, &p)?
+            } else {
+                pack::compile_with(&doc, ns, &p)?
+            };
             artifact.write(Path::new(out), opts.check)?;
             println!(
                 "{} {}  {}",

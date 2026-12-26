@@ -1,5 +1,7 @@
 //! One standalone, namespace-isolated datapack per build.
 mod accord;
+mod compact;
+pub use compact::compile_compact;
 mod anchor;
 mod battle;
 mod ensemble;

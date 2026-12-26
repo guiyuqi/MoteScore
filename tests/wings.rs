@@ -1533,6 +1533,6 @@ fn blossom64_four_views_layers_and_movie_match_every_tick() -> Result<()> {
             ("petals", "lot_a", "lot_c"),
             ("practice", "ripple6", "petal64"),
         ],
-        "../../hua64-1.21.8.zip",
+        "time/legacy/hua64-1.21.8.zip",
     )
 }

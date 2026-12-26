@@ -1358,6 +1358,9 @@ impl Studio {
         }
     }
     fn export(&mut self) {
+        self.export_variant(false);
+    }
+    fn export_variant(&mut self, compact: bool) {
         let (tx, rx) = mpsc::channel();
         self.exporting = Some(rx);
         self.exported = (self.workspace.project.is_none()).then(|| self.snapshot.clone());
@@ -1370,8 +1373,14 @@ impl Studio {
             let result = (|| -> Result<String> {
                 recovery::reserve(&root, 64)?;
                 let bytes = source_bytes(&doc)?;
-                let pack = pack::compile_with(&bytes, &ns, &policy)?;
-                let dir = root.join("packs").join(&ns);
+                let pack = if compact {
+                    pack::compile_compact(&bytes, &ns, &policy)?
+                } else {
+                    pack::compile_with(&bytes, &ns, &policy)?
+                };
+                let dir = root
+                    .join(if compact { "packs-compact" } else { "packs" })
+                    .join(&ns);
                 let source = save_copy(&root.join("projects"), &doc, &policy)?;
                 pack.write(&dir, false)?;
                 pack.write(&dir, true)?;
