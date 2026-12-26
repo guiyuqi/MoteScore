@@ -2338,8 +2338,20 @@ def main():
         except (OSError, ValueError) as exc:
             sys.exit(f"缓存正在使用或检查未通过。{exc}")
         return
-    with build_cache.building(CACHE):
-        run()
+    try:
+        with build_cache.building(CACHE):
+            if args[:2] == ["run", "cargo"]:
+                if args[2:3] not in (["build"], ["test"], ["clippy"], ["check"]):
+                    sys.exit("mc.py engine cargo <build|test|clippy|check> ...")
+                cargo(*args[2:])
+                return
+            run()
+    except BlockingIOError:
+        sys.exit("Observer 正在独占采样或缓存清理中，请稍后重试构建。")
+    # Let the GUI initiate exclusive Observer captures after compilation.
+    if args[:2] == ["run", "studio"]:
+        exe = CACHE / "particle-target/release" / ("mcfx-studio.exe" if os.name=="nt" else "mcfx-studio")
+        subprocess.run([exe, *args[2:]], check=True)
     if args[:2] == ["run", "windows"] or args[:1] == ["test"]:
         build_cache.after_success(CACHE, release=args[0]=="run")
 
@@ -2359,7 +2371,7 @@ def run():
         windows_bundle(args[1:])
         return
     if mode == "run" and args[:1] == ["studio"]:
-        cargo("run", "--release", "--", *args[1:], desktop=True)
+        cargo("build", "--release", desktop=True)
         return
     if mode == "run" and args[:1] != ["examples"]:
         cargo("run", "--quiet", "--release", "--", *args)

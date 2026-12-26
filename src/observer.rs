@@ -130,7 +130,22 @@ pub struct TickSample {
     pub mean_ms: f64,
 }
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerProbe {
+    pub max_write_ms: f64,
+    pub max_heartbeat_ms: f64,
+    pub max_loop_ms: f64,
+    pub max_safepoint_ms: f64,
+    pub max_gc_ms: f64,
+    pub dropped: usize,
+}
+#[derive(Deserialize)]
 pub struct Gap {
+    #[serde(rename = "completionGapMs")]
+    pub completion_gap_ms: Option<f64>,
+    #[serde(rename = "serverPauseMs")]
+    pub server_pause_ms: Option<f64>,
+    pub evidence: Option<Vec<String>>,
     pub tick: usize,
     pub stage: String,
     pub phase: String,
@@ -167,6 +182,8 @@ pub struct FrameStats {
 }
 #[derive(Deserialize)]
 pub struct ClockRound {
+    #[serde(rename = "serverProbe")]
+    pub server_probe: Option<ServerProbe>,
     #[serde(rename = "clientFrames")]
     pub client_frames: Option<FrameStats>,
     pub window: Option<SaveWindow>,
@@ -176,6 +193,47 @@ pub struct ClockRound {
     pub stalls: Vec<Gap>,
     pub server: bool,
     pub network: bool,
+}
+impl ClockRound {
+    fn check_server(&self) -> Result<()> {
+        if let Some(p) = &self.server_probe {
+            ensure!(
+                self.server
+                    && [
+                        p.max_write_ms,
+                        p.max_heartbeat_ms,
+                        p.max_loop_ms,
+                        p.max_safepoint_ms,
+                        p.max_gc_ms
+                    ]
+                    .iter()
+                    .all(|m| m.is_finite() && *m >= 0.),
+                "服务端探针时间无效"
+            );
+        }
+        for gap in &self.stalls {
+            match (
+                &self.server_probe,
+                gap.completion_gap_ms,
+                gap.server_pause_ms,
+                &gap.evidence,
+            ) {
+                (None, None, None, None) => {}
+                (Some(_), Some(span), Some(pause), Some(lines))
+                    if span.is_finite()
+                        && span >= 0.
+                        && pause.is_finite()
+                        && (0.0..=span + 0.002).contains(&pause)
+                        && lines.len() <= 256
+                        && lines
+                            .iter()
+                            .all(|line| line.len() <= 1024 && !line.contains(char::is_control)) => {
+                }
+                _ => anyhow::bail!("写入完成、暂停区间或证据记录不完整"),
+            }
+        }
+        Ok(())
+    }
 }
 #[derive(Deserialize)]
 pub struct Row {
@@ -274,6 +332,7 @@ impl Profile {
                     "时钟轮次不符"
                 );
                 for round in &row.clocks {
+                    round.check_server()?;
                     ensure!(
                         round
                             .client_frames
@@ -607,6 +666,14 @@ pub struct Request {
 }
 impl Request {
     pub fn capture(&self, inputs: &[PathBuf], out: &Path) -> Result<Profile> {
+        self.capture_with_timing(inputs, out, false)
+    }
+    pub fn capture_with_timing(
+        &self,
+        inputs: &[PathBuf],
+        out: &Path,
+        timing: bool,
+    ) -> Result<Profile> {
         ensure!(
             self.workspace.starts_with('/')
                 && (1..=3).contains(&inputs.len())
@@ -646,6 +713,10 @@ impl Request {
             "--runs",
             &self.runs.to_string(),
         ]);
+        if timing {
+            ensure!(self.runs > 0, "双端计时需要至少一轮实时播放");
+            cmd.arg("--timing");
+        }
         if !self.shots.is_empty() {
             cmd.args([
                 "--ticks",
@@ -1362,5 +1433,57 @@ impl Terrain {
             ensure!(map.region.get(key) == Some(&n), "采集范围与请求不符");
         }
         Ok(map)
+    }
+}
+
+#[cfg(test)]
+mod server_probe_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn evidence_is_optional_but_consistent() {
+        let mut round = json!({"longest":{"elapsedMs":102.},"stalls":[{
+            "tick":10,"stage":"播放","phase":"服务端","intervals":{"elapsedMs":102.},
+            "catchUp":2,"frames":1
+        }],"server":true,"network":true});
+        let check = |v: &serde_json::Value| {
+            serde_json::from_value::<ClockRound>(v.clone())
+                .unwrap()
+                .check_server()
+        };
+        check(&round).unwrap();
+        round["serverProbe"] = json!({"maxWriteMs":0.4,"maxHeartbeatMs":61.,"maxLoopMs":0.8,
+            "maxSafepointMs":55.,"maxGcMs":51.,"dropped":0});
+        assert!(check(&round).is_err());
+        round["stalls"][0]["serverPauseMs"] = json!(55.);
+        round["stalls"][0]["completionGapMs"] = json!(101.);
+        round["stalls"][0]["evidence"] = json!(["安全点重叠"]);
+        check(&round).unwrap();
+        round["stalls"][0]["serverPauseMs"] = json!(120.);
+        assert!(check(&round).is_err());
+        round["stalls"][0]["serverPauseMs"] = json!(0.);
+        round["serverProbe"]["maxGcMs"] = json!(-0.1);
+        assert!(check(&round).is_err());
+    }
+    #[test]
+    fn server_probe_archives() -> Result<()> {
+        if let Some(list) = std::env::var_os("MCFX_SERVER_PROFILES") {
+            for path in std::env::split_paths(&list) {
+                let profile = Profile::open(&path)?;
+                for r in &profile.report.rows {
+                    ensure!(
+                        !r.clocks.is_empty()
+                            && r.clocks.iter().all(|v| v
+                                .server_probe
+                                .as_ref()
+                                .is_some_and(|p| p.dropped == 0 && p.max_heartbeat_ms > 0.)),
+                        "缺少服务端探针或丢失记录 {}",
+                        path.display()
+                    );
+                }
+            }
+        }
+        Ok(())
     }
 }

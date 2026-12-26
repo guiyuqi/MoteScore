@@ -85,3 +85,24 @@ class CachePolicy(unittest.TestCase):
             self.assertTrue(all(f.is_file() for f in self.disposable))
             cache.after_success(self.root, True)
             self.assertFalse(any(f.exists() for f in self.disposable))
+
+class SamplingIsolation(unittest.TestCase):
+    def test_studio_releases_build_lock_before_opening_window(self):
+        from unittest.mock import patch
+        import workspace
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            def window(args, **kwargs):
+                self.assertIn("mcfx-studio", str(args[0]))
+                self.assertEqual(args[1:], ["test.json"])
+                with cache._lock(root/"mcfx-build.lock", True):
+                    pass
+            with patch.object(workspace, "CACHE", root), patch.object(workspace, "cargo") as build, \
+                    patch.object(workspace.subprocess, "run", side_effect=window) as launch, \
+                    patch("sys.argv", ["workspace.py","run","studio","test.json"]):
+                workspace.main()
+                build.assert_called_once_with("build", "--release", desktop=True)
+                launch.assert_called_once()
+                with cache._lock(root/"mcfx-build.lock", True), self.assertRaises(SystemExit):
+                    workspace.main()
+                build.assert_called_once()

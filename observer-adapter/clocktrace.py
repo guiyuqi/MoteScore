@@ -1,0 +1,162 @@
+"""Optional local observer clocks. Never subtract clocks from separate VMs."""
+import subprocess
+from pathlib import Path
+from zipfile import ZipFile
+import time
+import server_probe
+
+
+def jvm_options(root, jar):
+    cache = root / "probe"
+    cache.mkdir(exist_ok=True)
+    src = Path(__file__).with_name("probe")
+    with ZipFile(jar) as server:
+        (cache / "asm.jar").write_bytes(server.read("META-INF/libraries/org/ow2/asm/asm/9.6/asm-9.6.jar"))
+    subprocess.run(["javac", "-cp", "asm.jar", "-d", ".", str(src / "LabAgent.java"), str(src / "Trace.java")],
+                   cwd=cache, check=True)
+    (cache / "manifest").write_text("Premain-Class: mcfx.lab.LabAgent\nBoot-Class-Path: trace.jar\nClass-Path: asm.jar\n")
+    subprocess.run(["jar", "cf", "trace.jar", "mcfx/lab/Trace.class"], cwd=cache,check=True)
+    hooks = sorted(str(p.relative_to(cache)) for p in (cache/"mcfx/lab").glob("LabAgent*.class"))
+    subprocess.run(["jar", "cfm", "clock.jar", "manifest", *hooks], cwd=cache, check=True)
+    return ["-javaagent:"+str(cache/"clock.jar"), "-Xlog:gc,safepoint:file=mcfx-gc.log:uptimenanos:filesize=4M,filecount=2"]
+
+
+def join(path, plan, fences, data=None):
+    if not path.exists():
+        return False
+    prefix = plan["id"] + "|"
+    expected = set(range(len(fences)))
+    for attempt in range(20):
+        rows, ends, completed = {}, {}, {}
+        # The asynchronous writer can be between two records at EOF.
+        content = path.read_text()
+        modern = content.startswith("clock 2\n")
+        lines = (content.rpartition("\n")[0] if modern else content).splitlines()
+        for line in lines:
+            if not line.startswith(prefix):
+                continue
+            seq, kind, *values = line[len(prefix):].split()
+            result = {"write":rows, "end":ends, "complete":completed}.get(kind)
+            if result is None or int(seq) in result:
+                raise ValueError("重复或未知的服务端时钟标记")
+            result[int(seq)] = list(map(int, values))
+        if not modern and not rows and not ends:
+            return False
+        if set(rows) == set(ends) == expected and (not modern or set(completed)==expected):
+            break
+        time.sleep(.025)
+    else:
+        raise ValueError("服务端计时不完整")
+    origin=rows[0][0]
+    for i,f in enumerate(fences):
+        tick, funcs, particle, count, queued, write=rows[i]
+        if not (0 < tick <= funcs <= queued <= write and ends[i][0]>=queued):
+            raise ValueError("服务端计时顺序异常")
+        f.update(serverMs=(tick-origin)/1e6, functionToFenceMs=(queued-funcs)/1e6,
+                 particleMs=particle/1e6, commands=count, enqueueMs=(queued-origin)/1e6,
+                 writeMs=(write-origin)/1e6, tickCostMs=(ends[i][0]-tick)/1e6)
+        if modern:
+            done, success = completed[i]
+            if success != 1 or done < write or (i and done < completed[i-1][0]):
+                raise ValueError("Netty 完成回调失败或时序异常")
+            f["completeMs"] = (done-origin)/1e6
+        if len(ends[i]) == 2:
+            if not 0 <= ends[i][1] <= ends[i][0]-tick:
+                raise ValueError("自动存档计时异常")
+            f['autoSaveMs'] = ends[i][1]/1e6
+    if modern and data is not None:
+        end=max(completed[len(fences)-1][0],ends[len(fences)-1][0])
+        data["serverProbe"]=server_probe.extract(lines,path.with_name("mcfx-gc.log"),origin,end)
+    return True
+
+
+def remaining(path):
+    """Only a fresh heartbeat from this Linux host is suitable for planning."""
+    try:
+        with path.open("rb") as stream:
+            stream.seek(max(0,stream.seek(0,2)-8192))
+            for line in reversed(stream.read().splitlines()):
+                if line.startswith(b"next "):
+                    _, when, ticks = line.split()
+                    if 0 <= time.monotonic_ns()-int(when) <= 1_500_000_000:
+                        return int(ticks)
+                    break
+    except (FileNotFoundError,ValueError):
+        pass
+    return None
+
+
+def wait_window(path, length):
+    """Delay arming, never slow down playback or suppress world saves."""
+    start = time.monotonic()
+    until = remaining(path)
+    if until is None or length > 500:
+        return dict(status="unavailable")
+    if until > length+40:
+        return dict(status="clear", before=until)
+    import sys
+    print(f"约 {until} 刻后自动存档，等待下一播放窗口", file=sys.stderr, flush=True)
+    while time.monotonic()-start < min(30, 4+until/20):
+        time.sleep(.25)
+        after = remaining(path)
+        if after is not None and after > length+40:
+            return dict(status="waited", before=until, after=after,
+                        seconds=round(time.monotonic()-start,2))
+    return dict(status="timeout", before=until)
+
+
+def analyze(data, duration, threshold=100):
+    """Attribute a late marker to the largest new delay; never label it packet loss."""
+    import math
+    fs = data["fences"]
+    if data["plan"]["mode"] != "live" or len(fs)<2:
+        return None
+    if [f["tick"] for f in fs] != list(range(len(fs))) or not math.isfinite(threshold) or threshold<=0:
+        raise ValueError("无效的时钟序列或停顿阈值")
+    server = all("writeMs" in f for f in fs)
+    client = all(f.get("queueMs",-1)>=0 for f in fs)
+    clocks = (["serverMs","enqueueMs","writeMs"] if server else []) + (["networkMs"] if client else []) + ["elapsedMs"]
+    names = ["服务端推进","发射与调度","服务端写包","写包至网络回调","客户端排队"]
+    gaps=[]
+    gc = all(f.get("gcMs",-1)>=0 and f.get("gcCount",-1)>=0 for f in fs)
+    max_gc = 0
+    longest=dict.fromkeys(clocks,0)
+    for i,(a,b) in enumerate(zip(fs,fs[1:]),1):
+        diff = [b[name]-a[name] for name in clocks]
+        if not all(math.isfinite(ms) and ms>=0 for ms in diff):
+            raise ValueError("计时倒退或无效")
+        for name, delta in zip(clocks,diff):
+            longest[name]=max(longest[name], round(delta,3))
+        if gc:
+            delta_gc = b["gcMs"] - a["gcMs"]
+            delta_count = b["gcCount"] - a["gcCount"]
+            if min(delta_gc,delta_count) < 0:
+                raise ValueError("客户端 GC 计数倒退")
+            max_gc = max(max_gc,delta_gc)
+        if diff[-1]<=threshold:
+            continue
+        where = "证据不足"
+        if server and client:
+            delay=[diff[0]-50]+[y-x for x,y in zip(diff,diff[1:])]
+            where=names[delay.index(max(delay))]
+            if where == "服务端推进" and a.get("autoSaveMs",0) >= max(25,delay[0]/2):
+                where="服务端自动存档"
+        longest_frame=max([r["intervalMs"] for r in data["frames"] if "intervalMs" in r and r["tick"]==i-1] or [0])
+        if where=="写包至网络回调" and longest_frame>=100:
+            where+="（同刻长帧）"
+        gaps.append(dict(tick=i, phase="播放" if i<duration else "尾段",stage=where,
+                         intervals=dict(zip(clocks,map(lambda x:round(x,3),diff))),
+                         clientGcMs=delta_gc if gc else None,clientGcCount=delta_count if gc else None,
+                         longestFrameMs=round(longest_frame,3),
+                         autoSaveMs=round(a["autoSaveMs"],3) if "autoSaveMs" in a else None,
+                         catchUp=sum(f["elapsedMs"]-b["elapsedMs"]<=20 for f in fs[i+1:]),
+                         frames=sum(r["tick"]==i-1 for r in data["frames"])))
+    import frames
+    result = dict(server=server,network=client,longest=longest,stalls=gaps,clientFrames=frames.report(data,duration),
+                window=data.get("saveWindow"),maxGcMs=max_gc if gc else None,
+                maxSaveMs=round(max(f["autoSaveMs"] for f in fs),3) if all("autoSaveMs" in f for f in fs) else None,
+                maxQueueMs=round(max(f["queueMs"] for f in fs),3) if client else None,
+                maxTickMs=round(max(f["tickCostMs"] for f in fs),3) if server else None)
+    if "serverProbe" in data:
+        result["serverProbe"] = server_probe.analyze(data["serverProbe"], fs, gaps)
+    return result

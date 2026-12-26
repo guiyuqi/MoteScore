@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCFX Observer · 粒子实测</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1240px;background:#0b1019;color:#e9f1fb;font:15px/1.6 system-ui,sans-serif;padding:30px 4% 70px;font-variant-numeric:tabular-nums}
+header,nav,.inline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #354154;padding-bottom:15px}header b{letter-spacing:2px;color:#94cfff}p,small,summary{color:#9caec6}h1{font-size:clamp(22px,3vw,32px);margin:21px 0 8px}h2{font-size:20px;margin:28px 0 10px}
+article,section{background:#131d2b;border:1px solid #29384c;border-radius:14px;padding:16px;margin:12px 0}
+button{font:inherit;font-size:14px;color:#c4d5ed;background:#192739;border:1px solid #31435a;cursor:pointer;padding:5px 11px;border-radius:7px;margin:2px}
+button[aria-pressed=true],button:hover{background:#c6e3ff;color:#16263b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px}
+img{width:100%;display:block;border-radius:8px;margin:10px 0}img:hover{outline:1px solid #b9dfff}
+canvas{width:100%;height:205px;display:block;cursor:crosshair}
+input{width:100%;accent-color:#b9dfff}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:8px;text-align:right;border-bottom:1px solid #28364a}th{font-weight:400;color:#a5b8d2}th:first-child,td:first-child{text-align:left}.scroll{overflow:auto}summary{cursor:pointer}#warn{color:#ffd08d}#tip{min-height:25px;font-size:14px}
+</style>
+<header><b>MCFX &nbsp; / &nbsp; OBSERVER</b><small id="setup"></small></header>
+<nav><h1 id="heading"></h1><div id="views"></div></nav>
+<div id="warn"></div>
+<h2>01　精确回放 · 粒子队列</h2>
+<div class="scroll" id="peaks"></div>
+<div class="scroll" id="anchors"></div>
+<div class="scroll" id="flights"></div>
+<div class="scroll" id="skills"></div>
+<div class="scroll" id="areas"></div>
+<div class="scroll" id="chains"></div>
+<section>
+<nav><strong id="legend"></strong><div id="metrics"></div></nav>
+<canvas id="plot"></canvas><input id="cursor" type="range" min="0" aria-label="选择 Tick">
+<div id="tip"></div>
+</section>
+<p>每个场景 Tick 推进一次客户端粒子模拟，按渲染层遍历存活对象。总数包含视野外的粒子。满队列挤出指新粒子入队时被移除的旧粒子，和自然消失分开计数。</p>
+<h2>02　同 Tick 截图</h2>
+<div id="shots"></div><div class="grid" id="pics"></div>
+<h2>03　实时播放 · 客户端性能</h2>
+<div id="perf" class="scroll"></div>
+<p id="note"></p>
+<details open><summary>服务端与客户端时钟 · 最大间隔（ms，含尾段）</summary>
+<h3>客户端帧时间含余辉观测段</h3>
+<div class="scroll" id="frameSummary"></div>
+<p>超过 50 ms 的帧按渲染入口计时。分段是所在区间，心跳及 GC 是同期证据。窗口交换含驱动等待，无法单独测 GPU。主机空白表示缺测，0 表示当时未记录到延迟。1% 低帧率按最慢 1% 平均帧时间换算。</p>
+<div class="scroll" id="incidents"></div>
+<div id="clocks" class="scroll"></div>
+<div id="serverEvidence" class="scroll"></div><div class="scroll" id="delays"></div>
+<p>提交至完成指服务端 Netty Future 回调耗时。安全点重叠仅比较服务端相邻完成时间。GC 暂停和安全点可能重叠。心跳约每 20 ms 记录一次，事件循环列为任务等待耗时。单位均为毫秒。</p>
+<p>按刻编号比较各端相邻间隔。阶段表示新增等待最多的位置，写包指 Netty 提交返回，网络指客户端解码回调。追赶为之后 20 ms 内处理的刻数。缺少时钟时保留空值。</p></details>
+<details><summary>单轮结果与粒子更新耗时</summary><div id="rounds" class="scroll"></div></details>
+<p>帧间隔包含限帧等待。粒子更新耗时只覆盖 ParticleManager.tick 的 CPU 耗时，不包含网络解码与 GPU 绘制。实时播放保持原版推进，逐帧关联最近收到的服务端序号，可能出现多帧对应同一 Tick 或跨 Tick。精确回放的截图开销已排除。</p>
+<script>
+const data=/*DATA*/;
+const {plan,rows,charts,settings}=data, $=id=>document.getElementById(id);
+const colors=['#66ddff','#ffb772','#7cdeb3'], metricNames={alive:'存活总数',evicted:'满队列挤出',packets:'接收粒子包'};
+let view=plan.views[0],metric='alive',shot=plan.shots.includes(86)?86:plan.shots[0],selected=[];
+const fmt=n=>typeof n==='number'?n.toLocaleString('en-US'):n;
+$('setup').textContent=[plan.version,settings.width+' × '+settings.height,settings.maxFps+' FPS 上限',settings.particles,plan.lighting,plan.date.slice(0,8)].join('　·　');
+$('heading').textContent=plan.packs.map(p=>p.id).join('  /  ');
+$('warn').textContent=data.warnings.join(' · ');
+$('cursor').max=plan.length-1;
+function buttons(id,options,value,action){
+ const box=$(id); box.replaceChildren();
+ for(const [v,label] of options){const b=document.createElement('button');b.textContent=label;
+ b.setAttribute('aria-pressed',String(v===value));b.onclick=()=>action(v);box.append(b)}
+}
+function table(id,labels,entries){
+ const t=document.createElement('table');
+ [labels,...entries].forEach((row,i)=>{const tr=t.insertRow();row.forEach(value=>{
+ const cell=document.createElement(i?'td':'th');cell.textContent=fmt(value);tr.append(cell)})});
+ $(id).replaceChildren(t)
+}
+function series(i,t){return metric==='packets'?charts[i].packets[t]:charts[i].samples[t][metric]}
+function plot(){
+ const t=+$('cursor').value, canvas=$('plot'),w=canvas.clientWidth,h=canvas.clientHeight,scale=devicePixelRatio||1;
+ canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
+ const max=Math.max(1,...selected.map(i=>Math.max(...charts[i].samples.map((_,t)=>series(i,t)))));
+ const x=t=>55+(w-69)*t/Math.max(1,plan.length-1),y=v=>h-27-(h-49)*v/max;
+ ctx.font='12px system-ui';ctx.fillStyle='#9eb2cb';ctx.strokeStyle='#26384b';
+ for(let n=0;n<=4;n++){const val=Math.round(max*n/4);ctx.fillText(fmt(val),0,y(val)+4);ctx.fillRect(x(0),y(val),w-69,.25)}
+ for(let n=0;n<=4;n++){let k=Math.round((plan.length-1)*n/4);ctx.fillText(k,x(k)-9,h-5)}
+ selected.forEach((i,n)=>{ctx.strokeStyle=colors[n];ctx.lineWidth=1.8;ctx.beginPath();charts[i].samples.forEach((s,k)=>ctx.lineTo(x(k),y(series(i,k))));ctx.stroke()});
+ ctx.fillStyle='#fff';ctx.fillRect(x(t),9,1,h-34);
+ $('tip').textContent='T '+t+'　'+selected.map(i=>rows[i].key+'　'+fmt(series(i,t))+' '+metricNames[metric]).join('　　 ');
+}
+$('cursor').oninput=plot;
+$('plot').onpointermove=e=>{$('cursor').value=Math.round((e.offsetX-55)/($('plot').clientWidth-69)*(plan.length-1));plot()};
+window.onresize=plot;
+function pictures(){
+ buttons('shots',plan.shots.map(t=>[t,'T '+t]),shot,t=>{shot=t;pictures()});
+ $('cursor').value=shot;plot();$('pics').replaceChildren();
+ selected.forEach((i,n)=>{
+ const s=charts[i].samples[shot],box=document.createElement('article'),title=document.createElement('b'),a=document.createElement('a'),img=new Image(),desc=document.createElement('small');
+ title.style.color=colors[n];title.textContent=rows[i].id+'  ·  T '+shot;
+ img.src=charts[i].images?'data:image/png;base64,'+charts[i].images[shot]:rows[i].key+'/'+view+'/exact/'+String(shot).padStart(4,'0')+'.png';img.alt=title.textContent;a.href=img.src;a.download=view+'-'+rows[i].key+'-'+shot+'.png';a.append(img);
+ desc.textContent='存活 '+fmt(s.alive)+'　挤出 '+fmt(s.evicted)+'　'+Object.entries(s.layers).map(([k,v])=>k.replace('PARTICLE_SHEET_','')+' '+fmt(v)).join('　');
+ box.append(title,a,desc);$('pics').append(box)
+ })
+}
+function render(){
+ selected=rows.map((r,i)=>i).filter(i=>rows[i].view===view);
+ buttons('views',plan.views.map(v=>[v,v]),view,v=>{view=v;render()});
+ const list=selected.map(i=>rows[i]);
+ const flights=list.filter(r=>r.battle?.flight);
+ $('flights').replaceChildren();
+ if(flights.length) table('flights',['版本','并发','完成','命中','撞墙/地','到期','丢失','探测','函数行峰值估算','选择器位置','标记峰值','实时 MSPT 均值'],
+ flights.map(({id,battle:b,battleLive})=>{
+   const ms=battleLive.flatMap(r=>r.mspt.map(x=>x.meanMs));
+   return [id,b.max,b.done,b.hits,b.walls,b.expired,b.lost,b.probes,b.peakops,b.scans,b.objects,ms.length?(ms.reduce((a,x)=>a+x,0)/ms.length).toFixed(2):'—'];
+ }));
+ const zones=flights.filter(r=>r.battle.areas);
+ $('areas').replaceChildren();
+ if(zones.length) table('areas',['版本','判定','受击','范围外','高度差','重复保护','预演与实测（含实时轮）'],
+   zones.map(({id,battle:b,battleLive:l})=>[id,b.ztests,b.zhit,b.zout,b.zheight,b.zrepeat,[b,...l].every(x=>x.consistent)?'逐项一致':'存在差异或截断']));
+ const skills=flights.filter(r=>r.battle.skill);
+ $('skills').replaceChildren();
+ if(skills.length) table('skills',['版本','施法','发射','结束','取消','打断','区域','回调节点','外部事件'],
+   skills.map(({id,battle:b})=>[id,b.starts,b.shots,b.arrived,b.canceled,b.cut,b.zones,b.hooks,b.signals]));
+ const chains=flights.filter(r=>r.battle.chain);
+ $('chains').replaceChildren();
+ if(chains.length) table('chains',['版本','子效果','完成','新建峰值','在途峰值','预算拦截','概率跳过','子弹碰撞','目标丢失'],
+   chains.map(({id,battle:b})=>[id,b.children,b.ended,b.born,b.chpeak,b.blocked,b.skipped,b.impacts,b.chlost]));
+ const bound=list.filter(r=>r.battle?.anchors);
+ $('anchors').replaceChildren();
+ if(bound.length) table('anchors',['版本','最大并发','锁定','判定','命中','躲开','丢失','保障发射','漏发'],
+   bound.map(({id,battle:b})=>[id,b.max,b.locked,b.checks,b.hits,b.dodged,b.lost,b.guard?b.shown+'/'+b.need:'—',b.miss??'—']));
+ table('peaks',['版本','粒子包','存活峰值','峰值 Tick','单层峰值','挤出次数','受影响 Tick 数','末次存活 Tick'],list.map(r=>{
+ let s=r.exact;return [r.id,s.packets,s.peak,s.peakTick,Math.max(0,...Object.values(s.layers)),s.evictions,s.affectedTicks,s.lastAlive<0?'—':s.lastAlive]}));
+ $('legend').replaceChildren();list.forEach((r,n)=>{const mark=document.createElement('span');mark.style.color=colors[n];mark.textContent='━ '+r.id+'　';$('legend').append(mark)});
+ function metrics(){buttons('metrics',Object.entries(metricNames),metric,v=>{metric=v;metrics();plot()})}
+ metrics();pictures();
+ if(!plan.runs){$('note').textContent='此批次仅精确回放';return}
+ const labels=['版本','FPS','帧 P50 ms','P95 ms','P99 ms','> 16.67 ms','> 33.33 ms','总帧数','粒子更新 P95 ms'];
+ function stats(id,p){return [id,p.fps,p.frameMs.p50,p.frameMs.p95,p.frameMs.p99,p.over16,p.over33,p.frameMs.n,p.particleMs.p95]}
+ table('perf',labels,list.map(r=>stats(r.id,r.perf)));
+ const clocks=list.flatMap(r=>(r.clocks||[]).map((c,i)=>[r.id+' #'+(i+1),c]));
+ const traces=clocks.filter(([,c])=>c.clientFrames).map(([id,c])=>[id,c.clientFrames]);
+ table('frameSummary',['轮次','P95','P99','P99.9','最长 ms','1% 低 FPS','>50','>100','>200 ms','堆峰值 MiB','主机样本'],traces.map(([id,c])=>[id,c.p95,c.p99,c.p999,c.worst,c.low,...c.over,c.heapMiB,c.hostSamples]));
+ table('incidents',['轮次','刻','帧','阶段','间隔 ms','伴随信号','渲染','窗口交换','建粒','更新','主线程 CPU','JVM 心跳','主机延迟','GC 增量'],traces.flatMap(([id,c])=>c.incidents.map(s=>[id,s.tick,s.index,s.phase,s.ms,s.stage,...Object.values(s.parts),s.cpuMs,s.watchdogMs,s.hostMs??'—',s.gcMs??'—'])));
+ table('clocks',['版本','服务端推进','入队','写包','网络','主线程','排队耗时','自动存档 ms','客户端 GC 增量 ms','采样等待 s','超限'],clocks.map(([id,c])=>[id,...['serverMs','enqueueMs','writeMs','networkMs','elapsedMs'].map(k=>c.longest[k]??'—'),c.maxQueueMs??'—',c.maxSaveMs??'—',c.maxGcMs??'—',c.window?.seconds??(c.window?.status==='clear'?0:'—'),c.stalls.length]));
+ table('serverEvidence',['轮次','提交至完成','记录线程心跳','事件循环','安全点','服务端 GC 暂停','记录丢弃'],clocks.filter(([,c])=>c.serverProbe).map(([id,c])=>[id,...['maxWriteMs','maxHeartbeatMs','maxLoopMs','maxSafepointMs','maxGcMs','dropped'].map(k=>c.serverProbe[k]??'—')]));
+ table('delays',['版本','刻','阶段','主要等待','间隔 ms','渲染帧','最长帧 ms','客户端 GC 增量 ms','追赶刻数','完成间隔','安全点重叠','同期记录'],clocks.flatMap(([id,c])=>c.stalls.map(s=>[id,s.tick,s.phase,s.stage,s.intervals.elapsedMs,s.frames,s.longestFrameMs??'—',s.clientGcMs??'—',s.catchUp,s.completionGapMs??'—',s.serverPauseMs??'—',s.evidence?.join(' · ')||'—'])));
+ table('rounds',labels,list.flatMap(r=>r.rounds.map((p,j)=>stats(r.id+' #'+(j+1),p))));
+ $('note').textContent='按 T 0 至 '+(Math.max(...plan.packs.map(p=>p.duration))-1)+' 合并 '+plan.runs+' 轮原版播放的样本，排除额外余辉观测段。帧间隔和更新耗时越低越好。'
+}
+render();
+</script>
+</html>
