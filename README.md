@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.63.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.64.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.63.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.64.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 水镜 · 花时与初绽
+
+[事件图案动画与分层编排](docs/EVENT-ANIMATION.md) · [从空白工程画一朵花](docs/CLIP-EDIT.md) · [八件作品与对照](examples/BLOSSOM.md) · [播放停顿定位](docs/CLOCK.md)
+
+在「水镜 · 初绽」的第 138 刻进入「视图 → 粒子物理 → 图案」。选中水滴入池事件，点「编辑片段」。往前拖动 +16 的菱形，看这朵花早一点打开。再打开「水镜 · 花时」，看看八滴水怎样各自开花。
+
+![在视口中编辑花时的造型与分层时间轴](docs/images/blossom.png)
 
 ## 水镜 · 生莲与一瓣
 

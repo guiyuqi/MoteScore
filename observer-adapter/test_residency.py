@@ -3,6 +3,7 @@ from contextlib import ExitStack
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import unittest
@@ -12,6 +13,16 @@ import zipfile
 import checkpoint
 import lab
 import residency
+
+
+class TelemetryTemplateTests(unittest.TestCase):
+    def test_all_script_targets_exist_in_compact_and_standalone_template(self):
+        template = Path(__file__).with_name("telemetry.html").read_text(encoding="utf-8")
+        ids = re.findall(r' id="([^"]+)"', template)
+        refs = set(re.findall(r"(?:\$|table|buttons)\('([^']+)'", template))
+        self.assertTrue({"thread", "threadSection", "threadDelays", "deployments"} <= refs)
+        self.assertEqual(set(), refs - set(ids))
+        self.assertEqual(len(ids), len(set(ids)))
 
 
 class ResidentTests(unittest.TestCase):

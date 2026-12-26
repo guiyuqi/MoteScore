@@ -15,7 +15,10 @@ macro_rules! choices {
     }
 }
 mod event;
-pub use event::{Attach, Binding, Direction, EventPose, Glyph, Instance, Tier};
+pub use event::{
+    Attach, Binding, Clip, ClipLayer, CurveEase, Direction, EventPose, Glyph, Instance, LayerStats,
+    PoseKey, Tier,
+};
 choices!(Material, Stone, Water, Ice, Metal, Mud, Leaf, Shield);
 choices!(Kind, Rain, Spark, Feather, Light);
 choices!(Origin, World, Layer, Point, All, Array, Stream);

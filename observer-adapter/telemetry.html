@@ -43,6 +43,17 @@ input{width:100%;accent-color:#b9dfff}table{width:100%;border-collapse:collapse;
 <div class="scroll" id="incidents"></div>
 <div id="clocks" class="scroll"></div>
 <div id="serverEvidence" class="scroll"></div><div class="scroll" id="delays"></div>
+<div id="threadSection" hidden>
+<h3>服务端主线程</h3>
+<div id="thread" class="scroll"></div>
+<p>上表各项为单轮峰值，下表按超限刻列出同期数据。时长单位为毫秒。主线程 CPU 时间只计算实际执行时间，整刻时间还包含等待。Linux 就绪时间是异步采样增量，不能逐项相加。</p>
+<div id="threadDelays" class="scroll" hidden></div>
+</div>
+<div id="deploymentSection" hidden>
+<h3>开播前部署</h3>
+<div id="deployments" class="scroll"></div>
+<p>重载耗时包含服务端确认，未重载时沿用已部署内容。末列是最近一次已知重载确认到首刻的间隔。两项均在播放计时之外。</p>
+</div>
 <p>提交至完成指服务端 Netty Future 回调耗时。安全点重叠仅比较服务端相邻完成时间。GC 暂停和安全点可能重叠。心跳约每 20 ms 记录一次，事件循环列为任务等待耗时。单位均为毫秒。</p>
 <p>按刻编号比较各端相邻间隔。阶段表示新增等待最多的位置，写包指 Netty 提交返回，网络指客户端解码回调。追赶为之后 20 ms 内处理的刻数。缺少时钟时保留空值。</p></details>
 <details><summary>单轮结果与粒子更新耗时</summary><div id="rounds" class="scroll"></div></details>
@@ -137,6 +148,13 @@ function render(){
  table('incidents',['轮次','刻','帧','阶段','间隔 ms','伴随信号','渲染','窗口交换','建粒','更新','主线程 CPU','JVM 心跳','主机延迟','GC 增量'],traces.flatMap(([id,c])=>c.incidents.map(s=>[id,s.tick,s.index,s.phase,s.ms,s.stage,...Object.values(s.parts),s.cpuMs,s.watchdogMs,s.hostMs??'—',s.gcMs??'—'])));
  table('clocks',['版本','服务端推进','入队','写包','网络','主线程','排队耗时','自动存档 ms','客户端 GC 增量 ms','采样等待 s','超限'],clocks.map(([id,c])=>[id,...['serverMs','enqueueMs','writeMs','networkMs','elapsedMs'].map(k=>c.longest[k]??'—'),c.maxQueueMs??'—',c.maxSaveMs??'—',c.maxGcMs??'—',c.window?.seconds??(c.window?.status==='clear'?0:'—'),c.stalls.length]));
  table('serverEvidence',['轮次','提交至完成','记录线程心跳','事件循环','安全点','服务端 GC 暂停','记录丢弃'],clocks.filter(([,c])=>c.serverProbe).map(([id,c])=>[id,...['maxWriteMs','maxHeartbeatMs','maxLoopMs','maxSafepointMs','maxGcMs','dropped'].map(k=>c.serverProbe[k]??'—')]));
+ const deployments=clocks.filter(([,c])=>c.deployment);
+ $('deploymentSection').hidden=!deployments.length;
+ table('deployments',['轮次','部署策略','部署内容','本轮重载','重载耗时 ms','距重载完成 ms'],deployments.map(([id,c])=>{
+  const d=c.deployment;
+  return [id,({auto:'自动',resident:'多包常驻',reload:'强制重载'})[d.policy]??d.policy,
+   d.changed?'换包':'同包',d.reloaded?'是':'否',d.reloadMs??'—',d.sinceReloadMs??'—']
+ }));
  const threads=clocks.filter(([,c])=>c.serverProbe?.main);
  $('threadSection').hidden=!threads.length;
  table('thread',['轮次','整刻 ms','CPU ms','分配 KiB','锁阻塞 ms','等待 ms','函数至标记入口','标记入口至入队','粒子命令','Linux 就绪峰值','每帧最多刻数'],threads.map(([id,c])=>{

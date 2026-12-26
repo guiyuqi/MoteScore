@@ -163,3 +163,5 @@ python3 mc-tools/mc.py server lab profile A.zip B.zip --views side --runs 4 --ti
 前四组分别重启，最大堆均为 3072 MiB。后四组延续默认进程。重载统计不包括各组的开始准备、预加载和结束恢复。两个同包组均使用 B，两个双包组均按 ABAB 播放。常驻方式在这四次切换中省掉了约 2.13 秒重载。各组轮次少、执行顺序固定，不能据此推断使用常驻包或某一收集器就能消除长间隔。
 
 开发环境从引擎目录运行 `MCFX_STEADY_STUDY="$PWD/dist/studies/steady" cargo test --locked --test wings -- steady631` 复核 24 轮原始标记、主线程计时和 JFR 文件。独立的启动检查与人工干预对照不计入上表。
+
+[0.63.1 与 0.64 告警留档](playback-0631-0640.json) 保留各组统计、花时的逐次异常和两份原始统计文件的 SHA-256。未脱敏的 JVM 记录仅在本地保存。

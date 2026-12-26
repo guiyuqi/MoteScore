@@ -86,6 +86,52 @@
         "resource":{"type":"string"}
       }
     },
+    "eventPoseKey":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "tick":{"type":"integer","minimum":0,"maximum":255},
+        "ease":{"enum":["linear","step","smooth","ease_in","ease_out"]},
+        "offset":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-16,"maximum":16}},
+        "angle":{"type":"number","minimum":-1080,"maximum":1080},
+        "scale":{"type":"number","minimum":0.01,"maximum":16},
+        "size":{"type":"number","minimum":0.01,"maximum":4},
+        "color":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":0,"maximum":1}},
+        "light":{"type":"number","minimum":0,"maximum":2},
+        "open":{"type":"number","minimum":0,"maximum":1},
+        "height":{"type":"number","minimum":-4,"maximum":4},
+        "width":{"type":"number","minimum":0.05,"maximum":4},
+        "reveal":{"type":"number","minimum":0,"maximum":1},
+        "points":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-16,"maximum":16}}}
+      }
+    },
+    "eventClipLayer":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "name":{"type":"string","maxLength":48},
+        "enabled":{"type":"boolean"},
+        "priority":{"type":"integer","minimum":0,"maximum":9},
+        "start":{"type":"integer","minimum":0,"maximum":255},
+        "duration":{"type":"integer","minimum":1,"maximum":256},
+        "interval":{"type":"integer","minimum":1,"maximum":64},
+        "shape":{"enum":["ring","lotus","thread","star","draw"]},
+        "petals":{"type":"integer","minimum":3,"maximum":12},
+        "count":{"type":"integer","minimum":1,"maximum":32},
+        "attach":{"enum":[null,"world","surface","particle"]},
+        "inherit_color":{"type":["number","null"],"minimum":0,"maximum":1},
+        "inherit_size":{"type":["number","null"],"minimum":0,"maximum":1},
+        "keys":{"type":"array","minItems":1,"maxItems":32,"items":{"$ref":"#/$defs/eventPoseKey"}}
+      },
+      "if":{"required":["shape"],"properties":{"shape":{"const":"draw"}}},
+      "then":{"required":["keys"],"properties":{"keys":{"items":{"required":["points"],"properties":{"points":{"minItems":1}}}}}}
+    },
+    "eventClip":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "name":{"type":"string","maxLength":48},
+        "smart":{"type":"boolean"},
+        "layers":{"type":"array","minItems":1,"maxItems":8,"items":{"$ref":"#/$defs/eventClipLayer"}}
+      }
+    },
     "eventPattern":{
       "type":"object","additionalProperties":false,
       "properties":{
@@ -97,6 +143,7 @@
         "shape":{"enum":["ring","lotus","thread","star","draw","pattern"]},
         "points":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-16,"maximum":16}}},
         "pattern":{"type":["object","null"],"additionalProperties":false,"required":["linked","source"],"properties":{"linked":{"type":"boolean"},"source":{"$ref":"#"}}},
+        "clip":{"anyOf":[{"type":"null"},{"$ref":"#/$defs/eventClip"}]},
         "ink":{"$ref":"#/$defs/independentInk"},
         "color":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":0,"maximum":1}},
         "offset":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-16,"maximum":16}},
@@ -123,7 +170,7 @@
         {"if":{"required":["shape"],"properties":{"shape":{"const":"draw"}}},
          "then":{"required":["points"],"properties":{"points":{"minItems":1}}}},
         {"if":{"required":["shape"],"properties":{"shape":{"const":"pattern"}}},
-         "then":{"required":["pattern"],"properties":{"pattern":{"type":"object"}}},
+         "then":{"required":["pattern"],"properties":{"pattern":{"type":"object"},"clip":{"type":"null"}}},
          "else":{"properties":{"pattern":{"type":"null"}}}}
       ]
     },

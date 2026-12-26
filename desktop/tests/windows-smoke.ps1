@@ -4,12 +4,13 @@ $root = (Resolve-Path -LiteralPath $Directory).ProviderPath
 $cli = Join-Path $root 'mcfx.exe'
 $studio = Join-Path $root 'mcfx-studio.exe'
 if (!$WindowOnly) {
+$blossomSamples = @('hua64','chu64','lot_a','lot_b','lot_c','ripple6','star64','petal64')
 $lotusSamples = @('slian','yiban','pour_a','pour_b','pour_c','ring63','mark63','silk63')
 $bambooSamples = @('tingzhu','yiqing','slip_a','slip_b','slip_c','edge62','spin62','flow62')
 $eavesSamples = @('yanyu','yudi','pond_a','pond_b','pond_c','wall61','slip61','leaf61')
 $contactSamples = @('dianbo','yidi','xy_a','xy_b','xy_c','spark60','rain60','veil60')
 $previousSamples = @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'huifeng', 'breeze', 'orbs', 'orbs_a', 'orbs_b', 'wind58', 'leaf58', 'pull58', 'yuyu', 'shuyu', 'beads', 'beads_a', 'beads_b', 'pop57', 'ember57', 'edge57', 'luoyu', 'yiling', 'tuzhu', 'tuzhu_a', 'tuzhu_b', 'liuyu', 'yihen', 'orb', 'orb_a', 'orb_b', 'luan', 'suling', 'whelp', 'whelp_a', 'whelp_b', 'crane', 'egret', 'glanceb', 'glance', 'coil', 'warning', 'petal', 'petal_s', 'wing', 'airwing', 'flora', 'glow', 'glint', 'pollen', 'fan', 'silk', 'halo', 'gilt', 'fleck', 'scales', 'firefly', 'ember', 'stars', 'river', 'reed', 'home', 'drift')
-foreach ($name in ($lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + $previousSamples)) {
+foreach ($name in ($blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + $previousSamples)) {
     $source = Join-Path $root "examples\$name.mcfx.json"
     & $cli frame $source 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
@@ -18,6 +19,14 @@ foreach ($name in ($lotusSamples + $bambooSamples + $eavesSamples + $contactSamp
 
 # Exercise every tick with the Windows compiler, including the two controls.
 $plumeCosts = @{
+    hua64 = @(90,13796)
+    chu64 = @(22,1615)
+    lot_a = @(90,13785)
+    lot_b = @(90,13744)
+    lot_c = @(90,13799)
+    ripple6 = @(15,728)
+    star64 = @(39,3071)
+    petal64 = @(12,764)
     slian = @(90,13785)
     yiban = @(25,1667)
     pour_a = @(25,3055)
@@ -97,7 +106,7 @@ Write-Output "Verified all $($plumeCosts.Count) particle budgets"
 # Identical counts do not catch a different launch position or rotation.
 # Compare every file of each new capture against a native Windows compilation.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$checkedSamples = $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
+$checkedSamples = $blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
 foreach ($name in $checkedSamples) {
     $sample = Join-Path $root "samples\$name-1.21.8.zip"
     $source = Join-Path $root "examples\$name.mcfx.json"
@@ -309,18 +318,18 @@ try {
 }
 $demo = Join-Path $root 'demo-project'
 $preview = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $demo 'mcfx-preview.json') | ConvertFrom-Json
-if ($preview.format -ne 'mcfx-preview-v1' -or $preview.effect -ne 'slian') { throw 'Wrong Studio preview' }
-foreach ($name in $lotusSamples) {
+if ($preview.format -ne 'mcfx-preview-v1' -or $preview.effect -ne 'hua64') { throw 'Wrong Studio preview' }
+foreach ($name in $blossomSamples) {
     $source = Get-FileHash -LiteralPath (Join-Path $root "examples\$name.mcfx.json")
     $copy = Get-FileHash -LiteralPath (Join-Path $demo "content\mcfx\$name.mcfx.json")
     if ($source.Hash -ne $copy.Hash) { throw "Stale physics example in demo project: $name" }
     foreach ($view in 'front','side','detail','top') {
-        $folder = Join-Path $root "observation\lotus\frames\$name\$view"
+        $folder = Join-Path $root "observation\blossom\frames\$name\$view"
         $frames = @(Get-ChildItem -LiteralPath $folder -File -Filter '*.png' | Where-Object { $_.Name -match '^\d{4}\.png$' -and $_.Length -gt 0 })
         if ($frames.Count -ne 27) { throw "Missing physics frames: $name $view" }
     }
 }
-foreach ($relative in 'docs\EVENT-PATTERN.md','docs\images\lotus.png','examples\LOTUS.md','observation\lotus\index.html','observation\lotus\lotus.mp4','docs\SURFACE.md','docs\images\bamboo.png','examples\BAMBOO.md','observation\bamboo\index.html','observation\bamboo\bamboo.mp4','docs\INDEPENDENT.md','docs\images\eaves.png','examples\EAVES.md','observation\eaves\index.html','observation\eaves\eaves.mp4','docs\RECOVERY.md','docs\CONTACT.md','examples\CONTACT.md','observation\contact\index.html','observation\contact\contact.mp4') {
+foreach ($relative in 'docs\EVENT-ANIMATION.md','docs\CLIP-EDIT.md','docs\images\blossom.png','examples\BLOSSOM.md','observation\blossom\index.html','observation\blossom\blossom.mp4','docs\EVENT-PATTERN.md','docs\images\lotus.png','examples\LOTUS.md','observation\lotus\index.html','observation\lotus\lotus.mp4','docs\SURFACE.md','docs\images\bamboo.png','examples\BAMBOO.md','observation\bamboo\index.html','observation\bamboo\bamboo.mp4','docs\INDEPENDENT.md','docs\images\eaves.png','examples\EAVES.md','observation\eaves\index.html','observation\eaves\eaves.mp4','docs\RECOVERY.md','docs\CONTACT.md','examples\CONTACT.md','observation\contact\index.html','observation\contact\contact.mp4') {
     if ((Get-Item -LiteralPath (Join-Path $root $relative)).Length -le 0) { throw "Empty file: $relative" }
 }
 Write-Output 'Verified physics project sources, guides and four views of all eight works'

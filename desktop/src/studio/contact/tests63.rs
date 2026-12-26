@@ -3,6 +3,9 @@
 use super::*;
 use mcfx::effect::contact::independent::EventPose;
 
+#[path = "tests64.rs"]
+mod clip64;
+
 fn water() -> Result<Session> {
     let mut r = motion41_session(&new_project())?;
     for name in [

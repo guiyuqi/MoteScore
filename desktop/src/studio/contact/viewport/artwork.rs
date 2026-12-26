@@ -1,8 +1,9 @@
 //! Every handle uses the same sampled local basis as the exporter. Press
 //! captures that basis, so rotation and scale never accumulate projection error.
+use super::super::independent::clip;
 use super::*;
 use egui::vec2;
-use mcfx::effect::contact::independent::{Binding, Event, EventPose, Glyph};
+use mcfx::effect::contact::independent::{Event, EventPose, Glyph};
 const RING: f32 = 52.;
 
 #[derive(Clone, Copy)]
@@ -12,12 +13,22 @@ enum Handle {
     Scale,
     Point(usize),
 }
+// A drag holds two tiny poses, even if the rule contains hundreds of keys.
+#[derive(Clone, PartialEq)]
+struct Handles {
+    shape: Glyph,
+    offset: V,
+    angle: f64,
+    scale: f64,
+    points: Vec<V>,
+    layer: Option<(usize, u32)>,
+}
 pub(in crate::studio::contact) struct Drag {
     slot: (usize, usize),
     start: Pos2,
     tick: u32,
-    previous: Binding,
-    next: Binding,
+    previous: Handles,
+    next: Handles,
     pose: EventPose,
     handle: Handle,
 }
@@ -84,6 +95,9 @@ impl Drag {
         let grid = |v: f64| if snap { (v * 10.).round() / 10. } else { v };
         match self.handle {
             Handle::Offset => {
+                if p.offset_scale.abs() < 1e-8 {
+                    return;
+                }
                 let k = camera.project(r, p.center.map(|x| x as f32)).1;
                 let d = local(p, camera.plane((pos - self.start) / k).map(f64::from));
                 b.offset = add(old.offset, mul(d, 1. / p.offset_scale)).map(|x| round(grid(x)));
@@ -93,12 +107,13 @@ impl Drag {
                 let v = pos - center;
                 let delta = f64::from((a.y * v.x - a.x * v.y).atan2(a.dot(v)).to_degrees());
                 let angle = old.angle + delta;
+                let limit = if old.layer.is_some() { 1080. } else { 360. };
                 b.angle = if snap {
                     (angle / 5.).round() * 5.
                 } else {
                     (angle * 100.).round() / 100.
                 }
-                .clamp(-360., 360.);
+                .clamp(-limit, limit);
             }
             Handle::Scale => {
                 let ratio = f64::from(center.distance(pos) / center.distance(self.start).max(1.));
@@ -117,7 +132,7 @@ fn pick(
     r: Rect,
     pos: Pos2,
     p: &EventPose,
-    b: &Binding,
+    b: &Handles,
     drawing: bool,
 ) -> Option<Handle> {
     let c = project(camera, r, p.center);
@@ -142,13 +157,80 @@ fn pick(
     }
 }
 impl Studio {
-    fn glyph_target(&self) -> Option<(EventPose, &Binding)> {
+    pub(super) fn glyph_solo(&self) -> bool {
+        let art = &self.contact.physics.art;
+        art.solo || art.clip.as_ref().is_some_and(|d| d.solo)
+    }
+    fn glyph_target(&self) -> Option<(EventPose, Handles)> {
         let ed = &self.contact.physics;
+        let b = self.effect.event_binding(ed.emitter, ed.art.binding)?;
+        if let Some(d) = &ed.art.clip {
+            let layer = b.clip.as_ref()?.layers.get(d.layer)?;
+            let p =
+                self.effect
+                    .clip_pose(ed.track?, ed.event?, ed.art.binding, d.layer, self.tick)?;
+            let t = self.tick.saturating_sub(self.clip_bounds()?.0);
+            let k = layer.pose(t);
+            return Some((
+                p,
+                Handles {
+                    shape: layer.shape,
+                    offset: k.offset,
+                    angle: k.angle,
+                    scale: k.scale,
+                    points: k.points,
+                    layer: Some((d.layer, t)),
+                },
+            ));
+        }
         let p = self
             .effect
             .event_pose(ed.track?, ed.event?, ed.art.binding, self.tick)?;
-        let b = self.effect.event_binding(ed.emitter, ed.art.binding)?;
-        Some((p, b))
+        Some((
+            p,
+            Handles {
+                shape: b.shape,
+                offset: b.offset,
+                angle: b.angle,
+                scale: b.scale,
+                points: b.points.clone(),
+                layer: None,
+            },
+        ))
+    }
+    fn commit_handles(&mut self, d: Drag) {
+        let ed = &self.contact.physics;
+        if d.tick != self.tick
+            || d.next == d.previous
+            || d.slot != (ed.emitter, ed.art.binding)
+            || !self.glyph_target().is_some_and(|(_, v)| v == d.previous)
+        {
+            return;
+        }
+        let Some(mut b) = self.effect.event_binding(d.slot.0, d.slot.1).cloned() else {
+            return;
+        };
+        let next = d.next;
+        if let Some((i, t)) = next.layer {
+            let Some(layer) = b.clip.as_mut().and_then(|c| c.layers.get_mut(i)) else {
+                return;
+            };
+            if !clip::write_pose(layer, t, |k| {
+                k.offset = next.offset;
+                k.angle = next.angle;
+                k.scale = next.scale;
+                k.points = next.points;
+            }) {
+                self.message = "每层最多 32 个关键帧。".into();
+                return;
+            }
+        } else {
+            b.offset = next.offset;
+            b.angle = next.angle;
+            b.scale = next.scale;
+            b.points = next.points;
+        }
+        self.store_event_binding(b);
     }
     pub(super) fn glyph_input(&mut self, ui: &Ui, r: &egui::Response) {
         let rect = r.rect;
@@ -169,9 +251,8 @@ impl Studio {
         {
             let drawing = self.contact.physics.art.points && b.shape == Glyph::Draw;
             if !(drawing && shift)
-                && let Some(handle) = pick(camera, rect, start, &pose, b, drawing)
+                && let Some(handle) = pick(camera, rect, start, &pose, &b, drawing)
             {
-                let b = b.clone();
                 let ed = &mut self.contact.physics;
                 if let Handle::Point(i) = handle {
                     ed.art.point = i;
@@ -194,14 +275,7 @@ impl Studio {
             }
             if !down {
                 let d = self.contact.physics.art.drag.take().unwrap();
-                if d.tick == self.tick
-                    && d.next != d.previous
-                    && self.effect.event_binding(d.slot.0, d.slot.1) == Some(&d.previous)
-                {
-                    self.doc["contacts"]["simulation"]["emitters"][d.slot.0]["events"][d.slot.1] =
-                        json!(d.next);
-                    self.finish_edit();
-                }
+                self.commit_handles(d);
             }
             return;
         }
@@ -217,16 +291,32 @@ impl Studio {
             if b.points.len() >= 32 {
                 self.message = "最多绘制 32 点，请先删除多余的点。".into();
             } else if let Some(v) = on_plane(camera, rect, pos, &p, 0.) {
-                let mut b = b.clone();
                 let ed = &mut self.contact.physics;
+                let Some(mut rule) = self
+                    .effect
+                    .event_binding(ed.emitter, ed.art.binding)
+                    .cloned()
+                else {
+                    return;
+                };
                 ed.art.point = b.points.len();
-                b.points.push(v);
-                self.doc["contacts"]["simulation"]["emitters"][ed.emitter]["events"]
-                    [ed.art.binding] = json!(b);
-                self.finish_edit();
+                if let Some((i, _)) = b.layer {
+                    let Some(layer) = rule.clip.as_mut().and_then(|c| c.layers.get_mut(i)) else {
+                        return;
+                    };
+                    if clip::add_point(layer, v).is_none() {
+                        return;
+                    }
+                } else {
+                    rule.points.push(v);
+                }
+                self.store_event_binding(rule);
             } else {
                 self.message = "绘制面过窄，请旋转视角或回到展开时刻。".into();
             }
+            return;
+        }
+        if self.event_clip_open() {
             return;
         }
         let Some(report) = self.effect.simulation_report() else {
@@ -244,6 +334,7 @@ impl Studio {
                 .min_by_key(|(i, v)| (Some(*i) == ed.event, v.tick.abs_diff(self.tick)))
         {
             ed.choose_event(report, t, i);
+            ed.art.open_clip = clip::double_tap(r, h.tick);
             self.jump(h.tick);
         } else if !ed.art.solo
             && let Some((t, _)) = report
@@ -263,6 +354,7 @@ impl Studio {
                 .min_by_key(|(_, v)| v.tick.abs_diff(self.tick))
         {
             ed.choose_event(report, t, i);
+            ed.art.open_clip = clip::double_tap(r, h.tick);
             self.jump(h.tick);
         }
     }
@@ -307,15 +399,21 @@ impl Studio {
         let (new, points) = if let Some(d) = &ed.art.drag {
             (&d.next, true)
         } else {
-            (b, false)
+            (&b, false)
         };
         let translation = mul(sub(new.offset, b.offset), pose.offset_scale);
         let pos = moved(&pose, translation);
         let c = at(pos);
-        if (ed.art.solo || points || !ed.art.hidden)
+        let solo = self.glyph_solo();
+        if (solo || points || !ed.art.hidden)
             && let Some((index, _)) = center
         {
-            for (mut world, color, size) in self.effect.event_samples(index, self.tick) {
+            let samples = if let Some((i, _)) = b.layer {
+                self.effect.clip_samples(index, i, self.tick)
+            } else {
+                self.effect.event_samples(index, self.tick)
+            };
+            for (mut world, color, size) in samples {
                 if points {
                     let d = mul(
                         rotate(local(&pose, sub(world, pose.center)), new.angle - b.angle),
@@ -324,7 +422,7 @@ impl Studio {
                     world = add(pos, sub(moved(&pose, d), pose.center));
                 }
                 let xy = at(world);
-                if ed.art.solo || points {
+                if solo || points {
                     let [r, g, b] = color.map(|x| (255. * x) as u8);
                     p.circle_filled(
                         xy,
@@ -338,6 +436,60 @@ impl Studio {
         }
         if ed.art.hidden {
             return;
+        }
+        if let Some((i, t)) = b.layer
+            && let Some(l) = self
+                .effect
+                .event_binding(ed.emitter, ed.art.binding)
+                .and_then(|b| b.clip.as_ref()?.layers.get(i))
+        {
+            // Guides also exist between actual drawing ticks. They intentionally
+            // disappear in clean view, and do not feed back into particle counts.
+            let outline = |pose: EventPose, t: u32, draw: Option<&[V]>, color: Color32| {
+                let points = draw.map_or_else(|| l.points(t), |v| v.to_vec());
+                let mut line = points
+                    .into_iter()
+                    .map(|v| at(pose.point(v)))
+                    .collect::<Vec<_>>();
+                if line.len() >= 2 {
+                    if !matches!(l.shape, Glyph::Thread | Glyph::Draw) && l.pose(t).reveal >= 1. {
+                        line.push(line[0]);
+                    }
+                    p.add(egui::Shape::line(line, (1.25, color)));
+                }
+            };
+            if ed.art.clip.as_ref().is_some_and(|d| d.ghosts)
+                && let Some((a, end)) = self.clip_bounds()
+                && let Some((track, event)) = ed.track.zip(ed.event)
+            {
+                for (key, color) in [
+                    (l.keys.iter().rev().find(|k| k.tick < t), BLUE),
+                    (
+                        l.keys.iter().find(|k| k.tick > t && a + k.tick <= end),
+                        GOLD,
+                    ),
+                ] {
+                    if let Some(k) = key
+                        && let Some(pose) =
+                            self.effect
+                                .clip_pose(track, event, ed.art.binding, i, a + k.tick)
+                    {
+                        outline(pose, k.tick, None, color.gamma_multiply(0.65));
+                    }
+                }
+            }
+            let live = EventPose {
+                center: pos,
+                angle: pose.angle + new.angle - b.angle,
+                scale: pose.scale * new.scale / b.scale,
+                ..pose
+            };
+            outline(
+                live,
+                t,
+                (b.shape == Glyph::Draw).then_some(new.points.as_slice()),
+                MINT.gamma_multiply(0.8),
+            );
         }
         if ed.art.points && b.shape == Glyph::Draw {
             for (i, &v) in new.points.iter().enumerate() {

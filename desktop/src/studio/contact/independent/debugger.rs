@@ -466,6 +466,12 @@ impl Studio {
             };
             paint.vline(x(time), y..=base, (1.7, c));
             paint.circle_filled(pos2(x(time), y), 3., c);
+            #[cfg(test)]
+            if self.contact.page == GLYPH {
+                ui.ctx().data_mut(|d| {
+                    d.insert_temp(egui::Id::new(("glyph_marker", time)), pos2(x(time), y))
+                });
+            }
         }
         if (response.clicked() || response.dragged())
             && let Some(at) = response.interact_pointer_pos()
@@ -481,6 +487,9 @@ impl Studio {
             {
                 if self.contact.page == GLYPH {
                     self.contact.physics.choose_event(report, track, i);
+                    if clip::double_tap(response, time) {
+                        self.contact.physics.art.open_clip = true;
+                    }
                 } else {
                     self.contact.physics.select(track, Some(i));
                     self.contact.page = DEBUG;

@@ -5,6 +5,14 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.64 事件片段
+
+在独立发射器的事件绑定中可选填 `clip`。缺省时继续使用原有图案。片段包含 `name`、`smart` 和 1 到 8 个 `layers`。不能同时指定外部 `pattern`。物理模拟完成后，每次触发独立取样。
+
+每层用 `start` 和 `duration` 限定半开区间。每个 `keys[].tick` 都相对片段起点，范围 0 到 255，严格递增。区间外的键仍可参与插值。单键保持原姿态，段内由前一键指定 `ease`，支持 linear、step、smooth、ease_in、ease_out。角度按数值插值，单位为度。自绘各键的点数必须相同。可选的层附着和继承量覆盖绑定默认值。
+
+每个姿态可指定局部偏移、角度、缩放、颗粒尺寸、色调、明度、开合、起伏、宽度和揭示比例。层姿态先应用，再进入父规则和附着坐标系。未提供的姿态字段使用各自默认值。详见[片段操作](EVENT-ANIMATION.md)与[制作手册](../examples/BLOSSOM.md)。
+
 ## 0.63 独立粒子外观与事件图案
 
 `contacts.simulation.emitters[]` 增加三个可省略的字段。省略时保留 0.62 以前的外观与接触装饰，原有物理参数不变。

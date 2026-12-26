@@ -1,4 +1,6 @@
 //! Shared project.json, isolated content/mcfx sources and one managed function tree.
+mod event_clips;
+pub use event_clips::EventClip;
 mod actions;
 mod rigs;
 pub use patterns::Impact;

@@ -19,6 +19,10 @@ impl Studio {
             .then(|| (i, dynamics::FIELD[self.dynamics.field_track].0))
     }
     pub(super) fn timeline(&mut self, ctx: &egui::Context) {
+        if self.event_clip_open() {
+            self.clip_lane(ctx);
+            return;
+        }
         let duration = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
         let mut looping = self.doc["timeline"]["loop"].as_bool().unwrap();
         let animate = self.tab == Tab::Animate;

@@ -16,6 +16,8 @@ use crate::{
 use std::collections::HashMap;
 use std::f64::consts::TAU;
 
+mod clip;
+pub use clip::{Clip, ClipLayer, CurveEase, LayerStats, PoseKey};
 choices!(Attach, World, Surface, Particle);
 choices!(Direction, Normal, Velocity, Up);
 choices!(Glyph, Ring, Lotus, Thread, Star, Draw, Pattern);
@@ -36,6 +38,8 @@ pub struct Binding {
     pub points: Vec<Vec3>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pattern: Option<Pattern>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clip: Option<Clip>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ink: Option<Ink>,
     pub color: Vec3,
@@ -70,6 +74,7 @@ impl Default for Binding {
             shape: Glyph::Ring,
             points: vec![],
             pattern: None,
+            clip: None,
             ink: None,
             color: [1.; 3],
             offset: [0.; 3],
@@ -94,8 +99,12 @@ impl Default for Binding {
         }
     }
 }
-#[derive(Debug, Clone, Copy, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Instance {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<LayerStats>,
+    #[serde(skip)]
+    base: u32,
     pub track: usize,
     pub event: usize,
     pub binding: usize,
@@ -121,7 +130,13 @@ impl Binding {
     pub(super) fn matches(&self, p: &Program, h: &Record) -> bool {
         self.enabled
             && self.event == h.event
-            && (self.attach != Attach::Surface || h.surface.is_some())
+            && (self.attach != Attach::Surface
+                || h.surface.is_some()
+                || self.clip.as_ref().is_some_and(|c| {
+                    c.layers
+                        .iter()
+                        .any(|l| l.enabled && l.attach.unwrap_or(self.attach) != Attach::Surface)
+                }))
             && (self.surface.is_empty()
                 || h.surface.is_some_and(|i| p.surfaces[i].id == self.surface))
     }
@@ -155,6 +170,10 @@ impl Binding {
                 && (1..=128).contains(&self.max_active),
             "独立粒子事件图案的触发器、交互面、外观或预算参数无效"
         );
+        if let Some(c) = &self.clip {
+            ensure!(self.pattern.is_none(), "动画片段不能同时嵌套外部图案");
+            c.validate()?;
+        }
         let Some(pattern) = &self.pattern else {
             return Ok(None);
         };
@@ -173,6 +192,17 @@ impl Binding {
         Ok(Some(asset.capture(self.count as usize)?))
     }
     fn pose(&self, e: &Effect, p: &Program, tr: &Track, h: &Record, tick: u32) -> EventPose {
+        self.pose_at(e, p, tr, h, tick, self.attach)
+    }
+    fn pose_at(
+        &self,
+        e: &Effect,
+        p: &Program,
+        tr: &Track,
+        h: &Record,
+        tick: u32,
+        attach: Attach,
+    ) -> EventPose {
         let start = h.tick + self.delay;
         let t = tick.clamp(start, start + self.life - 1);
         let age = (t - start) as f64;
@@ -185,7 +215,7 @@ impl Binding {
         let mut axes = [u, n, v];
         let mut origin = h.position;
         let mut ratio = 1.;
-        match self.attach {
+        match attach {
             Attach::Surface => {
                 if let Some(i) = h.surface {
                     let s = &p.surfaces[i];
@@ -269,6 +299,17 @@ impl Effect {
             .collect()
     }
     pub fn event_samples(&self, instance: usize, tick: u32) -> Vec<(Vec3, Vec3, f64)> {
+        self.layer_samples(instance, None, tick)
+    }
+    pub fn clip_samples(&self, instance: usize, layer: usize, tick: u32) -> Vec<(Vec3, Vec3, f64)> {
+        self.layer_samples(instance, Some(layer), tick)
+    }
+    fn layer_samples(
+        &self,
+        instance: usize,
+        layer: Option<usize>,
+        tick: u32,
+    ) -> Vec<(Vec3, Vec3, f64)> {
         let Some(plan) = &self.contacts else {
             return vec![];
         };
@@ -281,12 +322,28 @@ impl Effect {
         if !(inst.start..=inst.end).contains(&tick) || inst.emitted == 0 {
             return vec![];
         }
-        let id = INDEX | ((instance as u32) << 5);
-        plan.rows
+        if layer.is_some_and(|i| i >= inst.layers.len()) {
+            return vec![];
+        }
+        let id = inst.base | ((layer.unwrap_or(0) as u32) << 5);
+        let mask = if !inst.layers.is_empty() && layer.is_none() {
+            !255
+        } else {
+            !31
+        };
+        let mut dots: Vec<_> = plan
+            .rows
             .get(tick as usize)
             .into_iter()
             .flatten()
-            .filter(|d| d.index & !31 == id)
+            .filter(|d| d.index & mask == id)
+            .collect();
+        // Paint breaks budget ties by a stable hash. Editors need the authored
+        // order for handle-to-point correspondence, including overlapping clips.
+        if !inst.layers.is_empty() {
+            dots.sort_unstable_by_key(|d| d.index);
+        }
+        dots.into_iter()
             .map(|d| {
                 (
                     add(d.position, self.offset(tick)),
@@ -407,6 +464,8 @@ pub(super) fn reserve(
 ) -> Result<()> {
     let mut queue = Vec::new();
     let mut assets = HashMap::new();
+    let mut schedules = HashMap::new();
+    let mut work = 0usize;
     let mut memory = 0usize;
     for (i, cfg) in sim.emitters.iter().enumerate() {
         for (j, b) in cfg.events.iter().enumerate() {
@@ -417,6 +476,9 @@ pub(super) fn reserve(
                     "事件图案快照展开超过 131072 点，请减少图案引用或帧数"
                 );
                 assets.insert((i, j), m);
+            }
+            if let Some(c) = &b.clip {
+                schedules.insert((i, j), clip::Schedule::new(c, b));
             }
         }
     }
@@ -459,6 +521,8 @@ pub(super) fn reserve(
         let active = state.entry(key).or_default();
         let start = q.start;
         let mut inst = Instance {
+            base: INDEX | ((r.instances.len() as u32) << 5),
+            layers: vec![],
             track: q.track,
             event: q.event,
             binding: q.binding,
@@ -475,6 +539,21 @@ pub(super) fn reserve(
             && (budget.total >= p.max_events || budget.starts[start as usize] >= p.per_tick)
         {
             inst.tier = Tier::Limited;
+        } else if let Some(c) = &b.clip {
+            inst.base = INDEX | (1 << 22) | (budget.total << 8);
+            let plan = clip::Plan {
+                e,
+                p,
+                tr,
+                h,
+                b,
+                clip: c,
+                layer: layers[tr.emitter],
+                shade: paint::inherited(cfg, tr, h, p),
+            };
+            r.budget_dropped +=
+                plan.reserve(&schedules[&key], &mut inst, &mut budget, pending, &mut work)?;
+            r.clipped += inst.clipped;
         } else {
             let mut frames = Vec::new();
             let mut requested = 0usize;
@@ -517,12 +596,7 @@ pub(super) fn reserve(
                 frames = vec![(start, 1)];
             }
             if tier != Tier::Skipped && !frames.is_empty() {
-                active.cooldown.insert(h.surface, start + b.cooldown);
-                active.ends.push(inst.end);
-                active.accepted.push((h.surface, h.position));
-                budget.total += 1;
-                budget.starts[start as usize] += 1;
-                let index = INDEX | ((r.instances.len() as u32) << 5);
+                let index = inst.base;
                 let (shade, grain) = paint::inherited(cfg, tr, h, p);
                 for (t, width) in frames {
                     let pose = b.pose(e, p, tr, h, t);
@@ -576,6 +650,13 @@ pub(super) fn reserve(
                 }
             }
             r.budget_dropped += requested.saturating_sub(inst.emitted);
+        }
+        if inst.emitted > 0 {
+            active.cooldown.insert(h.surface, start + b.cooldown);
+            active.ends.push(inst.end);
+            active.accepted.push((h.surface, h.position));
+            budget.total += 1;
+            budget.starts[start as usize] += 1;
         }
         match inst.tier {
             Tier::Limited | Tier::Cooldown => r.event_limited += 1,

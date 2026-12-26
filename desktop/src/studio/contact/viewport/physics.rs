@@ -193,7 +193,7 @@ impl Studio {
     }
     pub(in crate::studio) fn physics_solo(&self) -> Option<usize> {
         if self.glyph_open()
-            && self.contact.physics.art.solo
+            && self.glyph_solo()
             && self
                 .contact
                 .physics

@@ -34,6 +34,8 @@ pub(in crate::studio::contact) struct Editor {
     pub points: bool,
     pub point: usize,
     pub drag: Option<viewport::artwork::Drag>,
+    pub clip: Option<clip::Desk>,
+    pub open_clip: bool,
     section: usize,
     search: String,
     enter: bool,
@@ -336,6 +338,11 @@ fn geometry(
     owner: &str,
     message: &mut String,
 ) {
+    if b.clip.is_some() {
+        ui.small("以下变换应用于整个片段。进入片段后可分别调整图层造型。");
+        group_pose(ui, b);
+        return;
+    }
     let before = b.shape;
     menu(ui, "图案形状", &mut b.shape, &SHAPES);
     if b.shape != before {
@@ -363,6 +370,9 @@ fn geometry(
             b.count = b.points.len() as u32;
         }
     }
+    group_pose(ui, b);
+}
+fn group_pose(ui: &mut Ui, b: &mut Binding) {
     xyz(ui, "偏移", &mut b.offset, -16., 16.);
     ui.horizontal_wrapped(|ui| {
         float(ui, "缩放", &mut b.scale, 0.01, 16.);
@@ -371,7 +381,7 @@ fn geometry(
         float(ui, "自旋", &mut b.spin, -180., 180.);
     });
 }
-fn float(ui: &mut Ui, name: &str, v: &mut f64, lo: f64, hi: f64) {
+pub(super) fn float(ui: &mut Ui, name: &str, v: &mut f64, lo: f64, hi: f64) {
     hit(
         ui.add(
             DragValue::new(v)
@@ -423,6 +433,10 @@ impl Studio {
     }
     pub(in crate::studio) fn glyph_shortcuts(&mut self, ctx: &egui::Context) {
         if !self.glyph_open() || self.contact.draft.is_some() {
+            return;
+        }
+        if self.event_clip_open() {
+            self.clip_shortcuts(ctx);
             return;
         }
         let copy = ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::D));
@@ -499,6 +513,9 @@ impl Studio {
         let ed = &self.contact.physics;
         if !self.glyph_open() || !ed.art.repeat {
             return None;
+        }
+        if let Some((a, b)) = self.clip_bounds() {
+            return Some((a, b));
         }
         let (_, x) = ed.selected_glyph(self.effect.simulation_report()?)?;
         let last = self.doc["timeline"]["duration_ticks"].as_u64()? as u32 - 1;
@@ -592,7 +609,14 @@ impl Studio {
                     "{} · {} / {}{}",
                     i + 1,
                     event_name(v.event),
-                    label(v.shape, &SHAPES),
+                    v.clip.as_ref().map_or_else(
+                        || label(v.shape, &SHAPES),
+                        |c| if c.name.is_empty() {
+                            "动画片段"
+                        } else {
+                            c.name.as_str()
+                        }
+                    ),
                     if v.enabled { "" } else { " · 停" }
                 )
             })
@@ -623,6 +647,24 @@ impl Studio {
             hit(ui.checkbox(&mut ed.art.hidden, "净画"), "隐藏图案手柄");
         });
         let selected = ed.selected_glyph(r).map(|(_, x)| x);
+        if b.shape == Glyph::Pattern {
+            ui.small("图案库引用独立播放。建立片段前，请在「造型」中换成内置图形或自绘点集。");
+        } else if let Some(n) = b.clip.as_ref().map(|c| c.layers.len()) {
+            ed.art.points = false;
+            ui.horizontal_wrapped(|ui| {
+                if button(ui, "编辑片段") {
+                    ed.art.open_clip = true;
+                }
+                ui.small(format!("{n} 层 · {}t", b.life));
+                if button(ui, "移除片段") {
+                    b.clip = None;
+                }
+            });
+        } else if button(ui, "建立动画片段") {
+            ed.art.points = false;
+            b.ensure_clip();
+            ed.art.open_clip = true;
+        }
         if let Some(x) = selected {
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(

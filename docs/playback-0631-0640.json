@@ -1,0 +1,356 @@
+{
+  "source_sha256": {
+    "gaps.json": "8baf3b423b6b8e3ca0286224b87edaded2c39cb55206f5090e8db49a34967e3e",
+    "summary.json": "beb8849c4dedf72e812e55a10e10b4ae9736122399fcb18f1aade3202c876197"
+  },
+  "0.63.1": [
+    {
+      "jvm": "warm",
+      "name": "memory",
+      "policy": "auto",
+      "sequence": "BB",
+      "preloadMs": 693.484,
+      "residentSha256": null,
+      "runs": 2,
+      "reloaded": 0,
+      "reloadMs": 0,
+      "gaps": 0,
+      "frames": 0,
+      "longestMs": 59.373,
+      "worstFrameMs": 21.773,
+      "maxTickMs": 21.148
+    },
+    {
+      "jvm": "fixed",
+      "name": "memory",
+      "policy": "auto",
+      "sequence": "BB",
+      "preloadMs": 859.892,
+      "residentSha256": null,
+      "runs": 2,
+      "reloaded": 0,
+      "reloadMs": 0,
+      "gaps": 1,
+      "frames": 0,
+      "longestMs": 152.464,
+      "worstFrameMs": 25.157,
+      "maxTickMs": 13.4
+    },
+    {
+      "jvm": "zgc",
+      "name": "memory",
+      "policy": "auto",
+      "sequence": "BB",
+      "preloadMs": 1853.969,
+      "residentSha256": null,
+      "runs": 2,
+      "reloaded": 0,
+      "reloadMs": 0,
+      "gaps": 1,
+      "frames": 1,
+      "longestMs": 113.692,
+      "worstFrameMs": 92.905,
+      "maxTickMs": 18.797
+    },
+    {
+      "jvm": "default",
+      "name": "memory",
+      "policy": "auto",
+      "sequence": "BB",
+      "preloadMs": 838.996,
+      "residentSha256": null,
+      "runs": 2,
+      "reloaded": 0,
+      "reloadMs": 0,
+      "gaps": 2,
+      "frames": 3,
+      "longestMs": 106.483,
+      "worstFrameMs": 93.306,
+      "maxTickMs": 19.073
+    },
+    {
+      "jvm": "default",
+      "name": "single",
+      "policy": "auto",
+      "sequence": "BBBB",
+      "preloadMs": 450.445,
+      "residentSha256": null,
+      "runs": 4,
+      "reloaded": 0,
+      "reloadMs": 0,
+      "gaps": 2,
+      "frames": 1,
+      "longestMs": 857.9,
+      "worstFrameMs": 81.155,
+      "maxTickMs": 809.783
+    },
+    {
+      "jvm": "default",
+      "name": "reload",
+      "policy": "reload",
+      "sequence": "BBBB",
+      "preloadMs": 1785.077,
+      "residentSha256": null,
+      "runs": 4,
+      "reloaded": 4,
+      "reloadMs": 4519.778,
+      "gaps": 0,
+      "frames": 2,
+      "longestMs": 89.336,
+      "worstFrameMs": 67.181,
+      "maxTickMs": 15.881
+    },
+    {
+      "jvm": "default",
+      "name": "multi",
+      "policy": "resident",
+      "sequence": "ABAB",
+      "preloadMs": 570.04,
+      "residentSha256": "79b433c17777853fb7360384e303676f692119c9d5f937fa209f879bd3c29757",
+      "runs": 4,
+      "reloaded": 0,
+      "reloadMs": 0,
+      "gaps": 0,
+      "frames": 0,
+      "longestMs": 60.575,
+      "worstFrameMs": 20.808,
+      "maxTickMs": 7.096
+    },
+    {
+      "jvm": "default",
+      "name": "switch",
+      "policy": "auto",
+      "sequence": "ABAB",
+      "preloadMs": 852.682,
+      "residentSha256": null,
+      "runs": 4,
+      "reloaded": 4,
+      "reloadMs": 2129.225,
+      "gaps": 0,
+      "frames": 0,
+      "longestMs": 63.356,
+      "worstFrameMs": 12.169,
+      "maxTickMs": 3.251
+    }
+  ],
+  "0.64.0": {
+    "runs": 40,
+    "blocked": true,
+    "repeated": [
+      {
+        "id": "hua64",
+        "phase": "播放",
+        "runs": 2
+      }
+    ],
+    "alerts": [
+      {
+        "id": "hua64",
+        "view": "detail",
+        "trial": 1,
+        "sha256": "b6d635fdf82fd20b0ac18a4695a197021fe90f9130f0df9f6ece32e7905522e7",
+        "stalls": [
+          {
+            "tick": 37,
+            "phase": "播放",
+            "stage": "写包至网络回调",
+            "intervals": {
+              "serverMs": 50.04,
+              "enqueueMs": 49.554,
+              "writeMs": 49.796,
+              "networkMs": 104.675,
+              "elapsedMs": 112.052
+            },
+            "clientGcMs": 68,
+            "clientGcCount": 1,
+            "longestFrameMs": 76.019,
+            "autoSaveMs": 0.0,
+            "catchUp": 1,
+            "frames": 6,
+            "completionGapMs": 49.77,
+            "serverPauseMs": 0,
+            "evidence": [],
+            "ticksInFrame": 2,
+            "main": {
+              "tickMs": 4.327938,
+              "beforeMarkerMs": 1.978663,
+              "markerMs": 0.588514,
+              "particleMs": 0.129647,
+              "commands": 23,
+              "beforeParticleMs": 0.428722,
+              "particleSpanMs": 0.230997,
+              "afterParticleMs": 1.318944,
+              "cpuMs": 4.327477,
+              "allocatedBytes": 104024,
+              "blockedMs": 0,
+              "waitedMs": 0
+            }
+          },
+          {
+            "tick": 220,
+            "phase": "播放",
+            "stage": "服务端写包",
+            "intervals": {
+              "serverMs": 50.005,
+              "enqueueMs": 49.695,
+              "writeMs": 191.484,
+              "networkMs": 190.973,
+              "elapsedMs": 185.276
+            },
+            "clientGcMs": 0,
+            "clientGcCount": 0,
+            "longestFrameMs": 11.14,
+            "autoSaveMs": 0.0,
+            "catchUp": 3,
+            "frames": 22,
+            "completionGapMs": 190.768,
+            "serverPauseMs": 141.579,
+            "evidence": [
+              "服务端安全点 G1CollectForAllocation 重叠 141.579 ms",
+              "记录线程心跳间隔 148.115 ms"
+            ],
+            "ticksInFrame": 3,
+            "main": {
+              "tickMs": 140.87079,
+              "beforeMarkerMs": 0.757403,
+              "markerMs": 0.242719,
+              "particleMs": 0.069712,
+              "commands": 45,
+              "beforeParticleMs": 0.550932,
+              "particleSpanMs": 0.152248,
+              "afterParticleMs": 0.054223,
+              "cpuMs": 1.929511,
+              "allocatedBytes": 112952,
+              "blockedMs": 0,
+              "waitedMs": 0
+            }
+          }
+        ],
+        "longFrames": [
+          {
+            "index": 219,
+            "tick": 36,
+            "ms": 76.019,
+            "phase": "播放",
+            "stage": "G1PauseRemark 重合 68.0 ms",
+            "hostMs": 0,
+            "gcMs": 68,
+            "watchdogMs": 69.56,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.611,
+              "窗口交换": 0.122,
+              "建粒": 0.0,
+              "粒子更新": 1.363
+            },
+            "arrivals": 0,
+            "elapsedMs": 1941.31
+          }
+        ]
+      },
+      {
+        "id": "hua64",
+        "view": "top",
+        "trial": 1,
+        "sha256": "b6d635fdf82fd20b0ac18a4695a197021fe90f9130f0df9f6ece32e7905522e7",
+        "stalls": [
+          {
+            "tick": 119,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.949,
+              "enqueueMs": 49.751,
+              "writeMs": 49.75,
+              "networkMs": 49.614,
+              "elapsedMs": 136.086
+            },
+            "clientGcMs": 0,
+            "clientGcCount": 0,
+            "longestFrameMs": 10.327,
+            "autoSaveMs": 0.0,
+            "catchUp": 2,
+            "frames": 6,
+            "completionGapMs": 50.051,
+            "serverPauseMs": 0,
+            "evidence": [],
+            "ticksInFrame": 2,
+            "main": {
+              "tickMs": 1.804174,
+              "beforeMarkerMs": 0.611377,
+              "markerMs": 0.134615,
+              "particleMs": 0.055724,
+              "commands": 62,
+              "beforeParticleMs": 0.352267,
+              "particleSpanMs": 0.12177,
+              "afterParticleMs": 0.13734,
+              "cpuMs": 1.801298,
+              "allocatedBytes": 116320,
+              "blockedMs": 0,
+              "waitedMs": 0
+            }
+          }
+        ],
+        "longFrames": [
+          {
+            "index": 135,
+            "tick": 25,
+            "ms": 62.806,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 48,
+            "gcMs": 0,
+            "watchdogMs": 6.0,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.282,
+              "窗口交换": 0.59,
+              "建粒": 0.02,
+              "粒子更新": 0.371
+            },
+            "arrivals": 1,
+            "elapsedMs": 1279.8
+          },
+          {
+            "index": 686,
+            "tick": 120,
+            "ms": 94.185,
+            "phase": "播放",
+            "stage": "渲染区间",
+            "hostMs": 0,
+            "gcMs": 0,
+            "watchdogMs": 6.83,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 92.122,
+              "窗口交换": 0.198,
+              "建粒": 0.074,
+              "粒子更新": 0.516
+            },
+            "arrivals": 2,
+            "elapsedMs": 6052.95
+          },
+          {
+            "index": 1024,
+            "tick": 186,
+            "ms": 51.207,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 31,
+            "gcMs": 0,
+            "watchdogMs": 6.15,
+            "cpuMs": 15.62,
+            "parts": {
+              "渲染": 0.362,
+              "窗口交换": 0.305,
+              "建粒": 0.023,
+              "粒子更新": 0.466
+            },
+            "arrivals": 1,
+            "elapsedMs": 9333.58
+          }
+        ]
+      }
+    ]
+  }
+}

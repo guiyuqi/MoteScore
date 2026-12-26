@@ -357,7 +357,7 @@ impl Studio {
             return;
         }
         let painter = ui.painter_at(rect);
-        if self.glyph_open() && (self.contact.physics.art.hidden || self.contact.physics.art.solo) {
+        if self.glyph_open() && (self.contact.physics.art.hidden || self.glyph_solo()) {
             self.glyph_overlay(&painter, rect, camera);
             return;
         }

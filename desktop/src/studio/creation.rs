@@ -4435,3 +4435,95 @@ fn lotus63_edited_with_real_controls_keeps_the_original_tracks() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn gui_only_from_blank_blossom64() -> Result<()> {
+    let pond = &[
+        "骨架",
+        "竹下支架",
+        "疏竹映月",
+        "承雨倾竹",
+        "水过石阶",
+        "银珠青尾",
+        "竹影错峰",
+        "筒口贴金",
+        "挂上银丝",
+        "池上生莲",
+    ][..];
+    let pool = &["骨架", "新雨带", "遇水消散", "四滴疏雨", "画一圈纹"][..];
+    for (id, title, setup, steps) in [
+        (
+            "hua64",
+            "水镜 · 花时",
+            pond,
+            &["青环托花", "五瓣低开", "迟开的三瓣", "三蕊升空"][..],
+        ),
+        (
+            "chu64",
+            "水镜 · 初绽",
+            &["骨架", "一节青竹", "竹端滴水", "留第一滴", "一瓣迎水"][..],
+            &["单滴开花"],
+        ),
+        ("lot_a", "生莲 · 原版", pond, &[]),
+        (
+            "lot_b",
+            "生莲 · 等间隔",
+            pond,
+            &["五瓣开合", "叠入银瓣", "四点金蕊"],
+        ),
+        (
+            "lot_c",
+            "生莲 · 智能",
+            pond,
+            &["五瓣开合", "叠入银瓣", "四点金蕊", "保护转折"],
+        ),
+        ("ripple6", "涟漪渐远", pool, &["圈纹渐远"]),
+        (
+            "star64",
+            "星芒绽放",
+            &["骨架", "画出盾轴", "转盾反弹", "盾上刻印"][..],
+            &["金印变星"],
+        ),
+        ("petal64", "花瓣舒展", pool, &["水上舒瓣"]),
+    ] {
+        exercise(id, title, &[setup, steps].concat())?;
+    }
+    Ok(())
+}
+
+#[test]
+fn blossom64_reopens_at_impact_and_undo_restores_the_legacy_mark() -> Result<()> {
+    for id in [
+        "hua64", "chu64", "lot_a", "lot_b", "lot_c", "ripple6", "star64", "petal64",
+    ] {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.namespace, format!("fx{id}"));
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        let tick = r.app.tick;
+        let from = egui::pos2(280., 929.);
+        motion41_drag(&mut r, from, from + vec2(930., 0.), false);
+        assert_ne!(r.app.tick, tick, "{id}");
+        r.click("视图");
+        r.click("骨架");
+        r.draw(vec![]);
+        assert!(source_bytes(&r.app.doc)? == src);
+        assert!(!r.app.dirty());
+        if id == "lot_a" {
+            for step in ["五瓣开合", "叠入银瓣", "四点金蕊", "保护转折"] {
+                r.click(step);
+            }
+            let c: Value = serde_json::from_slice(flow::builtin_bytes("lot_c")?)?;
+            assert_eq!(r.app.doc["contacts"], c["contacts"]);
+            for _ in 0..4 {
+                r.app.history(true);
+            }
+            assert!(source_bytes(&r.app.doc)? == src);
+            for _ in 0..4 {
+                r.app.history(false);
+            }
+            assert_eq!(r.app.doc["contacts"], c["contacts"]);
+        }
+    }
+    Ok(())
+}

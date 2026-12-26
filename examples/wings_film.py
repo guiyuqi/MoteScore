@@ -1,4 +1,5 @@
 """Assemble a silent, one-frame-per-tick Observer study from consecutive exact passes."""
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -24,27 +25,46 @@ def main(name="wing", folder="wings"):
         src = work / "study.zip"
         shutil.copyfile(pack, src)
         info = lab.pack_info(src, name)
-        long_studies = {"pose", "lotus", "bamboo", "eaves", "contact", "mirror", "wind",
+        long_studies = {"pose", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror", "wind",
                         "fall", "feather", "plume", "retarget"}
         duration = 260 if folder == "choreo" else 240 if folder in long_studies else 184
         if info["duration"] != duration or info["loop"]:
             raise ValueError(f"{name} 需要 {duration} 刻的一次性播放")
-        view = "detail" if duration == 184 or folder == "lotus" else "front"
+        view = "detail" if duration == 184 or folder in {"lotus", "blossom"} else "front"
         aim = 4.86 if folder == "wind" else 3.15
         length = {184: 192, 240: 256, 260: 288}[duration]
         meta = dict(sha256=info["sha256"], view=view, aim=aim, fps=20, passes=[])
         trace = None
         with sampling.session(dict(views=[view], lighting="studio", aim=aim), work):
-            lab.select(lab.deploy(src, info["id"]))
+            if folder == "blossom":
+                import residency
+                deployment = residency.Deployment("auto", [(src, info)], work)
+            else:
+                lab.select(lab.deploy(src, info["id"]))
             for first in range(0, length, 32):
                 dest = work / str(first)
                 shots = list(range(first, first + 32))
+                if folder == "blossom":
+                    receipt = deployment.select(src, info)
                 data = sampling.capture_pass(view, aim, info, shots, length, dest, False)
                 current = [(f["packets"], f["requested"]) for f in data["fences"]]
                 if trace is not None and trace != current:
                     raise RuntimeError("同一数据包逐刻发射数不一致，放弃合成")
                 trace = current
                 meta["passes"].append(dict(plan=data["plan"], camera=json.loads((dest/"camera.json").read_text())))
+                if folder == "blossom":
+                    from choreo_report import blossom_probe, lotus_probe
+                    residency.annotate(data, receipt, dest)
+                    lotus_probe(data)
+                    blossom_probe(data, info)
+                    if (len(data["fences"]) != length or any(f["tick"] != i for i, f in enumerate(data["fences"]))
+                            or any(r["evicted"] for r in data["samples"])):
+                        raise RuntimeError("录制序列缺少逐刻凭证或有粒子被驱逐")
+                    meta["passes"][-1].update(deployment=data["deployment"], markers=len(current),
+                        maxTickMs=max(f["main"]["tickMs"] for f in data["fences"]),
+                        maxCpuMs=max(f["main"]["cpuMs"] for f in data["fences"]),
+                        maxParticleMs=max(f["main"]["particleMs"] for f in data["fences"]),
+                        traceSha256=hashlib.sha256(json.dumps(current).encode()).hexdigest())
                 for t in shots:
                     (dest / f"{t:04}.png").rename(work / f"{t:04}.png")
                 print(f"{first+32}/{length}", flush=True)
@@ -52,12 +72,17 @@ def main(name="wing", folder="wings"):
         subprocess.run([ffmpeg,"-v","error","-framerate","20","-i",str(work/"%04d.png"),
                         "-an","-c:v","libx264","-threads","2","-crf","15","-pix_fmt","yuv420p",
                         "-movflags","+faststart",str(work/"wings.mp4")], check=True)
+        if folder == "blossom":
+            meta["mp4Sha256"] = hashlib.sha256((work/"wings.mp4").read_bytes()).hexdigest()
         (work/"wings.mp4").replace(target/f"{folder}.mp4")
         (target/"film.json").write_text(json.dumps(meta, indent=2) + "\n")
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["lotus"]:
+    if sys.argv[1:] == ["blossom"]:
+        with sampling.quiet_builds(True):
+            main("hua64", "blossom")
+    elif sys.argv[1:] == ["lotus"]:
         with sampling.quiet_builds(True):
             main("slian", "lotus")
     elif sys.argv[1:] == ["bamboo"]:
@@ -115,4 +140,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 1:
         main()
     else:
-        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo|lotus]")
+        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo|lotus|blossom]")

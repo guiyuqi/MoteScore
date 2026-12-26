@@ -258,7 +258,7 @@ fn distributing_the_same_grove_preserves_the_departing_filament() -> Result<()> 
             .instances
             .iter()
             .find(|i| i.track == 4 && i.binding == 1 && i.start == 112)
-            .copied()
+            .cloned()
             .unwrap()
     };
     assert_eq!(strand(&crowded).tier, Tier::Skipped);

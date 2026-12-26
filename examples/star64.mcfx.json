@@ -1,0 +1,408 @@
+{
+  "contacts": {
+    "budget": 39,
+    "max_events": 256,
+    "merge": 0.15,
+    "per_tick": 12,
+    "simulation": {
+      "emitters": [
+        {
+          "center": [
+            -2.84,
+            3.43,
+            0.0
+          ],
+          "color": [
+            1.0,
+            0.43,
+            0.12
+          ],
+          "count": 3,
+          "drag": 0.012,
+          "end": 124,
+          "events": [
+            {
+              "attach": "surface",
+              "clip": {
+                "layers": [
+                  {
+                    "count": 8,
+                    "duration": 17,
+                    "interval": 4,
+                    "keys": [
+                      {
+                        "color": [
+                          1.0,
+                          0.31,
+                          0.08
+                        ],
+                        "ease": "ease_out",
+                        "scale": 0.22,
+                        "size": 0.74,
+                        "tick": 0,
+                        "width": 0.83
+                      },
+                      {
+                        "angle": 36.0,
+                        "color": [
+                          1.0,
+                          1.0,
+                          0.89
+                        ],
+                        "ease": "smooth",
+                        "scale": 0.74,
+                        "size": 1.07,
+                        "tick": 4
+                      },
+                      {
+                        "angle": 77.0,
+                        "color": [
+                          1.0,
+                          0.51,
+                          0.07
+                        ],
+                        "scale": 0.67,
+                        "size": 0.4,
+                        "tick": 16,
+                        "width": 0.88
+                      }
+                    ],
+                    "name": "盾上星",
+                    "petals": 4,
+                    "shape": "star"
+                  }
+                ],
+                "name": "星芒",
+                "smart": true
+              },
+              "cooldown": 6,
+              "event": "contact",
+              "fade": 1.0,
+              "life": 17,
+              "offset": [
+                0.0,
+                0.06,
+                0.0
+              ],
+              "size": 1.0,
+              "surface": "mirror"
+            }
+          ],
+          "gravity": 0.006,
+          "half": [
+            0.0,
+            0.2,
+            0.16
+          ],
+          "interval": 35,
+          "kind": "spark",
+          "life": 60,
+          "overrides": [
+            {
+              "action": "bounce",
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "count": 3,
+              "friction": 0.08,
+              "life": 7,
+              "radius": 0.72,
+              "restitution": 0.72,
+              "style": "spark",
+              "surface": "mirror"
+            },
+            {
+              "action": "vanish",
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "count": 3,
+              "life": 5,
+              "radius": 0.25,
+              "style": "flash",
+              "surface": "base"
+            }
+          ],
+          "radius": 0.059,
+          "scale": 0.89,
+          "seed": 74,
+          "source": "pivot",
+          "spread": [
+            0.015,
+            0.019,
+            0.024
+          ],
+          "start": 0,
+          "trail": 2,
+          "velocity": [
+            0.245,
+            0.057,
+            0.0
+          ]
+        }
+      ],
+      "max_depth": 1,
+      "max_impacts": 6,
+      "max_live": 96,
+      "max_tests": 80000
+    },
+    "surfaces": [
+      {
+        "center": [
+          1.72,
+          3.59,
+          0.0
+        ],
+        "design": {
+          "accent": [
+            0.73,
+            0.94,
+            1.0
+          ],
+          "back": [
+            0.28,
+            0.97,
+            0.85
+          ],
+          "color": [
+            0.33,
+            0.77,
+            1.0
+          ],
+          "divisions": 5,
+          "interval": 4,
+          "keys": [
+            {
+              "angle": -17.0,
+              "tick": 0
+            },
+            {
+              "angle": 13.0,
+              "tick": 37
+            },
+            {
+              "angle": -8.0,
+              "tick": 78
+            },
+            {
+              "angle": 21.0,
+              "tick": 118
+            },
+            {
+              "angle": -14.0,
+              "tick": 153
+            },
+            {
+              "angle": 0.0,
+              "tick": 183
+            }
+          ],
+          "mode": "outline",
+          "size": 0.6,
+          "source": "pivot"
+        },
+        "half": [
+          1.89,
+          1.0,
+          1.12
+        ],
+        "id": "mirror",
+        "material": "shield",
+        "normal": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "shape": "panel"
+      },
+      {
+        "center": [
+          0.0,
+          0.93,
+          0.0
+        ],
+        "id": "base",
+        "material": "stone",
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "pivot",
+      "label": "盾心 · 铜轴",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 3,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                1.72,
+                3.59,
+                1.12
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.92,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.72,
+                3.59,
+                -1.12
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.92,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.72,
+                3.59,
+                1.43
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.42,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.72,
+                3.59,
+                -1.43
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.42,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.84,
+                3.43,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.53,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -3.11,
+                3.43,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.89,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "star64",
+  "label": "星芒绽放",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

@@ -6,6 +6,7 @@ use mcfx::effect::contact::independent::{
     Simulation, Track,
 };
 pub(super) mod artwork;
+pub(super) mod clip;
 mod debugger;
 mod skin;
 const LOOK: usize = 7;
@@ -326,7 +327,14 @@ impl Studio {
             && (self.contact.design.retime.is_some()
                 || self.contact.drag.is_some()
                 || self.contact.physics.drag.is_some()
-                || self.contact.physics.art.drag.is_some())
+                || self.contact.physics.art.drag.is_some()
+                || self
+                    .contact
+                    .physics
+                    .art
+                    .clip
+                    .as_ref()
+                    .is_some_and(|s| s.retime.is_some()))
     }
     pub(in crate::studio) fn toggle_independent(&mut self) {
         if self.design_active() && self.independent_open() {
@@ -350,6 +358,9 @@ impl Studio {
         }
     }
     pub(super) fn physics_header(&mut self, ui: &mut Ui) {
+        if self.clip_header(ui) {
+            return;
+        }
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 2.;
             ui.spacing_mut().button_padding.x = 4.;
@@ -459,6 +470,7 @@ impl Studio {
         match self.contact.page {
             DEBUG => self.inspect_body(ui, p),
             LOOK => self.body_look(ui, p.simulation.as_mut().unwrap()),
+            GLYPH if self.event_clip_open() => self.clip_panel(ui, p),
             GLYPH => self.glyph_panel(ui, p),
             _ => self.physics_budget(ui, p),
         }

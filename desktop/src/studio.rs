@@ -1,5 +1,6 @@
 mod animation;
 mod cadence;
+mod clip_library;
 mod clips;
 mod contact;
 mod dynamics;
@@ -61,6 +62,12 @@ use std::{
 
 fn mirror_preview(id: &str) -> Option<u32> {
     match id {
+        "hua64" => Some(151),
+        "lot_a" | "lot_b" | "lot_c" => Some(143),
+        "chu64" => Some(154),
+        "ripple6" => Some(42),
+        "petal64" => Some(43),
+        "star64" => Some(60),
         "slian" => Some(145),
         "pour_a" | "pour_b" | "pour_c" => Some(144),
         "yiban" => Some(154),
@@ -404,6 +411,7 @@ pub struct Studio {
     running: bool,
     time: Instant,
     cadence: Option<cadence::Playback>,
+    clip_shelf: clip_library::Shelf,
     ghost: bool,
     workspace: project_ui::Workspace,
     motion_tab: bool,
@@ -508,6 +516,7 @@ impl Studio {
             running: true,
             time: Instant::now(),
             cadence: None,
+            clip_shelf: Default::default(),
             ghost: true,
             workspace: Default::default(),
             motion_tab: true,
@@ -1051,8 +1060,9 @@ impl Studio {
         // The shield sits on edge in a frontal view, so look along the sparks.
         let (yaw, pitch, zoom) = match self.doc["id"].as_str() {
             Some("spin62") => (0.55, 0.33, 0.91),
-            Some("mark63") => (0.88, 0.27, 0.98),
-            Some("ring63") => (0.28, 0.65, 1.02),
+            Some("mark63" | "star64") => (0.88, 0.27, 0.98),
+            Some("ring63" | "ripple6" | "petal64") => (0.28, 0.65, 1.02),
+            Some("hua64" | "chu64" | "lot_a" | "lot_b" | "lot_c") => (0.21, 0.42, 0.91),
             Some("slian" | "yiban" | "pour_a" | "pour_b" | "pour_c" | "silk63") => {
                 (0.21, 0.42, 0.91)
             }
@@ -2434,6 +2444,10 @@ mod tests {
                     } else if mode == "surface62" {
                         app.choose_tab(Tab::View);
                         app.surface_preview();
+                    } else if mode == "clip64" {
+                        app.choose_tab(Tab::View);
+                        app.clip_preview();
+                        ensure!(app.event_clip_open(), "所选作品没有可预览的动画片段");
                     } else if mode == "event63" {
                         app.choose_tab(Tab::View);
                         app.event_preview();

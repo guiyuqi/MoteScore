@@ -1,0 +1,387 @@
+{
+  "contacts": {
+    "budget": 25,
+    "max_events": 256,
+    "merge": 0.15,
+    "per_tick": 12,
+    "simulation": {
+      "emitters": [
+        {
+          "center": [
+            -0.77,
+            5.96,
+            0.0
+          ],
+          "color": [
+            0.96,
+            1.0,
+            1.0
+          ],
+          "drag": 0.009,
+          "end": 1,
+          "events": [
+            {
+              "clip": {
+                "layers": [
+                  {
+                    "count": 10,
+                    "duration": 25,
+                    "interval": 2,
+                    "keys": [
+                      {
+                        "color": [
+                          0.32,
+                          0.89,
+                          0.66
+                        ],
+                        "ease": "smooth",
+                        "height": 0.05,
+                        "open": 0.12,
+                        "scale": 0.57,
+                        "size": 0.63,
+                        "tick": 0
+                      },
+                      {
+                        "angle": -12.0,
+                        "color": [
+                          1.0,
+                          0.95,
+                          0.74
+                        ],
+                        "ease": "ease_out",
+                        "height": 0.67,
+                        "open": 0.27,
+                        "scale": 0.89,
+                        "size": 0.84,
+                        "tick": 8
+                      },
+                      {
+                        "angle": -23.0,
+                        "color": [
+                          1.0,
+                          0.58,
+                          0.79
+                        ],
+                        "ease": "smooth",
+                        "height": 0.42,
+                        "open": 0.97,
+                        "scale": 1.44,
+                        "size": 1.02,
+                        "tick": 16
+                      },
+                      {
+                        "angle": -28.0,
+                        "color": [
+                          1.0,
+                          0.35,
+                          0.5
+                        ],
+                        "height": 0.11,
+                        "open": 1.0,
+                        "scale": 1.65,
+                        "size": 0.58,
+                        "tick": 24
+                      }
+                    ],
+                    "name": "初绽",
+                    "petals": 5,
+                    "priority": 9,
+                    "shape": "lotus"
+                  }
+                ],
+                "name": "初绽",
+                "smart": true
+              },
+              "event": "contact",
+              "fade": 1.0,
+              "life": 25,
+              "size": 1.0,
+              "surface": "pond"
+            }
+          ],
+          "gravity": 0.013,
+          "half": [
+            0.32,
+            0.12,
+            0.27
+          ],
+          "interval": 34,
+          "kind": "rain",
+          "life": 166,
+          "overrides": [
+            {
+              "action": "slide",
+              "friction": 0.014,
+              "hold": 3,
+              "style": "none",
+              "surface": "spout"
+            },
+            {
+              "action": "vanish",
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "count": 9,
+              "life": 20,
+              "radius": 1.3,
+              "style": "ripple",
+              "surface": "pond"
+            }
+          ],
+          "radius": 0.076,
+          "scale": 1.19,
+          "seed": 23,
+          "source": "stem",
+          "start": 0,
+          "trail": 2,
+          "velocity": [
+            0.0,
+            -0.03,
+            0.0
+          ]
+        }
+      ],
+      "max_depth": 1,
+      "max_impacts": 6,
+      "max_live": 96,
+      "max_tests": 80000
+    },
+    "surfaces": [
+      {
+        "center": [
+          0.0,
+          2.92,
+          0.0
+        ],
+        "design": {
+          "accent": [
+            1.0,
+            0.72,
+            0.31
+          ],
+          "back": [
+            0.09,
+            0.56,
+            0.47
+          ],
+          "color": [
+            0.35,
+            0.88,
+            0.49
+          ],
+          "divisions": 5,
+          "glow": 64,
+          "interval": 4,
+          "keys": [
+            {
+              "angle": 3.0,
+              "tick": 0
+            },
+            {
+              "angle": 3.0,
+              "tick": 55
+            },
+            {
+              "angle": -25.0,
+              "tick": 94
+            },
+            {
+              "angle": -25.0,
+              "tick": 112
+            },
+            {
+              "angle": 4.0,
+              "tick": 135
+            },
+            {
+              "angle": 4.0,
+              "tick": 141
+            },
+            {
+              "angle": -25.0,
+              "tick": 164
+            },
+            {
+              "angle": -25.0,
+              "tick": 191
+            },
+            {
+              "angle": 3.0,
+              "tick": 218
+            }
+          ],
+          "mode": "rails",
+          "size": 0.69,
+          "source": "stem"
+        },
+        "half": [
+          2.2306967661472954,
+          1.0,
+          0.52
+        ],
+        "id": "spout",
+        "material": "stone",
+        "normal": [
+          0.025,
+          1.0,
+          0.0
+        ],
+        "shape": "panel"
+      },
+      {
+        "center": [
+          0.0,
+          0.93,
+          0.0
+        ],
+        "id": "pond",
+        "material": "water",
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "stem",
+      "label": "铜钉 · 一轴",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 4,
+        "start_tick": 1,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.0,
+                2.92,
+                -0.69
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 1.01,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                2.92,
+                -0.97
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                2.92,
+                0.69
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 1.01,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                2.92,
+                0.97
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "chu64",
+  "label": "水镜 · 初绽",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

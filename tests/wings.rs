@@ -408,8 +408,10 @@ fn replay_outliers(
                 let data: Value = serde_json::from_reader(
                     replay.by_name(&format!("{key}/{view}/{phase}/raw.json"))?,
                 )?;
-                if matches!(packs[0].0, "slian" | "pour_a" | "ring63") {
-                    check_lotus_probe(&data);
+                match packs[0].0 {
+                    "slian" | "pour_a" | "ring63" => check_lotus_probe(&data),
+                    "hua64" | "lot_a" | "ripple6" => steady::main_thread(&data),
+                    _ => {}
                 }
                 check_fences(
                     &data,
@@ -496,6 +498,33 @@ fn check_environment_timing(
             .all(|w| w.contains("刻标记间隔超过") || w.contains("帧超过 50 ms"))
     );
     match packs[0].0 {
+        "hua64" => {
+            assert_eq!(
+                gaps,
+                [
+                    ("hua64", "detail", 37, "写包至网络回调"),
+                    ("hua64", "detail", 220, "服务端写包"),
+                    ("hua64", "top", 119, "客户端排队")
+                ]
+            );
+            assert_eq!(
+                frames,
+                [
+                    ("hua64", "detail", 36, 76.019, "G1PauseRemark 重合 68.0 ms"),
+                    ("hua64", "top", 25, 62.806, "其他或混合"),
+                    ("hua64", "top", 120, 94.185, "渲染区间"),
+                    ("hua64", "top", 186, 51.207, "其他或混合")
+                ]
+            );
+            let hold = report
+                .rows
+                .iter()
+                .flat_map(|r| &r.clocks[0].stalls)
+                .find(|s| s.tick == 220)
+                .unwrap();
+            assert_eq!(hold.server_pause_ms, Some(141.579));
+            assert!(hold.main.as_ref().unwrap().particle_ms < 0.1);
+        }
         "slian" => {
             assert_eq!(gaps, [("yiban", "side", 61, "发射与调度")]);
             assert!(frames.is_empty());
@@ -666,6 +695,9 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
             | "slian"
             | "pour_a"
             | "ring63"
+            | "hua64"
+            | "lot_a"
+            | "ripple6"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -723,8 +755,10 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
                     .read_to_string(&mut buf)?;
                 let data: Value = serde_json::from_str(&buf)?;
                 check_fences(&data, expected, report.plan.length, id, view, &phase)?;
-                if matches!(packs[0].0, "slian" | "pour_a" | "ring63") {
-                    check_lotus_probe(&data);
+                match packs[0].0 {
+                    "slian" | "pour_a" | "ring63" => check_lotus_probe(&data),
+                    "hua64" | "lot_a" | "ripple6" => steady::main_thread(&data),
+                    _ => {}
                 }
             }
         }
@@ -1020,14 +1054,17 @@ fn validate_release_study<const N: usize>(
     let source = fs::read(format!("examples/{}.mcfx.json", pairs[0].2))?;
     // Pair order in the archive follows the Observer UI. The tuple above
     // always keeps the filmed source in the last slot of the first pair.
-    let birds = matches!(pairs[0].0, "birds" | "water" | "roof" | "reed" | "bloom");
+    let birds = matches!(
+        pairs[0].0,
+        "birds" | "water" | "roof" | "reed" | "bloom" | "time"
+    );
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
-            "water" | "swallow" | "roof" | "reed" | "bloom" | "drop" => 320,
-            "practice" if env == "MCFX_LOTUS_STUDY" => 264,
+            "water" | "swallow" | "roof" | "reed" | "bloom" | "drop" | "time" | "petals" => 320,
+            "practice" if matches!(env, "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY") => 264,
             "ramp" | "practice" if env == "MCFX_BAMBOO_STUDY" => 264,
             "pond" | "practice" if env == "MCFX_EAVES_STUDY" => 264,
             "practice" if env == "MCFX_CONTACT_STUDY" => 264,
@@ -1038,6 +1075,14 @@ fn validate_release_study<const N: usize>(
         };
         assert_eq!(plan.length, expected_length);
         assert_eq!(plan.shots.len(), 27);
+        if env == "MCFX_BLOSSOM_STUDY" {
+            let marks: &[usize] = match name {
+                "time" | "petals" => &[120, 131, 135, 138, 143, 148, 151, 158, 199, 207, 211, 227],
+                "practice" => &[22, 30, 33, 43, 56, 83, 109],
+                _ => anyhow::bail!("Unexpected blossom study {name}"),
+            };
+            assert!(marks.iter().all(|t| plan.shots.contains(t)));
+        }
         if env == "MCFX_LOTUS_STUDY" {
             let marks: &[usize] = match name {
                 "bloom" => &[41, 120, 138, 145, 153, 207],
@@ -1087,6 +1132,8 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_BLOSSOM_STUDY", "practice") => Some("star64"),
+            ("MCFX_BLOSSOM_STUDY", "petals") => Some("lot_b"),
             ("MCFX_LOTUS_STUDY", "practice") => Some("mark63"),
             ("MCFX_LOTUS_STUDY", "drop") => Some("pour_b"),
             ("MCFX_BAMBOO_STUDY", "practice") => Some("spin62"),
@@ -1124,7 +1171,7 @@ fn validate_release_study<const N: usize>(
         movie["sha256"],
         pack::hash(&fs::read(dir.join(movie_pack))?)
     );
-    if env == "MCFX_LOTUS_STUDY" {
+    if matches!(env, "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY") {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
     }
@@ -1406,5 +1453,86 @@ fn lotus63_four_views_and_movie_verify_every_emission() -> Result<()> {
             ("practice", "ring63", "silk63"),
         ],
         "bloom/legacy/slian-1.21.8.zip",
+    )
+}
+
+#[test]
+fn blossom64_four_views_layers_and_movie_match_every_tick() -> Result<()> {
+    if let Some(folder) = std::env::var_os("MCFX_BLOSSOM_STUDY") {
+        let root = PathBuf::from(folder);
+        let read =
+            |s: &str| -> Result<Value> { Ok(serde_json::from_slice(&fs::read(root.join(s))?)?) };
+        let ledger = read("gaps.json")?;
+        assert_eq!(ledger["blocked"], true);
+        assert_eq!(
+            ledger["repeated"],
+            json!([{"id":"hua64","phase":"播放","runs":2}])
+        );
+        let mut live = read("diagnosis.json")?.as_array().unwrap().clone();
+        assert_eq!(live.len(), 32);
+        let replay = read("time/recheck/diagnosis.json")?;
+        let extra = replay.as_array().unwrap();
+        assert_eq!(extra.len(), 8);
+        assert!(
+            extra
+                .iter()
+                .all(|r| r["stalls"] == json!([]) && r["clientFrames"]["over"][0] == 0)
+        );
+        live.extend_from_slice(extra);
+        assert_eq!(ledger["runs"].as_array().unwrap(), &live);
+        assert_eq!(
+            live.iter()
+                .map(|r| r["packets"].as_u64().unwrap())
+                .sum::<u64>(),
+            306852
+        );
+        assert!(live.iter().all(|r| {
+            r["serverProbe"]["main"]["maxTicksPerFrame"]
+                .as_u64()
+                .is_some_and(|v| v >= 1)
+        }));
+        let movie = read("film.json")?;
+        assert_eq!(
+            movie["mp4Sha256"],
+            pack::hash(&fs::read(root.join("gallery/blossom.mp4"))?)
+        );
+        let passes = movie["passes"].as_array().unwrap();
+        for pass in passes {
+            assert_eq!(pass["markers"], 256);
+            assert_eq!(pass["traceSha256"], passes[0]["traceSha256"]);
+            assert_eq!(pass["deployment"]["sourceSha256"], movie["sha256"]);
+            assert!(pass["maxCpuMs"].as_f64().is_some_and(|ms| ms > 0.));
+        }
+        for (group, n) in [("time", 16), ("petals", 24), ("practice", 24)] {
+            let verified = read(&format!("{group}/verified.json"))?;
+            assert_eq!(verified["verified"], n);
+            assert_eq!(verified["needsRollback"], false);
+            let checkpoint = read(&format!("{group}/checkpoint.json"))?;
+            assert_eq!(checkpoint["passes"].as_object().unwrap().len(), n);
+            // Restoring a stopped run must keep the verified prefix byte-for-byte.
+            if group == "petals" {
+                assert_eq!(read("petals/prior.json")?["needsRollback"], true);
+                assert_eq!(read("petals/resumed.json")?["reused"], 15);
+                for (file, count) in [("pass-one", 1), ("interrupted", 15)] {
+                    let part = read(&format!("petals/{file}.json"))?;
+                    assert_eq!(part["plan"], checkpoint["plan"]);
+                    let saved = part["passes"].as_object().unwrap();
+                    assert_eq!(saved.len(), count);
+                    for (id, value) in saved {
+                        assert_eq!(checkpoint["passes"][id], *value);
+                    }
+                }
+            }
+        }
+    }
+
+    validate_release_study(
+        "MCFX_BLOSSOM_STUDY",
+        [
+            ("time", "chu64", "hua64"),
+            ("petals", "lot_a", "lot_c"),
+            ("practice", "ripple6", "petal64"),
+        ],
+        "../../hua64-1.21.8.zip",
     )
 }
