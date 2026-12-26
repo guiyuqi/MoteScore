@@ -150,7 +150,7 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "mcfx"
-version = "0.59.1"
+version = "0.60.0"
 dependencies = [
  "anyhow",
  "flate2",

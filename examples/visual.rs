@@ -1,4 +1,4 @@
-//! cargo run --example visual -- examples/mingzhu.mcfx.json 137 141 145
+//! cargo run --example visual -- examples/dianbo.mcfx.json 128 132 147
 use anyhow::{Context, Result};
 use mcfx::effect::{Effect, focus::Program};
 use serde_json::{Value, json};
@@ -8,6 +8,9 @@ fn main() -> Result<()> {
     let doc: Value = serde_json::from_slice(&bytes)?;
     let e = Effect::parse(&bytes)?;
     let mut out = json!({"id":doc["id"],"peak":e.counts.peak,"total":e.counts.total});
+    if let Some(r) = e.contact_report() {
+        out["contacts"] = json!(r);
+    }
     if let Some(r) = e.focus_report() {
         let p: Program = serde_json::from_value(doc["focus"].clone())?;
         out["views"] = json!(p.views);

@@ -123,6 +123,7 @@ impl Studio {
                                 let r=&self.doc["emitters"][self.selected]["emission"]["events"]["rules"][self.channels.events.rule];
                                 ui.colored_label(MINT,if r["pattern"].is_object(){"色条调延迟 · 白点调时长"}else{"点击定位 · 拖动色条改延迟"});return;
                             }
+                            if self.contact_open(){ui.colored_label(MINT,"接触时刻   ·   点标记检查   ·   滚轮缩放");return;}
                             if self.formation_open(){
                                 let hint = if self.sequence_index().is_some(){if ui.available_width()>235.{"造型帧 · 拖动改时刻 · 双击空白加帧"}else{"拖动造型帧"}}else if ui.available_width() > 255. { "点击到达柱跳转 · 拖动下方时间图预览" } else { "点柱子跳转" };
                                 ui.colored_label(MINT,hint);
@@ -248,6 +249,10 @@ impl Studio {
                 FontId::monospace(11.),
                 DIM,
             );
+        }
+        if self.contact_open() {
+            self.contact_timeline(ui, rect, &response);
+            return;
         }
         let tr = self.current_track();
         let layer = self.node().get(&self.doc);
@@ -660,6 +665,17 @@ impl Studio {
     fn apply_timing(&mut self, t: &Timing) -> bool {
         let old = self.doc["timeline"]["duration_ticks"].as_u64().unwrap();
         self.doc["timeline"]["duration_ticks"] = json!(t.duration);
+        if let Some(rules) = self
+            .doc
+            .pointer_mut("/contacts/rules")
+            .and_then(Value::as_array_mut)
+        {
+            for r in rules {
+                if r["end"] == old {
+                    r["end"] = json!(t.duration);
+                }
+            }
+        }
         if let Some(cues) = self
             .doc
             .pointer_mut("/focus/cues")

@@ -1,0 +1,1812 @@
+{
+  "emitters": [
+    {
+      "id": "swallow",
+      "label": "白羽燕",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 44,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 72,
+                "value": 0.9
+              },
+              {
+                "easing": "smooth",
+                "tick": 107,
+                "value": 1.02
+              },
+              {
+                "easing": "smooth",
+                "tick": 157,
+                "value": 1.0
+              },
+              {
+                "easing": "smooth",
+                "tick": 205,
+                "value": 0.1
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 206,
+        "interval_ticks": 1,
+        "start_tick": 44,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [
+            {
+              "bend": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "ends": [
+                0,
+                2
+              ],
+              "samples": 0
+            },
+            {
+              "bend": [
+                0.0,
+                -0.29,
+                0.0
+              ],
+              "ends": [
+                0,
+                1
+              ],
+              "samples": 4
+            },
+            {
+              "bend": [
+                0.0,
+                0.34,
+                0.0
+              ],
+              "ends": [
+                2,
+                1
+              ],
+              "samples": 4
+            },
+            {
+              "bend": [
+                0.0,
+                0.21,
+                0.0
+              ],
+              "ends": [
+                1,
+                3
+              ],
+              "samples": 3
+            },
+            {
+              "bend": [
+                0.0,
+                0.3,
+                0.0
+              ],
+              "ends": [
+                0,
+                4
+              ],
+              "samples": 3
+            },
+            {
+              "bend": [
+                0.29,
+                0.13,
+                0.0
+              ],
+              "ends": [
+                4,
+                5
+              ],
+              "samples": 4
+            },
+            {
+              "bend": [
+                -0.25,
+                -0.1,
+                0.0
+              ],
+              "ends": [
+                5,
+                6
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                -0.12,
+                0.1,
+                0.0
+              ],
+              "ends": [
+                6,
+                1
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                0.0,
+                -0.21,
+                0.0
+              ],
+              "ends": [
+                1,
+                7
+              ],
+              "samples": 3
+            },
+            {
+              "bend": [
+                0.0,
+                0.3,
+                0.0
+              ],
+              "ends": [
+                0,
+                8
+              ],
+              "samples": 3
+            },
+            {
+              "bend": [
+                0.29,
+                0.13,
+                0.0
+              ],
+              "ends": [
+                8,
+                9
+              ],
+              "samples": 4
+            },
+            {
+              "bend": [
+                -0.25,
+                -0.1,
+                0.0
+              ],
+              "ends": [
+                9,
+                10
+              ],
+              "samples": 2
+            },
+            {
+              "bend": [
+                -0.12,
+                0.1,
+                0.0
+              ],
+              "ends": [
+                10,
+                1
+              ],
+              "samples": 2
+            }
+          ],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": [
+                {
+                  "angle": [
+                    4.0,
+                    -18.0,
+                    6.0
+                  ],
+                  "tick": 0
+                },
+                {
+                  "angle": [
+                    13.0,
+                    -15.0,
+                    8.0
+                  ],
+                  "tick": 60
+                },
+                {
+                  "angle": [
+                    25.0,
+                    -21.0,
+                    -6.0
+                  ],
+                  "tick": 88
+                },
+                {
+                  "angle": [
+                    14.0,
+                    -23.0,
+                    -11.0
+                  ],
+                  "tick": 120
+                },
+                {
+                  "angle": [
+                    0.0,
+                    -26.0,
+                    0.0
+                  ],
+                  "tick": 130
+                },
+                {
+                  "angle": [
+                    -21.0,
+                    -13.0,
+                    15.0
+                  ],
+                  "tick": 150
+                },
+                {
+                  "angle": [
+                    -12.0,
+                    13.0,
+                    5.0
+                  ],
+                  "tick": 177
+                },
+                {
+                  "angle": [
+                    7.0,
+                    23.0,
+                    8.0
+                  ],
+                  "tick": 199
+                }
+              ]
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 0,
+              "pivot": [
+                0.0,
+                0.06,
+                0.0
+              ],
+              "poses": [
+                {
+                  "angle": [
+                    -16.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 0
+                },
+                {
+                  "angle": [
+                    -43.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 46
+                },
+                {
+                  "angle": [
+                    8.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 59
+                },
+                {
+                  "angle": [
+                    -35.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 76
+                },
+                {
+                  "angle": [
+                    17.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 89
+                },
+                {
+                  "angle": [
+                    -28.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 105
+                },
+                {
+                  "angle": [
+                    -2.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 119
+                },
+                {
+                  "angle": [
+                    40.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 130
+                },
+                {
+                  "angle": [
+                    -39.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 148
+                },
+                {
+                  "angle": [
+                    12.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 162
+                },
+                {
+                  "angle": [
+                    -28.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 181
+                },
+                {
+                  "angle": [
+                    5.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 192
+                },
+                {
+                  "angle": [
+                    -24.0,
+                    -8.0,
+                    0.0
+                  ],
+                  "tick": 209
+                }
+              ]
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 1,
+              "pivot": [
+                0.27,
+                0.13,
+                1.13
+              ],
+              "poses": [
+                {
+                  "angle": [
+                    4.48,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 3
+                },
+                {
+                  "angle": [
+                    12.040000000000001,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 49
+                },
+                {
+                  "angle": [
+                    -2.24,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 62
+                },
+                {
+                  "angle": [
+                    9.8,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 79
+                },
+                {
+                  "angle": [
+                    -4.760000000000001,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 92
+                },
+                {
+                  "angle": [
+                    7.840000000000001,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 108
+                },
+                {
+                  "angle": [
+                    0.56,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 122
+                },
+                {
+                  "angle": [
+                    -11.200000000000001,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 133
+                },
+                {
+                  "angle": [
+                    10.920000000000002,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 151
+                },
+                {
+                  "angle": [
+                    -3.3600000000000003,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 165
+                },
+                {
+                  "angle": [
+                    7.840000000000001,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 184
+                },
+                {
+                  "angle": [
+                    -1.4000000000000001,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 195
+                },
+                {
+                  "angle": [
+                    6.720000000000001,
+                    -14.0,
+                    0.0
+                  ],
+                  "tick": 212
+                }
+              ]
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 0,
+              "pivot": [
+                0.0,
+                0.06,
+                0.0
+              ],
+              "poses": [
+                {
+                  "angle": [
+                    16.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 0
+                },
+                {
+                  "angle": [
+                    43.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 46
+                },
+                {
+                  "angle": [
+                    -8.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 59
+                },
+                {
+                  "angle": [
+                    35.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 76
+                },
+                {
+                  "angle": [
+                    -17.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 89
+                },
+                {
+                  "angle": [
+                    28.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 105
+                },
+                {
+                  "angle": [
+                    2.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 119
+                },
+                {
+                  "angle": [
+                    39.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 130
+                },
+                {
+                  "angle": [
+                    39.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 148
+                },
+                {
+                  "angle": [
+                    -12.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 162
+                },
+                {
+                  "angle": [
+                    28.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 181
+                },
+                {
+                  "angle": [
+                    -5.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 192
+                },
+                {
+                  "angle": [
+                    24.0,
+                    8.0,
+                    0.0
+                  ],
+                  "tick": 209
+                }
+              ]
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": 3,
+              "pivot": [
+                0.27,
+                0.13,
+                -1.13
+              ],
+              "poses": [
+                {
+                  "angle": [
+                    -4.48,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 3
+                },
+                {
+                  "angle": [
+                    -12.040000000000001,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 49
+                },
+                {
+                  "angle": [
+                    2.24,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 62
+                },
+                {
+                  "angle": [
+                    -9.8,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 79
+                },
+                {
+                  "angle": [
+                    4.760000000000001,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 92
+                },
+                {
+                  "angle": [
+                    -7.840000000000001,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 108
+                },
+                {
+                  "angle": [
+                    -0.56,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 122
+                },
+                {
+                  "angle": [
+                    -10.920000000000002,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 133
+                },
+                {
+                  "angle": [
+                    -10.920000000000002,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 151
+                },
+                {
+                  "angle": [
+                    3.3600000000000003,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 165
+                },
+                {
+                  "angle": [
+                    -7.840000000000001,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 184
+                },
+                {
+                  "angle": [
+                    1.4000000000000001,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 195
+                },
+                {
+                  "angle": [
+                    -6.720000000000001,
+                    14.0,
+                    0.0
+                  ],
+                  "tick": 212
+                }
+              ]
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.55,
+                0.1,
+                0.0
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.85,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.58,
+                0.02,
+                0.0
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.65,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.91,
+                0.08,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.49,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.63,
+                0.1,
+                0.44
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.52,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.27,
+                0.13,
+                1.13
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.76,
+              "joint": 1,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.18,
+                0.07,
+                2.65
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.63,
+              "joint": 2,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.33,
+                0.06,
+                1.36
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.51,
+              "joint": 1,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.63,
+                -0.1,
+                -0.44
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.52,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.27,
+                0.13,
+                -1.13
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.76,
+              "joint": 3,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.18,
+                0.07,
+                -2.65
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.63,
+              "joint": 4,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.33,
+                0.06,
+                -1.36
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.51,
+              "joint": 3,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 44,
+              "value": [
+                0.12,
+                0.12,
+                0.12
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 85,
+              "value": [
+                0.82,
+                0.82,
+                0.82
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 129,
+              "value": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 165,
+              "value": [
+                0.68,
+                0.68,
+                0.68
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 205,
+              "value": [
+                0.06,
+                0.06,
+                0.06
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 44,
+              "value": [
+                -6.6,
+                3.1,
+                -0.72
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 88,
+              "value": [
+                -1.19,
+                4.38,
+                0.12
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 130,
+              "value": [
+                1.97,
+                2.12,
+                0.15
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 164,
+              "value": [
+                4.42,
+                4.05,
+                -0.46
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 205,
+              "value": [
+                7.35,
+                5.63,
+                -1.11
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "moon",
+      "label": "月弧",
+      "output": {
+        "config": {
+          "color": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 0,
+                "value": [
+                  1.0,
+                  0.72,
+                  0.31
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 60,
+                "value": [
+                  1.0,
+                  0.87,
+                  0.48
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 123,
+                "value": [
+                  1.0,
+                  0.64,
+                  0.28
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 239,
+                "value": [
+                  1.0,
+                  0.94,
+                  0.71
+                ]
+              }
+            ]
+          },
+          "scale": {
+            "const": 0.66
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "reveal": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 0,
+            "value": 0.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 46,
+            "value": 1.0
+          }
+        ]
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 19
+          },
+          "radius": {
+            "const": 2.17
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                83.0,
+                -12.0,
+                135.0
+              ]
+            },
+            {
+              "tick": 239,
+              "value": [
+                83.0,
+                -12.0,
+                935.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                -1.1,
+                3.37,
+                -1.7
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 49,
+              "value": [
+                -1.1,
+                4.76,
+                -1.7
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "splash",
+      "label": "点水",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.96,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 130,
+                "value": 0.6
+              },
+              {
+                "easing": "smooth",
+                "tick": 144,
+                "value": 0.49
+              },
+              {
+                "easing": "smooth",
+                "tick": 178,
+                "value": 0.12
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 179,
+        "interval_ticks": 1,
+        "start_tick": 130,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 10
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 130,
+                "value": 0.13
+              },
+              {
+                "easing": "smooth",
+                "tick": 151,
+                "value": 1.15
+              },
+              {
+                "easing": "smooth",
+                "tick": 178,
+                "value": 2.1
+              }
+            ]
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 130,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 178,
+              "value": [
+                0.0,
+                430,
+                0.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            0.3749836227920147,
+            0.773959007880612,
+            1.5639264242725954
+          ]
+        }
+      }
+    },
+    {
+      "id": "echo",
+      "label": "回波",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.33,
+              0.77,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 143,
+                "value": 0.6
+              },
+              {
+                "easing": "smooth",
+                "tick": 157,
+                "value": 0.49
+              },
+              {
+                "easing": "smooth",
+                "tick": 191,
+                "value": 0.12
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 192,
+        "interval_ticks": 1,
+        "start_tick": 143,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 10
+          },
+          "radius": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 143,
+                "value": 0.13
+              },
+              {
+                "easing": "smooth",
+                "tick": 164,
+                "value": 1.15
+              },
+              {
+                "easing": "smooth",
+                "tick": 191,
+                "value": 2.1
+              }
+            ]
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 143,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 191,
+              "value": [
+                0.0,
+                430,
+                0.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            0.3749836227920147,
+            0.773959007880612,
+            1.5639264242725954
+          ]
+        }
+      }
+    },
+    {
+      "id": "reflection",
+      "label": "碎金倒影",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "reveal": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 15,
+            "value": 0.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 65,
+            "value": 1.0
+          }
+        ]
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                -1.36,
+                0.0,
+                -2.35
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.8800000000000001,
+                0.0,
+                -2.35
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.85,
+                0.0,
+                -1.67
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.21000000000000008,
+                0.0,
+                -1.67
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.42,
+                0.0,
+                -0.81
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.06000000000000005,
+                0.0,
+                -0.81
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.59,
+                0.0,
+                0.33
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22999999999999998,
+                0.0,
+                0.33
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.33,
+                0.0,
+                1.09
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.9100000000000001,
+                0.0,
+                1.09
+              ],
+              "color": [
+                1.0,
+                0.75,
+                0.43
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                0.21,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 20,
+              "value": [
+                -0.16,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                0.21,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 60,
+              "value": [
+                -0.16,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 80,
+              "value": [
+                0.21,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 100,
+              "value": [
+                -0.16,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 120,
+              "value": [
+                0.21,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 140,
+              "value": [
+                -0.16,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 160,
+              "value": [
+                0.21,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 180,
+              "value": [
+                -0.16,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 200,
+              "value": [
+                0.21,
+                0.773959007880612,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 220,
+              "value": [
+                -0.16,
+                0.773959007880612,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "focus": {
+    "budget": 91,
+    "clearance": 0.31,
+    "cues": [
+      {
+        "emitter": "moon",
+        "end": 55,
+        "fade": 4,
+        "role": "subject",
+        "start": 0
+      },
+      {
+        "emitter": "moon",
+        "end": 186,
+        "fade": 10,
+        "gain": 0.77,
+        "grain": 0.88,
+        "role": "decoration",
+        "start": 55
+      },
+      {
+        "emitter": "swallow",
+        "end": 139,
+        "fade": 8,
+        "role": "subject",
+        "start": 44
+      },
+      {
+        "emitter": "swallow",
+        "end": 206,
+        "fade": 9,
+        "gain": 0.87,
+        "role": "secondary",
+        "start": 139
+      },
+      {
+        "emitter": "splash",
+        "end": 179,
+        "fade": 3,
+        "role": "subject",
+        "start": 130
+      },
+      {
+        "emitter": "moon",
+        "end": 240,
+        "fade": 7,
+        "role": "subject",
+        "start": 186
+      },
+      {
+        "emitter": "reflection",
+        "end": 240,
+        "role": "ambient",
+        "start": 0
+      },
+      {
+        "emitter": "echo",
+        "end": 192,
+        "fade": 4,
+        "role": "contour",
+        "start": 143
+      }
+    ],
+    "smart": true,
+    "softness": 0.27,
+    "strength": 0.73
+  },
+  "format": "mc-particle-effect",
+  "id": "xy_a",
+  "label": "水镜 · 衔月 · 固定水纹",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

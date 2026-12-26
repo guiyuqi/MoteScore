@@ -97,9 +97,25 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("xianyue","水镜 · 衔月"),("yuebai","水镜 · 月白"),("mingzhu","云海 · 明珠"),("lamp59","灯下浮尘")]{
+                            for (id,name) in [("dianbo","水镜 · 点波"),("yidi","水镜 · 一滴"),("rain60","雨落池塘")]{
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
+                            ui.menu_button("水镜…",|ui|{
+                                for (group,ids) in [
+                                    ("衔月对照",&["xy_a","xy_b","xy_c"][..]),
+                                    ("接触练习",&["spark60","rain60","veil60"]),
+                                    ("上一期",&["xianyue","yuebai","mingzhu","lamp59"]),
+                                ] {
+                                    ui.small(group);
+                                    for &id in ids {
+                                        if let Some(&(_,title,_))=BUILTINS.iter().find(|entry|entry.0==id)
+                                            && ui.button(title).clicked() {
+                                            pattern=Some(id);
+                                            ui.close();
+                                        }
+                                    }
+                                }
+                            });
                         });
                         ui.horizontal_wrapped(|ui|{
                             if assembly::button(ui,"空白造型"){self.batch.blank=true;}

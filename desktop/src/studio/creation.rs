@@ -1,5 +1,7 @@
 //! Black-box creation exercise. Only GUI events are used after opening the
 //! welcome screen. The sole fixture override is a fresh output directory.
+#[path = "contact/tests.rs"]
+mod contact60;
 #[path = "focus/tests.rs"]
 mod focus59;
 use super::*;
@@ -4109,6 +4111,89 @@ fn mirror59_reopen_scrub_and_return_without_changing_the_work() -> Result<()> {
             assert!(source_bytes(&r.app.doc)? == src);
             r.app.history(false);
             assert!(r.app.snapshot == after);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn gui_only_from_blank_contact60() -> Result<()> {
+    for (id, title, steps) in [
+        ("spark60", "火星落地", &["骨架", "火星落地", "接住火星"][..]),
+        (
+            "rain60",
+            "雨落池塘",
+            &["骨架", "雨落池塘", "两阵新雨", "遇水成环"],
+        ),
+        (
+            "veil60",
+            "穿越光幕",
+            &["骨架", "穿越光幕", "描出光幕", "入幕变色"],
+        ),
+        (
+            "yidi",
+            "水镜 · 一滴",
+            &["骨架", "悬水滴", "冰蓝涟漪", "月色回波", "落水联动"],
+        ),
+    ] {
+        exercise(id, title, steps)?;
+    }
+    for (id, title, actions) in [
+        ("xy_a", "水镜 · 衔月 · 固定水纹", &[][..]),
+        ("xy_b", "水镜 · 衔月 · 自动接触", &["追踪翼尖"]),
+        (
+            "xy_c",
+            "水镜 · 衔月 · 完整交互",
+            &["追踪翼尖", "水痕与回落"],
+        ),
+        (
+            "dianbo",
+            "水镜 · 点波",
+            &["追踪翼尖", "水痕与回落", "低空长掠"],
+        ),
+    ] {
+        let mut steps = vec![
+            "骨架",
+            "白羽燕",
+            "升起满月",
+            "翼尖点水",
+            "月 → 燕 → 水 → 月",
+            "启用动态留白",
+        ];
+        steps.extend_from_slice(actions);
+        exercise(id, title, &steps)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn contact60_reopen_and_scrub_is_non_destructive() -> Result<()> {
+    for id in [
+        "xy_a", "xy_b", "xy_c", "dianbo", "yidi", "spark60", "rain60", "veil60",
+    ] {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.namespace, format!("fx{id}"));
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        let tick = r.app.tick;
+        let from = egui::pos2(280., 929.);
+        motion41_drag(&mut r, from, from + vec2(930., 0.), false);
+        assert_ne!(r.app.tick, tick, "{id}");
+        r.click("视图");
+        r.click("骨架");
+        r.draw(vec![]);
+        assert!(
+            source_bytes(&r.app.doc)? == src,
+            "{id} 检查接触后作品被修改"
+        );
+        assert!(!r.app.dirty());
+        if id == "xy_a" {
+            r.click("追踪翼尖");
+            assert_eq!(r.app.doc["contacts"]["rules"][0]["point"], 5);
+            r.app.history(true);
+            assert!(source_bytes(&r.app.doc)? == src);
+            r.app.history(false);
+            assert_eq!(r.app.doc["contacts"]["rules"][0]["point"], 5);
         }
     }
     Ok(())

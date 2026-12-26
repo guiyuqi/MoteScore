@@ -15,6 +15,7 @@ mod pattern;
 pub mod physics;
 pub use array::LayerMap;
 use array::{Modifier, Placement};
+pub mod contact;
 mod emission;
 pub mod finish;
 pub mod focus;
@@ -37,6 +38,7 @@ type Vec3 = [f64; 3];
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Document {
+    contacts: Option<contact::Program>,
     focus: Option<focus::Program>,
     format: String,
     schema_version: u32,
@@ -237,6 +239,7 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    contacts: Option<contact::Plan>,
     focus: Option<focus::Plan>,
     pub parameters: crate::automation::Definitions,
     pub(crate) output: Option<crate::quality::Output>,
@@ -711,6 +714,7 @@ impl Effect {
             total: loads.iter().sum(),
         };
         let mut effect = Self {
+            contacts: None,
             focus: None,
             counts,
             output: None,
@@ -733,6 +737,9 @@ impl Effect {
         effect.prepare_formations()?;
         effect.prepare_stays(&mut loads)?;
         effect.prepare_events(&mut loads)?;
+        if let Some(p) = doc.contacts {
+            effect.prepare_contacts(p)?;
+        }
         if let Some(p) = doc.focus {
             effect.prepare_focus(p)?;
         }
@@ -746,6 +753,12 @@ impl Effect {
             if let Some(plan) = &self.focus {
                 for (_, t, d) in plan.costs.values().flatten() {
                     lives[*t as usize] = d.max_age().max(lives[*t as usize]);
+                }
+                return lives;
+            }
+            if let Some(plan) = &self.contacts {
+                for (n, row) in plan.rows.iter().enumerate() {
+                    lives[n] = row.iter().map(|d| d.dust.max_age()).max().unwrap_or(0);
                 }
                 return lives;
             }
@@ -789,6 +802,14 @@ impl Effect {
                 measure(e)
             } else {
                 self.emitters.iter().for_each(measure)
+            }
+        } else if let Some(plan) = &self.contacts {
+            for (t, row) in plan.rows.iter().enumerate() {
+                for d in row {
+                    if layer.is_none_or(|e| e.id == self.emitters[d.layer].id) {
+                        b.emit(t as u32, 1, d.dust);
+                    }
+                }
             }
         } else if let Some(e) = layer {
             e.each_tick(self.duration, |t| e.runs(t, |n, d| b.emit(t, n, d)));
@@ -915,7 +936,7 @@ impl Effect {
     }
     /// Highest one-tick demand by emitter, without generating point positions.
     pub fn busiest(&self, tick: u32) -> Option<(&str, u64)> {
-        if self.focus.is_some() && self.output.is_none() {
+        if (self.focus.is_some() || self.contacts.is_some()) && self.output.is_none() {
             return self
                 .layer_ids()
                 .filter_map(|id| Some((id, self.layer_profile(id)?.get(tick as usize)?.requested)))
@@ -1000,11 +1021,44 @@ impl Effect {
         Ok(raw)
     }
     fn source_frame(&self, tick: u32, optimized: bool) -> Result<Vec<Site<'_>>> {
+        if let Some(plan) = &self.contacts {
+            return Ok(plan
+                .rows
+                .get(tick as usize)
+                .context("tick outside timeline")?
+                .iter()
+                .map(|d| Site {
+                    emitter: &self.emitters[d.layer].id,
+                    index: d.index,
+                    position: d.position,
+                    dust: d.dust,
+                })
+                .collect());
+        }
+        self.base_frame(tick, optimized, None)
+    }
+    fn base_frame(
+        &self,
+        tick: u32,
+        optimized: bool,
+        changes: Option<&contact::Changes>,
+    ) -> Result<Vec<Site<'_>>> {
         let limit = if optimized { 65536 } else { 16384 };
         ensure!(tick < self.duration, "tick outside timeline");
         let offset = self.offset(tick);
         let mut sites = Vec::new();
-        for r in &self.emitters {
+        for (layer, r) in self.emitters.iter().enumerate() {
+            // Apply only to material sites, never detached particles that
+            // carry the same source index (e.g. trail history).
+            let keep = |site: &mut Site<'_>| -> Result<bool> {
+                if let Some(c) = changes.and_then(|edits| {
+                    edits.get(&(layer, (site.index & !PROTECTED_INDEX) as usize, tick))
+                }) && !c.apply(site, offset)?
+                {
+                    return Ok(false);
+                }
+                Ok(true)
+            };
             let from = sites.len();
             self.stream_sites(r, tick, &mut sites, limit)?;
             r.relay.append(&r.id, tick, offset, &mut sites, limit)?;
@@ -1017,12 +1071,17 @@ impl Effect {
             if let Some(plan) = &r.accents {
                 let row = &plan.rows[tick as usize];
                 ensure!(sites.len() + row.len() <= limit, "随动特效超过本刻发射上限");
-                sites.extend(row.iter().map(|d| Site {
-                    emitter: &r.id,
-                    index: d.index,
-                    position: kinematics::delta(d.position, offset),
-                    dust: r.finish.map_or(d.dust, |f| f.paint(d.dust)),
-                }));
+                for d in row {
+                    let mut site = Site {
+                        emitter: &r.id,
+                        index: d.index,
+                        position: kinematics::delta(d.position, offset),
+                        dust: r.finish.map_or(d.dust, |f| f.paint(d.dust)),
+                    };
+                    if keep(&mut site)? {
+                        sites.push(site);
+                    }
+                }
                 continue;
             }
             if let Some(path) = &r.path {
@@ -1091,7 +1150,7 @@ impl Effect {
                             index_id |= PROTECTED_INDEX;
                         }
                     }
-                    sites.push(Site {
+                    let mut site = Site {
                         emitter: &r.id,
                         index: index_id,
                         position,
@@ -1105,7 +1164,10 @@ impl Effect {
                             }),
                             ..dust
                         },
-                    });
+                    };
+                    if keep(&mut site)? {
+                        sites.push(site);
+                    }
                 }
             }
             if let Some(f) = r.finish {

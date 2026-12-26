@@ -1,5 +1,6 @@
 """Verify the motion and skeleton studies, keep first trials and optional alternating repeats."""
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -39,6 +40,69 @@ MIRROR_TITLES = dict(xianyue='衔月', yuebai='月白', mz_a='明珠 · 环珠�
                      lamp59='灯下浮尘', stars59='双星交错', bird59='飞鸟穿月')
 
 
+CONTACT = [('water', ('dianbo', 'yidi')),
+           ('swallow', ('xy_a', 'xy_b', 'xy_c')),
+           ('practice', ('spark60', 'rain60', 'veil60'))]
+CONTACT_TITLES = dict(dianbo='点波', yidi='一滴', xy_a='衔月 · 固定水纹',
+                      xy_b='衔月 · 自动接触', xy_c='衔月 · 完整交互',
+                      spark60='火星落地', rain60='雨落池塘', veil60='穿越光幕')
+
+
+def contact_resume(directory, archive):
+    """Verify the paused camera pass against the final archive, including images."""
+    def read(file):
+        return json.loads((directory / file).read_bytes())
+
+    start = read("pass-one.json")
+    finish = read("checkpoint.json")
+    pause = read("pause.json")
+    resumed = read("resumed.json")
+    confirmed = read("verified.json")
+    first = "A/front/exact"
+    if (set(start["passes"]) != {first} or len(finish["passes"]) != 24
+            or start["passes"][first] != finish["passes"][first]
+            or start["plan"] != finish["plan"]
+            or pause["verified"] != 1 or len(pause["pending"]) != 23
+            or resumed["verified"] != 24 or resumed["reused"] != 1
+            or confirmed["verified"] != 24 or confirmed["pending"]
+            or any(step["needsRollback"] for step in (pause, resumed, confirmed))):
+        raise ValueError("续测前后已提交的轮次或采集计划不一致")
+    with ZipFile(archive) as z:
+        if hashlib.sha256(z.read("plan.json")).hexdigest() != start["plan"]:
+            raise ValueError("首次采集计划与留档不符")
+        for phase, evidence in finish["passes"].items():
+            for name, digest in evidence["files"].items():
+                if hashlib.sha256(z.read(f"{phase}/{name}")).hexdigest() != digest:
+                    raise ValueError(f"{phase}/{name} 与已复核的采集记录不符")
+
+
+def contact_samples(archive, group):
+    """Use the same exact pass as the gallery PNG for every displayed count."""
+    with ZipFile(archive) as z:
+        plan = json.loads(z.read("plan.json"))
+        if plan["version"] != "1.21.8" or plan["lighting"] != "studio" or plan["aim"] != 3.15:
+            raise ValueError("接触实测版本、灯光或瞄准高度不同")
+        for key, item, pack in zip("ABC", group["ids"], plan["packs"]):
+            expected = None
+            for view in VIEWS:
+                for phase in ("exact", "live-1"):
+                    raw = json.loads(z.read(f"{key}/{view}/{phase}/raw.json"))
+                    if (raw["width"], raw["height"], raw["maxFps"]) != (1280, 720, 120):
+                        raise ValueError("实机画面尺寸或帧率设置不符")
+                    counts = [(f["packets"], f["requested"]) for f in raw["fences"]]
+                    if len(counts) != plan["length"] or (expected is not None and counts != expected):
+                        raise ValueError(f"{item['id']} 不同机位逐刻发射不一致")
+                    packets = [p for p, _ in counts]
+                    if sum(packets) != item["particle_commands"] or max(packets) != item["peak_sites"]:
+                        raise ValueError(f"{item['id']} 实收粒子包总量或峰值与编译清单不一致")
+                    if any(p or n for p, n in counts[pack["duration"]:]):
+                        raise ValueError("停发后尾段仍有发包")
+                    expected = counts
+                    if phase == "exact":
+                        item["views"][view]["at"] = [
+                            [counts[t][0], raw["samples"][t]["alive"]] for t in plan["shots"]]
+
+
 def pack_path(folder, name):
     for path in [folder/"legacy",DIST]:
         file=path/f"{name}-1.21.8.zip"
@@ -52,6 +116,7 @@ def main():
     parser.add_argument('--archive',action='store_true')
     parser.add_argument('--pose',action='store_true')
     parser.add_argument('--retarget',action='store_true')
+    parser.add_argument('--contact', action='store_true')
     parser.add_argument('--mirror', action='store_true')
     parser.add_argument('--wind',action='store_true')
     parser.add_argument('--fall',action='store_true')
@@ -78,6 +143,9 @@ def main():
     if args.mirror:
         version,kind,durations,passes="0.59.0","mirror",[240,260,184],8
         GROUPS,TITLES=MIRROR,MIRROR_TITLES
+    if args.contact:
+        version, kind, durations, passes = "0.60.0", "contact", [240, 240, 184], 8
+        GROUPS, TITLES = CONTACT, CONTACT_TITLES
     HERE=DIST/"studies"/kind
     GALLERY=HERE/"gallery"
     if len(args.profiles) not in (0,len(GROUPS)):
@@ -87,7 +155,10 @@ def main():
         home=HERE/name
         home.mkdir(exist_ok=True,parents=True)
         if args.profiles:
-            for file in ["profile.zip","plan.json","summary.json"]:
+            files = ["profile.zip", "plan.json", "summary.json"]
+            if args.contact and (args.profiles[i] / "checkpoint.json").exists():
+                files.append("checkpoint.json")
+            for file in files:
                 src=args.profiles[i]/file
                 if (home/file).exists():
                     if not (home/file).samefile(src) and (home/file).read_bytes()!=src.read_bytes():
@@ -96,9 +167,13 @@ def main():
                     shutil.copyfile(src,home/file)
         archives.append(home/"profile.zip")
         # The last lamp spark can survive 72 ticks at a grain multiplier of 1.8.
-        tail = 80 if args.mirror and name == "practice" else 40
+        tail = 80 if args.contact or (args.mirror and name == "practice") else 40
         groups.append(corpus(name, ids, archives[-1], home=HERE, titles=TITLES,
                              duration=durations[i], tail=tail))
+        if args.contact:
+            contact_samples(archives[-1], groups[-1])
+            if (home / "pass-one.json").is_file():
+                contact_resume(home, archives[-1])
     timing_report.report(HERE,archives)
     rows=json.loads((HERE/'diagnosis.json').read_bytes())
     for g in groups:
@@ -182,6 +257,17 @@ def main():
     film=json.loads((HERE/"film.json").read_text())
     if film["sha256"]!=groups[0]["ids"][0]["sha"] or len(film["ticks"])!=32*passes or len(film["passes"])!=passes:
         raise ValueError("录制版本或时长不同")
+    if args.contact:
+        with ZipFile(archives[0]) as first:
+            live = json.loads(first.read("A/front/live-1/raw.json"))
+        expected = [[f["packets"], f["requested"]] for f in live["fences"][:32 * passes]]
+        if (film["view"], film["aim"], film["fps"], film["ticks"]) != ("front", 3.15, 20, expected):
+            raise ValueError("点波短片与实时首测的拍摄设置或逐刻发射数不一致")
+        for name, _ in GROUPS:
+            for record in ("checkpoint", "pass-one", "pause", "resumed", "verified"):
+                evidence = HERE / name / f"{record}.json"
+                if evidence.is_file():
+                    archives.append(evidence)
     shutil.copyfile(HERE/(kind+".mp4"),GALLERY/(kind+".mp4"))
     if args.archive:
         with ZipFile(DIST/f'MCFX-Observer-{version}-{kind}.zip','w',ZIP_DEFLATED,compresslevel=2) as out:
@@ -202,6 +288,13 @@ def main():
                 guide=guide.replace(f"../dist/studies/{kind}/gallery/","")
                 guide=guide.replace("../dist/studies/frames/","frames/")
                 guide=guide.replace("../../servers/observer/README.md","OBSERVER.md")
+                if args.contact:
+                    guide = guide.replace("../docs/CONTACT.md", "CONTACT-TOOLS.md")
+                    manual = (ROOT / "docs/CONTACT.md").read_text(encoding="utf-8")
+                    manual = manual.replace("../examples/CONTACT.md", "CONTACT.md")
+                    out.writestr("CONTACT-TOOLS.md", manual.replace("../dist/studies/contact/gallery/", ""))
+                    for resource in ("images/contact.png", "RECOVERY.md"):
+                        out.write(ROOT / "docs" / resource, resource)
                 out.writestr(Path(path).name,guide)
             out.write(ROOT.parent/"servers/observer/README.md","OBSERVER.md")
 

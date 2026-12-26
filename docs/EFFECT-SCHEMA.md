@@ -5,6 +5,25 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.60 空间接触与环境交互
+
+可选的根字段 `contacts` 在物理求解后、焦点和质量筛选前生效。下面的片段适用于具有 `swallow` 层的「衔月」。将它加到没有旧水纹层的副本中即可得到一道新涟漪。
+
+```json
+{
+  "contacts": {
+    "surfaces": [{"id":"water","shape":"plane","center":[0,0.775,0]}],
+    "rules": [{"source":"swallow","point":5,"surface":"water","on":"touch",
+               "response":"pass","style":"ripple","count":8,"life":32}],
+    "budget":91,"max_events":96,"per_tick":8,"merge":0.15
+  }
+}
+```
+
+`source` 是检测层 ID，`point` 是从零起算的首份几何点号，省略表示首份所有点。`start` 包含、`end` 不含，首个可检测刻在图层首次出现之后。相邻刻之间按相对运动求交。可选的 `bind` 与 `anchor` 分别指定平移跟随的图层和该层的点号。`template` 为图层 ID，启用时取代内置样式。
+
+每件作品最多 32 个交互面、64 条规则。每面最多 128 个地形盒。检测工作量按时长、点数和盒数的乘积合计，上限 200 万。接触事件记录上限 65,536，视觉接纳上限为全程 4,096 次、每刻 256 次。超出检测上限会报告错误。详见[空间交互](CONTACT.md)及[制作步骤](../examples/CONTACT.md)。
+
 ## 0.59 视觉焦点与动态留白
 
 在效果根节点设置可选的 `focus`。删除整个字段后恢复原始造型。下面这段适用于 260 刻的「环珠」，以龙珠所在的挂点轨道为主体，龙身主动让位。

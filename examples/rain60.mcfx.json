@@ -1,0 +1,619 @@
+{
+  "contacts": {
+    "budget": 37,
+    "max_events": 96,
+    "merge": 0.15,
+    "per_tick": 8,
+    "rules": [
+      {
+        "color": [
+          0.33,
+          0.77,
+          1.0
+        ],
+        "count": 7,
+        "end": 184,
+        "life": 29,
+        "on": "touch",
+        "radius": 0.89,
+        "response": "vanish",
+        "scale": 0.42,
+        "source": "shower",
+        "start": 0,
+        "style": "ripple",
+        "surface": "pool"
+      },
+      {
+        "color": [
+          0.33,
+          0.77,
+          1.0
+        ],
+        "count": 7,
+        "end": 184,
+        "life": 29,
+        "on": "touch",
+        "radius": 0.89,
+        "response": "vanish",
+        "scale": 0.42,
+        "source": "drizzle",
+        "start": 0,
+        "style": "ripple",
+        "surface": "pool"
+      },
+      {
+        "color": [
+          0.33,
+          0.77,
+          1.0
+        ],
+        "count": 7,
+        "end": 184,
+        "life": 29,
+        "on": "touch",
+        "radius": 0.89,
+        "response": "vanish",
+        "scale": 0.42,
+        "source": "mist",
+        "start": 0,
+        "style": "ripple",
+        "surface": "pool"
+      }
+    ],
+    "surfaces": [
+      {
+        "center": [
+          0.0,
+          1.32,
+          0.0
+        ],
+        "id": "pool",
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "shower",
+      "label": "初雨",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 68,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                -2.7,
+                0.1,
+                -0.8
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.3,
+                -0.5,
+                1.25
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.21,
+                -0.5,
+                1.18
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.12,
+                0.78,
+                -1.23
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.55,
+                -0.19,
+                0.92
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.86,
+                0.36,
+                -0.28
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                -0.32,
+                5.87,
+                0.0
+              ]
+            },
+            {
+              "tick": 67,
+              "value": [
+                0.02999999999999997,
+                -0.26,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "drizzle",
+      "label": "阵雨",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 115,
+        "interval_ticks": 1,
+        "start_tick": 47,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                2.7,
+                0.1,
+                0.8
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.3,
+                -0.5,
+                -1.25
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.21,
+                -0.5,
+                -1.18
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.12,
+                0.78,
+                1.23
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.55,
+                -0.19,
+                -0.92
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.86,
+                0.36,
+                0.28
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 47,
+              "value": [
+                0.0,
+                5.87,
+                0.0
+              ]
+            },
+            {
+              "tick": 114,
+              "value": [
+                0.35,
+                -0.26,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mist",
+      "label": "尾雨",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 162,
+        "interval_ticks": 1,
+        "start_tick": 94,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                -2.7,
+                0.1,
+                -0.8
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.3,
+                -0.5,
+                1.25
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.21,
+                -0.5,
+                1.18
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.12,
+                0.78,
+                -1.23
+              ],
+              "color": [
+                0.96,
+                1.0,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.55,
+                -0.19,
+                0.92
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.86,
+                0.36,
+                -0.28
+              ],
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "grain": 0.74,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 94,
+              "value": [
+                0.42,
+                5.87,
+                0.0
+              ]
+            },
+            {
+              "tick": 161,
+              "value": [
+                0.77,
+                -0.26,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "rain60",
+  "label": "雨落池塘",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

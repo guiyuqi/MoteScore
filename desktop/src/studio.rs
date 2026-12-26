@@ -1,5 +1,6 @@
 mod animation;
 mod clips;
+mod contact;
 mod dynamics;
 mod emission_ui;
 mod flow;
@@ -59,6 +60,12 @@ use std::{
 
 fn mirror_preview(id: &str) -> Option<u32> {
     match id {
+        "dianbo" => Some(146),
+        "yidi" => Some(162),
+        "xy_a" | "xy_b" | "xy_c" => Some(143),
+        "spark60" => Some(52),
+        "rain60" => Some(59),
+        "veil60" => Some(109),
         "xianyue" | "yuebai" => Some(88),
         "mingzhu" | "mz_a" | "mz_b" => Some(141),
         "lamp59" => Some(76),
@@ -332,6 +339,7 @@ fn save_copy(dir: &Path, doc: &Value, policy: &Policy) -> Result<PathBuf> {
 }
 
 pub struct Studio {
+    contact: contact::Panel,
     focus: focus::Panel,
     rig: bones::Tools,
     assembly: assembly::Panel,
@@ -419,6 +427,7 @@ impl Studio {
         let root = std::env::current_exe()?.parent().unwrap().join("MCFX");
         let doc = serde_json::from_slice(WISP)?;
         Ok(Self {
+            contact: Default::default(),
             focus: Default::default(),
             rig: Default::default(),
             assembly: Default::default(),
@@ -494,6 +503,7 @@ impl Studio {
         let prev = std::mem::replace(&mut self.snapshot, snapshot);
         self.remember(prev);
         self.saved.clone_from(&self.snapshot);
+        self.contact = Default::default();
         self.focus = Default::default();
         self.drag_start = None;
         self.perf = Default::default();
@@ -503,23 +513,7 @@ impl Studio {
         self.tools = Default::default();
         self.tab = Tab::Home;
         self.lesson = None;
-        self.namespace = if doc["id"] == "xianyue" {
-            "fxxianyue"
-        } else if doc["id"] == "yuebai" {
-            "fxyuebai"
-        } else if doc["id"] == "mingzhu" {
-            "fxmingzhu"
-        } else if doc["id"] == "mz_a" {
-            "fxmz_a"
-        } else if doc["id"] == "mz_b" {
-            "fxmz_b"
-        } else if doc["id"] == "lamp59" {
-            "fxlamp59"
-        } else if doc["id"] == "stars59" {
-            "fxstars59"
-        } else if doc["id"] == "bird59" {
-            "fxbird59"
-        } else if doc["id"] == "huifeng" {
+        self.namespace = if doc["id"] == "huifeng" {
             "fxhuifeng"
         } else if doc["id"] == "breeze" {
             "fxbreeze"
@@ -741,6 +735,9 @@ impl Studio {
             "myfx"
         }
         .into();
+        if let Some(id) = doc["id"].as_str().filter(|s| mirror_preview(s).is_some()) {
+            self.namespace = format!("fx{id}");
+        }
         self.workspace.id = doc["id"].as_str().unwrap().to_string();
         self.workspace.opened = None;
         self.motion_tab = doc.get("motion").is_some();
@@ -1326,7 +1323,9 @@ impl Studio {
         if self.tab != Tab::Animate || !self.arrange.sheet {
             self.arrange.multi.clear();
         }
-        if self.focus_open() {
+        if self.contact_open() {
+            self.contact_inspect(ui, duration);
+        } else if self.focus_open() {
             self.focus_inspect(ui, duration);
         } else if self.tab == Tab::Bones {
             self.rig_inspect(ui);
@@ -1368,6 +1367,7 @@ impl Studio {
                 layers::list(ui, layers, &mut self.selected, duration, self.tick);
                 if layers.len() < count {
                     focus::prune_layers(&mut self.doc);
+                    contact::prune(&mut self.doc);
                 }
             }
             if old_selection != self.selected {
@@ -1764,6 +1764,9 @@ impl Studio {
                     Ok(fs::read(&p)?)
                 })();
                 match read {
+                    Ok(data) if p.to_string_lossy().ends_with(".terrain.json") => {
+                        self.terrain_drop(&data)
+                    }
                     Ok(data)
                         if p.extension()
                             .is_some_and(|ext| ext.eq_ignore_ascii_case("svg")) =>
@@ -1829,7 +1832,9 @@ impl Studio {
                 if self.tab == Tab::Animate {
                     ui.spacing_mut().item_spacing.y = 5.;
                 }
-                if self.focus_open() {
+                if self.contact_open() {
+                    self.contact_header(ui);
+                } else if self.focus_open() {
                     self.focus_header(ui);
                 } else if self.tools.load && self.tools.layers {
                     ui.horizontal(|ui| {
@@ -1910,6 +1915,7 @@ impl Studio {
                         self.tab,
                         self.tools.load && self.tools.layers,
                         self.focus_page(),
+                        self.contact_open().then_some(self.contact.page),
                     ))
                     .show(ui, |ui| self.inspect(ui));
             });
@@ -2328,7 +2334,13 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    app.focus_preview(&ctx, &mode);
+                    if let Some(page) = mode.strip_prefix("contact") {
+                        app.choose_tab(Tab::View);
+                        app.toggle_contact();
+                        app.contact.page = page.parse().unwrap_or(0);
+                    } else {
+                        app.focus_preview(&ctx, &mode);
+                    }
                 }
             } else if matches!(
                 tab.as_str(),

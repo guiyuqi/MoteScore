@@ -280,7 +280,17 @@ fn check_plume_recheck(
     report: &mcfx::observer::Report,
     packs: &[(&str, &[u8])],
 ) -> Result<()> {
-    let (view, warning, expected) = if packs[0].0 == "mz_a" {
+    let (view, warning, expected) = if packs[0].0 == "spark60" {
+        (
+            "side",
+            "side spark60 第 1 轮有 3 次刻标记间隔超过 100 ms",
+            vec![
+                ("spark60", "side", 149, "服务端写包"),
+                ("spark60", "side", 152, "服务端推进"),
+                ("spark60", "side", 153, "服务端写包"),
+            ],
+        )
+    } else if packs[0].0 == "mz_a" {
         (
             "detail",
             "detail mz_a 第 1 轮客户端 1 帧超过 50 ms，最长 69.515 ms",
@@ -395,7 +405,7 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
         }
     } else if packs
         .iter()
-        .any(|(id, _)| matches!(*id, "liuyu" | "luoyu" | "yuyu" | "mz_a"))
+        .any(|(id, _)| matches!(*id, "liuyu" | "luoyu" | "yuyu" | "mz_a" | "spark60"))
     {
         check_plume_recheck(folder, &report, &packs)?;
     } else if packs.iter().any(|(id, _)| *id == "carp") {
@@ -742,12 +752,14 @@ fn validate_release_study<const N: usize>(
     let source = fs::read(format!("examples/{}.mcfx.json", pairs[0].2))?;
     // Pair order in the archive follows the Observer UI. The tuple above
     // always keeps the filmed source in the last slot of the first pair.
-    let birds = pairs[0].0 == "birds";
+    let birds = matches!(pairs[0].0, "birds" | "water");
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
+            "water" | "swallow" => 320,
+            "practice" if env == "MCFX_CONTACT_STUDY" => 264,
             "birds" => 280,
             "practice" if env == "MCFX_MIRROR_STUDY" => 264,
             "dragons" if birds || env == "MCFX_CHOREO_STUDY" => 300,
@@ -755,6 +767,15 @@ fn validate_release_study<const N: usize>(
         };
         assert_eq!(plan.length, expected_length);
         assert_eq!(plan.shots.len(), 27);
+        if env == "MCFX_CONTACT_STUDY" {
+            let marks: &[usize] = match name {
+                "water" => &[128, 130, 132, 147, 279],
+                "swallow" => &[129, 130, 131, 146],
+                "practice" => &[48, 76, 108, 223],
+                _ => anyhow::bail!("Unexpected contact study {name}"),
+            };
+            assert!(marks.iter().all(|t| plan.shots.contains(t)));
+        }
         if env == "MCFX_MIRROR_STUDY" {
             let marks: &[usize] = match name {
                 "birds" => &[88, 130, 150],
@@ -768,6 +789,8 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_CONTACT_STUDY", "practice") => Some("rain60"),
+            ("MCFX_CONTACT_STUDY", "swallow") => Some("xy_b"),
             ("MCFX_MIRROR_STUDY", "practice") => Some("stars59"),
             ("MCFX_WIND_STUDY", "practice") => Some("leaf58"),
             ("MCFX_FALL_STUDY", "practice") => Some("ember57"),
@@ -906,6 +929,19 @@ fn mirror59_four_views_and_movie_verify_every_emission() -> Result<()> {
             ("dragons", "mz_a", "mingzhu"),
             ("practice", "lamp59", "bird59"),
         ],
-        "../../xianyue-1.21.8.zip",
+        "birds/legacy/xianyue-1.21.8.zip",
+    )
+}
+
+#[test]
+fn contact60_four_views_and_movie_verify_every_emission() -> Result<()> {
+    validate_release_study(
+        "MCFX_CONTACT_STUDY",
+        [
+            ("water", "yidi", "dianbo"),
+            ("swallow", "xy_a", "xy_c"),
+            ("practice", "spark60", "veil60"),
+        ],
+        "../../dianbo-1.21.8.zip",
     )
 }

@@ -4,13 +4,23 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.59.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.60.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.59.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.60.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 水镜 · 点波与一滴
+
+[空间交互](docs/CONTACT.md) · [八件作品的制作步骤](examples/CONTACT.md) · [工程安全与崩溃恢复](docs/RECOVERY.md)
+
+把交互面放到翼尖经过的位置，接触、掠水和离开就能分别驱动涟漪、短痕和水花。拖动水面或修改飞行路线，触发时刻会跟着改变。三版「衔月」共用飞行动画，便于比较固定水纹、自动接触和完整联动。物理检测在视觉抽稀前完成。
+
+![翼尖离水时的位置和接触分析](docs/images/contact.png)
+
+按 F8 可查看编辑快照，异常退出后可打开独立副本。Observer 支持按完整轮次续测。
 
 ## 水镜 · 衔月与云海 · 明珠
 

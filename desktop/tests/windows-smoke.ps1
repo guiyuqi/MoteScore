@@ -4,7 +4,9 @@ $root = (Resolve-Path -LiteralPath $Directory).ProviderPath
 $cli = Join-Path $root 'mcfx.exe'
 $studio = Join-Path $root 'mcfx-studio.exe'
 if (!$WindowOnly) {
-foreach ($name in 'xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'huifeng', 'breeze', 'orbs', 'orbs_a', 'orbs_b', 'wind58', 'leaf58', 'pull58', 'yuyu', 'shuyu', 'beads', 'beads_a', 'beads_b', 'pop57', 'ember57', 'edge57', 'luoyu', 'yiling', 'tuzhu', 'tuzhu_a', 'tuzhu_b', 'liuyu', 'yihen', 'orb', 'orb_a', 'orb_b', 'luan', 'suling', 'whelp', 'whelp_a', 'whelp_b', 'crane', 'egret', 'glanceb', 'glance', 'coil', 'warning', 'petal', 'petal_s', 'wing', 'airwing', 'flora', 'glow', 'glint', 'pollen', 'fan', 'silk', 'halo', 'gilt', 'fleck', 'scales', 'firefly', 'ember', 'stars', 'river', 'reed', 'home', 'drift') {
+$contactSamples = @('dianbo','yidi','xy_a','xy_b','xy_c','spark60','rain60','veil60')
+$previousSamples = @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'huifeng', 'breeze', 'orbs', 'orbs_a', 'orbs_b', 'wind58', 'leaf58', 'pull58', 'yuyu', 'shuyu', 'beads', 'beads_a', 'beads_b', 'pop57', 'ember57', 'edge57', 'luoyu', 'yiling', 'tuzhu', 'tuzhu_a', 'tuzhu_b', 'liuyu', 'yihen', 'orb', 'orb_a', 'orb_b', 'luan', 'suling', 'whelp', 'whelp_a', 'whelp_b', 'crane', 'egret', 'glanceb', 'glance', 'coil', 'warning', 'petal', 'petal_s', 'wing', 'airwing', 'flora', 'glow', 'glint', 'pollen', 'fan', 'silk', 'halo', 'gilt', 'fleck', 'scales', 'firefly', 'ember', 'stars', 'river', 'reed', 'home', 'drift')
+foreach ($name in ($contactSamples + $previousSamples)) {
     $source = Join-Path $root "examples\$name.mcfx.json"
     & $cli frame $source 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
@@ -13,6 +15,14 @@ foreach ($name in 'xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59',
 
 # Exercise every tick with the Windows compiler, including the two controls.
 $plumeCosts = @{
+    dianbo = @(90,14080)
+    yidi = @(23,3289)
+    xy_a = @(91,14450)
+    xy_b = @(91,14450)
+    xy_c = @(90,14100)
+    spark60 = @(29,2336)
+    rain60 = @(37,3831)
+    veil60 = @(53,8132)
     xianyue = @(91,14450)
     yuebai = @(24,3666)
     mz_a = @(97,18606)
@@ -53,14 +63,14 @@ foreach ($name in $plumeCosts.Keys) {
     $expected = $plumeCosts[$name]
     if ($LASTEXITCODE -ne 0 -or $cost.single.peak_sites -ne $expected[0] -or
         $cost.single.particle_commands -ne $expected[1] -or $cost.single.requested_particles -ne $expected[1]) {
-        throw "Plume budget mismatch: $name"
+        throw "Particle budget mismatch: $name"
     }
 }
-Write-Output "Verified all $($plumeCosts.Count) rig-mounted particle budgets"
+Write-Output "Verified all $($plumeCosts.Count) particle budgets"
 # Identical counts do not catch a different launch position or rotation.
 # Compare every file of each new capture against a native Windows compilation.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$checkedSamples = @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
+$checkedSamples = $contactSamples + @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
 foreach ($name in $checkedSamples) {
     $sample = Join-Path $root "samples\$name-1.21.8.zip"
     $source = Join-Path $root "examples\$name.mcfx.json"
@@ -73,7 +83,7 @@ foreach ($name in $checkedSamples) {
         if ([IO.Directory]::Exists($scratch)) { [IO.Directory]::Delete($scratch, $true) }
     }
 }
-Write-Output "Verified every file of $($checkedSamples.Count) continuous emission and dynamics packs"
+Write-Output "Verified every file of $($checkedSamples.Count) continuous emission, dynamics and contact packs"
 $profilePath = Join-Path $root 'examples\profiles\abyss.budget.json'
 $case = & $cli analyze (Join-Path $root 'examples\abyss.mcfx.json') --budget $profilePath --instances 4 --spacing auto | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $case.spacing -ne 40 -or $case.after.peak_sites -ne 1009) { throw 'Budget forecast mismatch' }
@@ -271,6 +281,22 @@ try {
     [Console]::OutputEncoding = $previousEncoding
 }
 $demo = Join-Path $root 'demo-project'
+$preview = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $demo 'mcfx-preview.json') | ConvertFrom-Json
+if ($preview.format -ne 'mcfx-preview-v1' -or $preview.effect -ne 'dianbo') { throw 'Wrong Studio preview' }
+foreach ($name in $contactSamples) {
+    $source = Get-FileHash -LiteralPath (Join-Path $root "examples\$name.mcfx.json")
+    $copy = Get-FileHash -LiteralPath (Join-Path $demo "content\mcfx\$name.mcfx.json")
+    if ($source.Hash -ne $copy.Hash) { throw "Stale contact example in demo project: $name" }
+    foreach ($view in 'front','side','detail','top') {
+        $folder = Join-Path $root "observation\contact\frames\$name\$view"
+        $frames = @(Get-ChildItem -LiteralPath $folder -File -Filter '*.png' | Where-Object { $_.Name -match '^\d{4}\.png$' -and $_.Length -gt 0 })
+        if ($frames.Count -ne 27) { throw "Missing contact frames: $name $view" }
+    }
+}
+foreach ($relative in 'docs\RECOVERY.md','docs\CONTACT.md','examples\CONTACT.md','observation\contact\index.html','observation\contact\contact.mp4') {
+    if ((Get-Item -LiteralPath (Join-Path $root $relative)).Length -le 0) { throw "Empty file: $relative" }
+}
+Write-Output 'Verified contact project sources, guides and four views of all eight works'
 if ((& $cli --help | Out-String) -notmatch 'mcfx battle INPUT') {throw 'Missing CLI help'}
 $catalog = & $cli project --project $demo --list | Out-String
 if ($catalog -notmatch 'trials=.*tduelf') {throw 'Missing project loadout'}
@@ -329,6 +355,13 @@ public static class StudioGeometry {
         return found;
     }
     public static bool Responding(IntPtr hwnd) { return !IsHungAppWindow(hwnd); }
+    public static bool PressF8(uint process, IntPtr hwnd) {
+        // Target this test window only. Never send global keys to the current user.
+        var key = new IntPtr(0x77);
+        return hwnd != IntPtr.Zero && Find(process) == hwnd
+            && PostMessage(hwnd,0x0100,key,new IntPtr(0x00420001))
+            && PostMessage(hwnd,0x0101,key,new IntPtr(unchecked((int)0xC0420001)));
+    }
     public static bool Close(uint process, IntPtr hwnd) {
         return hwnd != IntPtr.Zero && Find(process) == hwnd && PostMessage(hwnd,0x0010,IntPtr.Zero,IntPtr.Zero);
     }
@@ -352,24 +385,51 @@ public static class StudioGeometry {
 '@
 
 # Test the actual GUI executable. A successful CLI run does not test the GUI CRT.
-$p = Start-Process -FilePath $studio -WorkingDirectory $root -PassThru
-$timer = [Diagnostics.Stopwatch]::StartNew()
-do {
-    Start-Sleep -Milliseconds 250
+# Use a new private state directory so a real pending draft cannot affect this test.
+$state = Join-Path ([IO.Path]::GetTempPath()) ('mcfx-studio-smoke-' + [guid]::NewGuid().ToString('N'))
+$start = [Diagnostics.ProcessStartInfo]::new($studio)
+$start.WorkingDirectory = $root
+$start.UseShellExecute = $false
+$start.EnvironmentVariables['LOCALAPPDATA'] = $state
+$p = $null
+$window = [IntPtr]::Zero
+try {
+    [void][IO.Directory]::CreateDirectory($state)
+    $p = [Diagnostics.Process]::Start($start)
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        Start-Sleep -Milliseconds 250
+        $p.Refresh()
+        if ($p.HasExited) { throw "Studio exited during startup ($($p.ExitCode))" }
+        if ($timer.Elapsed.TotalSeconds -gt 30) { throw 'Studio window timeout' }
+        $window = [StudioGeometry]::Find($p.Id)
+    } until ($window -ne [IntPtr]::Zero)
+    Start-Sleep -Seconds 4
     $p.Refresh()
-    if ($p.HasExited) { throw "Studio exited during startup ($($p.ExitCode))" }
-    if ($timer.Elapsed.TotalSeconds -gt 30) { throw 'Studio window timeout' }
-    $window = [StudioGeometry]::Find($p.Id)
-} until ($window -ne [IntPtr]::Zero)
-Start-Sleep -Seconds 4
-$p.Refresh()
-if ($p.HasExited -or [StudioGeometry]::Find($p.Id) -ne $window -or ![StudioGeometry]::Responding($window)) {
-    throw 'Studio window stopped responding'
+    if ($p.HasExited -or [StudioGeometry]::Find($p.Id) -ne $window -or ![StudioGeometry]::Responding($window)) {
+        throw 'Studio window stopped responding'
+    }
+    Write-Output "MCFX Studio responding (PID $($p.Id))"
+    $centered = [StudioGeometry]::Centered($window)
+    # History consumes the first close request. A missing F8 binding exits here.
+    if (![StudioGeometry]::PressF8($p.Id,$window)) { throw 'Cannot send F8 to Studio' }
+    Start-Sleep -Milliseconds 1200
+    if (![StudioGeometry]::Close($p.Id,$window) -or $p.WaitForExit(1500) -or
+        [StudioGeometry]::Find($p.Id) -ne $window -or ![StudioGeometry]::Responding($window)) {
+        throw 'F8 history did not consume the first close request'
+    }
+    Write-Output 'F8 opened history and closing it returned to the editor'
+    if (![StudioGeometry]::Close($p.Id,$window) -or !$p.WaitForExit(10000) -or $p.ExitCode -ne 0) {
+        throw 'Studio did not exit cleanly'
+    }
+    if (!$centered) { throw 'Studio is outside the monitor work area or not centered' }
+    Write-Output 'Studio closed normally'
+} finally {
+    if ($null -ne $p -and !$p.HasExited) {
+        if ([StudioGeometry]::Close($p.Id,$window)) { [void]$p.WaitForExit(3000) }
+    }
+    if (($null -eq $p -or $p.HasExited) -and [IO.Directory]::Exists($state)) {
+        [IO.Directory]::Delete($state, $true)
+    }
+    if ($null -ne $p) { $p.Dispose() }
 }
-Write-Output "MCFX Studio responding (PID $($p.Id))"
-$centered = [StudioGeometry]::Centered($window)
-if (![StudioGeometry]::Close($p.Id,$window) -or !$p.WaitForExit(10000) -or $p.ExitCode -ne 0) {
-    throw 'Studio did not exit cleanly'
-}
-if (!$centered) { throw 'Studio is outside the monitor work area or not centered' }
-Write-Output 'Studio closed normally'

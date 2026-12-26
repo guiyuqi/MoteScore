@@ -1,0 +1,302 @@
+{
+  "contacts": {
+    "budget": 35,
+    "max_events": 96,
+    "merge": 0.15,
+    "per_tick": 8,
+    "rules": [
+      {
+        "bounces": 4,
+        "color": [
+          1.0,
+          0.72,
+          0.31
+        ],
+        "cooldown": 4,
+        "count": 3,
+        "end": 184,
+        "friction": 0.125,
+        "gravity": 0.008,
+        "life": 9,
+        "on": "touch",
+        "radius": 0.51,
+        "response": "bounce",
+        "restitution": 0.81,
+        "scale": 0.46,
+        "source": "embers",
+        "start": 0,
+        "style": "spark",
+        "surface": "floor"
+      }
+    ],
+    "surfaces": [
+      {
+        "center": [
+          0.0,
+          1.46,
+          0.0
+        ],
+        "id": "floor",
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "embers",
+      "label": "火星",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 0,
+                "value": 0.27
+              },
+              {
+                "easing": "smooth",
+                "tick": 42,
+                "value": 0.92
+              },
+              {
+                "easing": "smooth",
+                "tick": 70,
+                "value": 0.69
+              },
+              {
+                "easing": "smooth",
+                "tick": 143,
+                "value": 0.18
+              },
+              {
+                "easing": "smooth",
+                "tick": 183,
+                "value": 0.05
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                -0.79,
+                -0.45,
+                -0.8
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.54,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.5920000000000001,
+                0.4000000000000001,
+                -0.15200000000000002
+              ],
+              "color": [
+                1.0,
+                0.29,
+                0.07
+              ],
+              "grain": 0.66,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.394,
+                -0.10999999999999999,
+                0.496
+              ],
+              "color": [
+                1.0,
+                0.29,
+                0.07
+              ],
+              "grain": 0.78,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.19599999999999995,
+                0.7400000000000002,
+                -0.5840000000000001
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.9,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0020000000000000018,
+                0.23000000000000004,
+                0.06399999999999995
+              ],
+              "color": [
+                1.0,
+                0.29,
+                0.07
+              ],
+              "grain": 0.54,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.19999999999999996,
+                -0.28,
+                0.712
+              ],
+              "color": [
+                1.0,
+                0.29,
+                0.07
+              ],
+              "grain": 0.66,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.39800000000000013,
+                0.5700000000000001,
+                -0.36800000000000005
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.78,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.5960000000000001,
+                0.06,
+                0.28
+              ],
+              "color": [
+                1.0,
+                0.29,
+                0.07
+              ],
+              "grain": 0.9,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                -3.86,
+                5.77,
+                0.0
+              ]
+            },
+            {
+              "tick": 60,
+              "value": [
+                -0.91,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 183,
+              "value": [
+                5.0,
+                -11.7,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "spark60",
+  "label": "火星落地",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

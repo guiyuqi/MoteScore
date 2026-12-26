@@ -45,6 +45,7 @@ impl Studio {
             self.focus_node(Node::Layer(root));
         }
         self.focus.open = false;
+        self.contact = Default::default();
         self.tab = tab;
         if tab == Tab::Bones {
             self.rig_open();
@@ -739,8 +740,10 @@ impl Studio {
                                         .on_hover_text("选中角色，编排留白，从多个机位检查余辉与出画"),
                                         "视觉焦点",
                                     ) {
+                                        self.contact = Default::default();
                                         self.toggle_focus();
                                     }
+                                    if assembly::hit(ui.selectable_label(self.contact_open(), "空间交互").on_hover_text("编辑接触面、关联响应和触发时刻"),"空间交互"){self.toggle_contact();}
                                 });
                                 group(ui, "镜头", |ui| {
                                     if ui.button("复位").clicked() {

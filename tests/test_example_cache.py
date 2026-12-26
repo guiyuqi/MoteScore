@@ -1,11 +1,12 @@
 import contextlib
+import hashlib
 import json
 from zipfile import ZipFile
 import io
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 import workspace
 
@@ -27,6 +28,42 @@ class ExampleCache(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "scene.zip"):
                     workspace.check_sample_versions(files, "0.59.0")
 
+
+    def test_same_version_rejects_changed_demo_and_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sample, src, demo = (root / n for n in ("pack.zip", "example.json", "demo.zip"))
+            files = {"samples/test-1.21.8.zip": sample, "examples/test.mcfx.json": src}
+            with ZipFile(sample, "w") as z:
+                z.writestr("mcfx-manifest.json", json.dumps({"input_sha256": hashlib.sha256(b"A").hexdigest()}))
+            for name, a, b in [("test", b"A", b"A"), ("other", b"A", b"A"),
+                                ("test", b"A", b"B"), ("test", b"B", b"B")]:
+                src.write_bytes(a)
+                with ZipFile(demo, "w") as z:
+                    z.writestr("mcfx-preview.json", json.dumps({"effect": name}))
+                    z.writestr("content/mcfx/test.mcfx.json", b)
+                if name == "test" and a == b == b"A":
+                    workspace.check_capture_sources(demo, files, ("test",))
+                else:
+                    with self.assertRaises(ValueError):
+                        workspace.check_capture_sources(demo, files, ("test",))
+
+    def test_archive_requires_every_local_guide_reference(self):
+        for with_frame in [False, True]:
+            with ZipFile(io.BytesIO(), "w") as z:
+                z.writestr("docs/test.md", "[outside](https://example.com) [sect](#frame) ![frame](../frames/01.png)")
+                if with_frame:
+                    z.writestr("frames/01.png", b"sample")
+                    workspace.check_guide_links(z)
+                else:
+                    with self.assertRaisesRegex(ValueError, "01.png"):
+                        workspace.check_guide_links(z)
+
+    def test_preflight_detects_space_on_host_separately(self):
+        with patch.dict(workspace.os.environ, WSL_DISTRO_NAME="test"), patch.object(Path, "is_mount", return_value=True), \
+                patch.object(workspace.shutil, "disk_usage", side_effect=(Mock(free=2**40), Mock(free=2**20))):
+            with self.assertRaisesRegex(OSError, "/mnt/c"):
+                workspace.check_space(Path("/tmp"), 512)
 
     def test_examples_and_practice_have_distinct_standalone_namespaces(self):
         patterns = ["fx" + name for name in workspace.EXAMPLES]

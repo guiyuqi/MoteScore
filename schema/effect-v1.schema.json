@@ -31,6 +31,7 @@
       "propertyNames": {"enum":["radius","height","angle","spin","x","y","z","density","reveal","size","red","green","blue","velocity"]},
       "additionalProperties": {"$ref": "#/$defs/parameter"}
     },
+    "contacts": {"$ref": "#/$defs/contacts"},
     "focus": {"$ref": "#/$defs/focus"},
     "motion": {"$ref": "#/$defs/motion"},
     "transform": {"$ref": "#/$defs/transform"},
@@ -47,6 +48,61 @@
     }
   },
   "$defs": {
+    "contacts": {
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "surfaces":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/contactSurface"}},
+        "rules":{"type":"array","maxItems":64,"items":{"$ref":"#/$defs/contactRule"}},
+        "budget":{"type":"integer","minimum":0,"maximum":16384,"default":0},
+        "max_events":{"type":"integer","minimum":1,"maximum":4096,"default":128},
+        "per_tick":{"type":"integer","minimum":1,"maximum":256,"default":8},
+        "merge":{"type":"number","minimum":0,"maximum":64,"default":0.1}
+      }
+    },
+    "contactIndex":{"type":["integer","null"],"minimum":0,"maximum":16383},
+    "contactLayer":{"anyOf":[{"$ref":"#/$defs/id"},{"type":"null"}]},
+    "contactFactor":{"type":"number","minimum":0,"maximum":1},
+    "contactVoxel":{"type":"array","items":{"type":"integer","minimum":-64,"maximum":64},"minItems":3,"maxItems":3},
+    "contactSurface":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "shape":{"enum":["plane","sphere","cylinder","box","curve","terrain"]},
+        "center":{"$ref":"#/$defs/vec3"},"normal":{"$ref":"#/$defs/vec3"},
+        "half":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0.001,"maximum":10000}},
+        "radius":{"type":"number","minimum":0.001,"maximum":10000},
+        "bind":{"$ref":"#/$defs/contactLayer"},"anchor":{"$ref":"#/$defs/contactIndex"},
+        "boxes":{"type":"array","maxItems":128,"items":{
+          "type":"object","additionalProperties":false,"required":["min","max","solid"],
+          "properties":{"min":{"$ref":"#/$defs/contactVoxel"},"max":{"$ref":"#/$defs/contactVoxel"},"solid":{"const":true},
+            "profile":{"enum":["full","lower","upper","north","south","east","west","north_top","south_top","east_top","west_top"]}}
+        }}
+      }
+    },
+    "contactRule":{
+      "type":"object","additionalProperties":false,"required":["source"],
+      "properties":{
+        "source":{"$ref":"#/$defs/id"},"point":{"$ref":"#/$defs/contactIndex"},"surface":{"$ref":"#/$defs/id"},
+        "on":{"enum":["enter","touch","stay","exit","cross","near","closest"]},
+        "response":{"enum":["pass","bounce","slide","stick","vanish","tint"]},
+        "start":{"type":"integer","minimum":0,"maximum":71999},
+        "end":{"type":["integer","null"],"minimum":1,"maximum":72000},
+        "cooldown":{"type":"integer","minimum":0,"maximum":72000},
+        "delay":{"type":"integer","minimum":0,"maximum":72000},
+        "near":{"type":"number","minimum":0,"maximum":100},
+        "gravity":{"type":"number","minimum":0,"maximum":10},
+        "restitution":{"$ref":"#/$defs/contactFactor"},"friction":{"$ref":"#/$defs/contactFactor"},
+        "bounces":{"type":"integer","minimum":0,"maximum":16},
+        "template":{"$ref":"#/$defs/contactLayer"},"style":{"enum":["ripple","splash","spark","flash","none"]},
+        "gain":{"$ref":"#/$defs/contactFactor"},"inherit":{"$ref":"#/$defs/contactFactor"},
+        "count":{"type":"integer","minimum":1,"maximum":128},
+        "life":{"type":"integer","minimum":1,"maximum":1200},
+        "radius":{"type":"number","minimum":0.001,"maximum":256},
+        "scale":{"type":"number","minimum":0.01,"maximum":4},
+        "color":{"type":"array","minItems":3,"maxItems":3,"items":{"$ref":"#/$defs/contactFactor"}},
+        "secondary":{"type":"boolean"}
+      }
+    },
     "focus": {
       "type":"object","additionalProperties":false,
       "properties":{

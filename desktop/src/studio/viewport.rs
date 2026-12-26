@@ -989,7 +989,9 @@ impl Studio {
         {
             self.editor.rect = Some(rect);
         }
-        if self.focus_open() && self.sketch.is_none() {
+        if self.contact_open() && self.sketch.is_none() {
+            self.contact_input(ui, &response);
+        } else if self.focus_open() && self.sketch.is_none() {
             self.camera.navigate(&response, self.invert_x);
         } else if self.tab == Tab::Bones {
             self.rig_input(ui, &response);
@@ -1047,6 +1049,10 @@ impl Studio {
                 elapsed: self.elapsed,
             },
         )?;
+        if self.contact_open() && self.sketch.is_none() {
+            self.contact_overlay(ui, rect);
+            return Ok(());
+        }
         if self.focus_open() && self.sketch.is_none() {
             self.focus_overlay(ui, &response);
             return Ok(());

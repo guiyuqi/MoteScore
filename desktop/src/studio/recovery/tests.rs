@@ -124,7 +124,10 @@ fn nested_scene_snapshot_includes_sources_and_rejects_missing_dependencies() -> 
 }
 #[test]
 fn retained_snapshots_round_trip_specialized_editors() -> Result<()> {
-    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples");
+    // A cross-built Windows test binary cannot read its WSL manifest path.
+    let examples = std::env::var_os("MCFX_TEST_EXAMPLES")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples"));
     for name in [
         "melee/mchaseo.melee.json",
         "bounds/bseekr.trial.json",

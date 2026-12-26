@@ -2,6 +2,7 @@
 //! templates are read: rigging, contact and focus all use the normal tools.
 use super::*;
 use serde::Serialize;
+mod water;
 const GOLD: V = [1., 0.72, 0.31];
 const WHITE: V = [0.96, 1., 1.];
 const BLUE: V = [0.33, 0.77, 1.];
@@ -409,6 +410,9 @@ impl Studio {
     pub(super) fn mirror_guide(&mut self, ui: &mut Ui) -> bool {
         if self.parent.is_some() || self.rig.page == 11 {
             return false;
+        }
+        if self.water_guide(ui) {
+            return true;
         }
         let len = self.doc["timeline"]["duration_ticks"].as_u64().unwrap_or(0);
         let layers = self.doc["emitters"].as_array().unwrap();

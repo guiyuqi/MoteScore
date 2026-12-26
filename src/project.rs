@@ -102,7 +102,13 @@ fn read_opt(p: &Path) -> Result<Option<Vec<u8>>> {
 fn put(p: &Path, old: Option<&[u8]>, bytes: &[u8]) -> Result<()> {
     fs::create_dir_all(p.parent().unwrap())?;
     let tmp = p.with_extension("mcfx-tmp");
-    let mut f = fs::File::create_new(&tmp).with_context(|| format!("busy: {}", p.display()))?;
+    let mut f = fs::File::create_new(&tmp).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::AlreadyExists {
+            anyhow::anyhow!("busy: {}。请先另存副本。关闭其他编辑器后，备份并核对临时文件 {}，确认无写入再移走。", p.display(), tmp.display())
+        } else {
+            anyhow::Error::from(e).context(format!("无法暂存 {}", p.display()))
+        }
+    })?;
     let result = (|| -> Result<()> {
         f.write_all(bytes)?;
         f.sync_all()?;
