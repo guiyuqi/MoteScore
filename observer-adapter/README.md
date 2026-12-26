@@ -1,13 +1,16 @@
 # Observer 服务端计时适配文件
 
-这里保存星尘谱 0.62.1 配套的实验服探针和解析器改动。工作区中运行的源文件位于 `mc-tools/servers/observer`，该目录在引擎 Git 仓库之外。这里按原目录结构归档对应文件，方便检出指定版本后复核。使用时需配套完整的 Observer 工具链、1.21.8 专用实验服和观察客户端。普通作品和发行的数据包不加载探针。
+这里保存星尘谱 0.62.1 与 0.63 配套的实验服探针和解析器改动。工作区中运行的源文件位于 `mc-tools/servers/observer`，该目录在引擎 Git 仓库之外。这里按原目录结构归档对应文件，方便检出指定版本后复核。使用时需配套完整的 Observer 工具链、1.21.8 专用实验服和观察客户端。普通作品和发行的数据包不加载探针。
+
+实验服状态检查会区分会话不存在与无权访问。遇到权限或未知错误时停止启动流程，避免改写运行中的探针和配置。
 
 在引擎目录用下面的命令比较副本以及验证工作区的计时逻辑。诊断步骤见[播放时钟](../docs/CLOCK.md)。
 
 ```sh
-for f in probe/Trace.java probe/LabAgent.java main.py clocktrace.py sampling.py server_probe.py test_server_probe.py telemetry.html timing_report.py
+for f in probe/Trace.java probe/LabAgent.java main.py lab.py test_lab.py clocktrace.py sampling.py server_probe.py test_server_probe.py telemetry.html timing_report.py
 do
     cmp "observer-adapter/$f" "../servers/observer/$f" || exit 1
 done
 python3 -m unittest discover -s ../servers/observer -p 'test_server_probe.py'
+python3 -m unittest discover -s ../servers/observer -p 'test_lab.py'
 ```

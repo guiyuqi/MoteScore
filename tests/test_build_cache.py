@@ -1,6 +1,7 @@
 """The cache policy is testable in isolation without Rust or a live server."""
 import contextlib
 import io
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -106,3 +107,82 @@ class SamplingIsolation(unittest.TestCase):
                 with cache._lock(root/"mcfx-build.lock", True), self.assertRaises(SystemExit):
                     workspace.main()
                 build.assert_called_once()
+
+    def test_observe_and_mcp_do_not_hold_a_lock_while_running(self):
+        from unittest.mock import patch
+        import workspace
+        for params in (["observe", "a.zip", "--workspace", "/tmp/demo", "--out", "p.zip"],
+                       ["mcp", "--project", "demo", "--write"]):
+            with self.subTest(command=params[0]), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder).resolve()
+                marker = root / "mcfx-build.lock"
+
+                def build(*args):
+                    self.assertEqual(args, ("build", "--release", "--bin", "mcfx"))
+                    with self.assertRaises(OSError), cache._lock(marker, True):
+                        pass
+
+                def launch(command, **kwargs):
+                    self.assertEqual(command[0].stem, "mcfx")
+                    self.assertEqual(command[1:], params)
+                    with cache._lock(marker, True):
+                        pass
+
+                with patch.object(workspace, "CACHE", root), patch("sys.argv", ["workspace.py", "run", *params]), \
+                        patch.object(workspace, "cargo", side_effect=build) as compile_cmd, \
+                        patch.object(workspace.subprocess, "run", side_effect=launch) as process:
+                    workspace.main()
+                    compile_cmd.assert_called_once()
+                    process.assert_called_once()
+
+    def test_live_desktop_only_unlocks_the_copied_capture_test(self):
+        from unittest.mock import patch
+        import workspace
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            marker = root / "mcfx-build.lock"
+            binary = root / "studio-test-bin"
+            binary.write_bytes(b"test")
+            phases = []
+
+            def build(*args, **kwargs):
+                with self.assertRaises(OSError), cache._lock(marker, True):
+                    pass
+                self.assertIn("--no-run", args)
+                self.assertTrue(kwargs["capture"] and kwargs["desktop"])
+                artifact = {"reason": "compiler-artifact", "target": {"name": "mcfx-studio"},
+                            "profile": {"test": True}, "executable": str(binary)}
+                return json.dumps(artifact).encode()
+
+            def launch(command, **kwargs):
+                if "build" in command:  # legacy comparison fixture
+                    return
+                self.assertEqual(kwargs["cwd"], workspace.ROOT / "desktop")
+                self.assertNotEqual(command[0], binary)
+                if "--skip" in command:
+                    with self.assertRaises(OSError), cache._lock(marker, True):
+                        pass
+                    phases.append("ordinary")
+                    self.assertEqual(command[1:], ["--include-ignored", "--skip", "live_capture_when_requested"])
+                else:
+                    with cache._lock(marker, True):
+                        binary.unlink()
+                        self.assertEqual(command[0].read_bytes(), b"test")
+                    phases.append("capture")
+                    self.assertEqual(command[1:], ["live_capture_when_requested"])
+
+            with patch.object(workspace, "CACHE", root), patch.object(workspace, "check_space"), \
+                    patch("sys.argv", ["workspace.py", "test", "--desktop"]), \
+                    patch.object(workspace, "cargo", side_effect=build) as compile_cmd, \
+                    patch.object(workspace.subprocess, "run", side_effect=launch), \
+                    patch.dict(os.environ, MCFX_LIVE_WORKSPACE="/demo", MCFX_LIVE_OUTPUT=folder, MCFX_KEEP_CACHE="1"):
+                workspace.main()
+                compile_cmd.assert_called_once()
+                self.assertEqual(phases, ["ordinary", "capture"])
+
+    def test_normal_desktop_does_not_opt_in_to_live_capture(self):
+        from unittest.mock import patch
+        import workspace
+        with patch.dict(os.environ, {}, clear=True), patch.object(workspace, "cargo") as build:
+            workspace.desktop_tests(None, lambda: self.fail("ordinary tests released the lock"))
+            build.assert_called_once_with("test", "--", "--include-ignored", desktop=True)

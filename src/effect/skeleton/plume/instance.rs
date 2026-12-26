@@ -163,6 +163,10 @@ impl Instance {
     pub fn capture(&self, quota: usize) -> Result<Motif> {
         if let Some(p) = &self.pattern {
             let v = &p.source;
+            ensure!(
+                !crate::effect::contact::independent::has_events(v),
+                "子图案不能嵌套独立粒子事件"
+            );
             for e in v["emitters"].as_array().context("源图案没有图层")? {
                 ensure!(
                     e.pointer("/source/settings/plume")

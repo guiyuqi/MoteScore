@@ -40,7 +40,9 @@ def join(path, plan, fences, data=None):
             if result is None or int(seq) in result:
                 raise ValueError("重复或未知的服务端时钟标记")
             result[int(seq)] = list(map(int, values))
-        if not modern and not rows and not ends:
+        # A subsequent non-instrumented JVM may leave an old version-2 TSV
+        # untouched. Absence of this nonce is distinct from a partial capture.
+        if not rows and not ends and not completed and (not modern or attempt == 19):
             return False
         if set(rows) == set(ends) == expected and (not modern or set(completed)==expected):
             break

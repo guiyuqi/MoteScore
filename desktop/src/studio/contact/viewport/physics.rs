@@ -192,6 +192,16 @@ impl Studio {
         camera
     }
     pub(in crate::studio) fn physics_solo(&self) -> Option<usize> {
+        if self.glyph_open()
+            && self.contact.physics.art.solo
+            && self
+                .contact
+                .physics
+                .selected_glyph(self.effect.simulation_report()?)
+                .is_some()
+        {
+            return self.contact.physics.track;
+        }
         self.contact
             .physics
             .solo

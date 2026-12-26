@@ -5,7 +5,11 @@ use mcfx::effect::contact::independent::{
     Action, Emitter, Event, Kind, Material, Origin, Override, Report as SimulationReport,
     Simulation, Track,
 };
+pub(super) mod artwork;
 mod debugger;
+mod skin;
+const LOOK: usize = 7;
+pub(super) const GLYPH: usize = 8;
 pub(super) const EMIT: usize = 3;
 pub(super) const SURFACE: usize = 4;
 pub(super) const DEBUG: usize = 5;
@@ -19,6 +23,7 @@ pub(super) struct Inspector {
     pub follow: bool,
     pub hidden: bool,
     pub drag: Option<viewport::physics::EmitterDrag>,
+    pub art: artwork::Editor,
 }
 const KINDS: [(Kind, &str); 4] = [
     (Kind::Rain, "雨滴"),
@@ -320,7 +325,8 @@ impl Studio {
         self.contact_open()
             && (self.contact.design.retime.is_some()
                 || self.contact.drag.is_some()
-                || self.contact.physics.drag.is_some())
+                || self.contact.physics.drag.is_some()
+                || self.contact.physics.art.drag.is_some())
     }
     pub(in crate::studio) fn toggle_independent(&mut self) {
         if self.design_active() && self.independent_open() {
@@ -344,21 +350,26 @@ impl Studio {
         }
     }
     pub(super) fn physics_header(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            ui.colored_label(MINT, "物理");
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.;
+            ui.spacing_mut().button_padding.x = 4.;
             for (page, title) in [
                 (EMIT, "发射"),
                 (SURFACE, "环境"),
+                (LOOK, "外观"),
+                (GLYPH, "图案"),
                 (DEBUG, "调试"),
                 (BUDGET, "预算"),
             ] {
                 if hit(
                     ui.selectable_value(&mut self.contact.page, page, title),
                     &format!("物理{title}"),
-                ) && page == DEBUG
-                    && self.contact.physics.track.is_none()
-                {
-                    self.select_active_particle();
+                ) {
+                    if page == DEBUG && self.contact.physics.track.is_none() {
+                        self.select_active_particle();
+                    } else if page == GLYPH {
+                        self.event_preview();
+                    }
                 }
             }
         });
@@ -419,7 +430,7 @@ impl Studio {
             });
             let Some(sim) = &mut p.simulation else {
                 ui.label("从一滴雨开始");
-                ui.small("① 添加发射器，拖动视口中的金点定位。\n② 在「环境」添加交互面，指定材质。\n③ 在「调试」查看运动，按「预算」检查成本。");
+                ui.small("① 添加发射器，拖动视口中的金点定位。\n② 在「环境」添加交互面，指定材质。\n③ 在「外观」单独调整本体与拖尾。\n④ 选中「调试」事件，绑定「图案」后检查「预算」。");
                 return;
             };
             inspector.choose_emitter(ui, sim);
@@ -445,10 +456,11 @@ impl Studio {
             }
             return;
         }
-        if self.contact.page == DEBUG {
-            self.inspect_body(ui, p);
-        } else {
-            self.physics_budget(ui, p);
+        match self.contact.page {
+            DEBUG => self.inspect_body(ui, p),
+            LOOK => self.body_look(ui, p.simulation.as_mut().unwrap()),
+            GLYPH => self.glyph_panel(ui, p),
+            _ => self.physics_budget(ui, p),
         }
     }
 }

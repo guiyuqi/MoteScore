@@ -4,24 +4,29 @@ use super::*;
 
 // Event and rig instances share the same one-level dependency graph.
 // Inspect only direct slots. A snapshot in a slot must never be traversed.
-const SLOTS: [(&str, &str); 2] = [
-    ("/emission/events/rules", "/pattern"),
-    ("/source/settings/plume/tracks", "/instance/pattern"),
+const SLOTS: [(&str, &str, &str); 3] = [
+    ("/contacts/simulation/emitters", "/events", "/pattern"),
+    ("/emitters", "/emission/events/rules", "/pattern"),
+    (
+        "/emitters",
+        "/source/settings/plume/tracks",
+        "/instance/pattern",
+    ),
 ];
 fn attached(doc: &Value) -> impl Iterator<Item = &Value> {
-    doc["emitters"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .flat_map(|e| {
-            SLOTS.into_iter().flat_map(move |(list, slot)| {
+    SLOTS.into_iter().flat_map(move |(path, list, slot)| {
+        doc.pointer(path)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .flat_map(move |e| {
                 e.pointer(list)
                     .and_then(Value::as_array)
                     .into_iter()
                     .flatten()
                     .filter_map(move |r| r.pointer(slot).filter(|c| !c.is_null()))
             })
-        })
+    })
 }
 #[derive(Debug)]
 pub struct Impact {
@@ -75,8 +80,14 @@ impl Project {
         let owner = doc["id"].as_str().context("作品没有 ID")?.to_owned();
         let mut library = BTreeMap::<String, (Value, usize)>::new();
         let mut budget = 4_000_000usize;
-        for e in doc["emitters"].as_array_mut().context("作品没有图层")? {
-            for (list, slot) in SLOTS {
+        ensure!(doc["emitters"].is_array(), "作品没有图层");
+        for (path, list, slot) in SLOTS {
+            for e in doc
+                .pointer_mut(path)
+                .and_then(Value::as_array_mut)
+                .into_iter()
+                .flatten()
+            {
                 let Some(rules) = e.pointer_mut(list).and_then(Value::as_array_mut) else {
                     continue;
                 };

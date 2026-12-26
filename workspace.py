@@ -1,4 +1,5 @@
 """Optional workspace adapter. The standalone mcfx binary has no Python dependency."""
+from contextlib import ExitStack
 import json
 import hashlib
 import os
@@ -16,11 +17,12 @@ import release_cache
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT.parent
 CACHE = TOOLS / ".research"
+LOTUS = ("slian", "yiban", "pour_a", "pour_b", "pour_c", "ring63", "mark63", "silk63")
 BAMBOO = ("tingzhu", "yiqing", "slip_a", "slip_b", "slip_c", "edge62", "spin62", "flow62")
 EAVES = ("yanyu", "yudi", "pond_a", "pond_b", "pond_c", "wall61", "slip61", "leaf61")
 CONTACT = ("dianbo", "yidi", "xy_a", "xy_b", "xy_c", "spark60", "rain60", "veil60")
 MIRROR = ("xianyue", "yuebai", "mz_a", "mz_b", "mingzhu", "lamp59", "stars59", "bird59")
-EXAMPLES = (*BAMBOO, *EAVES, *CONTACT, *MIRROR, "ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall", "petal", "petal_s", "wing", "airwing", "flora", "glow", "glint", "pollen", "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "line", "even", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo")
+EXAMPLES = (*LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall", "petal", "petal_s", "wing", "airwing", "flora", "glow", "glint", "pollen", "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "line", "even", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo")
 EXAMPLE = ROOT / "examples/ring.mcfx.json"
 ASTRAL_PATTERNS = ("dial", "plume", "facet")
 TWINS = {"twins": "fxtwins", "twins_shift": "fxshift", "twins_smart": "fxsmart"}
@@ -31,7 +33,7 @@ import server_test
 import versions
 
 
-def cargo(*args, desktop=False, offline=False, cross_lib=None):
+def cargo(*args, desktop=False, offline=False, cross_lib=None, capture=False):
     env = os.environ.copy()
     env.setdefault("CARGO_INCREMENTAL", "0")
     env.setdefault("CARGO_PROFILE_DEV_DEBUG", "0")
@@ -60,8 +62,10 @@ def cargo(*args, desktop=False, offline=False, cross_lib=None):
     manifest = (ROOT / "desktop" if desktop else ROOT) / "Cargo.toml"
     if offline:
         env["CARGO_NET_OFFLINE"] = "true"
-    subprocess.run(["cargo", args[0], "--locked", "--manifest-path", manifest,
-                    *args[1:]], env=env, check=True)
+    command = ["cargo", args[0], "--locked", "--manifest-path", manifest, *args[1:]]
+    if capture:
+        return subprocess.check_output(command, env=env)
+    subprocess.run(command, env=env, check=True)
 
 
 def archive_pack(pack):
@@ -69,7 +73,7 @@ def archive_pack(pack):
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for p in sorted(pack.rglob("*")):
             if p.is_file():
-                if pack.name in (*(f"{id}-1.21.8" for id in (*BAMBOO, *EAVES, *CONTACT, *MIRROR)), "huifeng-1.21.8","breeze-1.21.8","orbs_a-1.21.8","orbs_b-1.21.8","orbs-1.21.8","wind58-1.21.8","leaf58-1.21.8","pull58-1.21.8","yuyu-1.21.8","shuyu-1.21.8","beads_a-1.21.8","beads_b-1.21.8","beads-1.21.8","pop57-1.21.8","ember57-1.21.8","edge57-1.21.8","luoyu-1.21.8","yiling-1.21.8","tuzhu_a-1.21.8","tuzhu_b-1.21.8","tuzhu-1.21.8","liuyu-1.21.8","yihen-1.21.8","orb_a-1.21.8","orb_b-1.21.8","orb-1.21.8","luan-1.21.8","suling-1.21.8","whelp_a-1.21.8","whelp_b-1.21.8","whelp-1.21.8","crane-1.21.8","egret-1.21.8","glanceb-1.21.8","glance-1.21.8","coil-1.21.8","brush-1.21.8","tide_r-1.21.8","tide-1.21.8","dragon-1.21.8","inkline-1.21.8","carp_n-1.21.8","carp-1.21.8","petal-1.21.8", "petal_s-1.21.8","wing-1.21.8","airwing-1.21.8","flora-1.21.8","glow-1.21.8","glint-1.21.8","pollen-1.21.8","jin_p-1.21.8","bai_p-1.21.8","wake_p-1.21.8","jin-1.21.8","bai-1.21.8","wake-1.21.8","shoal-1.21.8","koi-1.21.8","nectar-1.21.8","starlet-1.21.8","eddy-1.21.8","aroma-1.21.8","rain-1.21.8","twinkle-1.21.8","scent-1.21.8","meteor-1.21.8","vesper-1.21.8","zephyr-1.21.8","ever-1.21.8","six-1.21.8","gleam-1.21.8","aster-1.21.8","bow-1.21.8","pearl-1.21.8","crown-1.21.8","lune-1.21.8","dew-1.21.8","tempo-1.21.8","even-1.21.8","line-1.21.8","chime-1.21.8","river-1.21.8","reed-1.21.8","home-1.21.8","drift-1.21.8","firefly-1.21.8","ember-1.21.8","stars-1.21.8","gilt-1.21.8","fleck-1.21.8","scales-1.21.8","fan-1.21.8","silk-1.21.8","halo-1.21.8"):
+                if pack.name in (*(f"{id}-1.21.8" for id in (*LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR)), "huifeng-1.21.8","breeze-1.21.8","orbs_a-1.21.8","orbs_b-1.21.8","orbs-1.21.8","wind58-1.21.8","leaf58-1.21.8","pull58-1.21.8","yuyu-1.21.8","shuyu-1.21.8","beads_a-1.21.8","beads_b-1.21.8","beads-1.21.8","pop57-1.21.8","ember57-1.21.8","edge57-1.21.8","luoyu-1.21.8","yiling-1.21.8","tuzhu_a-1.21.8","tuzhu_b-1.21.8","tuzhu-1.21.8","liuyu-1.21.8","yihen-1.21.8","orb_a-1.21.8","orb_b-1.21.8","orb-1.21.8","luan-1.21.8","suling-1.21.8","whelp_a-1.21.8","whelp_b-1.21.8","whelp-1.21.8","crane-1.21.8","egret-1.21.8","glanceb-1.21.8","glance-1.21.8","coil-1.21.8","brush-1.21.8","tide_r-1.21.8","tide-1.21.8","dragon-1.21.8","inkline-1.21.8","carp_n-1.21.8","carp-1.21.8","petal-1.21.8", "petal_s-1.21.8","wing-1.21.8","airwing-1.21.8","flora-1.21.8","glow-1.21.8","glint-1.21.8","pollen-1.21.8","jin_p-1.21.8","bai_p-1.21.8","wake_p-1.21.8","jin-1.21.8","bai-1.21.8","wake-1.21.8","shoal-1.21.8","koi-1.21.8","nectar-1.21.8","starlet-1.21.8","eddy-1.21.8","aroma-1.21.8","rain-1.21.8","twinkle-1.21.8","scent-1.21.8","meteor-1.21.8","vesper-1.21.8","zephyr-1.21.8","ever-1.21.8","six-1.21.8","gleam-1.21.8","aster-1.21.8","bow-1.21.8","pearl-1.21.8","crown-1.21.8","lune-1.21.8","dew-1.21.8","tempo-1.21.8","even-1.21.8","line-1.21.8","chime-1.21.8","river-1.21.8","reed-1.21.8","home-1.21.8","drift-1.21.8","firefly-1.21.8","ember-1.21.8","stars-1.21.8","gilt-1.21.8","fleck-1.21.8","scales-1.21.8","fan-1.21.8","silk-1.21.8","halo-1.21.8"):
                     # Keep the byte identity used by the Observer captures on rebuild.
                     entry = zipfile.ZipInfo(p.relative_to(pack).as_posix())
                     entry.create_system = 3
@@ -118,10 +122,10 @@ def windows_guide(path):
     observer = "../docs/OBSERVER.md" if path.parent == EXAMPLE.parent else "OBSERVER.md"
     text = path.read_text(encoding="utf-8").replace("../../servers/observer/README.md", observer)
     if path.name in {"RIG.md", "CHOREO.md", "POSE.md", "RETARGET.md", "PLUME.md", "FEATHER.md",
-                     "FALL.md", "WIND.md", "MIRROR.md", "CONTACT.md", "EAVES.md", "INDEPENDENT.md"}:
+                     "FALL.md", "WIND.md", "MIRROR.md", "CONTACT.md", "EAVES.md", "INDEPENDENT.md", "BAMBOO.md", "SURFACE.md"}:
         text = ("> 本文记录原版本的制作流程。多机位逐帧操作适用于开发工作区中的完整画廊。"
                 "本工具包中，往期画廊链接打开实机短片，所有作品均可在 Studio 里编辑。\n\n" + text)
-    for group in ("rig", "choreo", "retarget", "pose", "plume", "feather", "fall","wind","mirror","contact","eaves","bamboo"):
+    for group in ("rig", "choreo", "retarget", "pose", "plume", "feather", "fall","wind","mirror","contact","eaves","bamboo","lotus"):
         text = text.replace(f"../dist/studies/{group}/gallery/", f"../observation/{group}/")
     return text.replace("../dist/studies/frames/", "../observation/frames/")
 
@@ -279,6 +283,9 @@ def windows_bundle(args):
         files[f"samples/bounds/{name}.replay.json"] = dist/f"bounds/{name}.replay.json"
     for name in BOUNDS_PACKS:
         files[f"samples/bounds/{name}-1.21.8.zip"] = dist/f"bounds/{name}-1.21.8.zip"
+    files["docs/EVENT-PATTERN.md"] = ROOT / "docs/EVENT-PATTERN.md"
+    files["docs/images/lotus.png"] = ROOT / "docs/images/lotus.png"
+    files["examples/LOTUS.md"] = EXAMPLE.with_name("LOTUS.md")
     files["docs/SURFACE.md"] = ROOT / "docs/SURFACE.md"
     files["docs/images/bamboo.png"] = ROOT / "docs/images/bamboo.png"
     files["examples/BAMBOO.md"] = EXAMPLE.with_name("BAMBOO.md")
@@ -296,7 +303,7 @@ def windows_bundle(args):
     files["examples/WIND.md"]=EXAMPLE.with_name("WIND.md")
     # Package only the current full comparison. Keep the past films playable
     # without rebundling thousands of screenshots with each Studio release.
-    for group in ("eaves", "contact", "mirror", "wind", "fall", "feather", "plume", "retarget", "pose", "choreo", "rig"):
+    for group in ("bamboo", "eaves", "contact", "mirror", "wind", "fall", "feather", "plume", "retarget", "pose", "choreo", "rig"):
         movie = dist / "studies" / group / f"{group}.mp4"
         if not movie.is_file():
             movie = movie.parent / "gallery" / movie.name
@@ -305,12 +312,12 @@ def windows_bundle(args):
     lesson = files["examples/MIRROR.md"].read_text(encoding="utf-8")
     for frame in set(re.findall(r"mirror/gallery/(frames/[a-z_]+/[a-z]+/[0-9]{4}\.png)", lesson)):
         files[f"observation/mirror/{frame}"] = dist / "studies/mirror/gallery" / frame
-    gallery_dir = dist / "studies/bamboo/gallery"
-    for name in ("index.html", "bamboo.mp4"):
-        files["observation/bamboo/" + name] = gallery_dir / name
+    gallery_dir = dist / "studies/lotus/gallery"
+    for name in ("index.html", "lotus.mp4"):
+        files["observation/lotus/" + name] = gallery_dir / name
     # Use the capture manifest so a partial gallery cannot replace a valid release.
     captures = json.loads((gallery_dir.parent / "art.json").read_bytes())
-    if tuple(item["id"] for group in captures for item in group["ids"]) != BAMBOO:
+    if tuple(item["id"] for group in captures for item in group["ids"]) != LOTUS:
         raise ValueError("实机采集清单与当前示例不一致")
     for group in captures:
         if len(set(group["shots"])) != 27:
@@ -323,7 +330,7 @@ def windows_bundle(args):
             for view in ("front", "side", "detail", "top"):
                 for tick in group["shots"]:
                     name = f"frames/{sample}/{view}/{tick:04}.png"
-                    files[f"observation/bamboo/{name}"] = gallery_dir / name
+                    files[f"observation/lotus/{name}"] = gallery_dir / name
     files["workflow/wind.png"]=ROOT/"docs/images/wind.png"
     files["examples/FALL.md"]=EXAMPLE.with_name("FALL.md")
     files["workflow/fall.png"]=ROOT/"docs/images/fall.png"
@@ -549,14 +556,14 @@ def windows_bundle(args):
     if missing:
         raise FileNotFoundError("Windows 发行包缺少以下文件\n" + "\n".join(missing))
     check_sample_versions(files, version)
-    check_capture_sources(demo, files, BAMBOO)
+    check_capture_sources(demo, files, LOTUS)
     # The old installer stays in place until CRC verification succeeds.
     check_space(dist, 256 + sum(path.stat().st_size for path in (*files.values(), demo)) // 2**20)
     with tempfile.TemporaryDirectory(dir=dist) as tmp:
         staged = Path(tmp) / bundle.name
         with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             for name, path in files.items():
-                if re.fullmatch(r"observation/[a-z]+/[a-z]+\.mp4", name) and "/bamboo/" not in name:
+                if re.fullmatch(r"observation/[a-z]+/[a-z]+\.mp4", name) and "/lotus/" not in name:
                     group = Path(name).parent.name
                     page = (f'<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
                             f'<title>星尘谱 · {group}</title><body style="background:#101721;color:#e4edf8;'
@@ -565,7 +572,7 @@ def windows_bundle(args):
                             f'<p>工具包保留了往期实机短片。多机位原始记录保存在开发工作区 '
                             f'<code>dist/studies/{group}/gallery/</code>。</p></body></html>')
                     z.writestr(f"observation/{group}/index.html", page)
-                if name in ("docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
+                if name in ("docs/EVENT-PATTERN.md","examples/LOTUS.md","docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
                     z.writestr(name, windows_guide(path))
                 elif name == "docs/GAME-RUNTIME.md":
                     notes = path.read_text(encoding="utf-8")
@@ -631,7 +638,7 @@ def demo_project(exe):
         for tag, func in (("load", "init"), ("tick", "dispatch")):
             write(pack / f"data/minecraft/tags/function/{tag}.json",
                   {"values": [f"constellation:pose/{func}"]})
-        for name in (*ASTRAL_PATTERNS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "minnow", "moth", "tidelet", "moonlet", "petalpair", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "even", "line", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo", "glow", "glint", "pollen", "wing", "airwing", "flora", "petal", "petal_s", "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
+        for name in (*ASTRAL_PATTERNS, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "minnow", "moth", "tidelet", "moonlet", "petalpair", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "even", "line", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo", "glow", "glint", "pollen", "wing", "airwing", "flora", "petal", "petal_s", "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
             shutil.copy2(EXAMPLE.with_name(f"{name}.mcfx.json"), sources)
         # Resolve shared patterns in the project, keeping the standalone
         # examples portable. Never let two different snapshots claim one ID.
@@ -793,7 +800,7 @@ def demo_project(exe):
         alternate.update(id="abyss_lod", label="归墟 · 预算对照")
         write(sources / "abyss_lod.mcfx.json", alternate)
         shutil.copy2(ABYSS_POLICY, sources / "abyss_lod.budget.json")
-        write(root / "mcfx-preview.json", {"format": "mcfx-preview-v1", "effect": "tingzhu"})
+        write(root / "mcfx-preview.json", {"format": "mcfx-preview-v1", "effect": "slian"})
         cmd = [exe, "project", "--project", root]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
@@ -854,7 +861,7 @@ def smoke(exe, temp, name, looping=True):
             commands.extend([f"scoreboard players set @e[scores={{fxring.id=1}}] fxring.t {tick}", step])
             score(1, (tick + 1) % 160, hits, label)
         commands.append("function fxring:kill {id:1}")
-    elif name in (*BAMBOO, *EAVES, *CONTACT, *MIRROR, "petal", "petal_s","wing","airwing","flora","glow","glint","pollen","fan","silk","halo","gilt","fleck","scales","firefly","ember","stars","huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma","rain","twinkle","scent","meteor","vesper","zephyr","ever","six","gleam","aster","bow","pearl","crown","lune","dew","tempo","chime","line","even","river","reed","home","drift"):
+    elif name in (*LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "petal", "petal_s","wing","airwing","flora","glow","glint","pollen","fan","silk","halo","gilt","fleck","scales","firefly","ember","stars","huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma","rain","twinkle","scent","meteor","vesper","zephyr","ever","six","gleam","aster","bow","pearl","crown","lune","dew","tempo","chime","line","even","river","reed","home","drift"):
         # Before the moon grows large enough for its first sample the clock
         # advances but the frame counter stays at zero.
         moon_start = {"xianyue": 5, "yuebai": 8, **dict.fromkeys(("dianbo", "xy_a", "xy_b", "xy_c"), 5)}
@@ -864,6 +871,12 @@ def smoke(exe, temp, name, looping=True):
             score(1, first, 0, "before_moon")
         ticks = {**{key: (tick, 44, 88, 130, 186) for key, tick in moon_start.items()},
                  **dict.fromkeys(("dianbo", "xy_a", "xy_b", "xy_c"), (5, 44, 88, 130, 150)),
+                 "slian": (0, 41, 110, 120, 138, 145, 207),
+                 "yiban": (0, 117, 120, 138, 154),
+                 **dict.fromkeys(("pour_a", "pour_b", "pour_c"), (0, 117, 120, 138, 144, 181)),
+                 "ring63": (0, 33, 43, 76, 109),
+                 "mark63": (0, 30, 56, 64, 103),
+                 "silk63": (0, 22, 55, 63, 117),
                  "tingzhu": (0, 39, 87, 110, 155, 207, 233),
                  "yiqing": (0, 41, 95, 138, 199, 218),
                  **dict.fromkeys(("slip_a", "slip_b"), (0, 16, 51, 57, 73, 123)),
@@ -2338,25 +2351,43 @@ def main():
         except (OSError, ValueError) as exc:
             sys.exit(f"缓存正在使用或检查未通过。{exc}")
         return
-    try:
-        with build_cache.building(CACHE):
-            if args[:2] == ["run", "cargo"]:
-                if args[2:3] not in (["build"], ["test"], ["clippy"], ["check"]):
-                    sys.exit("mc.py engine cargo <build|test|clippy|check> ...")
-                cargo(*args[2:])
-                return
-            run()
-    except BlockingIOError:
-        sys.exit("Observer 正在独占采样或缓存清理中，请稍后重试构建。")
-    # Let the GUI initiate exclusive Observer captures after compilation.
-    if args[:2] == ["run", "studio"]:
-        exe = CACHE / "particle-target/release" / ("mcfx-studio.exe" if os.name=="nt" else "mcfx-studio")
-        subprocess.run([exe, *args[2:]], check=True)
+    with ExitStack() as lock:
+        try:
+            lock.enter_context(build_cache.building(CACHE))
+        except BlockingIOError:
+            sys.exit("Observer 正在独占采样或缓存清理中，请稍后重试构建。")
+        if args[:2] == ["run", "cargo"]:
+            if args[2:3] not in (["build"], ["test"], ["clippy"], ["check"]):
+                sys.exit("mc.py engine cargo <build|test|clippy|check> ...")
+            cargo(*args[2:])
+            return
+        run(lock.close)
     if args[:2] == ["run", "windows"] or args[:1] == ["test"]:
         build_cache.after_success(CACHE, release=args[0]=="run")
 
 
-def run():
+def desktop_tests(tmp, release_lock):
+    if not all(key in os.environ for key in ("MCFX_LIVE_WORKSPACE", "MCFX_LIVE_OUTPUT")):
+        cargo("test", "--", "--include-ignored", desktop=True)
+        return
+    # Keep ordinary tests isolated from captures. A second cargo test after
+    # unlocking could rebuild, so run the exact artifact Cargo just produced.
+    output = cargo("test", "--no-run", "--bin", "mcfx-studio", "--message-format=json",
+                   desktop=True, capture=True)
+    binaries = [Path(item["executable"]) for item in map(json.loads, output.splitlines())
+                if item.get("reason") == "compiler-artifact" and item.get("executable")
+                and item["target"]["name"] == "mcfx-studio" and item["profile"]["test"]]
+    if len(binaries) != 1:
+        sys.exit("无法定位 Studio 测试程序，未启动实机采样")
+    test = "live_capture_when_requested"
+    # Cache cleanup may run as soon as we release the shared build lock.
+    exe = shutil.copy2(binaries[0], tmp / binaries[0].name)
+    subprocess.run([exe, "--include-ignored", "--skip", test], cwd=ROOT / "desktop", check=True)
+    release_lock()
+    subprocess.run([exe, test], cwd=ROOT / "desktop", check=True)
+
+
+def run(release_lock):
     # Cargo embeds these shared tables and the legacy fixture from the standalone
     # repository. Detect drift when running the full Minecraft workspace.
     for src, dest in (("data/versions.json", "data/versions.json"),
@@ -2370,8 +2401,18 @@ def run():
     if mode == "run" and args[:1] == ["windows"]:
         windows_bundle(args[1:])
         return
-    if mode == "run" and args[:1] == ["studio"]:
-        cargo("build", "--release", desktop=True)
+    if mode == "run" and args[:1] in (["studio"], ["observe"], ["mcp"]):
+        # Studio and observe request an exclusive lock from their child
+        # Observer process. A persistent MCP server must not pin the lock either.
+        if args[0] == "studio":
+            cargo("build", "--release", desktop=True)
+            name, params = "mcfx-studio", args[1:]
+        else:
+            cargo("build", "--release", "--bin", "mcfx")
+            name, params = "mcfx", args
+        exe = CACHE / "particle-target/release" / (name + (".exe" if os.name == "nt" else ""))
+        release_lock()
+        subprocess.run([exe, *params], check=True)
         return
     if mode == "run" and args[:1] != ["examples"]:
         cargo("run", "--quiet", "--release", "--", *args)
@@ -2393,7 +2434,7 @@ def run():
                 subprocess.run([sys.executable, TOOLS / "mc.py", "build", "fx", "--project", root],
                                check=True, stdout=subprocess.DEVNULL)
                 os.environ["MCFX_LEGACY_TEST_DIR"] = str(pack / "data/golden/function/fx/frames")
-                cargo("test", "--", "--include-ignored", desktop=True)
+                desktop_tests(root, release_lock)
             return
         if args not in ([], ["--offline-only"]):
             sys.exit("mc.py test engine [--offline-only|--desktop]")

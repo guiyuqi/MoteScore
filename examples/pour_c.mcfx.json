@@ -1,0 +1,510 @@
+{
+  "contacts": {
+    "budget": 25,
+    "max_events": 256,
+    "merge": 0.15,
+    "per_tick": 12,
+    "simulation": {
+      "emitters": [
+        {
+          "body_ink": {
+            "active": true,
+            "alpha": 1.0,
+            "color": [
+              0.73,
+              0.94,
+              1.0
+            ],
+            "end": [
+              0.28,
+              0.97,
+              0.85
+            ],
+            "particle": "minecraft:dust_color_transition",
+            "resource": "",
+            "scale": 1.04,
+            "speed": 1.0
+          },
+          "center": [
+            -0.77,
+            5.96,
+            0.0
+          ],
+          "color": [
+            0.96,
+            1.0,
+            1.0
+          ],
+          "drag": 0.009,
+          "end": 137,
+          "events": [
+            {
+              "attach": "surface",
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "count": 32,
+              "event": "edge",
+              "fade": 0.41,
+              "grow": 1.23,
+              "interval": 3,
+              "life": 7,
+              "offset": [
+                0.0,
+                0.08,
+                0.0
+              ],
+              "points": [
+                [
+                  -0.17,
+                  0.08,
+                  -0.68
+                ],
+                [
+                  0.22,
+                  0.28,
+                  0.0
+                ],
+                [
+                  -0.17,
+                  0.08,
+                  0.68
+                ]
+              ],
+              "scale": 0.5,
+              "shape": "draw",
+              "size": 0.72,
+              "surface": "spout"
+            },
+            {
+              "attach": "particle",
+              "color": [
+                0.73,
+                0.94,
+                1.0
+              ],
+              "count": 32,
+              "direction": "up",
+              "event": "detach",
+              "fade": 0.41,
+              "grow": 1.51,
+              "inherit_color": 0.31,
+              "inherit_size": 0.56,
+              "interval": 2,
+              "life": 10,
+              "points": [
+                [
+                  -0.08,
+                  0.39,
+                  0.0
+                ],
+                [
+                  -0.21,
+                  0.76,
+                  0.0
+                ],
+                [
+                  -0.45,
+                  1.15,
+                  0.0
+                ]
+              ],
+              "scale": 0.31,
+              "shape": "draw",
+              "size": 0.58,
+              "speed_gain": 0.67,
+              "surface": "spout"
+            },
+            {
+              "attach": "world",
+              "count": 32,
+              "delay": 1,
+              "event": "contact",
+              "fade": 0.62,
+              "grow": 2.52,
+              "ink": {
+                "active": true,
+                "alpha": 1.0,
+                "color": [
+                  1.0,
+                  0.7,
+                  0.81
+                ],
+                "end": [
+                  0.99,
+                  0.26,
+                  0.5
+                ],
+                "particle": "minecraft:dust_color_transition",
+                "resource": "",
+                "scale": 1.0,
+                "speed": 1.0
+              },
+              "interval": 5,
+              "life": 15,
+              "points": [
+                [
+                  1.0,
+                  0.59,
+                  0.0
+                ],
+                [
+                  0.29933628791873057,
+                  0.07,
+                  0.21748054334821507
+                ],
+                [
+                  0.30901699437494745,
+                  0.59,
+                  0.9510565162951535
+                ],
+                [
+                  -0.11433628791873052,
+                  0.07,
+                  0.35189091102920683
+                ],
+                [
+                  -0.8090169943749473,
+                  0.59,
+                  0.5877852522924732
+                ],
+                [
+                  -0.37,
+                  0.07,
+                  4.531193156845207e-17
+                ],
+                [
+                  -0.8090169943749475,
+                  0.59,
+                  -0.587785252292473
+                ],
+                [
+                  -0.1143362879187306,
+                  0.07,
+                  -0.3518909110292068
+                ],
+                [
+                  0.30901699437494723,
+                  0.59,
+                  -0.9510565162951536
+                ],
+                [
+                  0.2993362879187305,
+                  0.07,
+                  -0.21748054334821515
+                ]
+              ],
+              "scale": 0.49,
+              "shape": "draw",
+              "size": 1.01,
+              "speed_gain": 0.22,
+              "spin": 1.1,
+              "surface": "pond"
+            }
+          ],
+          "gravity": 0.013,
+          "half": [
+            0.32,
+            0.12,
+            0.27
+          ],
+          "interval": 34,
+          "kind": "rain",
+          "life": 166,
+          "overrides": [
+            {
+              "action": "slide",
+              "friction": 0.014,
+              "hold": 3,
+              "style": "none",
+              "surface": "spout"
+            },
+            {
+              "action": "vanish",
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "count": 9,
+              "life": 20,
+              "radius": 1.3,
+              "style": "ripple",
+              "surface": "pond"
+            }
+          ],
+          "radius": 0.076,
+          "scale": 1.19,
+          "seed": 23,
+          "source": "stem",
+          "start": 0,
+          "trail": 2,
+          "trail_ink": {
+            "active": true,
+            "alpha": 1.0,
+            "color": [
+              0.22,
+              0.94,
+              0.9
+            ],
+            "end": [
+              0.21,
+              0.43,
+              0.74
+            ],
+            "particle": "minecraft:dust_color_transition",
+            "resource": "",
+            "scale": 0.83,
+            "speed": 1.0
+          },
+          "velocity": [
+            0.0,
+            -0.03,
+            0.0
+          ]
+        }
+      ],
+      "max_depth": 1,
+      "max_impacts": 6,
+      "max_live": 96,
+      "max_tests": 80000
+    },
+    "surfaces": [
+      {
+        "center": [
+          0.0,
+          2.92,
+          0.0
+        ],
+        "design": {
+          "accent": [
+            1.0,
+            0.72,
+            0.31
+          ],
+          "back": [
+            0.09,
+            0.56,
+            0.47
+          ],
+          "color": [
+            0.35,
+            0.88,
+            0.49
+          ],
+          "divisions": 5,
+          "glow": 64,
+          "interval": 4,
+          "keys": [
+            {
+              "angle": 3.0,
+              "tick": 0
+            },
+            {
+              "angle": 3.0,
+              "tick": 55
+            },
+            {
+              "angle": -25.0,
+              "tick": 94
+            },
+            {
+              "angle": -25.0,
+              "tick": 112
+            },
+            {
+              "angle": 4.0,
+              "tick": 135
+            },
+            {
+              "angle": 4.0,
+              "tick": 141
+            },
+            {
+              "angle": -25.0,
+              "tick": 164
+            },
+            {
+              "angle": -25.0,
+              "tick": 191
+            },
+            {
+              "angle": 3.0,
+              "tick": 218
+            }
+          ],
+          "mode": "rails",
+          "size": 0.69,
+          "source": "stem"
+        },
+        "half": [
+          2.2306967661472954,
+          1.0,
+          0.52
+        ],
+        "id": "spout",
+        "material": "stone",
+        "normal": [
+          0.025,
+          1.0,
+          0.0
+        ],
+        "shape": "panel"
+      },
+      {
+        "center": [
+          0.0,
+          0.93,
+          0.0
+        ],
+        "id": "pond",
+        "material": "water",
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "stem",
+      "label": "铜钉 · 一轴",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 4,
+        "start_tick": 1,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.0,
+                2.92,
+                -0.69
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 1.01,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                2.92,
+                -0.97
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                2.92,
+                0.69
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 1.01,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.0,
+                2.92,
+                0.97
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "pour_c",
+  "label": "一倾 · 自绘",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

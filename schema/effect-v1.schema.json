@@ -72,6 +72,61 @@
         "sleep":{"$ref":"#/$defs/contactFactor","default":0.008}
       }
     },
+    "independentInk":{
+      "type":["object","null"],"additionalProperties":false,
+      "required":["active","particle","color","end","scale","speed","alpha","resource"],
+      "properties":{
+        "active":{"type":"boolean"},
+        "particle":{"enum":["minecraft:dust","minecraft:dust_color_transition","minecraft:end_rod","minecraft:flame","minecraft:soul_fire_flame","minecraft:small_flame","minecraft:smoke","minecraft:large_smoke","minecraft:white_smoke","minecraft:crit","minecraft:enchanted_hit","minecraft:electric_spark","minecraft:snowflake","minecraft:sweep_attack","minecraft:cloud","minecraft:poof","minecraft:entity_effect","minecraft:flash","minecraft:block","minecraft:item"]},
+        "color":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0,"maximum":1}},
+        "end":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0,"maximum":1}},
+        "scale":{"type":"number","minimum":0.01,"maximum":4},
+        "speed":{"type":"number","minimum":0,"maximum":8},
+        "alpha":{"type":"number","minimum":0,"maximum":1},
+        "resource":{"type":"string"}
+      }
+    },
+    "eventPattern":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "enabled":{"type":"boolean"},
+        "event":{"enum":["born","contact","edge","detach","sleep","expire"]},
+        "surface":{"anyOf":[{"const":""},{"$ref":"#/$defs/id"}]},
+        "attach":{"enum":["world","surface","particle"]},
+        "direction":{"enum":["normal","velocity","up"]},
+        "shape":{"enum":["ring","lotus","thread","star","draw","pattern"]},
+        "points":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-16,"maximum":16}}},
+        "pattern":{"type":["object","null"],"additionalProperties":false,"required":["linked","source"],"properties":{"linked":{"type":"boolean"},"source":{"$ref":"#"}}},
+        "ink":{"$ref":"#/$defs/independentInk"},
+        "color":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":0,"maximum":1}},
+        "offset":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-16,"maximum":16}},
+        "angle":{"type":"number","minimum":-360,"maximum":360},
+        "spin":{"type":"number","minimum":-180,"maximum":180},
+        "scale":{"type":"number","minimum":0.01,"maximum":16},
+        "grow":{"type":"number","minimum":0,"maximum":8},
+        "size":{"type":"number","minimum":0.01,"maximum":4},
+        "fade":{"type":"number","minimum":0,"maximum":2},
+        "inherit_color":{"type":"number","minimum":0,"maximum":1},
+        "inherit_size":{"type":"number","minimum":0,"maximum":1},
+        "speed_gain":{"type":"number","minimum":0,"maximum":8},
+        "inherit_velocity":{"type":"number","minimum":0,"maximum":2},
+        "merge":{"type":"number","minimum":0,"maximum":8},
+        "life":{"type":"integer","minimum":1,"maximum":256},
+        "delay":{"type":"integer","minimum":0,"maximum":256},
+        "interval":{"type":"integer","minimum":1,"maximum":64},
+        "count":{"type":"integer","minimum":1,"maximum":32},
+        "cooldown":{"type":"integer","minimum":0,"maximum":256},
+        "max_active":{"type":"integer","minimum":1,"maximum":128},
+        "replace":{"type":"boolean"}
+      },
+      "allOf":[
+        {"if":{"required":["shape"],"properties":{"shape":{"const":"draw"}}},
+         "then":{"required":["points"],"properties":{"points":{"minItems":1}}}},
+        {"if":{"required":["shape"],"properties":{"shape":{"const":"pattern"}}},
+         "then":{"required":["pattern"],"properties":{"pattern":{"type":"object"}}},
+         "else":{"properties":{"pattern":{"type":"null"}}}}
+      ]
+    },
     "independentEmitter":{
       "type":"object","additionalProperties":false,"required":["source"],
       "properties":{
@@ -99,6 +154,9 @@
         "wind":{"$ref":"#/$defs/contactWind"},
         "wind_end":{"anyOf":[{"$ref":"#/$defs/contactWind"},{"type":"null"}]},
         "physics":{"$ref":"#/$defs/physics"},
+        "body_ink":{"$ref":"#/$defs/independentInk"},
+        "trail_ink":{"$ref":"#/$defs/independentInk"},
+        "events":{"type":"array","maxItems":16,"items":{"$ref":"#/$defs/eventPattern"}},
         "overrides":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/contactResponse"}}
       }
     },

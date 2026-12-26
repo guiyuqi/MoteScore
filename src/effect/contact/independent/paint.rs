@@ -2,13 +2,13 @@ use super::super::{CHILD_INDEX, Dot, Params, ParticleIR, geometry::basis, valida
 use super::*;
 use crate::effect::{kinematics::delta, physics::Op};
 use std::f64::consts::TAU;
-struct Candidate {
-    priority: u8,
-    body: Option<usize>,
-    surface: Option<usize>,
-    dot: Dot,
+pub(super) struct Candidate {
+    pub priority: u8,
+    pub body: Option<usize>,
+    pub surface: Option<usize>,
+    pub dot: Dot,
 }
-fn grain(color: Vec3, scale: f64) -> ParticleIR {
+pub(super) fn grain(color: Vec3, scale: f64) -> ParticleIR {
     ParticleIR {
         role: crate::style::Role::Impact,
         kind: crate::effect::Kind::Dust,
@@ -21,15 +21,47 @@ fn grain(color: Vec3, scale: f64) -> ParticleIR {
         force: false,
     }
 }
+fn style(cfg: &Emitter, mut dust: ParticleIR, trail: bool) -> ParticleIR {
+    if let Some(ink) = if trail { &cfg.trail_ink } else { &cfg.body_ink } {
+        dust.role = if trail {
+            crate::style::Role::After
+        } else {
+            crate::style::Role::Main
+        };
+        ink.apply(&mut dust);
+    }
+    dust
+}
+pub(super) fn inherited(cfg: &Emitter, tr: &Track, h: &Record, p: &Program) -> (Vec3, f64) {
+    let age = h.tick - tr.birth;
+    let light = cfg.physics.appearance(Op::Light, age, tr.life);
+    let size = cfg.scale
+        * libm::pow(0.72, tr.depth as f64)
+        * cfg.physics.appearance(Op::Size, age, tr.life);
+    let color = tr
+        .events
+        .iter()
+        .take_while(|x| (x.tick, x.fraction) <= (h.tick, h.fraction))
+        .filter(|x| x.event == Event::Contact && x.action == Some(Action::Tint))
+        .filter_map(|x| x.surface)
+        .last()
+        .map_or(cfg.color, |i| cfg.response(&p.surfaces[i]).color);
+    let d = style(
+        cfg,
+        grain(color.map(|v| (v * light).clamp(0., 1.)), size),
+        false,
+    );
+    (d.color, d.scale)
+}
 pub(super) fn render(
-    e: &Effect,
-    p: &Program,
-    sim: &Simulation,
-    layers: &[usize],
-    responses: &[Vec<Override>],
+    scene: &solve::Scene<'_>,
+    legacy: &super::super::Report,
     r: &mut Report,
     rows: &mut [Vec<Dot>],
 ) -> Result<()> {
+    let (e, p, sim) = (scene.effect, scene.p, scene.sim);
+    let layers = &scene.layers;
+    let responses = &scene.responses;
     let mut pending: Vec<Vec<Candidate>> = (0..e.duration).map(|_| vec![]).collect();
     let mut events = vec![];
     let mut candidates = 0;
@@ -47,7 +79,9 @@ pub(super) fn render(
             while let Some(h) = history.next_if(|h| h.tick == t) {
                 key = true;
                 if h.event == Event::Contact {
-                    events.push((track.emitter, *h));
+                    if !cfg.events.iter().any(|b| b.replace && b.matches(p, h)) {
+                        events.push((track.emitter, *h));
+                    }
                     if h.action == Some(Action::Tint) {
                         color = responses[track.emitter][h.surface.unwrap()].color
                     }
@@ -72,7 +106,11 @@ pub(super) fn render(
                 }
                 let fade = 1. - (k as f64) / (cfg.trail + 1) as f64;
                 let pos = track.samples[j - k as usize].position;
-                let dust = grain(color.map(|v| (v * light).min(1.)), scale * fade);
+                let dust = style(
+                    cfg,
+                    grain(color.map(|v| (v * light).min(1.)), scale * fade),
+                    k > 0,
+                );
                 pending[t as usize].push(Candidate {
                     priority: if k > 0 {
                         5
@@ -100,7 +138,20 @@ pub(super) fn render(
             .cmp(&b.tick)
             .then_with(|| kinematics::norm(b.velocity).total_cmp(&kinematics::norm(a.velocity)))
     });
+    let mut starts = vec![0u32; e.duration as usize];
     let mut total = 0u32;
+    // Preserve pre-0.63 renders without bindings. With bindings, each admission
+    // consumes exactly one slot across all three kinds of visual responses.
+    let bound = sim
+        .emitters
+        .iter()
+        .any(|cfg| cfg.events.iter().any(|b| b.enabled));
+    if bound {
+        for hit in legacy.hits.iter().filter(|h| h.accepted) {
+            starts[hit.tick as usize] += 1;
+            total += 1;
+        }
+    }
     let mut accepted = vec![];
     let mut prev = None;
     for (emitter, h) in events {
@@ -113,7 +164,7 @@ pub(super) fn render(
             accepted.clear();
             prev = Some(h.tick)
         }
-        if total >= p.max_events || accepted.len() >= p.per_tick as usize {
+        if total >= p.max_events || starts[h.tick as usize] >= p.per_tick {
             r.event_limited += 1;
             continue;
         }
@@ -130,6 +181,7 @@ pub(super) fn render(
         accepted.push((surface, style.style, h.position));
         let index = CHILD_INDEX | (1 << 25) | (total << 7);
         total += 1;
+        starts[h.tick as usize] += 1;
         let (x, z) = basis(h.normal);
         candidates += (style.count * style.life) as usize;
         ensure!(candidates <= 1_000_000, "物理视觉候选过多");
@@ -218,6 +270,34 @@ pub(super) fn render(
                 });
             }
         }
+    }
+    if sim.emitters.iter().any(|cfg| !cfg.events.is_empty()) {
+        let cap = if p.budget == 0 {
+            16384
+        } else {
+            p.budget as usize
+        };
+        let free = rows
+            .iter()
+            .zip(&pending)
+            .map(|(row, frame)| {
+                cap.saturating_sub(row.len() + frame.iter().filter(|v| v.priority < 5).count())
+            })
+            .collect();
+        event::reserve(
+            e,
+            p,
+            sim,
+            layers,
+            r,
+            &mut pending,
+            event::Capacity {
+                total,
+                starts,
+                free,
+                candidates,
+            },
+        )?;
     }
     for (t, (row, mut frame)) in rows.iter_mut().zip(pending).enumerate() {
         let budget = if p.budget == 0 {

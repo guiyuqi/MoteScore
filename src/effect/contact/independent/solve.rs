@@ -31,12 +31,12 @@ struct Seed {
     seed: u64,
     parent: Option<usize>,
 }
-struct Scene<'a> {
-    effect: &'a Effect,
-    p: &'a Program,
-    sim: &'a Simulation,
-    layers: Vec<usize>,
-    responses: Vec<Vec<Override>>,
+pub(super) struct Scene<'a> {
+    pub(super) effect: &'a Effect,
+    pub(super) p: &'a Program,
+    pub(super) sim: &'a Simulation,
+    pub(super) layers: Vec<usize>,
+    pub(super) responses: Vec<Vec<Override>>,
     test_cost: Vec<usize>,
 }
 struct Clock {
@@ -664,6 +664,7 @@ pub(in crate::effect::contact) fn bake(
     e: &Effect,
     p: &Program,
     sim: &Simulation,
+    legacy: &super::super::Report,
     rows: &mut [Vec<Dot>],
 ) -> Result<Report> {
     sim.validate(e, p)?;
@@ -775,15 +776,7 @@ pub(in crate::effect::contact) fn bake(
         .iter()
         .filter(|t| t.events.iter().any(|x| x.event == Event::Sleep))
         .count();
-    super::paint::render(
-        e,
-        p,
-        sim,
-        &scene.layers,
-        &scene.responses,
-        &mut report,
-        rows,
-    )?;
+    super::paint::render(&scene, legacy, &mut report, rows)?;
     report.limited =
         report.live_limited + report.depth_limited + report.step_limited + report.event_limited;
     report.dropped = report.interval_dropped + report.budget_dropped;

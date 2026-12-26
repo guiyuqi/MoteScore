@@ -6,7 +6,7 @@ use super::*;
 use crate::studio::assembly::hit;
 use mcfx::effect::events::{Batch, Outcome};
 pub(in crate::studio) use patterns::Asset;
-pub(super) const LIBRARY: [(&str, &str, &[u8]); 5] = [
+pub(in crate::studio) const LIBRARY: [(&str, &str, &[u8]); 5] = [
     (
         "tidelet",
         "扩散金环",

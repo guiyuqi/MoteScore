@@ -214,11 +214,17 @@ impl Panel {
             self.physics.response_panel(ui, &mut p.simulation, s);
         }
         design::binding(ui, doc, s, &p.rules, effect, tick);
-        let used = p.rules.iter().filter(|r| r.surface == s.id).count();
+        let used = p.rules.iter().filter(|r| r.surface == s.id).count()
+            + p.simulation
+                .iter()
+                .flat_map(|sim| &sim.emitters)
+                .flat_map(|e| &e.events)
+                .filter(|b| b.surface == s.id)
+                .count();
         ui.separator();
         if used > 0 {
             ui.small(format!(
-                "有 {used} 条关联规则。先改绑或删除规则，再移除交互面。"
+                "有 {used} 条接触或图案规则。先改绑或删除规则，再移除交互面。"
             ));
         }
         if ui

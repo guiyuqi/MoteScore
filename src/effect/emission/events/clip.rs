@@ -168,6 +168,10 @@ pub(in crate::effect) fn prepare(doc: &mut crate::effect::Document) -> Result<()
                 "子图案区间、空间变换或聚合参数无效"
             );
             // Inspect even disabled links before recursing into the ordinary Effect parser.
+            ensure!(
+                !crate::effect::contact::independent::has_events(&c.source),
+                "子图案不能嵌套独立粒子事件"
+            );
             for e in c.source["emitters"].as_array().context("子图案缺少图层")? {
                 ensure!(
                     !e.pointer("/source/settings/plume/tracks")

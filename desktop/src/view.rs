@@ -425,7 +425,7 @@ impl Camera {
             rect.left_top() + Vec2::splat(18.),
             egui::Align2::LEFT_TOP,
             if let Some(id) = isolated {
-                format!("独奏   /   粒子 #{id}   ·   物理轨迹")
+                format!("独奏   /   粒子 #{id}")
             } else {
                 format!(
                     "透视   /   当前 {count} 个发射点{}",

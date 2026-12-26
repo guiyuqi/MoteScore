@@ -14,6 +14,8 @@ macro_rules! choices {
         pub enum $name { #[default] $first, $($next),* }
     }
 }
+mod event;
+pub use event::{Attach, Binding, Direction, EventPose, Glyph, Instance, Tier};
 choices!(Material, Stone, Water, Ice, Metal, Mud, Leaf, Shield);
 choices!(Kind, Rain, Spark, Feather, Light);
 choices!(Origin, World, Layer, Point, All, Array, Stream);
@@ -79,6 +81,12 @@ pub struct Emitter {
     pub wind: Vec3,
     pub wind_end: Option<Vec3>,
     pub physics: physics::Program,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub body_ink: Option<crate::style::Ink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trail_ink: Option<crate::style::Ink>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<Binding>,
     pub overrides: Vec<Override>,
 }
 impl Default for Emitter {
@@ -109,6 +117,9 @@ impl Default for Emitter {
             wind: [0.; 3],
             wind_end: None,
             physics: physics::Program::default(),
+            body_ink: None,
+            trail_ink: None,
+            events: vec![],
             overrides: vec![],
         }
     }
@@ -176,6 +187,8 @@ impl Track {
 }
 #[derive(Debug, Default, Serialize)]
 pub struct Report {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub instances: Vec<Instance>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub surfaces: Vec<super::surface::Stats>,
     pub tracks: Vec<Track>,
@@ -375,6 +388,15 @@ impl Simulation {
                     && (0.0..=1.).contains(&cfg.inherit),
                 "独立粒子的空间、运动或外观参数无效"
             );
+            ensure!(
+                cfg.events.len() <= 16
+                    && cfg
+                        .body_ink
+                        .iter()
+                        .chain(&cfg.trail_ink)
+                        .all(crate::style::Ink::valid),
+                "独立粒子外观无效或绑定超过 16 条"
+            );
             cfg.physics.validate(0)?;
             ensure!(cfg.overrides.len() <= p.surfaces.len(), "重复或缺失交互面");
             for (j, o) in cfg.overrides.iter().enumerate() {
@@ -395,4 +417,14 @@ impl Simulation {
         }
         Ok(())
     }
+}
+
+pub(crate) fn has_events(doc: &serde_json::Value) -> bool {
+    doc.pointer("/contacts/simulation/emitters")
+        .and_then(|v| v.as_array())
+        .is_some_and(|emitters| {
+            emitters
+                .iter()
+                .any(|e| e["events"].as_array().is_some_and(|a| !a.is_empty()))
+        })
 }

@@ -344,26 +344,47 @@ fn check_alternating_replay(
     packs: &[(&str, &[u8])],
     views: &[&str],
 ) -> Result<()> {
-    let gaps = replay_gaps(folder, report, packs, views, "recheck.zip")?;
-    if packs[0].0 == "edge62" {
-        // The recorded reverse pass had a server-write pause. Preserve the
-        // failing measurement and require a separate clean pair for this view.
-        assert_eq!(gaps, [json!(["edge62", "top", 2, 102, 177547, 181750])]);
-        assert!(replay_gaps(folder, report, packs, &["top"], "quiet.zip")?.is_empty());
-    } else {
-        assert!(gaps.is_empty(), "{gaps:?}");
+    let issues = replay_outliers(folder, report, packs, views, "recheck.zip")?;
+    // Preserve each anomalous pass and require a separate capture for its camera.
+    let follow: &[&str] = match packs[0].0 {
+        "edge62" => {
+            assert_eq!(
+                issues,
+                [json!(["edge62", "top", 2, 102, "gap", 177547, 181750])]
+            );
+            &["top"]
+        }
+        "pour_a" => {
+            assert_eq!(issues, [json!(["pour_b", "front", 1, 296, "frame", 74040])]);
+            &["front"]
+        }
+        "ring63" => {
+            assert_eq!(
+                issues,
+                [json!(["silk63", "front", 2, 136, "gap", 104256, 64856])]
+            );
+            &["front"]
+        }
+        _ => {
+            assert!(issues.is_empty(), "{issues:?}");
+            &[]
+        }
+    };
+    if !follow.is_empty() {
+        let extra = replay_outliers(folder, report, packs, follow, "quiet.zip")?;
+        assert!(extra.is_empty(), "{extra:?}");
     }
     Ok(())
 }
 
-fn replay_gaps(
+fn replay_outliers(
     folder: &Path,
     report: &mcfx::observer::Report,
     packs: &[(&str, &[u8])],
     views: &[&str],
     archive: &str,
 ) -> Result<Vec<Value>> {
-    let mut gaps = vec![];
+    let mut issues = vec![];
     let mut first = zip::ZipArchive::new(fs::File::open(folder.join("profile.zip"))?)?;
     let mut replay = zip::ZipArchive::new(fs::File::open(folder.join(archive))?)?;
     let original: Value = serde_json::from_reader(first.by_name("plan.json")?)?;
@@ -385,6 +406,9 @@ fn replay_gaps(
                 let data: Value = serde_json::from_reader(
                     replay.by_name(&format!("{key}/{view}/{phase}/raw.json"))?,
                 )?;
+                if matches!(packs[0].0, "slian" | "pour_a" | "ring63") {
+                    check_lotus_probe(&data);
+                }
                 check_fences(
                     &data,
                     e.load_profile().unwrap(),
@@ -400,30 +424,40 @@ fn replay_gaps(
                     if dt > 100. {
                         let write = pair[1]["writeMs"].as_f64().unwrap()
                             - pair[0]["writeMs"].as_f64().unwrap();
-                        gaps.push(json!([
+                        issues.push(json!([
                             id,
                             view,
                             trial,
                             pair[1]["tick"],
+                            "gap",
                             (dt * 1000.).round() as u64,
                             (write * 1000.).round() as u64
                         ]));
                     }
                 }
                 let frames = data["frames"].as_array().unwrap();
-                assert!(
-                    !frames.is_empty()
-                        && frames
-                            .iter()
-                            .all(|f| f["intervalMs"].as_f64().unwrap() <= 50.)
-                );
+                assert!(!frames.is_empty());
+                for frame in frames {
+                    let ms = frame["intervalMs"].as_f64().unwrap();
+                    assert!(ms.is_finite() && ms >= 0.);
+                    if ms > 50. {
+                        issues.push(json!([
+                            id,
+                            view,
+                            trial,
+                            frame["tick"],
+                            "frame",
+                            (ms * 1000.).round() as u64
+                        ]));
+                    }
+                }
                 let samples = data["samples"].as_array().unwrap();
                 assert!(samples.iter().all(|p| p["evicted"] == 0));
                 assert_eq!(samples.last().unwrap()["alive"], 0);
             }
         }
     }
-    Ok(gaps)
+    Ok(issues)
 }
 
 // Preserve the measured outliers. Every affected camera must also have a
@@ -460,6 +494,39 @@ fn check_environment_timing(
             .all(|w| w.contains("刻标记间隔超过") || w.contains("帧超过 50 ms"))
     );
     match packs[0].0 {
+        "slian" => {
+            assert_eq!(gaps, [("yiban", "side", 61, "发射与调度")]);
+            assert!(frames.is_empty());
+            let gap = report
+                .rows
+                .iter()
+                .flat_map(|r| &r.clocks[0].stalls)
+                .next()
+                .unwrap();
+            assert_eq!(gap.server_pause_ms, Some(483.202));
+            assert_eq!(gap.completion_gap_ms, Some(533.385));
+        }
+        "ring63" => {
+            assert_eq!(gaps, [("mark63", "front", 57, "发射与调度")]);
+            assert!(frames.is_empty());
+        }
+        "pour_a" => {
+            assert_eq!(
+                gaps,
+                [
+                    ("pour_a", "front", 227, "服务端写包"),
+                    ("pour_b", "side", 47, "服务端写包")
+                ]
+            );
+            assert!(frames.is_empty());
+            let timings = report
+                .rows
+                .iter()
+                .flat_map(|r| &r.clocks[0].stalls)
+                .map(|g| (g.completion_gap_ms.unwrap(), g.server_pause_ms.unwrap()))
+                .collect::<Vec<_>>();
+            assert_eq!(timings, [(104.658, 54.294), (151.155, 97.115)]);
+        }
         "slip_a" => {
             assert_eq!(
                 gaps,
@@ -547,6 +614,25 @@ fn check_environment_timing(
     Ok(())
 }
 
+fn check_lotus_probe(data: &Value) {
+    let probe = &data["serverProbe"];
+    assert_eq!(probe["version"], 2);
+    assert_eq!(probe["dropped"], 0);
+    for key in ["heartbeats", "loops", "anchors"] {
+        assert!(probe[key].as_array().is_some_and(|v| !v.is_empty()));
+    }
+    let mut last = f64::NEG_INFINITY;
+    for row in data["fences"].as_array().unwrap() {
+        let done = row["completeMs"].as_f64().unwrap();
+        assert_eq!(row["packets"], row["commands"]);
+        assert!(done >= row["writeMs"].as_f64().unwrap() && done >= last);
+        last = done;
+    }
+    let samples = data["samples"].as_array().unwrap();
+    assert_eq!(samples.last().unwrap()["alive"], 0);
+    assert!(samples.iter().all(|s| s["evicted"] == 0));
+}
+
 fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Result<()> {
     let path = folder.join("profile.zip");
     let report = Profile::open(&path)?.report;
@@ -569,7 +655,15 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
         }
     } else if matches!(
         packs[0].0,
-        "pond_a" | "wall61" | "yanyu" | "tingzhu" | "slip_a" | "edge62"
+        "pond_a"
+            | "wall61"
+            | "yanyu"
+            | "tingzhu"
+            | "slip_a"
+            | "edge62"
+            | "slian"
+            | "pour_a"
+            | "ring63"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -627,6 +721,9 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
                     .read_to_string(&mut buf)?;
                 let data: Value = serde_json::from_str(&buf)?;
                 check_fences(&data, expected, report.plan.length, id, view, &phase)?;
+                if matches!(packs[0].0, "slian" | "pour_a" | "ring63") {
+                    check_lotus_probe(&data);
+                }
             }
         }
     }
@@ -921,13 +1018,14 @@ fn validate_release_study<const N: usize>(
     let source = fs::read(format!("examples/{}.mcfx.json", pairs[0].2))?;
     // Pair order in the archive follows the Observer UI. The tuple above
     // always keeps the filmed source in the last slot of the first pair.
-    let birds = matches!(pairs[0].0, "birds" | "water" | "roof" | "reed");
+    let birds = matches!(pairs[0].0, "birds" | "water" | "roof" | "reed" | "bloom");
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
-            "water" | "swallow" | "roof" | "reed" => 320,
+            "water" | "swallow" | "roof" | "reed" | "bloom" | "drop" => 320,
+            "practice" if env == "MCFX_LOTUS_STUDY" => 264,
             "ramp" | "practice" if env == "MCFX_BAMBOO_STUDY" => 264,
             "pond" | "practice" if env == "MCFX_EAVES_STUDY" => 264,
             "practice" if env == "MCFX_CONTACT_STUDY" => 264,
@@ -938,6 +1036,15 @@ fn validate_release_study<const N: usize>(
         };
         assert_eq!(plan.length, expected_length);
         assert_eq!(plan.shots.len(), 27);
+        if env == "MCFX_LOTUS_STUDY" {
+            let marks: &[usize] = match name {
+                "bloom" => &[41, 120, 138, 145, 153, 207],
+                "drop" => &[41, 117, 120, 138, 144, 149, 181, 218],
+                "practice" => &[33, 56, 83, 117, 156],
+                _ => anyhow::bail!("Unexpected lotus study {name}"),
+            };
+            assert!(marks.iter().all(|t| plan.shots.contains(t)));
+        }
         if env == "MCFX_BAMBOO_STUDY" {
             let marks: &[usize] = match name {
                 "reed" => &[39, 41, 87, 111, 114, 120, 155, 169, 199, 207, 233],
@@ -978,6 +1085,8 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_LOTUS_STUDY", "practice") => Some("mark63"),
+            ("MCFX_LOTUS_STUDY", "drop") => Some("pour_b"),
             ("MCFX_BAMBOO_STUDY", "practice") => Some("spin62"),
             ("MCFX_BAMBOO_STUDY", "ramp") => Some("slip_b"),
             ("MCFX_EAVES_STUDY", "practice") => Some("slip61"),
@@ -1013,6 +1122,10 @@ fn validate_release_study<const N: usize>(
         movie["sha256"],
         pack::hash(&fs::read(dir.join(movie_pack))?)
     );
+    if env == "MCFX_LOTUS_STUDY" {
+        assert_eq!(movie["view"], "detail");
+        assert_eq!(movie["fps"], 20);
+    }
     let passes = match (birds, env) {
         (true, _) => 8,
         (_, "MCFX_CHOREO_STUDY") => 9,
@@ -1177,6 +1290,119 @@ fn bamboo62_four_views_and_movie_verify_every_emission() -> Result<()> {
             ("ramp", "slip_a", "slip_c"),
             ("practice", "edge62", "flow62"),
         ],
-        "../../tingzhu-1.21.8.zip",
+        "reed/legacy/tingzhu-1.21.8.zip",
+    )
+}
+
+#[test]
+fn lotus63_four_views_and_movie_verify_every_emission() -> Result<()> {
+    if let Some(root) = std::env::var_os("MCFX_LOTUS_STUDY") {
+        let root = PathBuf::from(root);
+        let ledger: Value = serde_json::from_slice(&fs::read(root.join("gaps.json"))?)?;
+        let mut runs: Vec<Value> = serde_json::from_slice(&fs::read(root.join("diagnosis.json"))?)?;
+        assert_eq!(runs.len(), 32);
+        assert_eq!(
+            runs.iter()
+                .map(|r| r["stalls"].as_array().unwrap().len())
+                .sum::<usize>(),
+            4
+        );
+        for group in ["bloom", "drop", "practice"] {
+            for round in ["recheck", "quiet"] {
+                let folder = root.join(group);
+                if round == "quiet" && !folder.join("quiet.zip").exists() {
+                    continue;
+                }
+                let trials: Vec<Value> =
+                    serde_json::from_slice(&fs::read(folder.join(round).join("diagnosis.json"))?)?;
+                runs.extend(trials);
+            }
+        }
+        // Preserve each first measurement. Never count the stress runs in the verdict.
+        assert_eq!(ledger["runs"].as_array().unwrap(), &runs);
+        assert_eq!(runs.len(), 66);
+        assert_eq!(
+            runs.iter()
+                .map(|r| r["stalls"].as_array().unwrap().len())
+                .sum::<usize>(),
+            5
+        );
+        assert_eq!(
+            runs.iter()
+                .map(|r| r["clientFrames"]["over"][0].as_u64().unwrap())
+                .sum::<u64>(),
+            1
+        );
+        assert_eq!(ledger["blocked"], false);
+        assert_eq!(ledger["repeated"], json!([]));
+        let folder = root.join("drop");
+        let mut archive = zip::ZipArchive::new(fs::File::open(folder.join("pressure.zip"))?)?;
+        let first = Profile::open(&folder.join("profile.zip"))?;
+        let plan: Value = serde_json::from_reader(archive.by_name("plan.json")?)?;
+        assert_eq!(plan["views"], json!(["side"]));
+        assert_eq!(plan["runs"], 2);
+        // The independent stress run is intentionally excluded from the regular
+        // playback verdict. Verify its outliers directly from the client traces.
+        let mut stalls = Vec::new();
+        let mut frames = Vec::new();
+        for (index, id) in ["pour_a", "pour_b", "pour_c"].into_iter().enumerate() {
+            assert_eq!(
+                plan["packs"][index]["sha256"],
+                first.report.plan.packs[index].sha256
+            );
+            assert_eq!(first.report.plan.packs[index].id, id);
+            let effect = Effect::parse(&fs::read(format!("examples/{id}.mcfx.json"))?)?;
+            let key = ["A", "B", "C"][index];
+            for run in 1..=2 {
+                let raw: Value = serde_json::from_reader(
+                    archive.by_name(&format!("{key}/side/live-{run}/raw.json"))?,
+                )?;
+                check_lotus_probe(&raw);
+                for pair in raw["fences"].as_array().unwrap().windows(2) {
+                    let delta = |field: &str| {
+                        let dt =
+                            pair[1][field].as_f64().unwrap() - pair[0][field].as_f64().unwrap();
+                        (dt * 1000.).round() as u64
+                    };
+                    let us = delta("elapsedMs");
+                    if us > 100_000 {
+                        stalls.push(json!([id, run, pair[1]["tick"], us, delta("completeMs")]));
+                    }
+                }
+                for f in raw["frames"].as_array().unwrap() {
+                    let ms = f["intervalMs"].as_f64().unwrap();
+                    if ms > 50. {
+                        frames.push(json!([id, run, f["tick"], (ms * 1000.).round() as u64]));
+                    }
+                }
+                check_fences(
+                    &raw,
+                    effect.load_profile().unwrap(),
+                    320,
+                    id,
+                    "side",
+                    "pressure",
+                )?;
+            }
+        }
+        assert_eq!(
+            stalls,
+            [
+                json!(["pour_a", 1, 33, 202153, 199799]),
+                json!(["pour_a", 2, 183, 204718, 201150]),
+                json!(["pour_b", 2, 6, 446716, 444095]),
+                json!(["pour_c", 2, 104, 109474, 108898]),
+            ]
+        );
+        assert_eq!(frames, [json!(["pour_a", 2, 211, 54882])]);
+    }
+    validate_release_study(
+        "MCFX_LOTUS_STUDY",
+        [
+            ("bloom", "yiban", "slian"),
+            ("drop", "pour_a", "pour_c"),
+            ("practice", "ring63", "silk63"),
+        ],
+        "../../slian-1.21.8.zip",
     )
 }

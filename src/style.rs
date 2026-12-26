@@ -75,7 +75,7 @@ impl Ink {
             resource: k.resources().first().copied().unwrap_or("").into(),
         }
     }
-    fn valid(&self) -> bool {
+    pub(crate) fn valid(&self) -> bool {
         let Some(k) = Kind::find(&self.particle) else {
             return false;
         };
@@ -93,7 +93,7 @@ impl Ink {
                 k.resources().contains(&self.resource.as_str())
             }
     }
-    fn apply(&self, p: &mut ParticleIR) {
+    pub(crate) fn apply(&self, p: &mut ParticleIR) {
         if !self.active {
             return;
         }

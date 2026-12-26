@@ -24,12 +24,12 @@ def main(name="wing", folder="wings"):
         src = work / "study.zip"
         shutil.copyfile(pack, src)
         info = lab.pack_info(src, name)
-        long_studies = {"pose", "bamboo", "eaves", "contact", "mirror", "wind",
+        long_studies = {"pose", "lotus", "bamboo", "eaves", "contact", "mirror", "wind",
                         "fall", "feather", "plume", "retarget"}
         duration = 260 if folder == "choreo" else 240 if folder in long_studies else 184
         if info["duration"] != duration or info["loop"]:
             raise ValueError(f"{name} 需要 {duration} 刻的一次性播放")
-        view = "detail" if duration == 184 else "front"
+        view = "detail" if duration == 184 or folder == "lotus" else "front"
         aim = 4.86 if folder == "wind" else 3.15
         length = {184: 192, 240: 256, 260: 288}[duration]
         meta = dict(sha256=info["sha256"], view=view, aim=aim, fps=20, passes=[])
@@ -57,7 +57,10 @@ def main(name="wing", folder="wings"):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["bamboo"]:
+    if sys.argv[1:] == ["lotus"]:
+        with sampling.quiet_builds(True):
+            main("slian", "lotus")
+    elif sys.argv[1:] == ["bamboo"]:
         main("tingzhu", "bamboo")
     elif sys.argv[1:] == ["eaves"]:
         main("yanyu", "eaves")
@@ -112,4 +115,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 1:
         main()
     else:
-        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo]")
+        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo|lotus]")

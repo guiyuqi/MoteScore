@@ -578,6 +578,7 @@ impl Effect {
                 self,
                 &program,
                 program.simulation.as_ref().unwrap_or(&empty),
+                &report,
                 &mut rows,
             )?)
         } else {

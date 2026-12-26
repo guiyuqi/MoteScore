@@ -2,7 +2,7 @@ use super::*;
 use egui::{Button, Stroke, pos2};
 use std::collections::BTreeMap;
 
-fn event_name(ev: Event) -> &'static str {
+pub(super) fn event_name(ev: Event) -> &'static str {
     match ev {
         Event::Born => "出生",
         Event::Contact => "碰撞",
@@ -241,6 +241,10 @@ impl Studio {
                 r.fraction * 100.
             ));
             ui.monospace(coords(r.position));
+            if r.event != Event::Limit && button(ui, "为此事件设计图案") {
+                ed.choose_event(report, track, active.unwrap());
+                self.contact.page = GLYPH;
+            }
             if let Some(s) = r.surface.filter(|&s| s < p.surfaces.len()) {
                 if r.event == Event::Contact {
                     ui.small(format!("入射相对速度 {:.4} 格/刻", magnitude(r.velocity)));
@@ -378,7 +382,10 @@ impl Studio {
                 }
             }
         }
-        if let Some(tick) = peak {
+        if let Some(t) = artwork::summary(ui, r, &mut self.contact.physics) {
+            self.contact.page = GLYPH;
+            self.jump(t.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
+        } else if let Some(tick) = peak {
             self.jump(tick);
         }
     }
@@ -394,7 +401,21 @@ impl Studio {
         let mut markers = BTreeMap::<u32, (usize, usize, usize)>::new();
         let ed = &self.contact.physics;
         if let Some(r) = self.effect.simulation_report() {
-            let selected = ed.selected(r).filter(|_| self.contact.page == DEBUG);
+            if self.contact.page == GLYPH
+                && let Some((_, item)) = ed.selected_glyph(r)
+            {
+                let area = Rect::from_min_max(
+                    pos2(x(item.start), rect.top() + 2.),
+                    pos2(x(item.end.saturating_add(1)), rect.bottom() - 2.),
+                )
+                .intersect(rect);
+                if area.is_positive() {
+                    paint.rect_filled(area, 3., MINT.gamma_multiply(0.22));
+                }
+            }
+            let selected = ed
+                .selected(r)
+                .filter(|_| matches!(self.contact.page, DEBUG | GLYPH));
             if let Some(t) = selected {
                 let y = rect.bottom() - 4.;
                 paint.line_segment(
@@ -406,15 +427,27 @@ impl Studio {
                 );
             }
             let tracks = selected
-                .filter(|_| ed.solo)
+                .filter(|_| {
+                    if self.contact.page == GLYPH {
+                        ed.art.solo
+                    } else {
+                        ed.solo
+                    }
+                })
                 .map_or(&r.tracks[..], std::slice::from_ref);
             for t in tracks {
                 for (i, event) in t.events.iter().enumerate() {
-                    if event.event != Event::Contact || !view.contains(event.tick) {
+                    if event.event == Event::Limit
+                        || (self.contact.page != GLYPH && event.event != Event::Contact)
+                        || !view.contains(event.tick)
+                    {
                         continue;
                     }
                     let entry = markers.entry(event.tick).or_insert((t.id, i, 0));
-                    if Some(t.id) == ed.track && t.id != entry.0 {
+                    if Some(t.id) == ed.track
+                        && (t.id != entry.0
+                            || (self.contact.page == GLYPH && ed.event == Some(entry.1)))
+                    {
                         entry.0 = t.id;
                         entry.1 = i;
                     }
@@ -443,15 +476,17 @@ impl Studio {
                     .iter()
                     .min_by(|a, b| (x(*a.0) - at.x).abs().total_cmp(&(x(*b.0) - at.x).abs()))
                 && (x(time) - at.x).abs() < 6.
-                && let Some(track) = self
-                    .effect
-                    .simulation_report()
-                    .and_then(|r| r.tracks.get(id))
+                && let Some(report) = self.effect.simulation_report()
+                && let Some(track) = report.tracks.get(id)
             {
-                self.contact.physics.select(track, Some(i));
-                self.contact.page = DEBUG;
+                if self.contact.page == GLYPH {
+                    self.contact.physics.choose_event(report, track, i);
+                } else {
+                    self.contact.physics.select(track, Some(i));
+                    self.contact.page = DEBUG;
+                }
                 t = time;
-            } else {
+            } else if self.contact.page != GLYPH {
                 self.contact.physics.event = None;
             }
             self.jump(t);

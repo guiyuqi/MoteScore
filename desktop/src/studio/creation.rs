@@ -4331,3 +4331,107 @@ fn bamboo62_reopen_and_scrub_is_non_destructive() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn gui_only_from_blank_lotus63() -> Result<()> {
+    for (id, title, steps) in [
+        (
+            "slian",
+            "水镜 · 生莲",
+            &[
+                "骨架",
+                "竹下支架",
+                "疏竹映月",
+                "承雨倾竹",
+                "水过石阶",
+                "银珠青尾",
+                "竹影错峰",
+                "筒口贴金",
+                "挂上银丝",
+                "池上生莲",
+            ][..],
+        ),
+        (
+            "yiban",
+            "水镜 · 一瓣",
+            &["骨架", "一节青竹", "竹端滴水", "留第一滴", "一瓣迎水"],
+        ),
+        ("pour_a", "一倾 · 原版", &["骨架", "一节青竹", "竹端滴水"]),
+        (
+            "pour_b",
+            "一倾 · 预设",
+            &["骨架", "一节青竹", "竹端滴水", "银珠青尾"],
+        ),
+        (
+            "pour_c",
+            "一倾 · 自绘",
+            &[
+                "骨架",
+                "一节青竹",
+                "竹端滴水",
+                "银珠青尾",
+                "筒口贴金",
+                "挂上银丝",
+                "池上生莲",
+            ],
+        ),
+        (
+            "ring63",
+            "落水生纹",
+            &["骨架", "新雨带", "遇水消散", "四滴疏雨", "画一圈纹"],
+        ),
+        (
+            "mark63",
+            "旋盾留印",
+            &["骨架", "画出盾轴", "转盾反弹", "盾上刻印"],
+        ),
+        (
+            "silk63",
+            "光丝断落",
+            &["骨架", "设斜台", "描出四边", "离面牵丝"],
+        ),
+    ] {
+        exercise(id, title, steps)?;
+    }
+    Ok(())
+}
+#[test]
+fn lotus63_edited_with_real_controls_keeps_the_original_tracks() -> Result<()> {
+    for id in [
+        "slian", "yiban", "pour_a", "pour_b", "pour_c", "ring63", "mark63", "silk63",
+    ] {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.namespace, format!("fx{id}"));
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        let tick = r.app.tick;
+        let from = egui::pos2(280., 929.);
+        motion41_drag(&mut r, from, from + vec2(930., 0.), false);
+        assert_ne!(r.app.tick, tick, "{id}");
+        r.click("视图");
+        r.click("骨架");
+        r.draw(vec![]);
+        assert!(
+            source_bytes(&r.app.doc)? == src,
+            "{id} 检查图案后作品被修改"
+        );
+        assert!(!r.app.dirty());
+        if id == "pour_b" {
+            for step in ["筒口贴金", "挂上银丝", "池上生莲"] {
+                r.click(step)
+            }
+            let edited = r.app.doc["contacts"].clone();
+            let c: Value = serde_json::from_slice(flow::builtin_bytes("pour_c")?)?;
+            assert_eq!(edited, c["contacts"]);
+            for _ in 0..3 {
+                r.app.history(true);
+            }
+            assert!(source_bytes(&r.app.doc)? == src);
+            for _ in 0..3 {
+                r.app.history(false);
+            }
+            assert_eq!(r.app.doc["contacts"], edited);
+        }
+    }
+    Ok(())
+}

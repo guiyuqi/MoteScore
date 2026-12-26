@@ -60,6 +60,12 @@ use std::{
 
 fn mirror_preview(id: &str) -> Option<u32> {
     match id {
+        "slian" => Some(145),
+        "pour_a" | "pour_b" | "pour_c" => Some(144),
+        "yiban" => Some(154),
+        "ring63" => Some(43),
+        "mark63" => Some(64),
+        "silk63" => Some(63),
         "tingzhu" => Some(110),
         "yiqing" => Some(95),
         "slip_a" | "slip_b" => Some(51),
@@ -296,6 +302,23 @@ fn integer(ui: &mut Ui, key: &str, v: &mut Value, max: u32) {
         });
     }
 }
+#[derive(Clone, Copy)]
+enum SourceSlot {
+    Mount(usize),
+    Event { emitter: usize, binding: usize },
+}
+impl SourceSlot {
+    fn path(self, layer: usize) -> String {
+        match self {
+            Self::Mount(i) => {
+                format!("/emitters/{layer}/source/settings/plume/tracks/{i}/instance/pattern")
+            }
+            Self::Event { emitter, binding } => {
+                format!("/contacts/simulation/emitters/{emitter}/events/{binding}/pattern")
+            }
+        }
+    }
+}
 fn source_bytes(doc: &Value) -> Result<Vec<u8>> {
     let mut bytes = serde_json::to_vec_pretty(doc)?;
     if bytes.len() > MAX_DOCUMENT {
@@ -360,7 +383,7 @@ pub struct Studio {
     channels: streams::Panel,
     workflow: Option<flow::Flow>,
     parent: Option<Box<Studio>>,
-    mount_source: Option<usize>,
+    mount_source: Option<SourceSlot>,
     return_choice: Option<bool>,
     confirm_return: bool,
     library: palette::Library,
@@ -1024,6 +1047,11 @@ impl Studio {
         // The shield sits on edge in a frontal view, so look along the sparks.
         let (yaw, pitch, zoom) = match self.doc["id"].as_str() {
             Some("spin62") => (0.55, 0.33, 0.91),
+            Some("mark63") => (0.88, 0.27, 0.98),
+            Some("ring63") => (0.28, 0.65, 1.02),
+            Some("slian" | "yiban" | "pour_a" | "pour_b" | "pour_c" | "silk63") => {
+                (0.21, 0.42, 0.91)
+            }
             Some("tingzhu" | "yiqing" | "slip_a" | "slip_b" | "slip_c" | "edge62" | "flow62") => {
                 (0.21, 0.33, 0.91)
             }
@@ -1603,6 +1631,13 @@ impl Studio {
         self.time = Instant::now();
     }
     fn advance(&mut self, ticks: u32, duration: u32, looping: bool) {
+        if let Some((a, b)) = self.glyph_loop() {
+            let len = u64::from(b - a + 1);
+            let step = u64::from(self.tick.saturating_sub(a)) + u64::from(ticks);
+            self.tick = a + (step % len) as u32;
+            self.elapsed = u64::from(self.tick);
+            return;
+        }
         if let Some((_, b)) = self.isolated_batch()
             && let Some(tr) = self.motion_trace()
         {
@@ -1626,7 +1661,13 @@ impl Studio {
         }
     }
     fn toggle(&mut self, duration: u32, looping: bool) {
-        if !self.running && !looping && self.tick == duration - 1 {
+        if !self.running
+            && let Some((a, b)) = self.glyph_loop()
+        {
+            if !(a..=b).contains(&self.tick) {
+                self.seek(a);
+            }
+        } else if !self.running && !looping && self.tick == duration - 1 {
             self.seek(0);
         }
         self.running = !self.running;
@@ -1712,6 +1753,7 @@ impl Studio {
         {
             self.stream_shortcuts(ctx);
             self.design_shortcuts(ctx);
+            self.glyph_shortcuts(ctx);
             if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
                 self.toggle(duration, looping);
             }
@@ -1998,6 +2040,13 @@ impl Studio {
             self.clip_dialog(ctx);
         }
         self.parameters_window(ctx);
+        if let Some((emitter, binding, tick)) = self.event_editor() {
+            if let Err(e) = self.enter_particle_pattern(emitter, binding, tick) {
+                self.message = format!("无法打开事件图案 {e:#}");
+            }
+            ctx.request_repaint();
+            return;
+        }
         if let Some(i) = self.take_mount_request() {
             if let Err(e) = self.enter_mount(i) {
                 self.message = format!("无法打开挂点图案 {e:#}");
@@ -2368,6 +2417,9 @@ mod tests {
                     } else if mode == "surface62" {
                         app.choose_tab(Tab::View);
                         app.surface_preview();
+                    } else if mode == "event63" {
+                        app.choose_tab(Tab::View);
+                        app.event_preview();
                     } else if mode == "independent" {
                         app.choose_tab(Tab::View);
                         app.independent_preview();

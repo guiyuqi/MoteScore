@@ -59,6 +59,12 @@ class ServerProbe(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.join()
 
+    @patch('clocktrace.time.sleep')
+    def test_previous_jvm_log_is_ignored_for_uninstrumented_runs(self, _):
+        self.path.write_text(self.content.replace('x|', 'old|'))
+        self.assertFalse(self.join())
+        self.assertNotIn('serverProbe', self.data)
+
     def test_missing_log_is_not_zero_gc(self):
         self.log.unlink()
         with self.assertRaises(ValueError):

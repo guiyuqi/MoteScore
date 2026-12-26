@@ -66,6 +66,14 @@ BAMBOO_TITLES = dict(tingzhu='听竹', yiqing='一倾', slip_a='水珠滑落 · 
                      edge62='斜面描边', spin62='旋盾弹火', flow62='两段引流')
 
 
+LOTUS = [('bloom', ('slian', 'yiban')),
+         ('drop', ('pour_a', 'pour_b', 'pour_c')),
+         ('practice', ('ring63', 'mark63', 'silk63'))]
+LOTUS_TITLES = dict(slian='生莲', yiban='一瓣', pour_a='一倾 · 原版',
+                    pour_b='一倾 · 预设', pour_c='一倾 · 自绘',
+                    ring63='落水生纹', mark63='旋盾留印', silk63='光丝断落')
+
+
 def contact_resume(directory, archive):
     """Verify the paused camera pass against the final archive, including images."""
     def read(file):
@@ -98,7 +106,60 @@ def contact_resume(directory, archive):
                     raise ValueError(f"{phase}/{name} 与已复核的采集记录不符")
 
 
-def contact_samples(archive, group, *, timeline=False):
+def lotus_resume(directory, archive):
+    """Check planned pauses and a possible interrupted continuation independently."""
+    def read(name):
+        return json.loads((directory / (name+".json")).read_bytes())
+
+    first = read("pass-one" if directory.name == "drop" else "part")
+    pauses = [(first, read("pause"), False)]
+    if (directory/"interrupted.json").is_file():
+        pauses.append((read("interrupted"), read("prior"), True))
+    finish = read("checkpoint")
+    total = 16 if directory.name == "bloom" else 24
+    if len(finish["passes"]) != total or not finish["quiet"] or not finish["timing"]:
+        raise ValueError("正式采样轮数、构建锁或计时配置不符")
+    if directory.name == "drop" and set(first["passes"]) != {"A/front/exact"}:
+        raise ValueError("一倾首轮断点不符")
+    previous = set()
+    for stage, status, interrupted in pauses:
+        kept = stage["passes"]
+        pending = set(finish["passes"]) - set(kept)
+        if (not kept or not pending or not previous.issubset(kept)
+                or stage["plan"] != finish["plan"] or status["needsRollback"] != interrupted
+                or status["verified"] != len(kept) or status["pending"] != sorted(pending)
+                or any(finish["passes"].get(k) != v for k, v in kept.items())):
+            raise ValueError("续测前的计划、已完成轮次或待采集列表不符")
+        previous = set(kept)
+    resumed, verified = read("resumed"), read("verified")
+    if (resumed["reused"] != len(previous)
+            or any(s["pending"] or s["needsRollback"] or s["verified"] != total for s in (resumed, verified))):
+        raise ValueError("续测的复用轮数、回滚记录或终态不符")
+    with ZipFile(archive) as z:
+        if hashlib.sha256(z.read("plan.json")).hexdigest() != finish["plan"]:
+            raise ValueError("一倾采集计划与归档不符")
+        for phase, evidence in finish["passes"].items():
+            for name, digest in evidence["files"].items():
+                if hashlib.sha256(z.read(f"{phase}/{name}")).hexdigest() != digest:
+                    raise ValueError(f"{phase}/{name} 与已复核的采集记录不符")
+
+
+def lotus_probe(raw):
+    """Require complete 0.62.1 timing without changing acceptance of older studies."""
+    evidence = raw.get("serverProbe", {})
+    if (evidence.get("version") != 2 or evidence.get("dropped") != 0
+            or any(not evidence.get(key) for key in ("anchors", "heartbeats", "loops"))):
+        raise ValueError("需要完整的服务端时钟锚点、心跳、事件循环和无丢弃记录")
+    previous = 0
+    for marker in raw["fences"]:
+        end = marker.get("completeMs", -1)
+        if (not end >= max(previous, marker["writeMs"])
+                or marker["packets"] != marker.get("commands")):
+            raise ValueError("Netty 回调或逐刻收包数量异常")
+        previous = end
+
+
+def contact_samples(archive, group, *, timeline=False, probe=False):
     """Use the same exact pass as the gallery PNG for every displayed count."""
     with ZipFile(archive) as z:
         plan = json.loads(z.read("plan.json"))
@@ -112,6 +173,8 @@ def contact_samples(archive, group, *, timeline=False):
             for view in VIEWS:
                 for phase in ("exact", "live-1"):
                     raw = json.loads(z.read(f"{key}/{view}/{phase}/raw.json"))
+                    if probe:
+                        lotus_probe(raw)
                     if (raw["width"], raw["height"], raw["maxFps"]) != (1280, 720, 120):
                         raise ValueError("实机画面尺寸或帧率设置不符")
                     if timeline and any(f["tick"] != i for i, f in enumerate(raw["fences"])):
@@ -136,9 +199,11 @@ def contact_samples(archive, group, *, timeline=False):
                             [counts[t][0], raw["samples"][t]["alive"]] for t in plan["shots"]]
 
 
-def emission_track(archive, run):
+def emission_track(archive, run, *, probe=False):
     """Compare fenced emissions, not the random lifetime of client dust."""
     raw = json.loads(archive.read(f"{run}/raw.json"))
+    if probe:
+        lotus_probe(raw)
     samples = raw["samples"]
     if (not samples or any(s["evicted"] for s in samples)
             or samples[-1]["alive"] or samples[-1]["pending"]):
@@ -167,32 +232,105 @@ def slip_reference(reference, current):
     print("水珠滑落与 0.61 四机位的逐刻、实时收包及发射数量一致")
 
 
+def scheduled_particles(folder, item):
+    name, packets = item["id"], item["packets"]
+    rows = Counter()
+    with ZipFile(pack_path(folder, name)) as pack:
+        # Several ticks may share a compiled frame, including non-adjacent ticks.
+        ns = json.loads(pack.read("mcfx-manifest.json"))["namespace"]
+        root = f"data/{ns}/function"
+        schedule = pack.read(f"{root}/tick.mcfunction").decode("utf-8")
+        rule = re.compile(r"matches (\d+)(?:\.\.(\d+))? run function "
+                          + re.escape(ns) + r":frames/(\d+)$", re.MULTILINE)
+        for start, end, frame in rule.findall(schedule):
+            if not 0 <= int(start) <= int(end or start) < len(packets):
+                raise ValueError(f"{name} 帧调度范围越界")
+            commands = pack.read(f"{root}/frames/{frame}.mcfunction").splitlines()
+            for tick in range(int(start), int(end or start) + 1):
+                rows.update((tick, line) for line in commands if line.startswith(b"particle "))
+    counts = [0] * len(packets)
+    for (tick, _), count in rows.items():
+        counts[tick] += count
+    if counts != packets:
+        raise ValueError(f"{name} 逐刻调度与实收包数不同")
+    return rows
+
+
+def petal_focus(gallery, study, index, tick):
+    """Find the pink petal cluster in the unmodified reference capture per camera."""
+    from PIL import Image
+
+    hero = study["ids"][index]["id"]
+    if tick not in study["shots"]:
+        return
+    centers = {}
+    for view in VIEWS:
+        with Image.open(gallery/"frames"/hero/view/f"{tick:04}.png") as image:
+            pixels = image.load()
+            x_total = y_total = count = 0
+            for y in range(image.height):
+                for x in range(image.width):
+                    r, g, b = pixels[x, y][:3]
+                    if r > 52 and r > g * 1.35 and r > b > g * 1.1:
+                        x_total += x
+                        y_total += y
+                        count += 1
+            if count >= 12:
+                centers[view] = [round(x_total/count/image.width, 6),
+                                 round(y_total/count/image.height, 6)]
+    study["petals"] = dict(tick=tick, key=index, centers=centers)
+
+
+def yiqing_reference(reference, current, variants):
+    """Audit all four old cameras, all tick markers and the actual 0.62 commands."""
+    with ZipFile(reference) as old, ZipFile(current) as new:
+        a, b = [json.loads(z.read("plan.json")) for z in (old, new)]
+        for field in ("version", "views", "length", "runs", "lighting", "aim"):
+            if a[field] != b[field]:
+                raise ValueError(f"一倾两版的采集设置不同 · {field}")
+        # Three exposure times change to catch the rim and the two bloom stages.
+        common = sorted(set(a["shots"]) & set(b["shots"]))
+        if len(common) < 24 or len(a["shots"]) != 27:
+            raise ValueError("一倾对照至少需要 24 个两版同刻的实机画面")
+        before, after = a["packs"][1], b["packs"][0]
+        if (before["id"], after["id"]) != ("yiqing", "pour_a") or before["costs"] != after["costs"]:
+            raise ValueError("一倾原版应与 0.62 的命令预算一致")
+        original = pack_path(reference.parent, "yiqing")
+        if hashlib.sha256(original.read_bytes()).hexdigest() != before["sha256"]:
+            raise ValueError("一倾旧数据包与 0.62 原始拍摄记录不符")
+        summary = dict(reference=before, remake=after, shots=common, passes=[])
+        for view in VIEWS:
+            for phase in ("exact", "live-1"):
+                run = f"{view}/{phase}"
+                expected = emission_track(old, f"B/{run}")
+                if len(expected) != a["length"] or emission_track(new, f"A/{run}") != expected:
+                    raise ValueError(f"一倾原版与 0.62 的逐刻发射不同 · {run}")
+                summary["passes"].append(dict(stage=run, ticks=len(expected),
+                    sha256=hashlib.sha256(json.dumps(expected).encode()).hexdigest()))
+        source = scheduled_particles(reference.parent, dict(id="yiqing", packets=variants[0]["packets"]))
+        remake = scheduled_particles(current.parent, variants[0])
+        if source != remake:
+            raise ValueError("一倾原版与 0.62 的逐刻粒子指令不一致")
+        preset = scheduled_particles(current.parent, variants[1])
+
+        def placements(commands):
+            # The baked dust commands have no spaces inside their SNBT options.
+            points = Counter()
+            for (tick, line), n in commands.items():
+                points[tick, line.split(maxsplit=2)[2]] += n
+            return points
+
+        if placements(remake) != placements(preset) or preset == remake:
+            raise ValueError("一倾预设版应改变外观，并保持原版逐刻坐标和粒子数量")
+        summary["commands"] = sum(source.values())
+        summary["samePresetPlacements"] = sum(preset.values())
+        print("一倾原版与 0.62 四机位的逐刻、实时收包及粒子指令一致")
+        return summary
+
+
 def verify_static_binding(folder, variants):
     """Binding may reorder layers. Each tick must still emit identical particles."""
-    def particles(item):
-        name, packets = item["id"], item["packets"]
-        rows = Counter()
-        with ZipFile(pack_path(folder, name)) as pack:
-            # Several ticks may share a compiled frame, including non-adjacent ticks.
-            ns = json.loads(pack.read("mcfx-manifest.json"))["namespace"]
-            root = f"data/{ns}/function"
-            schedule = pack.read(f"{root}/tick.mcfunction").decode("utf-8")
-            rule = re.compile(r"matches (\d+)(?:\.\.(\d+))? run function "
-                              + re.escape(ns) + r":frames/(\d+)$", re.MULTILINE)
-            for start, end, frame in rule.findall(schedule):
-                if not 0 <= int(start) <= int(end or start) < len(packets):
-                    raise ValueError(f"{name} 帧调度范围越界")
-                commands = pack.read(f"{root}/frames/{frame}.mcfunction").splitlines()
-                for tick in range(int(start), int(end or start) + 1):
-                    rows.update((tick, line) for line in commands if line.startswith(b"particle "))
-        counts = [0] * len(packets)
-        for (tick, _), count in rows.items():
-            counts[tick] += count
-        if counts != packets:
-            raise ValueError(f"{name} 逐刻调度与实收包数不同")
-        return rows
-
-    source, bound = map(particles, variants[:2])
+    source, bound = (scheduled_particles(folder, item) for item in variants[:2])
     if source != bound:
         raise ValueError("水珠滑落绑定前后的逐刻粒子指令不一致")
     print(f"水珠滑落原版与静态绑定版逐刻一致，共 {sum(source.values())} 条粒子指令")
@@ -213,6 +351,8 @@ def main():
     parser.add_argument('--retarget',action='store_true')
     parser.add_argument('--contact', action='store_true')
     parser.add_argument('--eaves', action='store_true')
+    parser.add_argument('--lotus', action='store_true')
+    parser.add_argument('--yiqing', type=Path, help='指定 0.62 主作品组的 profile.zip，逐刻核对一倾')
     parser.add_argument('--bamboo', action='store_true')
     parser.add_argument('--slip61', type=Path, help='为 --bamboo 指定 0.61 练习组的 profile.zip，逐刻核对水珠滑落')
     parser.add_argument('--mirror', action='store_true')
@@ -221,6 +361,8 @@ def main():
     parser.add_argument('--feather',action='store_true')
     parser.add_argument('--plume',action='store_true')
     args=parser.parse_args()
+    if args.yiqing and not args.lotus:
+        parser.error('--yiqing 需配合 --lotus')
     if args.slip61 and not args.bamboo:
         parser.error('--slip61 需配合 --bamboo')
     version,kind,durations,passes=("0.53.0","pose",[240,260],8) if args.pose else ("0.52.0","choreo",[260,184],9)
@@ -252,8 +394,11 @@ def main():
     if args.bamboo:
         version, kind, durations, passes = "0.62.0", "bamboo", [240, 184, 184], 8
         GROUPS, TITLES = BAMBOO, BAMBOO_TITLES
-    contact_study = kind in {"contact", "eaves", "bamboo"}
-    timeline_study = kind in {"eaves", "bamboo"}
+    if args.lotus:
+        version, kind, durations, passes = "0.63.0", "lotus", [240, 240, 184], 8
+        GROUPS, TITLES = LOTUS, LOTUS_TITLES
+    contact_study = kind in {"contact", "eaves", "bamboo", "lotus"}
+    timeline_study = kind in {"eaves", "bamboo", "lotus"}
     HERE=DIST/"studies"/kind
     GALLERY=HERE/"gallery"
     if len(args.profiles) not in (0,len(GROUPS)):
@@ -279,11 +424,19 @@ def main():
         groups.append(corpus(name, ids, archives[-1], home=HERE, titles=TITLES,
                              duration=durations[i], tail=tail))
         if contact_study:
-            contact_samples(archives[-1], groups[-1], timeline=timeline_study)
-            if (home / "pass-one.json").is_file() or (home / "interrupted.json").is_file():
+            contact_samples(archives[-1], groups[-1], timeline=timeline_study, probe=args.lotus)
+            if args.lotus and ((home / "pass-one.json").is_file() or (home / "part.json").is_file()):
+                lotus_resume(home, archives[-1])
+            elif (home / "pass-one.json").is_file() or (home / "interrupted.json").is_file():
                 contact_resume(home, archives[-1])
     if args.bamboo:
         verify_static_binding(HERE / "ramp", groups[1]["ids"])
+    if args.lotus:
+        petal_focus(GALLERY, groups[0], 0, 145)
+        petal_focus(GALLERY, groups[1], 2, 149)
+        source = args.yiqing or DIST/"studies/bamboo/reed/profile.zip"
+        reference = yiqing_reference(source, HERE/"drop/profile.zip", groups[1]["ids"])
+        (HERE/"yiqing.json").write_text(json.dumps(reference, indent=2, ensure_ascii=False))
     if args.slip61:
         slip_reference(args.slip61, HERE / "ramp" / "profile.zip")
     timing_report.report(HERE,archives)
@@ -294,10 +447,15 @@ def main():
                 row,=[r for r in rows if r["id"]==p["id"] and r["view"]==view]
                 item.update(gap=row["longest"]["elapsedMs"],stalls=len(row["stalls"]),
                             server=row["maxTickMs"],frame=row["maxFrame"],low=row["clientFrames"]["low"])
+                if args.lotus:
+                    item["probe"] = row["serverProbe"]
             print(p["id"],p["peak_sites"],p["particle_commands"],max(x["live-1"] for x in p["views"].values()))
     (HERE/"art.json").write_text(json.dumps(groups,ensure_ascii=False,indent=2))
     for group,_ in GROUPS:
-        for stage in ["recheck","quiet","client"]:
+        stages = ["recheck", "quiet", "client"]
+        if args.lotus:
+            stages.append("pressure")
+        for stage in stages:
             extra=HERE/group/(stage+".zip")
             if not extra.exists():
                 continue
@@ -318,15 +476,26 @@ def main():
                         file=f"{key}/{view}/exact/raw.json"
                         if z.read(file)!=first.read(file):
                             raise ValueError("精确基准改变")
-                        if args.bamboo:
+                        if args.bamboo or args.lotus:
                             expected = emission_track(first, f"{key}/{view}/exact")
                             for repeat in (1, 2):
                                 run = f"{key}/{view}/live-{repeat}"
-                                if emission_track(z, run) != expected:
+                                if emission_track(z, run, probe=args.lotus) != expected:
                                     raise ValueError(f"{group}/{run} 与首测的逐刻发射不同")
             archives.append(extra)
             timing_report.report(HERE/group/stage,[extra])
-            rows.extend(json.loads((HERE/group/stage/"diagnosis.json").read_bytes()))
+            if stage == "pressure":
+                archives.extend(HERE/group/stage/f for f in ("diagnosis.json","diagnosis.csv"))
+            else:
+                rows.extend(json.loads((HERE/group/stage/"diagnosis.json").read_bytes()))
+    if args.lotus:
+        if any(r["serverProbe"]["dropped"] for r in rows):
+            raise ValueError("服务端计时记录有丢弃")
+        archives.append(HERE/"yiqing.json")
+        for label, _ in GROUPS:
+            extra = HERE/label/"pressure/conditions.json"
+            if extra.is_file() and (HERE/label/"pressure.zip").is_file():
+                archives.append(extra)
     counts=Counter((r['id'],phase) for r in rows for phase in {s['phase'] for s in r['stalls']})
     repeated=[dict(id=k[0],phase=k[1],runs=v) for k,v in counts.items() if v>=2]
     (HERE/'gaps.json').write_text(json.dumps(dict(blocked=bool(repeated),repeated=repeated,runs=rows),ensure_ascii=False,indent=2))
@@ -337,10 +506,13 @@ def main():
                 notes.append(dict(id=r["id"],view=r["view"],test=r["test"],trial=r["trial"],
                                   gap=r["longest"]["elapsedMs"],frame=r["maxFrame"],
                                   stalls=[f"第 {h['tick']} 刻 · {h['stage']}" for h in r["stalls"]]))
+                if args.lotus:
+                    notes[-1].update(probe=r["serverProbe"],
+                        evidence=[message for h in r["stalls"] for message in h["evidence"]])
                 continue
             notes.append(f"{TITLES[r['id']]} · {r['view']} · {r['test']} #{r['trial']}　最长标记间隔 {r['longest']['elapsedMs']} ms　最长帧 {r['maxFrame']} ms")
     template=Path(__file__).with_name(kind+"_gallery.html").read_text()
-    if args.bamboo:
+    if args.bamboo or args.lotus:
         trials = []
         for test, title in (("profile", "首测"), ("recheck", "正逆序复测"),
                             ("quiet", "追加复测"), ("client", "客户端复核")):
@@ -398,13 +570,17 @@ def main():
     if film["sha256"]!=groups[0]["ids"][0]["sha"] or len(film["ticks"])!=32*passes or len(film["passes"])!=passes:
         raise ValueError("录制版本或时长不同")
     if contact_study:
+        camera = "detail" if args.lotus else "front"
         with ZipFile(archives[0]) as first:
-            live = json.loads(first.read("A/front/live-1/raw.json"))
+            live = json.loads(first.read(f"A/{camera}/live-1/raw.json"))
         expected = [[f["packets"], f["requested"]] for f in live["fences"][:32 * passes]]
-        if (film["view"], film["aim"], film["fps"], film["ticks"]) != ("front", 3.15, 20, expected):
+        if (film["view"], film["aim"], film["fps"], film["ticks"]) != (camera, 3.15, 20, expected):
             raise ValueError(f"{TITLES[GROUPS[0][1][0]]}短片与实时首测的拍摄设置或逐刻发射数不一致")
         for name, _ in GROUPS:
-            for record in ("checkpoint", "pass-one", "interrupted", "pause", "resumed", "verified"):
+            records = ["checkpoint", "pass-one", "interrupted", "pause", "resumed", "verified"]
+            if args.lotus:
+                records.extend(["part", "rollback", "prior"])
+            for record in records:
                 evidence = HERE / name / f"{record}.json"
                 if evidence.is_file():
                     archives.append(evidence)
@@ -429,7 +605,7 @@ def main():
                 guide=guide.replace("../dist/studies/frames/","frames/")
                 guide=guide.replace("../../servers/observer/README.md","OBSERVER.md")
                 if contact_study:
-                    tool = {"contact": "CONTACT", "eaves": "INDEPENDENT", "bamboo": "SURFACE"}[kind]
+                    tool = {"contact": "CONTACT", "eaves": "INDEPENDENT", "bamboo": "SURFACE", "lotus": "EVENT-PATTERN"}[kind]
                     handbook = f"{kind.upper()}-TOOLS.md"
                     guide = guide.replace(f"../docs/{tool}.md", handbook)
                     manual = (ROOT / f"docs/{tool}.md").read_text(encoding="utf-8")
@@ -437,6 +613,9 @@ def main():
                     if timeline_study:
                         # The portable gallery only ships this study's assets.
                         manual = re.sub(r"\[([^\]]+)\]\((?:CONTACT|INDEPENDENT)\.md\)", r"「\1」", manual)
+                        if args.lotus:
+                            guide = re.sub(r"\[([^\]]+)\]\(BAMBOO\.md\)", r"「\1」", guide)
+                            manual = re.sub(r"\[([^\]]+)\]\((?:SURFACE|CLOCK)\.md\)", r"「\1」", manual)
                         guide = guide.replace(f"../dist/studies/{kind}/", "measurements/")
                     out.writestr(handbook, manual.replace(f"../dist/studies/{kind}/gallery/", ""))
                     for resource in (f"images/{kind}.png", "RECOVERY.md"):

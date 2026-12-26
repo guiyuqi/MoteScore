@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水镜 · 生莲 · 星尘谱实机对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08151e;color:#e7edf6;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1580px;padding:2.4vw 3vw 64px;margin:auto}
+header,nav,.line,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{padding:8px 0 24px}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(27px,3.2vw,44px);font-weight:600;letter-spacing:.08em}
+h2{font-size:21px;font-weight:500}
+small,p,footer{color:#a9bacc}
+small{font-size:13px}
+.brand{color:#81e0db;letter-spacing:.19em;font-size:12px}
+button,.control{font:inherit;cursor:pointer;border:1px solid #29505a;border-radius:6px;background:#102635;color:#c5d2df;padding:7px 14px}
+button:hover{border-color:#a5dcde}
+button[aria-pressed=true]{color:#081b25;background:#81e0db;border-color:#81e0db}
+button:focus-visible,input:focus-visible{outline:2px solid #fdcd7c;outline-offset:3px}
+.buttons{display:flex;gap:6px;flex-wrap:wrap}
+nav{padding:15px 0;border-top:1px solid #2e3b4b}
+#grid{display:grid;gap:12px;grid-template-columns:repeat(var(--count),1fr)}
+figure{min-width:0;border-radius:10px;overflow:hidden;background:#132f26}
+figure .line,figure p{padding:10px 14px}
+figure p{font-size:13px;font-variant-numeric:tabular-nums}
+.frame{aspect-ratio:16/9;overflow:hidden;position:relative;cursor:crosshair;background:#090e13;touch-action:pan-y}
+img{width:100%;height:100%;display:block;transform:scale(var(--zoom,1));transform-origin:var(--x,50%) var(--y,50%)}
+.track{padding:17px 0;display:flex;align-items:center;gap:12px}
+input{min-width:30px;flex:1;accent-color:#81e0db}
+output{font-variant-numeric:tabular-nums;color:#ffd28d;min-width:55px}
+#marks button{font-size:13px;padding:4px 10px;border-radius:16px}
+#marks button[aria-pressed=true]{background:#ffe1a6;border-color:#ffe1a6}
+.note{font-size:14px}
+.band{margin-top:28px;padding:20px 0;border-top:1px solid #263746}
+.table{overflow-x:auto}
+table{width:100%;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;border-collapse:collapse;margin:12px 0}
+th,td{padding:9px 14px 9px 0;border-bottom:1px solid #273443}
+th{font-weight:400;color:#aabac9;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+em{font-style:normal;color:#ffd28d}
+summary{cursor:pointer;font-size:19px;padding-bottom:14px}
+video{display:block;width:100%;max-width:1024px;margin:0 auto 16px}
+footer{margin-top:28px;font-size:13px}
+#outliers{margin-top:12px;line-height:1.85}
+#grid.locked img{transform:translate(calc(50% - var(--x)),calc(50% - var(--y))) scale(4);image-rendering:pixelated}
+#grid.locked .frame{cursor:zoom-out}
+#grid b:before{content:"";display:inline-block;width:.65em;height:.65em;border-radius:50%;margin-right:.65em;background:var(--ink)}
+#plot{margin:24px 0 0;padding:16px 0 0;border-top:1px solid #263746}
+#chart{display:block;width:100%;height:100px;touch-action:pan-y;cursor:crosshair;margin-top:14px;background:repeating-linear-gradient(to bottom,#264045 0 1px,transparent 1px 25px)}
+#chart polyline,#chart line{vector-effect:non-scaling-stroke}
+#legend{display:flex;gap:15px;flex-wrap:wrap;font-size:14px;font-variant-numeric:tabular-nums}
+#axis{font-size:13px;color:#b9cbcb;position:relative}
+#end{position:absolute;transform:translateX(-50%)}
+#guide{margin-top:8px}
+#views button[data-warning]::after{content:"";display:inline-block;width:.5em;height:.5em;background:#ffb85c;border-radius:50%;vertical-align:middle;margin-left:.5em}
+#views button[data-warning][aria-pressed="true"]::after{background:#9f4814}
+#flags{color:#ffd28d;font-size:14px;text-decoration:none}
+#flags:hover{text-decoration:underline}
+#load{scroll-margin-top:15px}
+@media(max-width:850px){#grid{grid-template-columns:1fr}button{padding:6px 10px}.track{position:sticky;bottom:0;background:#08151e;z-index:1;gap:5px}.track button{padding:6px 8px}main{padding:18px 4vw}header{align-items:flex-start}h1{margin-bottom:6px}figure p{padding:6px 12px}}
+#compare{display:flex;gap:12px;align-items:center;padding-bottom:12px;flex-wrap:wrap}
+#compare button{font-size:14px;padding:4px 10px}
+#compare label{flex:1 1 175px;font-size:14px;color:#b6cfc5}
+#compare input{vertical-align:middle;width:calc(100% - 6em);margin-left:.5em}
+#grid.split{grid-template-columns:repeat(2, minmax(0,1fr));max-width:1080px;gap:0;margin:auto;background:#132f26;border-radius:10px}
+.split figure{display:none}
+.split figure[data-side]{display:contents}
+.split .line{grid-row:1}
+.split p{grid-row:3}
+.split .frame{grid-row:2;grid-column:1/-1;width:100%}
+.split [data-side=right] .frame{clip-path:inset(0 0 0 var(--split))}
+.split [data-side=right] .frame::after{content:"";position:absolute;inset:0 auto 0 var(--split);width:1px;background:#fff7d5;box-shadow:1px 0 8px #183420}
+#history{border-left:3px solid #f7b959;padding:10px 16px 11px;margin-bottom:16px;background:#29271c}
+#history strong{color:#ffcf89}
+#history p{font-size:14px;line-height:1.7;color:#daceba}
+#history button{background:transparent;color:#ffe0a3;border-color:#80633a;padding:2px 9px;font-size:13px}
+#history button:hover{border-color:#ffe0a3}
+#history .line{gap:8px;margin-bottom:5px}
+</style>
+<main>
+<header><div><div class="brand">MOTESCORE　/　OBSERVER　　0.63</div><h1>水镜 · 生莲</h1><p>Java 1.21.8　·　四机位实机对照　·　864 张采样画面</p></div><div id="group" class="buttons"></div></header>
+<aside id="history" hidden aria-label="累计回归告警"><div class="line"><strong></strong><div id="issues" class="buttons"></div></div><p id="attempts"></p><p>同一作品的同一阶段有两轮或以上标记间隔超过 100 ms 即告警。长帧按超过 50 ms 统计。追加复测保留历次记录。</p></aside>
+<nav><div id="views" class="buttons"></div><a id="flags" href="#load" hidden></a><div class="buttons"><div id="zoom" class="buttons"></div><button id="petal" hidden>聚焦花瓣</button><button id="track" aria-pressed="false">锁定局部 · 4×</button></div></nav>
+<div id="compare"><div id="pairs" class="buttons"></div><label hidden id="divider">左右分界<input id="split" type="range" min="0" max="100" value="50"></label></div>
+<div id="grid"></div>
+<div class="track"><button id="play">播放采样</button><button id="prev" aria-label="上一采样刻">‹</button><input aria-label="采样刻" id="tick" type="range" min="0" max="26"><button id="next" aria-label="下一采样刻">›</button><output></output></div>
+<div class="line"><p id="focus" class="note"></p><div id="marks" class="buttons"></div></div>
+<p class="note" id="guide">点击画面锁定同一位置，再次点击解除。方向键可逐张浏览。采样间距不等，完整动作见下方短片。</p>
+<section id="plot">
+<div class="line"><h2>逐刻回放</h2><div id="legend"></div><div id="measure" class="buttons"></div></div>
+<svg id="chart" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="当前机位的逐刻粒子数量"></svg>
+<div class="line" id="axis"><span>0 刻</span><span id="end"></span><span id="last"></span></div>
+<p class="note" id="explain"></p>
+</section>
+<section class="band" id="load"><div class="line"><h2>负载与播放间隔</h2><small id="angle"></small></div>
+<div class="table"><table><thead><tr><th>作品</th><th>全程命令</th><th>峰值 / 刻</th><th>实时存活峰值</th><th>最长服务端刻 ms</th><th>最长帧 ms</th><th>最长标记间隔 ms</th></tr></thead><tbody></tbody></table></div>
+<p id="totals" class="note"></p>
+<p class="note">生莲、一瓣和一倾播放 240 刻，基础练习播放 184 刻。全部追加 80 刻观察余辉。客户端存活量受原版彩尘随机寿命影响。超过 100 毫秒的主线程标记间隔与超过 50 毫秒的客户端帧以金色标出。</p>
+<details><summary>服务端同期证据 · 首轮峰值（ms）</summary>
+<div class="table"><table><thead><tr><th>作品</th><th>提交至完成</th><th>记录线程心跳</th><th>事件循环等待</th><th>安全点</th><th>服务端 GC</th><th>丢记录</th></tr></thead><tbody id="server"></tbody></table></div>
+<p class="note">心跳约每 20 ms 记录一次。Netty 完成回调只在服务端计时。安全点可能与 GC 重叠，不能相加。时间重合只能作为排查线索。</p></details>
+<div id="outliers"></div></section>
+<details class="band" open><summary>水镜 · 生莲　近景短片</summary><video controls muted loop playsinline preload="metadata" src="lotus.mp4"></video>
+<p class="note">8 轮实机逐刻采集，每轮连续 32 帧，按 20 帧 / 秒合成 12.8 秒无声短片。近景机位瞄准高度为 3.15 格。分段处的随机余辉可能变化。短片用于看动作，无法反映真实收包间隔。</p></details>
+<footer><span>星尘谱　/　艺术创作实验</span><span>全部粒子　·　统一灯光　·　1280 × 720</span></footer>
+</main>
+<script>
+const audit=/*HISTORY*/{}, groups=/*ART*/[], repeats=/*REPEATS*/[], $=s=>document.querySelector(s), grid=$('#grid'), slider=$('#tick')
+const keys=['front','detail','side','top'], labels=['正面','近景','侧面','俯视']
+const colors=['#81e0db','#ffd28d','#efaabf']
+let group=0,view=0,zoom=0,metric=0,timer,locked=false
+// Markers are chosen from each run's 27 original captures.
+const guide=[
+ ['跟随竹梢的水滴。A 的水珠先擦过石上金光，再在池中开莲。B 只保留一滴水，便于看清离梢和入水的时序。',[[55,'A 触竹'],[114,'A 离梢'],[120,'B 离梢'],[124,'A 击石'],[138,'入水'],[145,'花开'],[194,'再倾'],[207,'再落']]],
+ ['对照 A 和 B，观察预设如何改变珠光。再切到 B 和 C，看筒口的金痕、离梢后的丝线与池面花瓣。A 与 0.62 一倾逐刻指令相同，B 保留 A 的坐标和颗数。',[[55,'触竹'],[117,'贴金'],[120,'离梢'],[138,'入水'],[144,'绽开'],[149,'盛放']]],
+ ['A 落水后沿池面扩开。B 留在转动盾面上。C 从边缘牵出光丝，观察它与落点的距离。',[[22,'B 留印'],[33,'A 入水'],[55,'C 牵丝'],[60,'三图案'],[95,'C 再落'],[127,'B 再印'],[149,'A 第四滴']]]
+]
+function series(item){
+ return metric ? item.views[keys[view]].alive : item.packets
+}
+function graph(){
+ const {ids,shots}=groups[group]
+ const data=ids.map(series),last=data[0].length-1,stop=last+1-80
+ const peak=Math.max(1,...data.map(line=>Math.max(...line)))
+ const X=t=>1000*t/last, Y=n=>98-96*n/peak
+ const units=metric?'颗':'包'
+ $('#last').textContent=last+' 刻'
+ $('#end').style.left=(100*stop/last)+'%'
+ $('#end').textContent=stop+' 刻起观察余辉'
+ $('#explain').textContent='峰值 '+peak+' '+units+'。点击或拖动曲线跳转到最近的采样画面。阴影为停发后的 80 刻。'
+ $('#chart').innerHTML='<rect x="'+X(stop)+'" width="'+(1000-X(stop))+'" height="100" fill="#365154" opacity=".5"/>'+
+  data.map((values,i)=>{
+   const points=values.map((n,t)=>X(t).toFixed(2)+','+Y(n).toFixed(2)).join(' ')
+   return '<polyline fill="none" stroke="'+colors[i]+'" stroke-width="1.7" points="'+points+'"/>'
+  }).join('')+
+  shots.map(t=>'<line x1="'+X(t)+'" x2="'+X(t)+'" y1="93" y2="100" stroke="#c6d7dc" opacity=".6"/>').join('')+
+  '<line id="caret" stroke="#fff" y2="100" stroke-width="2"/>'
+ highlight()
+}
+function highlight(){
+ const {ids,shots}=groups[group],t=shots[+slider.value],last=ids[0].packets.length-1
+ const values=ids.map((p,i)=>'ABC'[i]+' · '+series(p)[t]+(metric?' 颗':' 包'))
+ $('#legend').innerHTML=values.map((v,i)=>'<span style="color:'+colors[i]+'">'+v+'</span>').join('')
+ const caret=$('#caret')
+ caret.setAttribute('x1',1000*t/last)
+ caret.setAttribute('x2',1000*t/last)
+ $('#chart').setAttribute('aria-label',t+' 刻，'+values.join('，'))
+}
+function scrub(e){
+ stop()
+ const box=$('#chart').getBoundingClientRect(), {ids,shots}=groups[group]
+ const t=(e.clientX-box.left)/box.width*(ids[0].packets.length-1)
+ const index=shots.reduce((best,v,i)=>Math.abs(v-t)<Math.abs(shots[best]-t)?i:best,0)
+ if(+slider.value!==index){slider.value=index;frame()}
+}
+$('#chart').onpointerdown=e=>{$('#chart').setPointerCapture(e.pointerId);scrub(e)}
+$('#chart').onpointermove=e=>{if($('#chart').hasPointerCapture(e.pointerId))scrub(e)}
+function aim(x=.5,y=.5){
+ grid.style.setProperty('--x',Math.max(12.5,Math.min(87.5,100*x))+'%')
+ grid.style.setProperty('--y',Math.max(12.5,Math.min(87.5,100*y))+'%')
+}
+function buttons(id,names,active,fn){
+ const row=$(id)
+ row.replaceChildren(...names.map((text,i)=>{
+  const b=document.createElement('button')
+  b.textContent=text;b.setAttribute('aria-pressed',i===active)
+  b.onclick=()=>{for(const btn of row.children)btn.setAttribute('aria-pressed',btn===b);fn(i)}
+  return b
+ }))
+}
+function stop(){clearInterval(timer);timer=null;$('#play').textContent='播放采样'}
+function move(delta){slider.value=(+slider.value+delta+27)%27;frame()}
+function frame(){
+ const data=groups[group],t=data.shots[+slider.value]
+ $('output').textContent=t+' 刻'
+ highlight()
+ grid.classList.toggle('locked',locked)
+ $('#track').setAttribute('aria-pressed',locked)
+ Array.from($('#zoom').children).forEach((b,i)=>b.setAttribute('aria-pressed',!locked&&zoom===i))
+ for(const b of $('#marks').children)b.setAttribute('aria-pressed',+b.dataset.t===t)
+ grid.querySelectorAll('img').forEach((img,i)=>{
+  img.src='frames/'+data.ids[i].id+'/'+keys[view]+'/'+String(t).padStart(4,'0')+'.png'
+  const [sent,alive]=data.ids[i].views[keys[view]].at[+slider.value]
+  img.closest('figure').querySelector('p').textContent='实收 '+sent+' 包　·　存活 '+alive+' 颗'
+  img.alt=data.ids[i].title+' '+labels[view]+' 第 '+t+' 刻'
+ })
+}
+// Both sides share the same camera, time, zoom and focal point.
+let pair=0
+function compare(i){
+ pair=i
+ const split=i!==0, slider=$('#split')
+ grid.classList.toggle('split',split)
+ $('#divider').hidden=!split
+ grid.style.setProperty('--split',slider.value+'%')
+ Array.from(grid.children).forEach((figure,j)=>{
+  delete figure.dataset.side
+  if(split && j===i-1)figure.dataset.side='left'
+  if(split && j===i)figure.dataset.side='right'
+ })
+}
+$('#split').oninput=()=>compare(pair)
+function render(){
+ const {ids,petals}=groups[group],v=keys[view]
+ const center=petals?.centers[v],petal=$('#petal')
+ petal.hidden=!center
+ petal.onclick=()=>{
+  if(!center)return
+  stop()
+  slider.value=groups[group].shots.indexOf(petals.tick)
+  if(pair && ![pair-1,pair].includes(petals.key))$('#pairs').children[petals.key].click()
+  locked=true
+  // The locked CSS translates this origin to the frame center after scaling.
+  aim(...center)
+  frame()
+ }
+ grid.style.setProperty('--count',ids.length)
+ grid.innerHTML=ids.map((p,i)=>'<figure style="--ink:'+colors[i]+'"><div class="line"><b>'+p.title+'</b><small>'+('ABC'[i])+'</small></div><div class="frame"><img draggable="false"></div><p></p></figure>').join('')
+ compare(pair)
+ grid.querySelectorAll('.frame').forEach(box=>{
+  function point(e){
+   if(locked)return
+   const r=box.getBoundingClientRect()
+   aim((e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height)
+  }
+  box.onpointermove=point
+  box.onclick=e=>{point(e);$('#track').click()}
+ })
+ const [focus,events]=guide[group]
+ const marks=events.filter(([tick])=>groups[group].shots.includes(tick))
+ $('#focus').textContent=focus
+ buttons('#marks',marks.map(([tick,label])=>label+' · '+tick),-1,j=>{stop();slider.value=dataIndex(marks[j][0]);frame()})
+ function dataIndex(t){return groups[group].shots.indexOf(t)}
+ Array.from($('#marks').children).forEach((b,i)=>b.dataset.t=marks[i][0])
+ $('#angle').textContent=labels[view]+'　/　首轮实时'
+ $('tbody').innerHTML=ids.map(p=>{
+  const a=p.views[v]
+  return '<tr>'+[p.title,p.particle_commands.toLocaleString(),p.peak_sites,a['live-1'].toLocaleString(),a.server,a.frame>50?'<em>'+a.frame+'</em>':a.frame,a.stalls?'<em>'+a.gap+'</em>':a.gap].map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ }).join('')
+ $('#server').innerHTML=ids.map(p=>{
+  const probe=p.views[v].probe
+  return '<tr>'+[p.title,probe.maxWriteMs,probe.maxHeartbeatMs,probe.maxLoopMs,probe.maxSafepointMs,probe.maxGcMs,probe.dropped].map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ }).join('')
+ const tests=repeats.filter(r=>r.view===v && ids.some(p=>p.id===r.id))
+ const entries=$('#outliers')
+ entries.replaceChildren()
+ if(!tests.length){
+  entries.textContent='本组当前机位未出现超过 100 ms 的刻间隔或超过 50 ms 的客户端帧。'
+ }else{
+  const caption=document.createElement('h3')
+  caption.textContent='当前机位的首测异常与复测记录'
+  entries.append(caption)
+  const panel=document.createElement('div')
+  panel.className='table'
+  const table=document.createElement('table')
+  const head=table.createTHead().insertRow()
+  for(const label of ['作品','轮次','最长标记间隔 ms','最长帧 ms','异常位置','服务端同期证据']){
+   const cell=document.createElement('th')
+   cell.textContent=label;head.append(cell)
+  }
+  const body=table.createTBody()
+  for(const run of tests){
+   const name=ids.find(p=>p.id===run.id).title
+   const kind={profile:'首测',recheck:'复测',quiet:'静置复测',client:'客户端复测'}[run.test]||run.test
+   const cause=run.stalls.join('、')||(run.frame>50?'客户端长帧':'无超限')
+   const row=body.insertRow()
+   for(const value of [name,kind+' '+run.trial,run.gap,run.frame,cause,run.evidence.join(' · ')||'—']){
+    const cell=row.insertCell()
+    cell.textContent=value
+   }
+   if(run.stalls.length||run.frame>50)row.style.color='#ffd28d'
+  }
+  panel.append(table);entries.append(panel)
+ }
+ graph()
+ frame()
+}
+function change(i){
+ stop()
+ locked=false
+ aim()
+ group=i
+ pair=0
+ $('#split').value=50
+ buttons('#pairs',['并排','左右对照 A / B','左右对照 B / C'].slice(0,groups[i].ids.length),0,compare)
+ const index=groups[i].shots.indexOf([145,149,60][i])
+ slider.value=index>=0?index:13
+ view=0
+ buttons('#views',labels,view,j=>{if(view!==j){locked=false;aim()}view=j;render()})
+ const flagged=keys.filter(key=>repeats.some(r=>r.test==='profile'&&r.view===key&&groups[group].ids.some(item=>item.id===r.id)))
+ const link=$('#flags')
+ link.hidden=!flagged.length
+ link.textContent=flagged.length+' 个机位首测超限 · 查看记录 ↓'
+ for(const key of flagged){
+  const btn=$('#views').children[keys.indexOf(key)]
+  btn.dataset.warning='true'
+  btn.title='首测出现超过 100 ms 的标记间隔或超过 50 ms 的客户端帧'
+ }
+ link.onclick=()=>{
+  stop()
+  if(!flagged.includes(keys[view]))$('#views').children[keys.indexOf(flagged[0])].click()
+ }
+ render()
+}
+buttons('#group',['生莲与一瓣','一倾 · 三版','基础练习'],0,change)
+buttons('#measure',['实收包数','客户端存活'],metric,i=>{metric=i;graph()})
+buttons('#zoom',['原幅','2×','4×','8×'],0,i=>{if(locked)aim();locked=false;zoom=i;grid.style.setProperty('--zoom',2**zoom);frame()})
+$('#track').onclick=()=>{stop();locked=!locked;frame()}
+$('#play').onclick=()=>{if(timer)stop();else{timer=setInterval(()=>move(1),440);$('#play').textContent='暂停采样'}}
+$('#prev').onclick=()=>{stop();move(-1)}
+$('#next').onclick=()=>{stop();move(1)}
+slider.oninput=()=>{stop();frame()}
+document.addEventListener('keydown',e=>{if(e.target.matches('input,video'))return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stop();move(e.key==='ArrowRight'?1:-1)}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+$('#totals').textContent='全部正式轮次　'+audit.trials.map(r=>r.title+' '+r.runs+' 轮，'+r.gaps+' 处标记间隔超限、'+r.frames+' 个长帧').join('　/　')
+if(audit.warnings?.length){
+ $('#history').hidden=false
+ $('#history strong').textContent='播放回归未通过 · 累计 '+audit.warnings.length+' 项告警'
+ $('#attempts').textContent=audit.trials.map(r=>r.title+' '+r.runs+' 轮，'+r.gaps+' 处间隔超限、'+r.frames+' 个长帧').join('　 /　')
+ for(const issue of audit.warnings){
+  const index=groups.findIndex(g=>g.ids.some(p=>p.id===issue.id))
+  const item=groups[index].ids.find(p=>p.id===issue.id)
+  const button=document.createElement('button')
+  button.textContent=item.title+' · '+issue.phase+' '+issue.runs+' 轮 ↓'
+  button.onclick=()=>{
+   $('#group').children[index].click()
+   $('#views').children[keys.indexOf(issue.view)].click()
+   $('#load').scrollIntoView()
+  }
+  $('#issues').append(button)
+ }
+}
+change(0)
+</script>
+</html>

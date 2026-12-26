@@ -5,6 +5,33 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.63 独立粒子外观与事件图案
+
+`contacts.simulation.emitters[]` 增加三个可省略的字段。省略时保留 0.62 以前的外观与接触装饰，原有物理参数不变。
+
+- `body_ink` 与 `trail_ink` 各自保存一个原版粒子样式槽，含材质 ID、起止色、颗粒倍率、透明度和适用的方块或物品 ID。可直接复制工程样式。样式只负责外观，改动它不会改变物理粒子的质量、半径和碰撞。
+- `events` 最多 16 条。触发类型为 `born`、`contact`、`edge`、`detach`、`sleep`、`expire`。空 `surface` 匹配任意面，指定 ID 时该面必须存在。表面附着还要求事件有受击面。`limit` 仅用于诊断。
+- 图案可用 `ring`、`lotus`、`thread`、`star`、`draw` 或 `pattern`。绘制点集用局部 XYZ 坐标表示，Y 沿选定朝向。工程图案使用和骨架随动相同的 `{linked, source}` 引用及快照。关联工程重编时同步真源，脱离工程可使用文件中的快照。快照不支持物理交互或递归引用。
+
+下面这条规则在进入池面时画出一朵上翘的莲花，中心留在落水处。把它放到独立发射器的 `events` 列表中，工程内应有名为 `pond` 的交互面。
+
+~~~json
+{
+  "event":"contact", "surface":"pond", "attach":"world", "direction":"normal",
+  "shape":"lotus", "count":20, "life":21, "interval":5,
+  "scale":0.25, "grow":4, "size":0.38, "fade":0.25,
+  "color":[1,0.6,0.7], "inherit_color":0.1, "speed_gain":0.2, "replace":true
+}
+~~~
+
+`attach` 可设为世界固定 `world`、表面局部 `surface` 或跟随轨迹 `particle`。表面附着按碰撞发生的刻内分数反解局部点及三轴，随后应用该面每刻的平移、旋转与缩放，偏移也按面缩放。跟随粒子时使用完整物理轨迹，粒子消亡后保持末位置。局部正转角从 X 转向 Z。`direction` 选择法线 `normal`、事件速度 `velocity` 或向上 `up`。退化方向回退到向上。
+
+`scale` 与 `grow` 调整造型，`size` 控制单颗大小。按 `inherit_color`、`inherit_size` 混合触发瞬间本体的颜色和颗粒尺寸。造型放大系数等于 1 加上速度大小乘 `speed_gain`。额外位移为事件速度向量乘以 `inherit_velocity` 和图案年龄。碰撞取相对入射速度，脱离取离开表面时的速度。`fade` 为末刻亮度倍率，原版固定色粒子无法按彩尘方式调色。
+
+求解完成后才创建纯视觉实例。按计划起始刻排序，同刻优先更快的事件。`max_events` 与 `per_tick` 限制可接纳的总数与同刻数量。每条规则还有同面合并距离 `merge`、分面冷却 `cooldown` 和同时存活数 `max_active`。已有规则、造型轮廓与粒子主体先占用点数，再检查图案整个生命周期需要绘制的各刻，按完整、约半数轮廓、单闪或跳过选择一次，余量绘制拖尾。时间轴以外的采样点记入 `clipped`，采样恰好错过所有有效源帧时单独标为空。事件图案不产生新的物理实例。物理响应中的子粒子仍由原有的深度、活跃量和碰撞预算限制。
+
+[三维编辑和参数说明](EVENT-PATTERN.md) · [生莲与三个练习](../examples/LOTUS.md)
+
 ## 0.62 交互面造型与动态绑定
 
 每个 `contacts.surfaces[]` 可带 `design`。旧文档省略此字段时仍按原规则平移，且不增加任何描边。以下片段是单个面，假设工程中已有启用的 `ring` 图层，时长超过 35 刻。

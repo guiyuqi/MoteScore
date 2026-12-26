@@ -5,6 +5,7 @@ use mcfx::effect::{PROTECTED_INDEX, RELEASE_INDEX};
 use std::f64::consts::TAU;
 
 use mcfx::effect::contact::surface::Pose;
+pub(super) mod artwork;
 mod gizmos;
 pub(super) mod physics;
 
@@ -208,6 +209,7 @@ impl Studio {
         if cancel || self.contact.cancelled {
             self.contact.drag = None;
             self.contact.physics.drag = None;
+            self.contact.physics.art.drag = None;
             self.contact.cancelled = down;
             return;
         }
@@ -294,7 +296,11 @@ impl Studio {
                 .contact_surface(self.contact.surface, self.tick)
                 .is_some_and(|(s, _)| s.design.is_some());
         if self.independent_open() && !attach {
-            self.physics_input(ui, r);
+            if self.glyph_open() {
+                self.glyph_input(ui, r);
+            } else {
+                self.physics_input(ui, r);
+            }
             return;
         }
         self.camera.navigate(r, self.invert_x);
@@ -351,6 +357,10 @@ impl Studio {
             return;
         }
         let painter = ui.painter_at(rect);
+        if self.glyph_open() && (self.contact.physics.art.hidden || self.contact.physics.art.solo) {
+            self.glyph_overlay(&painter, rect, camera);
+            return;
+        }
         let project = |p| project(camera, rect, p);
         for i in 0..32 {
             let Some((saved, _)) = self.effect.contact_surface(i, self.tick) else {
@@ -400,7 +410,11 @@ impl Studio {
             }
         }
         if self.independent_open() {
-            self.physics_overlay(&painter, rect, camera);
+            if self.glyph_open() {
+                self.glyph_overlay(&painter, rect, camera)
+            } else {
+                self.physics_overlay(&painter, rect, camera);
+            }
             return;
         }
         if let Some((ref id, i)) = self.contact.pick

@@ -4,6 +4,7 @@ use super::*;
 use serde::Serialize;
 mod bamboo;
 mod eaves;
+mod lotus;
 mod water;
 const GOLD: V = [1., 0.72, 0.31];
 const WHITE: V = [0.96, 1., 1.];
@@ -410,7 +411,11 @@ impl Studio {
         if self.parent.is_some() || self.rig.page == 11 {
             return false;
         }
-        if self.bamboo_guide(ui) || self.eaves_guide(ui) || self.water_guide(ui) {
+        if self.lotus_guide(ui)
+            || self.bamboo_guide(ui)
+            || self.eaves_guide(ui)
+            || self.water_guide(ui)
+        {
             return true;
         }
         let len = self.doc["timeline"]["duration_ticks"].as_u64().unwrap_or(0);
