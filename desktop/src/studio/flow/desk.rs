@@ -151,8 +151,8 @@ pub(super) enum Leave {
 }
 type Job = mpsc::Receiver<Result<(PathBuf, String)>>;
 pub(super) struct Desk {
-    doc: Recipe,
-    saved: Recipe,
+    pub(super) doc: Recipe,
+    pub(super) saved: Recipe,
     handle: Option<usize>,
     hook: String,
     undo: Vec<Recipe>,
@@ -328,6 +328,10 @@ impl Desk {
         }
     }
     fn publish(&mut self, root: &Path, stress: bool, capture: bool) {
+        if let Err(e) = recovery::reserve(root, if capture { 192 } else { 64 }) {
+            self.error = Some(e.to_string());
+            return;
+        }
         if self.job.is_some() {
             return;
         }
@@ -816,9 +820,9 @@ fn lens(r: &Recipe, multi: bool) -> Camera {
 }
 fn snapshot(recipe: &Recipe, b: &Battle, lib: &Roster, root: &Path) -> Result<PathBuf> {
     let dir = arena::snapshot(b, lib, root)?;
-    fs::write(
-        dir.join(format!("{}.practice.json", recipe.id())),
-        serde_json::to_vec_pretty(recipe)?,
+    recovery::install_new(
+        &dir.join(format!("{}.practice.json", recipe.id())),
+        &serde_json::to_vec_pretty(recipe)?,
     )?;
     Ok(dir)
 }

@@ -852,7 +852,7 @@ impl Editor {
                     Trial::replay(&bytes)?;
                     let file = arena::folder(root, &self.doc.id)?
                         .join(format!("{}.replay.json", self.doc.id));
-                    fs::write(&file, bytes)?;
+                    recovery::install_new(&file, &bytes)?;
                     Ok(file)
                 })();
                 match save {

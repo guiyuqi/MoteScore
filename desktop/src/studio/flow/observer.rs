@@ -39,6 +39,11 @@ impl Capture {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)?
             .as_millis();
+        let allowance = req.shots.len() as u64
+            * req.views.len() as u64
+            * u64::from(req.runs)
+            * if mode == 0 { 1 } else { 2 };
+        recovery::reserve(&root, 128 + allowance)?;
         let dir = root.join("observer").join(stamp.to_string());
         fs::create_dir_all(dir.parent().unwrap())?;
         fs::create_dir(&dir)?;

@@ -12,8 +12,8 @@ use std::collections::BTreeSet;
 type Job = mpsc::Receiver<Result<(PathBuf, String, Option<SkillAudit>)>>;
 type Drag = (usize, f32, Vec<u32>);
 pub(super) struct Editor {
-    doc: Accord,
-    saved: Accord,
+    pub(super) doc: Accord,
+    pub(super) saved: Accord,
     project: Option<Project>,
     plan: Joint,
     run: Run,
@@ -70,7 +70,7 @@ fn save_copy(doc: &Accord, root: &Path) -> Result<PathBuf> {
     let data = serde_json::to_vec_pretty(doc)?;
     Accord::parse(&data)?.resolve(None)?;
     let path = arena::folder(root, &doc.id)?.join(format!("{}.accord.json", doc.id));
-    fs::write(&path, data)?;
+    recovery::install_new(&path, &data)?;
     Ok(path)
 }
 pub(super) fn fit(run: &Run) -> Camera {
@@ -280,6 +280,12 @@ impl Editor {
         }
     }
     fn publish(&mut self, root: &Path, capture: bool, profile: Option<PathBuf>) {
+        if profile.is_none()
+            && let Err(e) = recovery::reserve(root, if capture { 192 } else { 64 })
+        {
+            self.error = Some(e.to_string());
+            return;
+        }
         let d = self.doc.clone();
         let root = root.to_owned();
         let workspace = self.workspace.trim().to_owned();

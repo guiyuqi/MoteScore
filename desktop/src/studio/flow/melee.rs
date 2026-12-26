@@ -8,8 +8,8 @@ use mcfx::{
 };
 type Job = mpsc::Receiver<Result<(PathBuf, String, Option<SkillAudit>)>>;
 pub(super) struct Editor {
-    saved: Melee,
-    doc: Melee,
+    pub(super) saved: Melee,
+    pub(super) doc: Melee,
     plan: Fight,
     run: Run,
     player: Simulation,
@@ -46,8 +46,8 @@ fn save_copy(doc: &Melee, root: &Path) -> Result<PathBuf> {
     Melee::read(&tape)?;
     let folder = arena::folder(root, &doc.id)?;
     let path = folder.join(format!("{}.melee.json", doc.id));
-    fs::write(folder.join(format!("{}.replay.json", doc.id)), tape)?;
-    fs::write(&path, data)?;
+    recovery::install_new(&folder.join(format!("{}.replay.json", doc.id)), &tape)?;
+    recovery::install_new(&path, &data)?;
     Ok(path)
 }
 fn fit(d: &Melee) -> Camera {
@@ -245,6 +245,12 @@ impl Editor {
         }
     }
     fn publish(&mut self, root: &Path, capture: bool, profile: Option<PathBuf>) {
+        if profile.is_none()
+            && let Err(e) = recovery::reserve(root, if capture { 192 } else { 64 })
+        {
+            self.error = Some(e.to_string());
+            return;
+        }
         let d = self.doc.clone();
         let root = root.to_owned();
         let workspace = self.workspace.trim().to_owned();

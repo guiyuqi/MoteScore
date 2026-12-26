@@ -187,6 +187,7 @@ impl Studio {
         self.exporting = Some(rx);
         std::thread::spawn(move || {
             let result = (|| -> Result<String> {
+                super::recovery::reserve(&project.root, 64)?;
                 let (before, _, _) = project.cache_stats();
                 let stats = project.build_example(Some(&id))?;
                 let (hits, _, _) = project.cache_stats();
@@ -211,6 +212,7 @@ impl Studio {
         self.exporting = Some(rx);
         std::thread::spawn(move || {
             let result = (|| -> Result<String> {
+                super::recovery::reserve(&p.root, 128)?;
                 if p.on_demand() {
                     p.build_example(None)?;
                 } else {

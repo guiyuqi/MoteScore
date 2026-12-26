@@ -4,7 +4,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, Ui, Vec2};
 use mcfx::effect::LayerMap;
 use serde_json::{Value, json};
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct Sketch {
     axis: usize,
     height: f32,
@@ -14,6 +14,18 @@ pub(super) struct Sketch {
 }
 
 impl Sketch {
+    pub(super) fn restorable(&self) -> bool {
+        self.axis < 3
+            && self.vertices.len() <= 65536
+            && self.height.is_finite()
+            && self.grid.is_finite()
+            && self
+                .vertices
+                .iter()
+                .flatten()
+                .all(|x| x.is_finite() && x.abs() <= 1e6)
+    }
+
     pub(super) fn on_plane(
         axis: usize,
         height: f32,

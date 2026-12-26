@@ -6,6 +6,8 @@ mod flow;
 mod focus;
 mod groups;
 mod guard;
+mod recovery;
+pub(crate) use recovery::Application;
 mod key_selection;
 mod load_chart;
 mod performance;
@@ -296,29 +298,34 @@ fn save_copy(dir: &Path, doc: &Value, policy: &Policy) -> Result<PathBuf> {
         if config.try_exists()? {
             continue;
         }
-        match fs::File::create_new(&path) {
-            Ok(mut file) => {
-                let result = (|| -> Result<()> {
-                    file.write_all(&bytes)?;
-                    if policy != &Policy::default() {
-                        let mut settings = fs::File::create_new(&config)?;
-                        if let Err(e) = settings.write_all(&serde_json::to_vec_pretty(policy)?) {
-                            drop(settings);
-                            let _ = fs::remove_file(config);
-                            return Err(e.into());
-                        }
-                    }
-                    Ok(())
-                })();
-                if let Err(err) = result {
-                    drop(file);
-                    let _ = fs::remove_file(path);
-                    return Err(err);
-                }
-                return Ok(path);
+        if path.try_exists()? || path.is_symlink() || config.is_symlink() {
+            continue;
+        }
+        let settings = if policy != &Policy::default() {
+            Some(serde_json::to_vec_pretty(policy)?)
+        } else {
+            None
+        };
+        if let Some(data) = &settings {
+            match recovery::install_new(&config, data) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e.into()),
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e.into()),
+        }
+        match recovery::install_new(&path, &bytes) {
+            Ok(()) => return Ok(path),
+            Err(error) => {
+                if let Some(data) = settings
+                    && !config.is_symlink()
+                    && fs::read(&config).ok() == Some(data)
+                {
+                    let _ = fs::remove_file(&config);
+                }
+                if error.kind() != std::io::ErrorKind::AlreadyExists {
+                    return Err(error.into());
+                }
+            }
         }
     }
     anyhow::bail!("目录中的副本过多")
@@ -1297,6 +1304,7 @@ impl Studio {
         let doc = self.doc.clone();
         std::thread::spawn(move || {
             let result = (|| -> Result<String> {
+                recovery::reserve(&root, 64)?;
                 let bytes = source_bytes(&doc)?;
                 let pack = pack::compile_with(&bytes, &ns, &policy)?;
                 let dir = root.join("packs").join(&ns);
@@ -1976,11 +1984,6 @@ impl Studio {
         } else {
             self.protect(ctx);
         }
-    }
-}
-impl eframe::App for Studio {
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
-        self.draw(ctx);
     }
 }
 

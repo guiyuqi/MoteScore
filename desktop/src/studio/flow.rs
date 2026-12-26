@@ -25,6 +25,7 @@ mod observer;
 const RESONANCE: &[u8] = include_bytes!("../../../examples/resonance.scene.json");
 mod panels;
 mod patterns;
+mod recovery_adapter;
 mod release;
 use lab::Lab;
 use mcfx::planning::{Plan, Priority, View};
@@ -859,15 +860,15 @@ impl Flow {
                     continue;
                 }
                 let src = &self.lib[&c.effect];
-                fs::write(dir.join(format!("{}.mcfx.json", c.effect)), &src.bytes)?;
+                recovery::install_new(&dir.join(format!("{}.mcfx.json", c.effect)), &src.bytes)?;
                 if src.policy != Policy::default() {
-                    fs::write(
-                        dir.join(format!("{}.budget.json", c.effect)),
-                        serde_json::to_vec_pretty(&src.policy)?,
+                    recovery::install_new(
+                        &dir.join(format!("{}.budget.json", c.effect)),
+                        &serde_json::to_vec_pretty(&src.policy)?,
                     )?;
                 }
             }
-            fs::write(dir.join(format!("{}.scene.json", self.doc.id)), bytes)?;
+            recovery::install_new(&dir.join(format!("{}.scene.json", self.doc.id)), &bytes)?;
             self.note = format!("已保存场景和引用副本   {}", dir.display());
         }
         self.saved_sources = self.lib.clone();
@@ -890,6 +891,7 @@ impl Flow {
         std::thread::spawn(move || {
             let run = || -> Result<String> {
                 if let Some(p) = p {
+                    recovery::reserve(&p.root, 128)?;
                     p.build(false)?;
                     p.build(true)?;
                     Ok(format!(
@@ -897,6 +899,7 @@ impl Flow {
                         p.namespace, scene.id
                     ))
                 } else {
+                    recovery::reserve(&root, 64)?;
                     let out = root.join("packs").join(&ns);
                     let a = scene.compile(&lib, &ns)?;
                     a.write(&out, false)?;

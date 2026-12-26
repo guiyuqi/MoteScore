@@ -41,7 +41,7 @@ fn main() -> eframe::Result {
         Box::new(|cc| {
             #[cfg(windows)]
             placement::place(cc);
-            Ok(Box::new(studio::Studio::new(cc)?))
+            Ok(Box::new(studio::Application::new(cc)?))
         }),
     );
     #[cfg(windows)]

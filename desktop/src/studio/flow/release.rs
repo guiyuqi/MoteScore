@@ -101,6 +101,7 @@ impl Flow {
                 let bundle = p.publication(&ids, heap, false)?;
                 bundle.ensure_revision(&revision)?;
                 let out = p.publication_path(&bundle)?;
+                recovery::reserve(&out, 64)?;
                 bundle.write(&out, false)?;
                 Ok(format!("已导出并校验   {}", out.display()))
             })();

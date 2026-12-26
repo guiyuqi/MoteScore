@@ -136,6 +136,7 @@ impl Flow {
                         });
                         if let Some(e)=&self.error{ui.colored_label(Color32::LIGHT_RED,e);}
                         if !self.note.is_empty(){ui.colored_label(DIM,&self.note);}
+                        crate::studio::recovery::button(ui);
                         if !self.recent.is_empty(){
                             ui.add_space(12.);ui.colored_label(DIM,"最近保存");
                             for file in &self.recent{

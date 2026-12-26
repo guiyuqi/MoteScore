@@ -163,6 +163,7 @@ impl Studio {
     }
     fn project_tools(&mut self, ui: &mut Ui) {
         group(ui, "数据包", |ui| {
+            super::recovery::button(ui);
             if ui.button("数据包工程").clicked() {
                 self.workspace.visible = true;
             }

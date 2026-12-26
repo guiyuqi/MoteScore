@@ -82,28 +82,28 @@ pub(super) fn snapshot(doc: &Battle, roster: &Roster, root: &Path) -> Result<Pat
     }
     let dir = folder(root, &doc.id)?;
     for (key, source) in sources {
-        fs::write(dir.join(format!("{key}.mcfx.json")), &source.bytes)?;
+        recovery::install_new(&dir.join(format!("{key}.mcfx.json")), &source.bytes)?;
         if source.policy != Policy::default() {
-            fs::write(
-                dir.join(format!("{key}.budget.json")),
-                serde_json::to_vec_pretty(&source.policy)?,
+            recovery::install_new(
+                &dir.join(format!("{key}.budget.json")),
+                &serde_json::to_vec_pretty(&source.policy)?,
             )?;
         }
     }
     for (key, bytes) in scenes {
-        fs::write(dir.join(format!("{key}.scene.json")), bytes)?;
+        recovery::install_new(&dir.join(format!("{key}.scene.json")), &bytes)?;
     }
-    fs::write(
-        dir.join(format!("{}.battle.json", doc.id)),
-        serde_json::to_vec_pretty(doc)?,
+    recovery::install_new(
+        &dir.join(format!("{}.battle.json", doc.id)),
+        &serde_json::to_vec_pretty(doc)?,
     )?;
     Ok(dir)
 }
 pub(super) struct Arena {
-    doc: Battle,
-    saved: Battle,
+    pub(super) doc: Battle,
+    pub(super) saved: Battle,
     compiled: Battle,
-    roster: Roster,
+    pub(super) roster: Roster,
     run: Run,
     selected: usize,
     t: u32,
@@ -390,6 +390,10 @@ impl Arena {
     }
 
     fn export(&mut self, root: &Path, capture: bool) {
+        if let Err(e) = recovery::reserve(root, if capture { 192 } else { 64 }) {
+            self.error = Some(e.to_string());
+            return;
+        }
         if self.task.is_some() {
             return;
         }

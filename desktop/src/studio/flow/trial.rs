@@ -25,8 +25,8 @@ pub(super) fn blank(p: Option<&Project>) -> Trial {
     d
 }
 pub(super) struct Editor {
-    doc: Trial,
-    saved: Trial,
+    pub(super) doc: Trial,
+    pub(super) saved: Trial,
     original: Option<Vec<u8>>,
     pub(super) project: Option<Project>,
     index: catalog::Catalog,
@@ -324,7 +324,7 @@ impl Editor {
                     arena::folder(root, &self.doc.id)?.join(format!("{}.trial.json", self.doc.id));
                 let bytes = serde_json::to_vec_pretty(&self.doc)?;
                 Trial::parse(&bytes)?.resolve(None)?;
-                fs::write(&file, bytes)?;
+                recovery::install_new(&file, &bytes)?;
                 Ok(file)
             }
         })();
@@ -342,6 +342,12 @@ impl Editor {
         }
     }
     fn publish(&mut self, root: &Path, out: Output, capture: bool, profile: Option<PathBuf>) {
+        if profile.is_none()
+            && let Err(e) = recovery::reserve(root, if capture { 192 } else { 64 })
+        {
+            self.error = Some(e.to_string());
+            return;
+        }
         let regression = std::mem::take(&mut self.regression);
         let Some(revision) = self.plan.as_ref().map(|p| p.revision.clone()) else {
             return;

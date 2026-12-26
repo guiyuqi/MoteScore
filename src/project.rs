@@ -105,6 +105,7 @@ fn put(p: &Path, old: Option<&[u8]>, bytes: &[u8]) -> Result<()> {
     let mut f = fs::File::create_new(&tmp).with_context(|| format!("busy: {}", p.display()))?;
     let result = (|| -> Result<()> {
         f.write_all(bytes)?;
+        f.sync_all()?;
         drop(f);
         ensure!(
             read_opt(p)?.as_deref() == old,

@@ -26,8 +26,8 @@ type Job = mpsc::Receiver<Result<(PathBuf, String, Option<SkillAudit>)>>;
 pub(super) struct StudioSkill {
     pub(super) embedded: bool,
     pub(super) apply: bool,
-    doc: Skill,
-    saved: Skill,
+    pub(super) doc: Skill,
+    pub(super) saved: Skill,
     original: Option<Vec<u8>>,
     pub(super) project: Option<Project>,
     plan: SkillPlan,
@@ -111,7 +111,7 @@ fn snapshot(doc: &Skill, root: &Path) -> Result<PathBuf> {
     let bytes = serde_json::to_vec_pretty(doc)?;
     Skill::parse(&bytes)?.resolve(None)?;
     let path = arena::folder(root, &doc.id)?.join(format!("{}.skill.json", doc.id));
-    fs::write(&path, bytes)?;
+    recovery::install_new(&path, &bytes)?;
     Ok(path)
 }
 impl StudioSkill {
@@ -321,6 +321,10 @@ impl StudioSkill {
         }
     }
     fn publish(&mut self, root: &Path, capture: bool) {
+        if let Err(e) = recovery::reserve(root, if capture { 192 } else { 64 }) {
+            self.error = Some(e.to_string());
+            return;
+        }
         if self.job.is_some() {
             return;
         }

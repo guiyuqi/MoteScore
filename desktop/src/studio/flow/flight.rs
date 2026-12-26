@@ -13,8 +13,8 @@ const BLUE: Color32 = Color32::from_rgb(109, 177, 255);
 type Job = mpsc::Receiver<Result<(PathBuf, String)>>;
 
 pub(super) struct StudioFlight {
-    doc: Flight,
-    saved: Flight,
+    pub(super) doc: Flight,
+    pub(super) saved: Flight,
     run: Playback,
     undo: Vec<Flight>,
     redo: Vec<Flight>,
@@ -83,7 +83,7 @@ fn snapshot(doc: &Flight, root: &Path) -> Result<PathBuf> {
     Flight::parse(&data)?;
     let dir = arena::folder(root, &doc.id)?;
     let path = dir.join(format!("{}.flight.json", doc.id));
-    fs::write(&path, data)?;
+    recovery::install_new(&path, &data)?;
     Ok(path)
 }
 fn namespace(doc: &Flight) -> String {
@@ -252,6 +252,10 @@ impl StudioFlight {
         }
     }
     fn publish(&mut self, root: &Path, capture: bool) {
+        if let Err(e) = recovery::reserve(root, if capture { 192 } else { 64 }) {
+            self.error = Some(e.to_string());
+            return;
+        }
         if self.job.is_some() {
             return;
         }
