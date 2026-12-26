@@ -5,6 +5,40 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.61 独立粒子碰撞与环境响应
+
+根字段 `contacts.simulation` 可选。省略时沿用 0.60 的造型点规则。下面的配置为已有 `ring` 图层增加独立雨滴，第一次发射时刻为 0，发射窗口的结束刻不包含在内。
+
+```json
+{
+  "contacts": {
+    "surfaces": [
+      {"id":"roof","shape":"panel","center":[0,3,0],"normal":[0.45,1,0],"half":[1.2,0.05,1]},
+      {"id":"pond","shape":"plane","material":"water"}
+    ],
+    "budget":90,
+    "simulation":{
+      "max_live":32,"max_tests":20000,"max_impacts":6,"max_depth":1,
+      "visual_interval":1,
+      "emitters":[{
+        "source":"ring","kind":"rain","center":[-0.4,5,0],"start":0,"interval":8,
+        "velocity":[0,-0.2,0],"gravity":0.03,"life":65,"seed":61,
+        "overrides":[{"surface":"roof","action":"slide","friction":0.02,"hold":4,"style":"none"}]
+      }]
+    }
+  }
+}
+```
+
+- `source` 引用已启用的图层。世界坐标以作品原点为基准，`origin` 可取 `world`、`layer`、`point`、`all`、`array`、`stream`。单点索引从 0 开始。全点模式在抽稀前取样，阵列模式还会计入副本。接管模式复用整层原有发射器的出生位置、初速度与频率，发射窗口负责筛选出生刻。每层只能接管一次。原图案的显隐仍由图层控制。
+- `center` 为出生位置或偏移，`half` 为位置随机半宽，`velocity` 与 `spread` 分别为速度和速度随机半宽，`inherit` 为锚点上一刻到当前刻的位移系数。每颗实例分别推进，寿命包含出生刻。风力可用 `wind_end` 过渡，`physics` 允许局部力场和生命周期曲线。粒子半径 `radius` 按格计算，粉尘大小 `scale` 仅影响显示。
+- `panel` 是单面有限平面。法线定义正面，局部 X、Z 的边界取 `half[0]` 和 `half[2]`。表面可平移。求解器在相对坐标中选取最早接触，处理响应后继续走完本刻的剩余时间。球面、柱侧与抛物面上的滑动按切线推进并在刻末投回曲面。盒与台阶使用各轴扩张的保守边界，曲面以竖直偏移近似半径。没有粒子之间的两两碰撞。
+- `material` 决定默认响应，`overrides` 按面名覆盖。修改覆盖时同时指定 `action` 与 `style`。仅改变颜色可用 `tint`。边沿停留 `hold` 按刻计。接触产生的 `children` 从该刻独立出生，下一刻开始运动。每代寿命和半径减半，寿命最少 1 刻。物理子粒子与装饰性的飞溅可分别开启。
+- 超过检测数或工作上限时终止编译并提示。实例上限保留已存活的粒子，优先接纳本刻新发射，再接纳子粒子。达到单刻子步上限时停在最后安全点并记录事件。检测按候选面计，地形按拆分后的盒计。休眠实例跟随附着面，跳过普通扫描。
+- 接触视觉预算保留原图层和既有规则输出，再分配独立粒子的关键点、接触首点、普通运动、装饰与拖尾。超过预算的原图层会给出提示。降低采样密度和合并近邻水纹不会重算出生序列或改变碰撞。后续焦点、质量和发布策略仍可筛选输出。`simulation_report()` 和 `visual` 示例中的 `simulation` 可查每颗粒子的父级、轨迹、事件、最忙检测刻与各项限流原因。
+
+详见[操作指南](INDEPENDENT.md)和[八件可编辑作品](../examples/EAVES.md)。
+
 ## 0.60 空间接触与环境交互
 
 可选的根字段 `contacts` 在物理求解后、焦点和质量筛选前生效。下面的片段适用于具有 `swallow` 层的「衔月」。将它加到没有旧水纹层的副本中即可得到一道新涟漪。

@@ -109,6 +109,7 @@ impl egui_wgpu::CallbackTrait for Points {
 pub struct Scene<'a> {
     pub effect: &'a Effect,
     pub child: Option<(&'a str, usize, Option<usize>)>,
+    pub isolated: Option<usize>,
     pub cohort: Option<(&'a str, u32)>,
     pub tick: u32,
     pub trail: bool,
@@ -272,6 +273,7 @@ impl Camera {
         let Scene {
             effect,
             cohort,
+            isolated,
             child,
             tick,
             trail,
@@ -295,7 +297,7 @@ impl Camera {
             }
         }
         let path = effect.path();
-        if guide && !path.is_empty() {
+        if guide && isolated.is_none() && !path.is_empty() {
             let screen = |p: &[f64; 3]| self.project(rect, p.map(|n| n as f32)).0;
             let mut pts: Vec<_> = path
                 .iter()
@@ -332,6 +334,11 @@ impl Camera {
             let Some(t) = tick.checked_sub(age) else {
                 break;
             };
+            // The inspector draws the selected trajectory and body directly,
+            // including physical samples which visual LOD has culled.
+            if isolated.is_some() {
+                break;
+            }
             let sites = if let Some((id, batch, origin)) = child {
                 effect
                     .child_samples(id, t)
@@ -417,14 +424,18 @@ impl Camera {
         painter.text(
             rect.left_top() + Vec2::splat(18.),
             egui::Align2::LEFT_TOP,
-            format!(
-                "透视   /   当前 {count} 个发射点{}",
-                if limited {
-                    "   ·   残影已截断"
-                } else {
-                    ""
-                }
-            ),
+            if let Some(id) = isolated {
+                format!("独奏   /   粒子 #{id}   ·   物理轨迹")
+            } else {
+                format!(
+                    "透视   /   当前 {count} 个发射点{}",
+                    if limited {
+                        "   ·   残影已截断"
+                    } else {
+                        ""
+                    }
+                )
+            },
             font.clone(),
             text,
         );

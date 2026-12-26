@@ -60,6 +60,12 @@ use std::{
 
 fn mirror_preview(id: &str) -> Option<u32> {
     match id {
+        "yanyu" => Some(102),
+        "yudi" => Some(81),
+        "pond_a" | "pond_b" | "pond_c" => Some(85),
+        "wall61" => Some(24),
+        "slip61" => Some(51),
+        "leaf61" => Some(92),
         "dianbo" => Some(146),
         "yidi" => Some(162),
         "xy_a" | "xy_b" | "xy_c" => Some(143),
@@ -2338,6 +2344,9 @@ mod tests {
                         app.choose_tab(Tab::View);
                         app.toggle_contact();
                         app.contact.page = page.parse().unwrap_or(0);
+                    } else if mode == "independent" {
+                        app.choose_tab(Tab::View);
+                        app.independent_preview();
                     } else {
                         app.focus_preview(&ctx, &mode);
                     }

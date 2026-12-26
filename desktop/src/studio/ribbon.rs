@@ -734,7 +734,7 @@ impl Studio {
                                 });
                             }
                             Tab::View => {
-                                group(ui, "构图", |ui| {
+                                group(ui, "视图工具", |ui| {
                                     if assembly::hit(
                                         ui.selectable_label(self.focus_open(), "视觉焦点")
                                         .on_hover_text("选中角色，编排留白，从多个机位检查余辉与出画"),
@@ -743,7 +743,8 @@ impl Studio {
                                         self.contact = Default::default();
                                         self.toggle_focus();
                                     }
-                                    if assembly::hit(ui.selectable_label(self.contact_open(), "空间交互").on_hover_text("编辑接触面、关联响应和触发时刻"),"空间交互"){self.toggle_contact();}
+                                    if assembly::hit(ui.selectable_label(self.contact_open() && !self.independent_open(), "空间交互").on_hover_text("编辑接触面、关联响应和触发时刻"),"空间交互"){self.toggle_contact();}
+                                    if assembly::hit(ui.selectable_label(self.independent_open(), "粒子物理").on_hover_text("连续发射，设置材质，跟踪单颗粒子的碰撞与运动"), "粒子物理"){self.toggle_independent();}
                                 });
                                 group(ui, "镜头", |ui| {
                                     if ui.button("复位").clicked() {

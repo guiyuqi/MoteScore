@@ -8,6 +8,9 @@ fn main() -> Result<()> {
     let doc: Value = serde_json::from_slice(&bytes)?;
     let e = Effect::parse(&bytes)?;
     let mut out = json!({"id":doc["id"],"peak":e.counts.peak,"total":e.counts.total});
+    if let Some(r) = e.simulation_report() {
+        out["simulation"] = json!(r);
+    }
     if let Some(r) = e.contact_report() {
         out["contacts"] = json!(r);
     }

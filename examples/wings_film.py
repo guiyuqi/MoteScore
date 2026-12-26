@@ -24,9 +24,9 @@ def main(name="wing", folder="wings"):
         src = work / "study.zip"
         shutil.copyfile(pack, src)
         info = lab.pack_info(src, name)
-        if info["duration"] != {"choreo":260,"pose":240,"contact":240,"mirror":240,"wind":240,"fall":240,"feather":240,"plume":240,"retarget":240}.get(folder,184) or info["loop"]:
+        if info["duration"] != {"choreo":260,"pose":240,"eaves":240,"contact":240,"mirror":240,"wind":240,"fall":240,"feather":240,"plume":240,"retarget":240}.get(folder,184) or info["loop"]:
             raise ValueError("需要符合时长的非循环样例")
-        view, aim, length = {"choreo":("front",3.15,288),"pose":("front",3.15,256),"contact":("front",3.15,256),"mirror":("front",3.15,256),"wind":("front",4.86,256),"fall":("front",3.15,256),"feather":("front",3.15,256),"plume":("front",3.15,256),"retarget":("front",3.15,256)}.get(folder,("detail",3.15,192))
+        view, aim, length = {"choreo":("front",3.15,288),"pose":("front",3.15,256),"eaves":("front",3.15,256),"contact":("front",3.15,256),"mirror":("front",3.15,256),"wind":("front",4.86,256),"fall":("front",3.15,256),"feather":("front",3.15,256),"plume":("front",3.15,256),"retarget":("front",3.15,256)}.get(folder,("detail",3.15,192))
         meta = dict(sha256=info["sha256"], view=view, aim=aim, fps=20, passes=[])
         trace = None
         with sampling.session(dict(views=[view], lighting="studio", aim=aim), work):
@@ -52,7 +52,9 @@ def main(name="wing", folder="wings"):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["contact"]:
+    if sys.argv[1:] == ["eaves"]:
+        main("yanyu", "eaves")
+    elif sys.argv[1:] == ["contact"]:
         main("dianbo", "contact")
     elif sys.argv[1:] == ["mirror"]:
         main("xianyue", "mirror")
@@ -103,4 +105,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 1:
         main()
     else:
-        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact]")
+        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves]")

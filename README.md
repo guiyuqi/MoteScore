@@ -4,13 +4,23 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.60.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.61.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.60.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.61.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 水镜 · 檐雨与余滴
+
+[独立粒子操作指南](docs/INDEPENDENT.md) · [从空白画布制作八件作品](examples/EAVES.md)
+
+先打开「余滴」，在「视图 → 粒子物理 → 调试」里选中第一滴雨，点「下次碰撞」。它在第 12 刻接触斜檐，第 37 刻滑到檐角，停留 10 刻后滴落，第 71 刻入水。把边沿停留调到 0，可以看到水纹提前出现。再试「檐雨」，跟着一颗溅起的水滴找到它的母粒子。
+
+![雨滴沿檐滑落的路径与碰撞标记](docs/images/eaves.png)
+
+每个粒子有独立的位置、速度、半径、寿命和接触历史。编辑器使用工程内的交互面或导入的场地快照计算轨迹，在导出时把结果写进原版数据包。降低视觉采样频率能减少绘制，碰撞时刻保持不变。实机临时搭建或拆除的方块需要重新采集和导出。
 
 ## 水镜 · 点波与一滴
 

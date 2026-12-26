@@ -383,6 +383,22 @@ pub(super) struct Solver {
     side: Option<Vec3>,
 }
 impl Solver {
+    /// Rebase on the collision-corrected state and use the same zone/stage
+    /// integration as pattern motions. Keep the original launch and socket frames.
+    pub(super) fn particle(
+        &mut self,
+        program: &Program,
+        position: Vec3,
+        velocity: Vec3,
+        step: Step<'_>,
+    ) -> Vec3 {
+        self.center = position;
+        self.last = position;
+        self.correction = [0.; 3];
+        self.step(program, plus(position, velocity), step);
+        plus(velocity, self.correction)
+    }
+
     pub(super) fn step(&mut self, program: &Program, base: Vec3, step: Step<'_>) {
         let Step {
             t,

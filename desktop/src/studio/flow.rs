@@ -106,6 +106,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "yanyu",
+        "水镜 · 檐雨",
+        include_bytes!("../../../examples/yanyu.mcfx.json"),
+    ),
+    (
+        "yudi",
+        "水镜 · 余滴",
+        include_bytes!("../../../examples/yudi.mcfx.json"),
+    ),
+    (
+        "pond_a",
+        "雨落池塘 · 原版",
+        include_bytes!("../../../examples/pond_a.mcfx.json"),
+    ),
+    (
+        "pond_b",
+        "雨落池塘 · 独立发射",
+        include_bytes!("../../../examples/pond_b.mcfx.json"),
+    ),
+    (
+        "pond_c",
+        "雨落池塘 · 风与石",
+        include_bytes!("../../../examples/pond_c.mcfx.json"),
+    ),
+    (
+        "wall61",
+        "火星撞墙",
+        include_bytes!("../../../examples/wall61.mcfx.json"),
+    ),
+    (
+        "slip61",
+        "水珠滑落",
+        include_bytes!("../../../examples/slip61.mcfx.json"),
+    ),
+    (
+        "leaf61",
+        "落叶归根",
+        include_bytes!("../../../examples/leaf61.mcfx.json"),
+    ),
+    (
         "dianbo",
         "水镜 · 点波",
         include_bytes!("../../../examples/dianbo.mcfx.json"),

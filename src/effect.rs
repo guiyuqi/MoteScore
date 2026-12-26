@@ -1035,13 +1035,14 @@ impl Effect {
                 })
                 .collect());
         }
-        self.base_frame(tick, optimized, None)
+        self.base_frame(tick, optimized, None, &[])
     }
     fn base_frame(
         &self,
         tick: u32,
         optimized: bool,
         changes: Option<&contact::Changes>,
+        takeover: &[usize],
     ) -> Result<Vec<Site<'_>>> {
         let limit = if optimized { 65536 } else { 16384 };
         ensure!(tick < self.duration, "tick outside timeline");
@@ -1060,7 +1061,9 @@ impl Effect {
                 Ok(true)
             };
             let from = sites.len();
-            self.stream_sites(r, tick, &mut sites, limit)?;
+            if !takeover.contains(&layer) {
+                self.stream_sites(r, tick, &mut sites, limit)?;
+            }
             r.relay.append(&r.id, tick, offset, &mut sites, limit)?;
             if let Some(f) = r.finish {
                 for s in &mut sites[from..] {

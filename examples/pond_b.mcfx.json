@@ -1,0 +1,178 @@
+{
+  "contacts": {
+    "budget": 37,
+    "max_events": 256,
+    "merge": 0.15,
+    "per_tick": 12,
+    "simulation": {
+      "emitters": [
+        {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color": [
+            0.73,
+            0.94,
+            1.0
+          ],
+          "count": 1,
+          "drag": 0.01,
+          "end": 120,
+          "gravity": 0.006,
+          "half": [
+            2.91,
+            0.4,
+            1.21
+          ],
+          "interval": 7,
+          "kind": "rain",
+          "life": 62,
+          "origin": "layer",
+          "overrides": [
+            {
+              "action": "vanish",
+              "color": [
+                0.33,
+                0.77,
+                1.0
+              ],
+              "count": 6,
+              "life": 25,
+              "radius": 0.89,
+              "style": "ripple",
+              "surface": "pool"
+            }
+          ],
+          "radius": 0.029,
+          "scale": 0.62,
+          "seed": 61,
+          "source": "cloud",
+          "spread": [
+            0.002,
+            0.008,
+            0.001
+          ],
+          "start": 0,
+          "trail": 1,
+          "velocity": [
+            0.005,
+            -0.07,
+            0.0
+          ]
+        }
+      ],
+      "max_depth": 1,
+      "max_impacts": 6,
+      "max_live": 96,
+      "max_tests": 80000
+    },
+    "surfaces": [
+      {
+        "center": [
+          0.0,
+          1.32,
+          0.0
+        ],
+        "id": "pool",
+        "material": "water",
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "cloud",
+      "label": "云隙 · 发射原点",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 4,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.23,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            5.87,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "pond_b",
+  "label": "雨落池塘 · 独立发射",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

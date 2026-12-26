@@ -10,6 +10,7 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 mod geometry;
+pub mod independent;
 use geometry::{add, basis, mul};
 mod visuals;
 
@@ -18,6 +19,7 @@ mod visuals;
 pub enum Shape {
     #[default]
     Plane,
+    Panel,
     Sphere,
     Box,
     Cylinder,
@@ -29,6 +31,8 @@ pub enum Shape {
 pub struct Surface {
     pub id: String,
     pub shape: Shape,
+    #[serde(skip_serializing_if = "independent::Material::is_stone")]
+    pub material: independent::Material,
     pub center: Vec3,
     pub normal: Vec3,
     pub half: Vec3,
@@ -42,6 +46,7 @@ impl Default for Surface {
         Self {
             id: "water".into(),
             shape: Shape::Plane,
+            material: Default::default(),
             center: [0.; 3],
             normal: [0., 1., 0.],
             half: [1.; 3],
@@ -146,6 +151,8 @@ impl Default for Rule {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Program {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub simulation: Option<independent::Simulation>,
     pub surfaces: Vec<Surface>,
     pub rules: Vec<Rule>,
     pub budget: u32,
@@ -157,6 +164,7 @@ impl Default for Program {
     fn default() -> Self {
         Self {
             surfaces: vec![],
+            simulation: None,
             rules: vec![],
             budget: 0,
             max_events: 128,
@@ -199,6 +207,7 @@ pub(super) struct Dot {
 pub(super) struct Plan {
     pub rows: Vec<Vec<Dot>>,
     report: Report,
+    simulation: Option<independent::Report>,
     program: Program,
 }
 #[derive(Clone, Copy, Default)]
@@ -527,7 +536,12 @@ impl Effect {
             let s = program.surfaces.iter().find(|s| s.id == r.surface).unwrap();
             r.evaluate(self, s, i, &mut report, &mut changes)?;
         }
-        let rows = visuals::bake(self, &program, &mut report, &changes)?;
+        let mut rows = visuals::bake(self, &program, &mut report, &changes)?;
+        let simulation = program
+            .simulation
+            .as_ref()
+            .map(|sim| independent::bake(self, &program, sim, &mut rows))
+            .transpose()?;
         self.counts = SiteCounts {
             peak: rows.iter().map(Vec::len).max().unwrap_or_default(),
             events: rows.iter().filter(|r| !r.is_empty()).count(),
@@ -536,6 +550,7 @@ impl Effect {
         self.contacts = Some(Plan {
             rows,
             report,
+            simulation,
             program,
         });
         Ok(())

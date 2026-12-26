@@ -4,6 +4,8 @@ use egui::{Painter, Pos2, Stroke};
 use mcfx::effect::{PROTECTED_INDEX, RELEASE_INDEX};
 use std::f64::consts::TAU;
 
+pub(super) mod physics;
+
 const BLUE: Color32 = Color32::from_rgb(94, 180, 255);
 const GOLD: Color32 = Color32::from_rgb(255, 198, 84);
 #[derive(Clone)]
@@ -13,8 +15,14 @@ pub(super) struct Drag {
     tip: V,
     original: Surface,
     next: Surface,
-    handle: bool,
+    handle: Grip,
     slot: usize,
+}
+#[derive(Clone, Copy, PartialEq)]
+enum Grip {
+    Center,
+    Tip,
+    PanelCorner,
 }
 fn add(a: V, b: V) -> V {
     std::array::from_fn(|i| a[i] + b[i])
@@ -34,9 +42,25 @@ fn unit(a: V) -> V {
 fn cross(a: V, b: V) -> V {
     std::array::from_fn(|i| a[(i + 1) % 3] * b[(i + 2) % 3] - a[(i + 2) % 3] * b[(i + 1) % 3])
 }
+fn axes(s: &Surface) -> (V, V) {
+    let n = unit(s.normal);
+    let x = unit(cross(
+        n,
+        if n[2].abs() > 0.95 {
+            [1., 0., 0.]
+        } else {
+            [0., 0., 1.]
+        },
+    ));
+    (x, cross(x, n))
+}
+fn panel_corner(s: &Surface, c: V) -> V {
+    let (x, z) = axes(s);
+    add(c, add(mul(x, s.half[0]), mul(z, s.half[2])))
+}
 fn tip(s: &Surface, c: V) -> V {
     match s.shape {
-        Shape::Plane => add(c, mul(unit(s.normal), 1.5)),
+        Shape::Plane | Shape::Panel => add(c, mul(unit(s.normal), 1.5)),
         Shape::Box => add(c, s.half),
         Shape::Terrain => c,
         _ => add(c, [s.radius, 0., 0.]),
@@ -47,14 +71,33 @@ fn project(camera: Camera, r: Rect, p: V) -> Pos2 {
 }
 impl Drag {
     fn update(&mut self, camera: Camera, r: Rect, pos: Pos2) {
-        let origin = if self.handle { self.tip } else { self.center };
+        if pos.distance(self.start) < 1. {
+            self.next = self.original.clone();
+            return;
+        }
+        let origin = if self.handle == Grip::Center {
+            self.center
+        } else {
+            self.tip
+        };
         let k = camera.project(r, origin.map(|x| x as f32)).1;
         let offset = camera.plane((pos - self.start) / k).map(f64::from);
         let s = &mut self.next;
-        if self.handle {
+        if self.handle == Grip::PanelCorner {
+            let (x, z) = axes(s);
+            let project = |axis: V| {
+                axis.into_iter()
+                    .zip(offset)
+                    .map(|(a, b)| a * b)
+                    .sum::<f64>()
+            };
+            for (i, axis) in [(0, x), (2, z)] {
+                s.half[i] = (self.original.half[i] + project(axis)).clamp(0.001, 10000.);
+            }
+        } else if self.handle == Grip::Tip {
             let v = sub(add(self.tip, offset), self.center);
             match s.shape {
-                Shape::Plane => {
+                Shape::Plane | Shape::Panel => {
                     if norm(v) > 1e-5 {
                         s.normal = unit(v)
                     }
@@ -99,22 +142,15 @@ fn render(p: &Painter, camera: Camera, r: Rect, s: &Surface, c: V, active: bool)
         }
     };
     match s.shape {
-        Shape::Plane | Shape::Curve => {
-            let n = unit(s.normal);
-            let x = unit(cross(
-                n,
-                if n[2].abs() > 0.95 {
-                    [1., 0., 0.]
-                } else {
-                    [0., 0., 1.]
-                },
-            ));
-            let z = cross(x, n);
+        Shape::Plane | Shape::Panel | Shape::Curve => {
+            let (x, z) = axes(s);
             let curve = s.shape == Shape::Curve;
             let size = if curve { s.radius.sqrt().min(3.) } else { 3. };
             let f = |a: f64, b: f64| {
                 if curve {
                     [a, -(a * a + b * b) / s.radius, b]
+                } else if s.shape == Shape::Panel {
+                    add(mul(x, a * s.half[0] / size), mul(z, b * s.half[2] / size))
                 } else {
                     add(mul(x, a), mul(z, b))
                 }
@@ -177,6 +213,9 @@ fn render(p: &Painter, camera: Camera, r: Rect, s: &Surface, c: V, active: bool)
             p.arrow(origin, t - origin, (2., BLUE));
             p.circle_filled(t, 5., BLUE);
         }
+        if s.shape == Shape::Panel {
+            p.circle_filled(project(camera, r, panel_corner(s, c)), 5.5, MINT);
+        }
         p.circle_filled(origin, 6., GOLD);
         p.circle_stroke(origin, 8., (1., Color32::WHITE));
     }
@@ -195,21 +234,28 @@ impl Studio {
         });
         if cancel || self.contact.cancelled {
             self.contact.drag = None;
+            self.contact.physics.drag = None;
             self.contact.cancelled = down;
             return;
         }
         if pressed
             && let Some(pos) = start.filter(|p| rect.contains(*p))
-            && self.contact.page == 0
+            && matches!(self.contact.page, 0 | independent::SURFACE)
             && let Some((s, c)) = self.effect.contact_surface(self.contact.surface, self.tick)
         {
-            let tip = tip(s, c);
-            let origin = project(self.camera, rect, c);
-            let handle = origin.distance(pos) > 9.;
-            if !handle
-                || (s.shape != Shape::Terrain
-                    && project(self.camera, rect, tip).distance(pos) < 10.)
-            {
+            let handle = [
+                (Grip::Center, c),
+                (Grip::Tip, tip(s, c)),
+                (Grip::PanelCorner, panel_corner(s, c)),
+            ]
+            .into_iter()
+            .filter(|(grip, _)| match grip {
+                Grip::Center => true,
+                Grip::Tip => s.shape != Shape::Terrain,
+                Grip::PanelCorner => s.shape == Shape::Panel,
+            })
+            .find(|(_, v)| project(self.camera, rect, *v).distance(pos) < 10.);
+            if let Some((handle, tip)) = handle {
                 self.running = false;
                 self.contact.drag = Some(Drag {
                     start: pos,
@@ -240,6 +286,10 @@ impl Studio {
             }
             return;
         }
+        if self.independent_open() {
+            self.physics_input(ui, r);
+            return;
+        }
         self.camera.navigate(r, self.invert_x);
         if !r.clicked() {
             return;
@@ -265,9 +315,9 @@ impl Studio {
             self.running = false;
         }
     }
-    pub(in crate::studio) fn contact_overlay(&self, ui: &Ui, rect: Rect) {
+    pub(in crate::studio) fn contact_overlay(&self, ui: &Ui, rect: Rect, camera: Camera) {
         let painter = ui.painter_at(rect);
-        let project = |p| project(self.camera, rect, p);
+        let project = |p| project(camera, rect, p);
         for i in 0..32 {
             let Some((s, c)) = self.effect.contact_surface(i, self.tick) else {
                 break;
@@ -275,7 +325,7 @@ impl Studio {
             if let Some(d) = self.contact.drag.as_ref().filter(|d| d.slot == i) {
                 render(
                     &painter,
-                    self.camera,
+                    camera,
                     rect,
                     &d.next,
                     add(c, sub(d.next.center, s.center)),
@@ -284,13 +334,18 @@ impl Studio {
             } else {
                 render(
                     &painter,
-                    self.camera,
+                    camera,
                     rect,
                     s,
                     c,
-                    i == self.contact.surface && self.contact.page == 0,
+                    i == self.contact.surface
+                        && matches!(self.contact.page, 0 | independent::SURFACE),
                 )
             }
+        }
+        if self.independent_open() {
+            self.physics_overlay(&painter, rect, camera);
+            return;
         }
         if let Some((ref id, i)) = self.contact.pick
             && let Some(at) = self.effect.probe_position(id, i, self.tick)

@@ -123,6 +123,7 @@ impl Studio {
                                 let r=&self.doc["emitters"][self.selected]["emission"]["events"]["rules"][self.channels.events.rule];
                                 ui.colored_label(MINT,if r["pattern"].is_object(){"色条调延迟 · 白点调时长"}else{"点击定位 · 拖动色条改延迟"});return;
                             }
+                            if self.independent_open(){ui.colored_label(MINT,"碰撞时刻   ·   点标记定位   ·   滚轮缩放");return;}
                             if self.contact_open(){ui.colored_label(MINT,"接触时刻   ·   点标记检查   ·   滚轮缩放");return;}
                             if self.formation_open(){
                                 let hint = if self.sequence_index().is_some(){if ui.available_width()>235.{"造型帧 · 拖动改时刻 · 双击空白加帧"}else{"拖动造型帧"}}else if ui.available_width() > 255. { "点击到达柱跳转 · 拖动下方时间图预览" } else { "点柱子跳转" };

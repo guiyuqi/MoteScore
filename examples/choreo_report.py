@@ -48,6 +48,14 @@ CONTACT_TITLES = dict(dianbo='点波', yidi='一滴', xy_a='衔月 · 固定水�
                       spark60='火星落地', rain60='雨落池塘', veil60='穿越光幕')
 
 
+EAVES = [('roof', ('yanyu', 'yudi')),
+         ('pond', ('pond_a', 'pond_b', 'pond_c')),
+         ('practice', ('wall61', 'slip61', 'leaf61'))]
+EAVES_TITLES = dict(yanyu='檐雨', yudi='余滴', pond_a='雨落池塘 · 原版',
+                    pond_b='雨落池塘 · 独立发射', pond_c='雨落池塘 · 风与石',
+                    wall61='火星撞墙', slip61='水珠滑落', leaf61='落叶归根')
+
+
 def contact_resume(directory, archive):
     """Verify the paused camera pass against the final archive, including images."""
     def read(file):
@@ -76,7 +84,7 @@ def contact_resume(directory, archive):
                     raise ValueError(f"{phase}/{name} 与已复核的采集记录不符")
 
 
-def contact_samples(archive, group):
+def contact_samples(archive, group, *, timeline=False):
     """Use the same exact pass as the gallery PNG for every displayed count."""
     with ZipFile(archive) as z:
         plan = json.loads(z.read("plan.json"))
@@ -99,6 +107,13 @@ def contact_samples(archive, group):
                         raise ValueError("停发后尾段仍有发包")
                     expected = counts
                     if phase == "exact":
+                        if timeline:
+                            ticks = list(range(plan["length"]))
+                            if any([row["tick"] for row in raw[field]] != ticks
+                                   for field in ("samples", "fences")):
+                                raise ValueError(f"{item['id']} 逐刻回放的时间轴缺帧或错位")
+                            item["packets"] = packets
+                            item["views"][view]["alive"] = [sample["alive"] for sample in raw["samples"]]
                         item["views"][view]["at"] = [
                             [counts[t][0], raw["samples"][t]["alive"]] for t in plan["shots"]]
 
@@ -117,6 +132,7 @@ def main():
     parser.add_argument('--pose',action='store_true')
     parser.add_argument('--retarget',action='store_true')
     parser.add_argument('--contact', action='store_true')
+    parser.add_argument('--eaves', action='store_true')
     parser.add_argument('--mirror', action='store_true')
     parser.add_argument('--wind',action='store_true')
     parser.add_argument('--fall',action='store_true')
@@ -146,6 +162,9 @@ def main():
     if args.contact:
         version, kind, durations, passes = "0.60.0", "contact", [240, 240, 184], 8
         GROUPS, TITLES = CONTACT, CONTACT_TITLES
+    if args.eaves:
+        version, kind, durations, passes = "0.61.0", "eaves", [240, 184, 184], 8
+        GROUPS, TITLES = EAVES, EAVES_TITLES
     HERE=DIST/"studies"/kind
     GALLERY=HERE/"gallery"
     if len(args.profiles) not in (0,len(GROUPS)):
@@ -156,7 +175,7 @@ def main():
         home.mkdir(exist_ok=True,parents=True)
         if args.profiles:
             files = ["profile.zip", "plan.json", "summary.json"]
-            if args.contact and (args.profiles[i] / "checkpoint.json").exists():
+            if (args.eaves or args.contact) and (args.profiles[i] / "checkpoint.json").exists():
                 files.append("checkpoint.json")
             for file in files:
                 src=args.profiles[i]/file
@@ -167,11 +186,11 @@ def main():
                     shutil.copyfile(src,home/file)
         archives.append(home/"profile.zip")
         # The last lamp spark can survive 72 ticks at a grain multiplier of 1.8.
-        tail = 80 if args.contact or (args.mirror and name == "practice") else 40
+        tail = 80 if args.eaves or args.contact or (args.mirror and name == "practice") else 40
         groups.append(corpus(name, ids, archives[-1], home=HERE, titles=TITLES,
                              duration=durations[i], tail=tail))
-        if args.contact:
-            contact_samples(archives[-1], groups[-1])
+        if args.eaves or args.contact:
+            contact_samples(archives[-1], groups[-1], timeline=args.eaves)
             if (home / "pass-one.json").is_file():
                 contact_resume(home, archives[-1])
     timing_report.report(HERE,archives)
@@ -194,6 +213,13 @@ def main():
                 b=json.loads(first.read("plan.json"))
                 if a["packs"]!=b["packs"] or a["runs"]!=2:
                     raise ValueError("复测与首测数据包不同")
+                if args.eaves:
+                    # Only camera selection and repeat count may differ. Preserve
+                    # the original lighting, timeline and shot list for comparison.
+                    if (not a["views"] or not set(a["views"]) <= set(b["views"])
+                            or len(set(a["views"])) != len(a["views"])
+                            or a != dict(b, views=a["views"], runs=2)):
+                        raise ValueError("复测机位或采集设置与首测不一致")
                 for view in a["views"]:
                     for key in "ABC"[:len(a["packs"])]:
                         file=f"{key}/{view}/exact/raw.json"
@@ -257,12 +283,12 @@ def main():
     film=json.loads((HERE/"film.json").read_text())
     if film["sha256"]!=groups[0]["ids"][0]["sha"] or len(film["ticks"])!=32*passes or len(film["passes"])!=passes:
         raise ValueError("录制版本或时长不同")
-    if args.contact:
+    if args.eaves or args.contact:
         with ZipFile(archives[0]) as first:
             live = json.loads(first.read("A/front/live-1/raw.json"))
         expected = [[f["packets"], f["requested"]] for f in live["fences"][:32 * passes]]
         if (film["view"], film["aim"], film["fps"], film["ticks"]) != ("front", 3.15, 20, expected):
-            raise ValueError("点波短片与实时首测的拍摄设置或逐刻发射数不一致")
+            raise ValueError(f"{TITLES[GROUPS[0][1][0]]}短片与实时首测的拍摄设置或逐刻发射数不一致")
         for name, _ in GROUPS:
             for record in ("checkpoint", "pass-one", "pause", "resumed", "verified"):
                 evidence = HERE / name / f"{record}.json"
@@ -288,12 +314,18 @@ def main():
                 guide=guide.replace(f"../dist/studies/{kind}/gallery/","")
                 guide=guide.replace("../dist/studies/frames/","frames/")
                 guide=guide.replace("../../servers/observer/README.md","OBSERVER.md")
-                if args.contact:
-                    guide = guide.replace("../docs/CONTACT.md", "CONTACT-TOOLS.md")
-                    manual = (ROOT / "docs/CONTACT.md").read_text(encoding="utf-8")
-                    manual = manual.replace("../examples/CONTACT.md", "CONTACT.md")
-                    out.writestr("CONTACT-TOOLS.md", manual.replace("../dist/studies/contact/gallery/", ""))
-                    for resource in ("images/contact.png", "RECOVERY.md"):
+                if args.eaves or args.contact:
+                    tool = "INDEPENDENT" if args.eaves else "CONTACT"
+                    handbook = f"{kind.upper()}-TOOLS.md"
+                    guide = guide.replace(f"../docs/{tool}.md", handbook)
+                    manual = (ROOT / f"docs/{tool}.md").read_text(encoding="utf-8")
+                    manual = manual.replace(f"../examples/{kind.upper()}.md", f"{kind.upper()}.md")
+                    if args.eaves:
+                        # The portable gallery only ships this study's assets.
+                        manual = manual.replace("[空间交互](CONTACT.md)", "「空间交互」")
+                        guide = guide.replace("../dist/studies/eaves/", "measurements/")
+                    out.writestr(handbook, manual.replace(f"../dist/studies/{kind}/gallery/", ""))
+                    for resource in (f"images/{kind}.png", "RECOVERY.md"):
                         out.write(ROOT / "docs" / resource, resource)
                 out.writestr(Path(path).name,guide)
             out.write(ROOT.parent/"servers/observer/README.md","OBSERVER.md")

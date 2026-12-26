@@ -171,10 +171,17 @@ pub(super) fn bake(
         anchors.insert(i, (t, e.layer_map(name, t).unwrap().point([0.; 3])));
         canvas.templates.insert(i, vec![]);
     }
+    let takeover = program
+        .simulation
+        .iter()
+        .flat_map(|sim| &sim.emitters)
+        .filter(|v| v.origin == independent::Origin::Stream)
+        .map(|v| idx(e, &v.source))
+        .collect::<Result<Vec<_>>>()?;
     let layers: HashMap<_, _> = e.layer_ids().enumerate().map(|(i, id)| (id, i)).collect();
     for tick in 0..e.duration {
         let mut frame = vec![];
-        for s in e.base_frame(tick, false, Some(changes))? {
+        for s in e.base_frame(tick, false, Some(changes), &takeover)? {
             let layer = layers[s.emitter];
             let mut d = Dot {
                 layer,

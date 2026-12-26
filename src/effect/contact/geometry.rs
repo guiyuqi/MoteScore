@@ -74,10 +74,14 @@ fn box_normal(p: Vec3, lo: Vec3, hi: Vec3) -> (f64, Vec3) {
 }
 
 impl Surface {
+    pub(super) fn in_panel(&self, at: Vec3) -> bool {
+        let (x, z) = basis(unit(self.normal));
+        dot(at, x).abs() <= self.half[0] + 1e-9 && dot(at, z).abs() <= self.half[2] + 1e-9
+    }
     // Signed distance or implicit boundary value and outward unit normal.
     pub fn distance(&self, p: Vec3) -> (f64, Vec3) {
         match self.shape {
-            Shape::Plane => {
+            Shape::Plane | Shape::Panel => {
                 let n = unit(self.normal);
                 (dot(p, n), n)
             }
@@ -106,9 +110,15 @@ impl Surface {
                 .unwrap_or((f64::INFINITY, [0., 1., 0.])),
         }
     }
-    fn span(&self, p: Vec3, v: Vec3, extra: f64, exit: bool) -> Option<RangeInclusive<f64>> {
+    pub(super) fn span(
+        &self,
+        p: Vec3,
+        v: Vec3,
+        extra: f64,
+        exit: bool,
+    ) -> Option<RangeInclusive<f64>> {
         match self.shape {
-            Shape::Plane => {
+            Shape::Plane | Shape::Panel => {
                 let (d, n) = self.distance(p);
                 slab(d, dot(n, v), f64::NEG_INFINITY, extra)
             }
@@ -215,6 +225,9 @@ impl Surface {
         let (d, n) = self.distance(at);
         if on == Trigger::Stay {
             at = delta(at, mul(n, d))
+        }
+        if self.shape == Shape::Panel && !self.in_panel(at) {
+            return None;
         }
         Some((t, at, n))
     }

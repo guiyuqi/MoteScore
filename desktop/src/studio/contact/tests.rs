@@ -185,3 +185,6 @@ fn dropped_terrain_keeps_observer_profiles_and_undo_restores_the_water() -> Resu
     assert!(r.app.effect.contact_surface(1, r.app.tick).is_none());
     Ok(())
 }
+
+#[path = "tests61.rs"]
+mod independent61;

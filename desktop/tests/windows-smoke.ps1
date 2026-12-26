@@ -4,9 +4,10 @@ $root = (Resolve-Path -LiteralPath $Directory).ProviderPath
 $cli = Join-Path $root 'mcfx.exe'
 $studio = Join-Path $root 'mcfx-studio.exe'
 if (!$WindowOnly) {
+$eavesSamples = @('yanyu','yudi','pond_a','pond_b','pond_c','wall61','slip61','leaf61')
 $contactSamples = @('dianbo','yidi','xy_a','xy_b','xy_c','spark60','rain60','veil60')
 $previousSamples = @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'huifeng', 'breeze', 'orbs', 'orbs_a', 'orbs_b', 'wind58', 'leaf58', 'pull58', 'yuyu', 'shuyu', 'beads', 'beads_a', 'beads_b', 'pop57', 'ember57', 'edge57', 'luoyu', 'yiling', 'tuzhu', 'tuzhu_a', 'tuzhu_b', 'liuyu', 'yihen', 'orb', 'orb_a', 'orb_b', 'luan', 'suling', 'whelp', 'whelp_a', 'whelp_b', 'crane', 'egret', 'glanceb', 'glance', 'coil', 'warning', 'petal', 'petal_s', 'wing', 'airwing', 'flora', 'glow', 'glint', 'pollen', 'fan', 'silk', 'halo', 'gilt', 'fleck', 'scales', 'firefly', 'ember', 'stars', 'river', 'reed', 'home', 'drift')
-foreach ($name in ($contactSamples + $previousSamples)) {
+foreach ($name in ($eavesSamples + $contactSamples + $previousSamples)) {
     $source = Join-Path $root "examples\$name.mcfx.json"
     & $cli frame $source 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
@@ -15,6 +16,14 @@ foreach ($name in ($contactSamples + $previousSamples)) {
 
 # Exercise every tick with the Windows compiler, including the two controls.
 $plumeCosts = @{
+    yanyu = @(90,14027)
+    yudi = @(25,3219)
+    pond_a = @(37,3831)
+    pond_b = @(35,3894)
+    pond_c = @(37,3944)
+    wall61 = @(39,3156)
+    slip61 = @(36,2866)
+    leaf61 = @(42,3108)
     dianbo = @(90,14080)
     yidi = @(23,3289)
     xy_a = @(91,14450)
@@ -70,7 +79,7 @@ Write-Output "Verified all $($plumeCosts.Count) particle budgets"
 # Identical counts do not catch a different launch position or rotation.
 # Compare every file of each new capture against a native Windows compilation.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$checkedSamples = $contactSamples + @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
+$checkedSamples = $eavesSamples + $contactSamples + @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
 foreach ($name in $checkedSamples) {
     $sample = Join-Path $root "samples\$name-1.21.8.zip"
     $source = Join-Path $root "examples\$name.mcfx.json"
@@ -282,21 +291,21 @@ try {
 }
 $demo = Join-Path $root 'demo-project'
 $preview = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $demo 'mcfx-preview.json') | ConvertFrom-Json
-if ($preview.format -ne 'mcfx-preview-v1' -or $preview.effect -ne 'dianbo') { throw 'Wrong Studio preview' }
-foreach ($name in $contactSamples) {
+if ($preview.format -ne 'mcfx-preview-v1' -or $preview.effect -ne 'yanyu') { throw 'Wrong Studio preview' }
+foreach ($name in $eavesSamples) {
     $source = Get-FileHash -LiteralPath (Join-Path $root "examples\$name.mcfx.json")
     $copy = Get-FileHash -LiteralPath (Join-Path $demo "content\mcfx\$name.mcfx.json")
-    if ($source.Hash -ne $copy.Hash) { throw "Stale contact example in demo project: $name" }
+    if ($source.Hash -ne $copy.Hash) { throw "Stale physics example in demo project: $name" }
     foreach ($view in 'front','side','detail','top') {
-        $folder = Join-Path $root "observation\contact\frames\$name\$view"
+        $folder = Join-Path $root "observation\eaves\frames\$name\$view"
         $frames = @(Get-ChildItem -LiteralPath $folder -File -Filter '*.png' | Where-Object { $_.Name -match '^\d{4}\.png$' -and $_.Length -gt 0 })
-        if ($frames.Count -ne 27) { throw "Missing contact frames: $name $view" }
+        if ($frames.Count -ne 27) { throw "Missing physics frames: $name $view" }
     }
 }
-foreach ($relative in 'docs\RECOVERY.md','docs\CONTACT.md','examples\CONTACT.md','observation\contact\index.html','observation\contact\contact.mp4') {
+foreach ($relative in 'docs\INDEPENDENT.md','docs\images\eaves.png','examples\EAVES.md','observation\eaves\index.html','observation\eaves\eaves.mp4','docs\RECOVERY.md','docs\CONTACT.md','examples\CONTACT.md','observation\contact\index.html','observation\contact\contact.mp4') {
     if ((Get-Item -LiteralPath (Join-Path $root $relative)).Length -le 0) { throw "Empty file: $relative" }
 }
-Write-Output 'Verified contact project sources, guides and four views of all eight works'
+Write-Output 'Verified physics project sources, guides and four views of all eight works'
 if ((& $cli --help | Out-String) -notmatch 'mcfx battle INPUT') {throw 'Missing CLI help'}
 $catalog = & $cli project --project $demo --list | Out-String
 if ($catalog -notmatch 'trials=.*tduelf') {throw 'Missing project loadout'}

@@ -1,0 +1,389 @@
+{
+  "contacts": {
+    "budget": 25,
+    "max_events": 256,
+    "merge": 0.15,
+    "per_tick": 12,
+    "simulation": {
+      "emitters": [
+        {
+          "center": [
+            -1.68,
+            6.18,
+            0.0
+          ],
+          "color": [
+            0.73,
+            0.94,
+            1.0
+          ],
+          "count": 1,
+          "drag": 0.013,
+          "end": 159,
+          "gravity": 0.011,
+          "half": [
+            0.81,
+            0.03,
+            0.5
+          ],
+          "interval": 37,
+          "kind": "rain",
+          "life": 108,
+          "overrides": [
+            {
+              "action": "slide",
+              "friction": 0.022,
+              "hold": 10,
+              "surface": "roof"
+            },
+            {
+              "action": "vanish",
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "count": 11,
+              "life": 20,
+              "radius": 1.56,
+              "style": "ripple",
+              "surface": "pool"
+            }
+          ],
+          "radius": 0.1,
+          "scale": 1.21,
+          "seed": 124,
+          "source": "corner",
+          "spread": [
+            0.007,
+            0.012,
+            0.002
+          ],
+          "start": 0,
+          "trail": 3,
+          "velocity": [
+            0.009,
+            -0.057,
+            0.0
+          ],
+          "wind": [
+            0.00086,
+            0.0,
+            0.00019
+          ],
+          "wind_end": [
+            -0.00043,
+            0.0,
+            -0.0002
+          ]
+        }
+      ],
+      "max_depth": 1,
+      "max_impacts": 6,
+      "max_live": 96,
+      "max_tests": 80000
+    },
+    "surfaces": [
+      {
+        "center": [
+          -1.92,
+          4.73,
+          0.0
+        ],
+        "half": [
+          2.295634195598245,
+          1.0,
+          1.16
+        ],
+        "id": "roof",
+        "material": "stone",
+        "normal": [
+          0.33,
+          1.0,
+          0.0
+        ],
+        "shape": "panel"
+      },
+      {
+        "center": [
+          0.0,
+          0.94,
+          0.0
+        ],
+        "id": "pool",
+        "material": "water",
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "corner",
+      "label": "檐角 · 浅描",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                -4.1,
+                5.449400000000001,
+                -1.16
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.46,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -3.2279999999999998,
+                5.16164,
+                -1.16
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.46,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.356,
+                4.873880000000001,
+                -1.16
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.46,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.484,
+                4.58612,
+                -1.16
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.46,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.6119999999999997,
+                4.298360000000001,
+                -1.16
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.46,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.26000000000000023,
+                4.0106,
+                -1.16
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.71,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -4.1,
+                5.449400000000001,
+                1.16
+              ],
+              "color": [
+                0.28,
+                0.97,
+                0.85
+              ],
+              "grain": 0.52,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -3.2279999999999998,
+                5.16164,
+                1.16
+              ],
+              "color": [
+                0.28,
+                0.97,
+                0.85
+              ],
+              "grain": 0.52,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.356,
+                4.873880000000001,
+                1.16
+              ],
+              "color": [
+                0.28,
+                0.97,
+                0.85
+              ],
+              "grain": 0.52,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.484,
+                4.58612,
+                1.16
+              ],
+              "color": [
+                0.28,
+                0.97,
+                0.85
+              ],
+              "grain": 0.52,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.6119999999999997,
+                4.298360000000001,
+                1.16
+              ],
+              "color": [
+                0.28,
+                0.97,
+                0.85
+              ],
+              "grain": 0.52,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.26000000000000023,
+                4.0106,
+                1.16
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.71,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "yudi",
+  "label": "水镜 · 余滴",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

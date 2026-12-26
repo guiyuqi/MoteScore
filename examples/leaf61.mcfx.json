@@ -1,0 +1,540 @@
+{
+  "contacts": {
+    "budget": 42,
+    "max_events": 256,
+    "merge": 0.15,
+    "per_tick": 12,
+    "simulation": {
+      "emitters": [
+        {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "color": [
+            1.0,
+            0.72,
+            0.31
+          ],
+          "drag": 0.047,
+          "end": 115,
+          "gravity": 0.0046,
+          "half": [
+            0.36,
+            0.15,
+            0.21
+          ],
+          "interval": 14,
+          "kind": "feather",
+          "life": 87,
+          "origin": "point",
+          "overrides": [
+            {
+              "action": "stick",
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "count": 2,
+              "life": 8,
+              "radius": 0.34,
+              "style": "spark",
+              "surface": "soil"
+            }
+          ],
+          "point": 0,
+          "radius": 0.06,
+          "scale": 1.02,
+          "seed": 82,
+          "source": "twig",
+          "spread": [
+            0.036,
+            0.013,
+            0.026
+          ],
+          "start": 0,
+          "trail": 2,
+          "velocity": [
+            0.027,
+            0.011,
+            0.002
+          ],
+          "wind": [
+            0.00086,
+            0.0,
+            0.00041
+          ],
+          "wind_end": [
+            -0.0033,
+            0.0,
+            -0.00032
+          ]
+        }
+      ],
+      "max_depth": 1,
+      "max_impacts": 6,
+      "max_live": 96,
+      "max_tests": 80000
+    },
+    "surfaces": [
+      {
+        "center": [
+          0.0,
+          1.17,
+          0.0
+        ],
+        "id": "soil",
+        "material": "mud",
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "twig",
+      "label": "秋枝 · 叶柄",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 4,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.9,
+                5.2,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.87,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.58,
+                5.05,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.52,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.12,
+                4.95,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.43,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.4,
+                4.89,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.49,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.03,
+                4.62,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.59,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.49,
+                4.25,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.5,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.87,
+                3.74,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.58,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.03,
+                3.17,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.65,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.02,
+                2.48,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.73,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.8,
+                1.86,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.81,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.88,
+                1.17,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.94,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.46,
+                1.17,
+                -0.17
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.5,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.22,
+                1.17,
+                0.34
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.55,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.6,
+                4.75,
+                -0.26
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.47,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.8,
+                5.23,
+                -0.44
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.76,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.91,
+                5.56,
+                -0.4
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.68,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -1.65,
+                5.71,
+                -0.46
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.48,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.42,
+                5.56,
+                0.26
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.68,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.15999999999999998,
+                5.71,
+                0.2
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.48,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.62,
+                5.56,
+                -0.06
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.68,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.88,
+                5.71,
+                -0.12
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.48,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.34,
+                5.56,
+                0.39
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.68,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.6,
+                5.71,
+                0.33
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.48,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "leaf61",
+  "label": "落叶归根",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

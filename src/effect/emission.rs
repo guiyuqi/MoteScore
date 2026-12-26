@@ -433,7 +433,7 @@ impl Stream {
     fn shot_seed(&self, t: u32, k: usize) -> u64 {
         super::instances::member(self.birth_seed(t), k)
     }
-    fn amount(&self, t: u32) -> usize {
+    pub(super) fn amount(&self, t: u32) -> usize {
         let t = t as usize;
         (self.prefix[t + 1] - self.prefix[t]) as usize
     }
@@ -493,6 +493,14 @@ impl Shot {
     }
 }
 impl Effect {
+    /// Reuse launch samples, including authored surface release and inherited velocity.
+    pub(super) fn launches(&self, e: &EmitterIR, t: u32, limit: usize) -> Vec<(Vec3, Vec3)> {
+        let mut out = Vec::new();
+        if let Some(s) = &e.stream {
+            self.shots(e, s, t, limit, |p| out.push((p.origin, p.velocity)));
+        }
+        out
+    }
     fn shots(&self, e: &EmitterIR, s: &Stream, t: u32, limit: usize, mut f: impl FnMut(Shot)) {
         let p = &s.settings;
         let n = s.amount(t);

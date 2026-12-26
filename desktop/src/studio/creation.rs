@@ -4198,3 +4198,69 @@ fn contact60_reopen_and_scrub_is_non_destructive() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn gui_only_from_blank_eaves61() -> Result<()> {
+    for (id, title, steps) in [
+        (
+            "yanyu",
+            "水镜 · 檐雨",
+            &["骨架", "画出屋檐", "描灯升月", "砌两级石阶", "三阵檐雨"][..],
+        ),
+        ("yudi", "水镜 · 余滴", &["骨架", "一角残檐", "余滴入水"]),
+        (
+            "pond_a",
+            "雨落池塘 · 原版",
+            &["骨架", "雨落池塘", "两阵新雨", "遇水成环"],
+        ),
+        (
+            "pond_b",
+            "雨落池塘 · 独立发射",
+            &["骨架", "新雨带", "遇水消散"],
+        ),
+        (
+            "pond_c",
+            "雨落池塘 · 风与石",
+            &["骨架", "新雨带", "遇水消散", "迎风架石"],
+        ),
+        ("wall61", "火星撞墙", &["骨架", "火星撞墙", "金属反弹"]),
+        ("slip61", "水珠滑落", &["骨架", "水珠滑落", "滑至边缘"]),
+        ("leaf61", "落叶归根", &["骨架", "落叶归根", "随风入土"]),
+    ] {
+        exercise(id, title, steps)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn eaves61_reopen_and_scrub_is_non_destructive() -> Result<()> {
+    for id in [
+        "yanyu", "yudi", "pond_a", "pond_b", "pond_c", "wall61", "slip61", "leaf61",
+    ] {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.namespace, format!("fx{id}"));
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        let tick = r.app.tick;
+        let from = egui::pos2(280., 929.);
+        motion41_drag(&mut r, from, from + vec2(930., 0.), false);
+        assert_ne!(r.app.tick, tick, "{id}");
+        r.click("视图");
+        r.click("骨架");
+        r.draw(vec![]);
+        assert!(
+            source_bytes(&r.app.doc)? == src,
+            "{id} 检查发射器后作品被修改"
+        );
+        assert!(!r.app.dirty());
+        if id == "pond_b" {
+            r.click("迎风架石");
+            assert_eq!(r.app.doc["contacts"]["surfaces"][1]["id"], "bank");
+            r.app.history(true);
+            assert!(source_bytes(&r.app.doc)? == src);
+            r.app.history(false);
+            assert_eq!(r.app.doc["contacts"]["surfaces"][1]["id"], "bank");
+        }
+    }
+    Ok(())
+}

@@ -699,6 +699,7 @@ impl Drag {
 impl Studio {
     pub(super) fn editing(&self) -> bool {
         self.editor.drag.is_some()
+            || self.contact_dragging()
             || self.dragging_bone()
             || self.motion_dragging()
             || self.mark_dragging()
@@ -1024,7 +1025,8 @@ impl Studio {
                 }
             }
         }
-        self.camera.show(
+        let camera = self.physics_camera();
+        camera.show(
             ui,
             rect,
             Scene {
@@ -1044,13 +1046,14 @@ impl Studio {
                     None
                 },
                 cohort: self.isolated_batch(),
+                isolated: self.physics_solo(),
                 guide: self.guide,
                 pose: self.workspace.pose.as_ref(),
                 elapsed: self.elapsed,
             },
         )?;
         if self.contact_open() && self.sketch.is_none() {
-            self.contact_overlay(ui, rect);
+            self.contact_overlay(ui, rect, camera);
             return Ok(());
         }
         if self.focus_open() && self.sketch.is_none() {

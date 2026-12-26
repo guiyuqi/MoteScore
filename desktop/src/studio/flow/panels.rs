@@ -97,23 +97,28 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("dianbo","水镜 · 点波"),("yidi","水镜 · 一滴"),("rain60","雨落池塘")]{
+                            for (id,name) in [("yanyu","水镜 · 檐雨"),("yudi","水镜 · 余滴"),("wall61","火星撞墙")]{
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                             ui.menu_button("水镜…",|ui|{
                                 for (group,ids) in [
-                                    ("衔月对照",&["xy_a","xy_b","xy_c"][..]),
+                                    ("檐雨与余滴",&["yanyu","yudi"][..]),
+                                    ("雨落池塘对照",&["pond_a","pond_b","pond_c"]),
+                                    ("碰撞练习",&["wall61","slip61","leaf61"]),
+                                    ("点波与一滴",&["dianbo","yidi"]),
+                                    ("衔月对照",&["xy_a","xy_b","xy_c"]),
                                     ("接触练习",&["spark60","rain60","veil60"]),
-                                    ("上一期",&["xianyue","yuebai","mingzhu","lamp59"]),
+                                    ("衔月与月白",&["xianyue","yuebai","mingzhu","lamp59"]),
                                 ] {
-                                    ui.small(group);
-                                    for &id in ids {
-                                        if let Some(&(_,title,_))=BUILTINS.iter().find(|entry|entry.0==id)
-                                            && ui.button(title).clicked() {
-                                            pattern=Some(id);
-                                            ui.close();
+                                    ui.menu_button(group, |ui| {
+                                        for &id in ids {
+                                            if let Some(&(_,title,_))=BUILTINS.iter().find(|entry|entry.0==id)
+                                                && ui.button(title).clicked() {
+                                                pattern=Some(id);
+                                                ui.close();
+                                            }
                                         }
-                                    }
+                                    });
                                 }
                             });
                         });

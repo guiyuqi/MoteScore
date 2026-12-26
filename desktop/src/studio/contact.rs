@@ -7,6 +7,7 @@ use super::{
 use eframe::egui::{self, Color32, DragValue, Rect, Ui};
 use mcfx::effect::contact::{Program, Report, Response, Rule, Shape, Style, Surface, Trigger};
 use serde_json::{Value, json};
+mod independent;
 mod viewport;
 type V = [f64; 3];
 #[derive(Default)]
@@ -19,6 +20,7 @@ pub(super) struct Panel {
     draft: Option<Program>,
     cancelled: bool,
     drag: Option<viewport::Drag>,
+    physics: independent::Inspector,
 }
 fn read(doc: &Value) -> Program {
     doc.get("contacts")
@@ -32,14 +34,15 @@ fn menu<T: Clone + PartialEq>(ui: &mut Ui, label: &str, v: &mut T, choices: &[(T
             .iter()
             .find(|(k, _)| k == v)
             .map_or("请选择", |x| x.1);
-        egui::ComboBox::from_id_salt(label)
+        let menu = egui::ComboBox::from_id_salt(label)
             .width(134.)
             .selected_text(text)
             .show_ui(ui, |ui| {
                 for (k, s) in choices {
-                    ui.selectable_value(v, k.clone(), *s);
+                    hit(ui.selectable_value(v, k.clone(), *s), s);
                 }
             });
+        hit(menu.response, label);
     });
 }
 fn field(ui: &mut Ui, name: &str, value: &mut f64, min: f64, max: f64) {
@@ -102,6 +105,7 @@ fn labels(doc: &Value) -> Vec<(String, &str)> {
 fn shape(s: Shape) -> &'static str {
     match s {
         Shape::Plane => "平面",
+        Shape::Panel => "有限平面",
         Shape::Sphere => "球体",
         Shape::Box => "长方体",
         Shape::Cylinder => "圆柱",
@@ -131,6 +135,7 @@ impl Panel {
         ui.separator();
         let mut shapes = vec![
             Shape::Plane,
+            Shape::Panel,
             Shape::Sphere,
             Shape::Box,
             Shape::Cylinder,
@@ -148,6 +153,9 @@ impl Panel {
                 .map(|s| (s, shape(s)))
                 .collect::<Vec<_>>(),
         );
+        if self.page == independent::SURFACE || p.simulation.is_some() {
+            independent::material_menu(ui, s);
+        }
         vector(
             ui,
             if s.bind.is_some() { "偏移" } else { "位置" },
@@ -155,7 +163,7 @@ impl Panel {
             -10000.,
         );
         match s.shape {
-            Shape::Plane => {
+            Shape::Plane | Shape::Panel => {
                 vector(ui, "法线", &mut s.normal, -10000.);
                 ui.horizontal(|ui| {
                     for (axis, title) in ["朝 X", "朝 Y", "朝 Z"].into_iter().enumerate() {
@@ -168,7 +176,13 @@ impl Panel {
                         s.normal = s.normal.map(|v| -v);
                     }
                 });
-                ui.small("法线朝外，另一侧视为内部。");
+                if s.shape == Shape::Panel {
+                    field(ui, "半宽", &mut s.half[0], 0.001, 10000.);
+                    field(ui, "半长", &mut s.half[2], 0.001, 10000.);
+                    ui.small("绿点调半宽与半长，滑出边沿后可继续下落。");
+                } else {
+                    ui.small("法线朝外，另一侧视为内部。");
+                }
             }
             Shape::Box => vector(ui, "半长", &mut s.half, 0.001),
             Shape::Terrain => {
@@ -190,6 +204,9 @@ impl Panel {
                     field(ui, "半高", &mut s.half[1], 0.001, 10000.);
                 }
             }
+        }
+        if self.page == independent::SURFACE {
+            self.physics.response_panel(ui, &mut p.simulation, s);
         }
         let mut options = vec![(None, "固定")];
         options.extend(
@@ -223,6 +240,11 @@ impl Panel {
             .add_enabled(used == 0, egui::Button::new("删除交互面"))
             .clicked()
         {
+            if let Some(sim) = &mut p.simulation {
+                for e in &mut sim.emitters {
+                    e.overrides.retain(|o| o.surface != s.id);
+                }
+            }
             p.surfaces.remove(self.surface);
         }
     }
@@ -548,7 +570,7 @@ impl Studio {
     pub(super) fn toggle_contact(&mut self) {
         self.focus.open = false;
         self.contact = Panel {
-            open: !self.contact.open,
+            open: !self.contact.open || self.independent_open(),
             ..Default::default()
         };
         if self.contact.open {
@@ -573,8 +595,12 @@ impl Studio {
             }
         };
         self.tab = Tab::View;
-        self.contact.open = false;
-        self.toggle_contact();
+        if self.independent_open() {
+            self.contact.page = independent::SURFACE;
+        } else {
+            self.contact.open = false;
+            self.toggle_contact();
+        }
         let mut p = read(&self.doc);
         self.contact.surface = p.surfaces.len();
         let mut s = fresh(&p, [0.; 3]);
@@ -585,6 +611,10 @@ impl Studio {
         self.finish_edit();
     }
     pub(super) fn contact_header(&mut self, ui: &mut Ui) {
+        if self.independent_open() {
+            self.physics_header(ui);
+            return;
+        }
         ui.horizontal(|ui| {
             ui.colored_label(MINT, "空间交互");
             for (i, label) in ["交互面", "规则", "分析"].iter().enumerate() {
@@ -601,18 +631,19 @@ impl Studio {
         self.contact.rule = self.contact.rule.min(p.rules.len().saturating_sub(1));
         self.contact.surface = self.contact.surface.min(p.surfaces.len().saturating_sub(1));
         match self.contact.page {
-            0 => self.contact.surface_panel(ui, &self.doc, &mut p),
+            0 | independent::SURFACE => self.contact.surface_panel(ui, &self.doc, &mut p),
             1 => self
                 .contact
                 .rule_panel(ui, &self.doc, &mut p, self.tick, duration, self.selected),
-            _ => {
+            2 => {
                 if let Some(t) = analysis(ui, &mut p, self.effect.contact_report(), self.tick) {
                     self.jump(t)
                 }
             }
+            _ => self.physics_inspect(ui, &mut p, duration),
         }
         if let Some(r) = self.effect.contact_report()
-            && self.contact.page != 2
+            && self.contact.page < 2
         {
             ui.separator();
             let count = r.hits.iter().filter(|h| h.tick == self.tick).count();
@@ -652,6 +683,10 @@ impl Studio {
         }
     }
     pub(super) fn contact_timeline(&mut self, ui: &Ui, rect: Rect, response: &egui::Response) {
+        if self.independent_open() {
+            self.physics_timeline(ui, rect, response);
+            return;
+        }
         let view = self.tools.view;
         let paint = ui.painter_at(rect);
         let x = |t| view.x(t, rect.left(), rect.width());
@@ -702,6 +737,12 @@ pub(super) fn prune(doc: &mut Value) {
     let mut p = read(doc);
     p.rules
         .retain(|r| ids.contains(&r.source) && r.template.as_ref().is_none_or(|t| ids.contains(t)));
+    if let Some(sim) = &mut p.simulation {
+        sim.emitters.retain(|e| ids.contains(&e.source));
+        if sim.emitters.is_empty() {
+            p.simulation = None;
+        }
+    }
     for s in &mut p.surfaces {
         if s.bind.as_ref().is_some_and(|n| !ids.contains(n)) {
             s.bind = None;

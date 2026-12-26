@@ -1,0 +1,474 @@
+{
+  "contacts": {
+    "budget": 40,
+    "max_events": 256,
+    "merge": 0.15,
+    "per_tick": 12,
+    "simulation": {
+      "emitters": [
+        {
+          "center": [
+            -2.8,
+            3.14,
+            0.0
+          ],
+          "color": [
+            1.0,
+            0.72,
+            0.31
+          ],
+          "count": 3,
+          "drag": 0.008,
+          "end": 128,
+          "gravity": 0.006,
+          "interval": 40,
+          "kind": "spark",
+          "life": 56,
+          "overrides": [
+            {
+              "action": "bounce",
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "count": 4,
+              "friction": 0.08,
+              "life": 7,
+              "radius": 0.65,
+              "restitution": 0.72,
+              "style": "spark",
+              "surface": "metal"
+            },
+            {
+              "action": "vanish",
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "count": 3,
+              "life": 5,
+              "radius": 0.2,
+              "style": "flash",
+              "surface": "base"
+            }
+          ],
+          "radius": 0.047,
+          "scale": 0.76,
+          "seed": 27,
+          "source": "wall",
+          "spread": [
+            0.029,
+            0.082,
+            0.049
+          ],
+          "start": 0,
+          "trail": 2,
+          "velocity": [
+            0.249,
+            0.074,
+            0.0
+          ]
+        }
+      ],
+      "max_depth": 1,
+      "max_impacts": 6,
+      "max_live": 96,
+      "max_tests": 80000
+    },
+    "surfaces": [
+      {
+        "center": [
+          2.19,
+          3.38,
+          0.0
+        ],
+        "half": [
+          0.19,
+          2.16,
+          1.24
+        ],
+        "id": "metal",
+        "material": "metal",
+        "shape": "box"
+      },
+      {
+        "center": [
+          0.0,
+          1.22,
+          0.0
+        ],
+        "id": "base",
+        "material": "stone",
+        "shape": "plane"
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "id": "wall",
+      "label": "金属壁 · 边角",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 3,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                2.0,
+                1.22,
+                -1.24
+              ],
+              "color": [
+                0.73,
+                0.94,
+                1.0
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                1.94,
+                -1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                2.66,
+                -1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                3.38,
+                -1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                4.1,
+                -1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                4.819999999999999,
+                -1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                5.54,
+                -1.24
+              ],
+              "color": [
+                0.73,
+                0.94,
+                1.0
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                3.38,
+                -0.34
+              ],
+              "color": [
+                0.28,
+                0.97,
+                0.85
+              ],
+              "grain": 0.4,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                1.22,
+                1.24
+              ],
+              "color": [
+                0.73,
+                0.94,
+                1.0
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                1.94,
+                1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                2.66,
+                1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                3.38,
+                1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                4.1,
+                1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                4.819999999999999,
+                1.24
+              ],
+              "color": [
+                0.25,
+                0.53,
+                0.76
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                5.54,
+                1.24
+              ],
+              "color": [
+                0.73,
+                0.94,
+                1.0
+              ],
+              "grain": 0.56,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                2.0,
+                3.38,
+                0.34
+              ],
+              "color": [
+                0.28,
+                0.97,
+                0.85
+              ],
+              "grain": 0.4,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.8,
+                3.14,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.43,
+                0.12
+              ],
+              "grain": 0.84,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -2.56,
+                3.17,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.72,
+                0.31
+              ],
+              "grain": 0.4,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "wall61",
+  "label": "火星撞墙",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}
