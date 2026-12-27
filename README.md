@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.64.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.65.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.64.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.65.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 水镜 · 并蒂与双生
+
+打开「双生」，将主轨移到 199 刻。两滴水在同一处入池，水纹只画一圈，花朵逐渐分向左右。切到「并蒂」看第三滴点亮金蕊，或在「视图 → 粒子物理 → 图案 → 仅这一次 → 编排」中调整其中一朵的时间和位置。
+
+[实例与群组](docs/EVENT-GROUPS.md) · [视口与时间轴](docs/GROUP-EDIT.md) · [制作八件作品](examples/TWINS65.md) · [轻量导出和服务端内存对照](docs/COMPACT.md)
+
+![在三维视口中编排两朵花](docs/images/twins65.png)
 
 ## 水镜 · 花时与初绽
 

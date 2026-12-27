@@ -269,7 +269,7 @@ impl Studio {
         ui.horizontal_wrapped(|ui| {
             back = button(ui, "返回主轨");
             ui.colored_label(MINT, format!("片段 +{}t", self.tick - a));
-            ui.small(format!("主轨 {}t", self.tick));
+            ui.small(format!("主轨 {}t · 源片段", self.tick));
         });
         if back {
             self.leave_clip();
@@ -502,6 +502,7 @@ impl Studio {
                     );
                 });
                 if self.clip_library(ui, b) {
+                    ensemble::remap(&mut b.score, |_| None);
                     let art = &mut self.contact.physics.art;
                     art.points = false;
                     if let Some(d) = &mut art.clip {
@@ -534,14 +535,25 @@ impl Studio {
                     c.layers.len() + 1
                 );
                 c.layers.insert(i + 1, next);
+                ensemble::remap(&mut b.score, |n| Some(n + usize::from(n > i)));
                 desk.select(i + 1);
             } else if remove {
                 c.layers.remove(i);
+                ensemble::remap(&mut b.score, |n| (n != i).then(|| n - usize::from(n > i)));
                 desk.select(i.min(c.layers.len() - 1));
             } else if let Some(j) = i.checked_add_signed(reorder)
                 && j < c.layers.len()
             {
                 c.layers.swap(i, j);
+                ensemble::remap(&mut b.score, |n| {
+                    Some(if n == i {
+                        j
+                    } else if n == j {
+                        i
+                    } else {
+                        n
+                    })
+                });
                 desk.select(j);
             }
             art.points = false;

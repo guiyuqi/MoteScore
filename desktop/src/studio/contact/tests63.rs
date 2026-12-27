@@ -5,6 +5,8 @@ use mcfx::effect::contact::independent::EventPose;
 
 #[path = "tests64.rs"]
 mod clip64;
+#[path = "tests65.rs"]
+mod ensemble65;
 
 fn water() -> Result<Session> {
     let mut r = motion41_session(&new_project())?;

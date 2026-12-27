@@ -4527,3 +4527,75 @@ fn blossom64_reopens_at_impact_and_undo_restores_the_legacy_mark() -> Result<()>
     }
     Ok(())
 }
+
+#[test]
+fn gui_only_from_blank_bindi65() -> Result<()> {
+    let base = &[
+        "骨架",
+        "竹下支架",
+        "疏竹映月",
+        "承雨倾竹",
+        "水过石阶",
+        "银珠青尾",
+        "竹影错峰",
+        "筒口贴金",
+        "挂上银丝",
+        "池上生莲",
+        "青环托花",
+        "五瓣低开",
+        "迟开的三瓣",
+        "三蕊升空",
+    ][..];
+    for (id, title, steps) in [
+        ("hua_a", "花时 · 原版", &[][..]),
+        ("hua_b", "花时 · 编排", &["两滴共环", "错落成簇"]),
+        (
+            "hua_c",
+            "花时 · 联合预算",
+            &["两滴共环", "错落成簇", "联合留白"],
+        ),
+        (
+            "bin65",
+            "水镜 · 并蒂",
+            &["两滴共环", "错落成簇", "联合留白", "收瓣衔金"],
+        ),
+        ("duo65", "水镜 · 双生", &["两滴共环", "素白双花"]),
+        ("late65", "单朵晚开", &["错开一朵"]),
+        ("pair65", "双滴共环", &["两滴共环"]),
+        ("space65", "群花让位", &["群花留白"]),
+    ] {
+        exercise(id, title, &[base, steps].concat())?;
+    }
+    Ok(())
+}
+
+#[test]
+fn bindi65_reopens_without_changing_instance_keys_or_physics() -> Result<()> {
+    for id in [
+        "bin65", "duo65", "hua_a", "hua_b", "hua_c", "late65", "pair65", "space65",
+    ] {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.namespace, format!("fx{id}"));
+        let tick = mirror_preview(id).unwrap();
+        assert_eq!(r.app.tick, tick);
+        let from = egui::pos2(280., 929.);
+        motion41_drag(&mut r, from, from + vec2(930., 0.), false);
+        assert_ne!(r.app.tick, tick);
+        r.click("视图");
+        r.click("骨架");
+        r.draw(vec![]);
+        assert!(source_bytes(&r.app.doc)? == src);
+        assert!(!r.app.dirty());
+        if id == "hua_b" {
+            r.click("联合留白");
+            let c: Value = serde_json::from_slice(flow::builtin_bytes("hua_c")?)?;
+            assert_eq!(r.app.doc["contacts"], c["contacts"]);
+            r.app.history(true);
+            assert!(source_bytes(&r.app.doc)? == src);
+            r.app.history(false);
+            assert_eq!(r.app.doc["contacts"], c["contacts"]);
+        }
+    }
+    Ok(())
+}

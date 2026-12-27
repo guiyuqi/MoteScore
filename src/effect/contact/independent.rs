@@ -16,8 +16,8 @@ macro_rules! choices {
 }
 mod event;
 pub use event::{
-    Attach, Binding, Clip, ClipLayer, CurveEase, Direction, EventPose, Glyph, Instance, LayerStats,
-    PoseKey, Tier,
+    Accent, Attach, Binding, Clip, ClipLayer, CurveEase, Direction, EventGroup, EventPose, Glyph,
+    GroupMotion, Instance, InstanceEdit, LayerStats, PoseKey, Score, Tier, cluster,
 };
 choices!(Material, Stone, Water, Ice, Metal, Mud, Leaf, Shield);
 choices!(Kind, Rain, Spark, Feather, Light);
@@ -192,6 +192,7 @@ impl Track {
 pub struct Report {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub instances: Vec<Instance>,
+    pub orphans: usize,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub surfaces: Vec<super::surface::Stats>,
     pub tracks: Vec<Track>,

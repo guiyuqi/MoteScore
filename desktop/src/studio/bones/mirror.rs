@@ -3,6 +3,7 @@
 use super::*;
 use serde::Serialize;
 mod bamboo;
+mod bindi;
 mod blossom;
 mod eaves;
 mod lotus;
@@ -412,7 +413,8 @@ impl Studio {
         if self.parent.is_some() || self.rig.page == 11 {
             return false;
         }
-        if self.blossom_guide(ui)
+        if self.bindi_guide(ui)
+            || self.blossom_guide(ui)
             || self.lotus_guide(ui)
             || self.bamboo_guide(ui)
             || self.eaves_guide(ui)

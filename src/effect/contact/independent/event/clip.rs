@@ -158,7 +158,7 @@ impl ClipLayer {
         k.tick = tick;
         k
     }
-    fn span(&self, life: u32) -> std::ops::Range<u32> {
+    pub(super) fn span(&self, life: u32) -> std::ops::Range<u32> {
         self.start..self.start.saturating_add(self.duration).min(life)
     }
     pub fn schedule(&self, life: u32, smart: bool) -> Vec<u32> {
@@ -383,7 +383,16 @@ pub struct LayerStats {
     pub ticks: Vec<u32>,
     pub missed: Vec<u32>,
 }
-fn compose(p: EventPose, k: &PoseKey) -> EventPose {
+fn compose(mut p: EventPose, k: &PoseKey, inst: &Instance, layer: usize, age: u32) -> EventPose {
+    // A shared accent stays rooted at the leader rather than following
+    // its outward sweep. Preserve the author’s manual transform.
+    if inst.layout.shared & (1 << layer) != 0 {
+        let movement = delta(inst.layout.at(age), inst.layout.transform.offset);
+        for (v, a) in movement.into_iter().zip([p.u, p.n, p.v]) {
+            p.center = add(p.center, mul(a, -v * p.offset_scale));
+        }
+    }
+
     let (s, c) = libm::sincos(p.angle.to_radians());
     EventPose {
         origin: p.center,
@@ -417,15 +426,26 @@ impl Effect {
         if attach == Attach::Surface && h.surface.is_none() {
             return None;
         }
-        let age = tick.saturating_sub(h.tick + b.delay).min(b.life - 1);
+        let inst = self.event_instance(track, event, binding)?;
+        let age = tick.saturating_sub(inst.start).min(b.life - 1);
         Some(compose(
-            b.pose_at(self, p, tr, h, tick, attach),
+            b.pose_at(self, p, tr, inst, tick, attach),
             &l.pose(age),
+            inst,
+            layer,
+            age,
         ))
     }
 }
 pub(super) struct Schedule(Vec<(usize, Vec<u32>)>);
 impl Schedule {
+    pub(super) fn moving(c: &Clip, b: &Binding) -> Self {
+        let mut schedule = Self::new(c, b);
+        for (i, ticks) in &mut schedule.0 {
+            *ticks = c.layers[*i].sample_times(b.life, c.smart, true);
+        }
+        schedule
+    }
     pub(super) fn new(c: &Clip, b: &Binding) -> Self {
         let mut rows = c
             .layers
@@ -442,7 +462,6 @@ pub(super) struct Plan<'a> {
     pub e: &'a Effect,
     pub p: &'a Program,
     pub tr: &'a Track,
-    pub h: &'a Record,
     pub b: &'a Binding,
     pub clip: &'a Clip,
     pub layer: usize,
@@ -454,10 +473,11 @@ impl Plan<'_> {
         schedule: &Schedule,
         inst: &mut Instance,
         budget: &mut Capacity,
-        pending: &mut [Vec<paint::Candidate>],
+        dest: &mut joint::Destination<'_>,
         work: &mut usize,
     ) -> Result<usize> {
         let b = self.b;
+        let h = &self.tr.events[inst.event];
         let (shade, grain) = self.shade;
         let mut first = u32::MAX;
         inst.layers
@@ -466,10 +486,9 @@ impl Plan<'_> {
         for (i, ticks) in &schedule.0 {
             let l = &self.clip.layers[*i];
             let attach = l.attach.unwrap_or(b.attach);
-            if attach == Attach::Surface && self.h.surface.is_none() {
+            if attach == Attach::Surface && h.surface.is_none() {
                 continue;
             }
-            let stats = &mut inst.layers[*i];
             *work += ticks.len() + l.keys.len();
             ensure!(
                 *work <= 1_000_000,
@@ -487,23 +506,39 @@ impl Plan<'_> {
                     inst.clipped += width;
                     continue;
                 }
-                stats.requested += width;
+                if inst.layout.hidden(*i) {
+                    inst.shared += width;
+                    continue;
+                }
+                inst.layers[*i].requested += width;
                 requested += width;
                 let t = tick as usize;
-                let n = budget.free[t].min(width);
+                let n = if b.score.smart {
+                    width
+                } else {
+                    budget.free[t].min(width)
+                };
                 if n == 0 {
                     continue;
                 }
-                budget.free[t] -= n;
+                if !b.score.smart {
+                    budget.free[t] -= n;
+                }
                 budget.candidates += n;
                 ensure!(
                     budget.candidates <= 1_000_000,
                     "事件图案与物理候选合计超过百万"
                 );
                 inst.emitted += n;
-                stats.emitted += n;
-                stats.ticks.push(age);
-                let pose = compose(b.pose_at(self.e, self.p, self.tr, self.h, tick, attach), &k);
+                inst.layers[*i].emitted += n;
+                inst.layers[*i].ticks.push(age);
+                let pose = compose(
+                    b.pose_at(self.e, self.p, self.tr, inst, tick, attach),
+                    &k,
+                    inst,
+                    *i,
+                    age,
+                );
                 if tick < first {
                     first = tick;
                     inst.position = pose.center;
@@ -528,6 +563,9 @@ impl Plan<'_> {
                 if let Some(ink) = &b.ink {
                     ink.apply(&mut dust);
                 }
+                for (v, a) in dust.color.iter_mut().zip(inst.layout.transform.tint) {
+                    *v *= a
+                }
                 for j in 0..n {
                     let point = if self.clip.smart && width == count {
                         l.mark(&k, j, n)
@@ -540,14 +578,24 @@ impl Plan<'_> {
                         position: pose.point(point),
                         dust,
                     };
-                    pending[t].push(paint::Candidate {
-                        priority: 4,
-                        body: None,
-                        surface: None,
-                        dot,
-                    });
+                    dest.push(
+                        t,
+                        paint::Candidate {
+                            priority: 4,
+                            body: None,
+                            surface: None,
+                            dot,
+                        },
+                        l,
+                        l.keys.iter().any(|key| key.tick == age),
+                        n,
+                    );
                 }
             }
+            if inst.layout.hidden(*i) {
+                continue;
+            }
+            let stats = &mut inst.layers[*i];
             stats.missed = l
                 .keys
                 .iter()

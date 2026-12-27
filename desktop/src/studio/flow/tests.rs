@@ -828,7 +828,15 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "hua64"
+            "bin65"
+                | "duo65"
+                | "hua_a"
+                | "hua_b"
+                | "hua_c"
+                | "late65"
+                | "pair65"
+                | "space65"
+                | "hua64"
                 | "chu64"
                 | "lot_a"
                 | "lot_b"

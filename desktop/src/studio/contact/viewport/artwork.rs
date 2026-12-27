@@ -1,6 +1,7 @@
 //! Every handle uses the same sampled local basis as the exporter. Press
 //! captures that basis, so rotation and scale never accumulate projection error.
-use super::super::independent::clip;
+use super::super::independent::{clip, ensemble::Target};
+mod picking;
 use super::*;
 use egui::vec2;
 use mcfx::effect::contact::independent::{Event, EventPose, Glyph};
@@ -22,6 +23,7 @@ struct Handles {
     scale: f64,
     points: Vec<V>,
     layer: Option<(usize, u32)>,
+    target: Option<Target>,
 }
 pub(in crate::studio::contact) struct Drag {
     slot: (usize, usize),
@@ -107,7 +109,11 @@ impl Drag {
                 let v = pos - center;
                 let delta = f64::from((a.y * v.x - a.x * v.y).atan2(a.dot(v)).to_degrees());
                 let angle = old.angle + delta;
-                let limit = if old.layer.is_some() { 1080. } else { 360. };
+                let limit = if old.layer.is_some() || old.target.is_some() {
+                    1080.
+                } else {
+                    360.
+                };
                 b.angle = if snap {
                     (angle / 5.).round() * 5.
                 } else {
@@ -180,16 +186,35 @@ impl Studio {
                     scale: k.scale,
                     points: k.points,
                     layer: Some((d.layer, t)),
+                    target: None,
                 },
             ));
         }
         let p = self
             .effect
             .event_pose(ed.track?, ed.event?, ed.art.binding, self.tick)?;
+        if self.instance_lane_open() {
+            let (_, x) = ed.selected_glyph(self.effect.simulation_report()?)?;
+            let target = ed.local_target(x)?;
+            let transform = target.transform(&b.score).cloned().unwrap_or_default();
+            return Some((
+                p,
+                Handles {
+                    shape: Glyph::Ring,
+                    offset: transform.offset,
+                    angle: transform.angle,
+                    scale: transform.scale,
+                    points: vec![],
+                    layer: None,
+                    target: Some(target),
+                },
+            ));
+        }
         Some((
             p,
             Handles {
                 shape: b.shape,
+                target: None,
                 offset: b.offset,
                 angle: b.angle,
                 scale: b.scale,
@@ -224,6 +249,14 @@ impl Studio {
                 self.message = "每层最多 32 个关键帧。".into();
                 return;
             }
+        } else if let Some(target) = next.target {
+            let Some(a) = target.transform_mut(&mut b.score) else {
+                self.message = "修改已失配或超过 1024 个局部修改上限。".into();
+                return;
+            };
+            a.offset = next.offset;
+            a.angle = next.angle;
+            a.scale = next.scale;
         } else {
             b.offset = next.offset;
             b.angle = next.angle;
@@ -244,6 +277,9 @@ impl Studio {
             )
         });
         let camera = self.camera;
+        if self.instance_lane_open() && self.marquee(ui, r) {
+            return;
+        }
         if pressed
             && !self.contact.physics.art.hidden
             && let Some(start) = start.filter(|p| rect.contains(*p))
@@ -275,7 +311,15 @@ impl Studio {
             }
             if !down {
                 let d = self.contact.physics.art.drag.take().unwrap();
-                self.commit_handles(d);
+                if d.next == d.previous
+                    && self.instance_lane_open()
+                    && r.clicked()
+                    && let Some(pos) = pos
+                {
+                    self.pick_member(r, pos, false);
+                } else {
+                    self.commit_handles(d);
+                }
             }
             return;
         }
@@ -283,6 +327,10 @@ impl Studio {
         let Some(pos) = pos.filter(|_| r.clicked() && !self.contact.physics.art.hidden) else {
             return;
         };
+        if self.instance_lane_open() {
+            self.pick_member(r, pos, false);
+            return;
+        }
         if shift
             && self.contact.physics.art.points
             && let Some((p, b)) = self.glyph_target()
@@ -368,7 +416,10 @@ impl Studio {
         };
         let at = |v| project(camera, r, v);
         let center = ed.selected_glyph(report);
-        if !ed.art.hidden {
+        if self.instance_lane_open() && !ed.art.hidden {
+            self.members_overlay(p, r, camera);
+        }
+        if !ed.art.hidden && !self.instance_lane_open() {
             let mut path = Vec::new();
             for s in t
                 .samples
@@ -516,13 +567,31 @@ impl Studio {
             p.circle_filled(c + dir * RING, 4.5, BLUE);
             p.line_segment([c + vec2(RING, -5.), corner], (1., MINT));
             p.rect_filled(Rect::from_center_size(corner, vec2(11., 11.)), 2., MINT);
-            p.text(
-                c + vec2(0., RING + 9.),
-                egui::Align2::CENTER_TOP,
-                format!("{:.1}° · {:.2}×", new.angle, new.scale),
-                egui::FontId::proportional(13.),
-                Color32::WHITE,
-            );
+            let label = if let Some(target) = &new.target {
+                format!(
+                    "#{}  {}   {:.1}° / {:.2}×",
+                    t.id,
+                    if target.one() { "本次" } else { "整簇" },
+                    new.angle,
+                    new.scale
+                )
+            } else {
+                format!("{:.1}° · {:.2}×", new.angle, new.scale)
+            };
+            let galley = p.layout_no_wrap(label, egui::FontId::proportional(13.), Color32::WHITE);
+            let mut anchor = c + vec2(0., RING + 9.);
+            if anchor.y + galley.size().y > r.bottom() {
+                anchor.y = c.y - RING - 9. - galley.size().y;
+            }
+            let bounds = egui::Align2::CENTER_TOP.anchor_size(anchor, galley.size());
+            if new.target.is_some() {
+                p.rect_filled(
+                    bounds.expand2(vec2(5., 2.)),
+                    3.,
+                    Color32::from_black_alpha(182),
+                );
+            }
+            p.galley(bounds.min, galley, Color32::WHITE);
         }
     }
 }

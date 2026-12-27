@@ -33,7 +33,9 @@ impl Studio {
         let plume = self.tab == Tab::Bones && self.rig.page == 12 && !self.tools.load;
         let adapting = self.tab == Tab::Bones && self.rig.page == 11 && !self.tools.load;
         let posed = self.tab == Tab::Bones && matches!(self.rig.page, 8..=10) && !self.tools.load;
-        let graph_height = if self.design_motion_open() && !self.tools.load {
+        let graph_height = if self.instance_lane_open() && !self.tools.load {
+            (ctx.content_rect().height() * 0.135).clamp(94., 141.)
+        } else if self.design_motion_open() && !self.tools.load {
             (ctx.content_rect().height() * 0.13).clamp(82., 134.)
         } else if adapting {
             66.
@@ -131,6 +133,11 @@ impl Studio {
                                 ui.colored_label(MINT,if r["pattern"].is_object(){"色条调延迟 · 白点调时长"}else{"点击定位 · 拖动色条改延迟"});return;
                             }
                             if self.design_motion_open(){ui.colored_label(MINT,"交互面转角   ·   拖菱形改时刻   ·   双击加帧");return;}
+                            if self.instance_lane_open(){
+                                if ui.available_width()>285.{ui.colored_label(MINT,"拖条改节奏 · 双击改源 · Ctrl 多选");}
+                                else if ui.available_width()>92.{ui.colored_label(MINT,"拖条改节奏");}
+                                return;
+                            }
                             if self.independent_open(){
                                 let name=if self.glyph_open(){"粒子事件"}else{"碰撞时刻"};
                                 if ui.available_width()>245.{ui.colored_label(MINT,format!("{name}   ·   点标记定位   ·   滚轮缩放"));}

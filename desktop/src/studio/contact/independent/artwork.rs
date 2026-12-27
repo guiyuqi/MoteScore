@@ -27,6 +27,7 @@ const SHAPES: [(Glyph, &str); 6] = [
 #[derive(Default)]
 pub(in crate::studio::contact) struct Editor {
     pub tail: bool,
+    pub ensemble: ensemble::Editing,
     pub binding: usize,
     pub solo: bool,
     pub repeat: bool,
@@ -41,7 +42,7 @@ pub(in crate::studio::contact) struct Editor {
     enter: bool,
 }
 
-fn tier(t: Tier) -> &'static str {
+pub(super) fn tier(t: Tier) -> &'static str {
     match t {
         Tier::Full => "完整",
         Tier::Outline => "轮廓",
@@ -54,7 +55,7 @@ fn tier(t: Tier) -> &'static str {
         Tier::Empty => "未采到点",
     }
 }
-fn choose_instance(ed: &mut Inspector, r: &SimulationReport, item: &Instance) {
+pub(super) fn choose_instance(ed: &mut Inspector, r: &SimulationReport, item: &Instance) {
     ed.select(&r.tracks[item.track], Some(item.event));
     ed.art.binding = item.binding;
 }
@@ -439,6 +440,10 @@ impl Studio {
             self.clip_shortcuts(ctx);
             return;
         }
+        if self.instance_lane_open() {
+            self.ensemble_shortcuts(ctx);
+            return;
+        }
         let copy = ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::D));
         let remove = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Delete));
         if !copy && !remove {
@@ -517,8 +522,18 @@ impl Studio {
         if let Some((a, b)) = self.clip_bounds() {
             return Some((a, b));
         }
-        let (_, x) = ed.selected_glyph(self.effect.simulation_report()?)?;
+        let r = self.effect.simulation_report()?;
+        let (_, x) = ed.selected_glyph(r)?;
         let last = self.doc["timeline"]["duration_ticks"].as_u64()? as u32 - 1;
+        if ed.art.ensemble.grouped() && !ed.art.solo && x.group.is_some() {
+            let range = r
+                .instances
+                .iter()
+                .filter(|s| ed.same_rule(r, s) && s.group == x.group && s.start <= last)
+                .map(|s| (s.start, s.end.min(last)))
+                .reduce(|(a, b), (u, v)| (a.min(u), b.max(v)));
+            return range;
+        }
         (x.start <= last && x.end >= x.start).then_some((x.start, x.end.min(last)))
     }
     pub(super) fn glyph_panel(&mut self, ui: &mut Ui, p: &mut Program) {
@@ -541,7 +556,13 @@ impl Studio {
             return;
         };
         let mut jump = None;
-        if let Some(t) = ed.selected(r).filter(|t| t.emitter == ed.emitter) {
+        if !e.events.is_empty() {
+            ed.art.ensemble.scope_buttons(ui);
+        } else {
+            ed.art.ensemble = Default::default();
+        }
+        let rule = ed.art.ensemble.rule();
+        if rule && let Some(t) = ed.selected(r).filter(|t| t.emitter == ed.emitter) {
             let choices: Vec<_> = t
                 .events
                 .iter()
@@ -572,25 +593,27 @@ impl Studio {
                 ed.choose_event(r, t, i);
                 jump = Some(t.events[i].tick);
             }
-        } else {
+        } else if rule {
             ui.small("尚无事件，仍可提前设定规则。");
         }
-        ui.horizontal_wrapped(|ui| {
-            if e.events.len() < 16 && button(ui, "添加图案") {
-                add_binding(ed, r, e, &p.surfaces);
-            }
-            if !e.events.is_empty() {
-                ed.art.binding = ed.art.binding.min(e.events.len() - 1);
-                if e.events.len() < 16 && button(ui, "复制图案") {
-                    e.events.push(e.events[ed.art.binding].clone());
-                    ed.art.binding = e.events.len() - 1;
+        if rule {
+            ui.horizontal_wrapped(|ui| {
+                if e.events.len() < 16 && button(ui, "添加图案") {
+                    add_binding(ed, r, e, &p.surfaces);
                 }
-                if button(ui, "删除图案") {
-                    e.events.remove(ed.art.binding);
-                    ed.art.binding = ed.art.binding.saturating_sub(1);
+                if !e.events.is_empty() {
+                    ed.art.binding = ed.art.binding.min(e.events.len() - 1);
+                    if e.events.len() < 16 && button(ui, "复制图案") {
+                        e.events.push(e.events[ed.art.binding].clone());
+                        ed.art.binding = e.events.len() - 1;
+                    }
+                    if button(ui, "删除图案") {
+                        e.events.remove(ed.art.binding);
+                        ed.art.binding = ed.art.binding.saturating_sub(1);
+                    }
                 }
-            }
-        });
+            });
+        }
         if e.events.is_empty() {
             ui.small(
                 "在轨迹或时间轴选中一次事件，点「添加图案」。规则会用于这个发射器下的同类事件。",
@@ -600,6 +623,7 @@ impl Studio {
             }
             return;
         }
+        ed.art.binding = ed.art.binding.min(e.events.len() - 1);
         let titles: Vec<_> = e
             .events
             .iter()
@@ -640,6 +664,16 @@ impl Studio {
             }
         }
         let b = &mut e.events[ed.art.binding];
+        if !rule {
+            ed.art.points = false;
+            let target = ed.ensemble_panel(ui, r, b, self.tick, &mut self.message);
+            if let Some(t) = target.or(jump) {
+                self.jump(
+                    t.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),
+                );
+            }
+            return;
+        }
         ui.horizontal_wrapped(|ui| {
             hit(ui.checkbox(&mut b.enabled, "启用"), "启用图案");
             hit(ui.checkbox(&mut ed.art.solo, "独奏"), "独奏图案");
@@ -658,6 +692,7 @@ impl Studio {
                 ui.small(format!("{n} 层 · {}t", b.life));
                 if button(ui, "移除片段") {
                     b.clip = None;
+                    ensemble::remap(&mut b.score, |_| None);
                 }
             });
         } else if button(ui, "建立动画片段") {
@@ -756,6 +791,15 @@ pub(in crate::studio::contact) fn summary(
     r: &SimulationReport,
     ed: &mut Inspector,
 ) -> Option<u32> {
+    if r.orphans > 0 {
+        ui.colored_label(
+            Color32::GOLD,
+            format!(
+                "{} 个实例暂未匹配。切到「图案 / 仅这一次 / 联合预算」检查。",
+                r.orphans
+            ),
+        );
+    }
     if r.instances.is_empty() {
         return None;
     }

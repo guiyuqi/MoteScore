@@ -106,6 +106,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "bin65",
+        "水镜 · 并蒂",
+        include_bytes!("../../../examples/bin65.mcfx.json"),
+    ),
+    (
+        "duo65",
+        "水镜 · 双生",
+        include_bytes!("../../../examples/duo65.mcfx.json"),
+    ),
+    (
+        "hua_a",
+        "花时 · 原版",
+        include_bytes!("../../../examples/hua_a.mcfx.json"),
+    ),
+    (
+        "hua_b",
+        "花时 · 编排",
+        include_bytes!("../../../examples/hua_b.mcfx.json"),
+    ),
+    (
+        "hua_c",
+        "花时 · 联合预算",
+        include_bytes!("../../../examples/hua_c.mcfx.json"),
+    ),
+    (
+        "late65",
+        "单朵晚开",
+        include_bytes!("../../../examples/late65.mcfx.json"),
+    ),
+    (
+        "pair65",
+        "双滴共环",
+        include_bytes!("../../../examples/pair65.mcfx.json"),
+    ),
+    (
+        "space65",
+        "群花让位",
+        include_bytes!("../../../examples/space65.mcfx.json"),
+    ),
+    (
         "hua64",
         "水镜 · 花时",
         include_bytes!("../../../examples/hua64.mcfx.json"),

@@ -62,6 +62,11 @@ use std::{
 
 fn mirror_preview(id: &str) -> Option<u32> {
     match id {
+        "bin65" | "duo65" => Some(214),
+        "hua_a" | "hua_b" | "hua_c" => Some(211),
+        "pair65" => Some(209),
+        "space65" => Some(204),
+        "late65" => Some(143),
         "hua64" => Some(151),
         "lot_a" | "lot_b" | "lot_c" => Some(143),
         "chu64" => Some(154),
@@ -1062,7 +1067,10 @@ impl Studio {
             Some("spin62") => (0.55, 0.33, 0.91),
             Some("mark63" | "star64") => (0.88, 0.27, 0.98),
             Some("ring63" | "ripple6" | "petal64") => (0.28, 0.65, 1.02),
-            Some("hua64" | "chu64" | "lot_a" | "lot_b" | "lot_c") => (0.21, 0.42, 0.91),
+            Some(
+                "bin65" | "duo65" | "hua_a" | "hua_b" | "hua_c" | "late65" | "pair65" | "space65"
+                | "hua64" | "chu64" | "lot_a" | "lot_b" | "lot_c",
+            ) => (0.21, 0.42, 0.91),
             Some("slian" | "yiban" | "pour_a" | "pour_b" | "pour_c" | "silk63") => {
                 (0.21, 0.42, 0.91)
             }
@@ -2453,6 +2461,9 @@ mod tests {
                     } else if mode == "surface62" {
                         app.choose_tab(Tab::View);
                         app.surface_preview();
+                    } else if mode == "group65" {
+                        app.choose_tab(Tab::View);
+                        app.group_preview();
                     } else if mode == "clip64" {
                         app.choose_tab(Tab::View);
                         app.clip_preview();

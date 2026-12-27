@@ -29,7 +29,14 @@ fn process_exit_leaves_only_completed_drafts_recoverable() -> Result<()> {
         std::process::exit(81);
     }
     let dir = test_directory("recovery-exit")?;
-    let code = std::process::Command::new(std::env::current_exe()?)
+    // Another cargo invocation can replace an in-use test binary. Linux then
+    // appends " (deleted)" to current_exe(). Re-exec the live inode so the
+    // crash simulation runs exactly the same revision as its parent.
+    #[cfg(target_os = "linux")]
+    let executable = Path::new("/proc/self/exe");
+    #[cfg(not(target_os = "linux"))]
+    let executable = std::env::current_exe()?;
+    let code = std::process::Command::new(executable)
         .args([
             "--exact",
             "studio::recovery::tests::process_exit_leaves_only_completed_drafts_recoverable",

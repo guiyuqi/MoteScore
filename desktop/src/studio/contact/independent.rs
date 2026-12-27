@@ -8,6 +8,7 @@ use mcfx::effect::contact::independent::{
 pub(super) mod artwork;
 pub(super) mod clip;
 mod debugger;
+pub(super) mod ensemble;
 mod skin;
 const LOOK: usize = 7;
 pub(super) const GLYPH: usize = 8;
@@ -328,6 +329,7 @@ impl Studio {
                 || self.contact.drag.is_some()
                 || self.contact.physics.drag.is_some()
                 || self.contact.physics.art.drag.is_some()
+                || self.contact.physics.art.ensemble.dragging()
                 || self
                     .contact
                     .physics

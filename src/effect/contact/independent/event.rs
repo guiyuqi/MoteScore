@@ -17,7 +17,11 @@ use std::collections::HashMap;
 use std::f64::consts::TAU;
 
 mod clip;
+mod joint;
+mod score;
 pub use clip::{Clip, ClipLayer, CurveEase, LayerStats, PoseKey};
+use score::Layout;
+pub use score::{Accent, EventGroup, GroupMotion, InstanceEdit, Score, cluster};
 choices!(Attach, World, Surface, Particle);
 choices!(Direction, Normal, Velocity, Up);
 choices!(Glyph, Ring, Lotus, Thread, Star, Draw, Pattern);
@@ -62,6 +66,8 @@ pub struct Binding {
     pub cooldown: u32,
     pub max_active: u32,
     pub replace: bool,
+    #[serde(skip_serializing_if = "Score::is_default")]
+    pub score: Score,
 }
 impl Default for Binding {
     fn default() -> Self {
@@ -96,11 +102,19 @@ impl Default for Binding {
             cooldown: 0,
             max_active: 16,
             replace: true,
+            score: Score::default(),
         }
     }
 }
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Instance {
+    pub key: String,
+    pub group: Option<usize>,
+    pub saved: usize,
+    pub contested: usize,
+    pub shared: usize,
+    #[serde(skip)]
+    layout: Layout,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub layers: Vec<LayerStats>,
     #[serde(skip)]
@@ -170,6 +184,7 @@ impl Binding {
                 && (1..=128).contains(&self.max_active),
             "独立粒子事件图案的触发器、交互面、外观或预算参数无效"
         );
+        self.score.validate()?;
         if let Some(c) = &self.clip {
             ensure!(self.pattern.is_none(), "动画片段不能同时嵌套外部图案");
             c.validate()?;
@@ -191,19 +206,17 @@ impl Binding {
         };
         Ok(Some(asset.capture(self.count as usize)?))
     }
-    fn pose(&self, e: &Effect, p: &Program, tr: &Track, h: &Record, tick: u32) -> EventPose {
-        self.pose_at(e, p, tr, h, tick, self.attach)
-    }
     fn pose_at(
         &self,
         e: &Effect,
         p: &Program,
         tr: &Track,
-        h: &Record,
+        inst: &Instance,
         tick: u32,
         attach: Attach,
     ) -> EventPose {
-        let start = h.tick + self.delay;
+        let h = &tr.events[inst.event];
+        let start = inst.start;
         let t = tick.clamp(start, start + self.life - 1);
         let age = (t - start) as f64;
         let n = unit(match self.direction {
@@ -236,10 +249,14 @@ impl Binding {
         origin = add(origin, mul(h.velocity, self.inherit_velocity * age));
         let [u, n, v] = axes;
         let mut center = origin;
-        for (axis, d) in axes.into_iter().zip(self.offset) {
+        for (axis, d) in axes
+            .into_iter()
+            .zip(add(self.offset, inst.layout.at(t - start)))
+        {
             center = add(center, mul(axis, d * ratio));
         }
         let scale = self.scale
+            * inst.layout.transform.scale
             * ratio
             * (1. + (self.grow - 1.) * age / self.life.saturating_sub(1).max(1) as f64)
             * (1. + norm(h.velocity) * self.speed_gain);
@@ -251,7 +268,7 @@ impl Binding {
             n,
             v,
             scale,
-            angle: self.angle + self.spin * age,
+            angle: self.angle + self.spin * age + inst.layout.transform.angle,
         }
     }
 }
@@ -289,7 +306,15 @@ impl Effect {
             .get(tr.emitter)?
             .events
             .get(binding)?;
-        b.matches(p, h).then(|| b.pose(self, p, tr, h, tick))
+        let inst = self.event_instance(track, event, binding)?;
+        b.matches(p, h)
+            .then(|| b.pose_at(self, p, tr, inst, tick, b.attach))
+    }
+    fn event_instance(&self, track: usize, event: usize, binding: usize) -> Option<&Instance> {
+        self.simulation_report()?
+            .instances
+            .iter()
+            .find(|i| i.track == track && i.event == event && i.binding == binding)
     }
     /// Reserved world positions before a separate scene-level LOD pass.
     pub fn event_points(&self, instance: usize, tick: u32) -> Vec<Vec3> {
@@ -416,6 +441,8 @@ struct Proposal {
     binding: usize,
     start: u32,
     speed: f64,
+    key: String,
+    layout: Layout,
 }
 #[derive(Default)]
 struct Active {
@@ -482,9 +509,16 @@ pub(super) fn reserve(
             }
         }
     }
+    let mut groups = HashMap::<(usize, usize), HashMap<String, usize>>::new();
     for tr in &r.tracks {
+        let mut occurrences = HashMap::new();
         let cfg = &sim.emitters[tr.emitter];
         for (event, h) in tr.events.iter().enumerate() {
+            let count = occurrences
+                .entry((h.event as u8, h.surface))
+                .or_insert(0usize);
+            let occurrence = *count;
+            *count += 1;
             for (binding, b) in cfg
                 .events
                 .iter()
@@ -495,7 +529,17 @@ pub(super) fn reserve(
                     queue.len() < 65536,
                     "事件图案请求超过 65536，请缩小粒子范围或降低发射频率"
                 );
+                let key = score::key(tr, event, p, occurrence);
+                if !b.score.groups.is_empty() || !b.score.edits.is_empty() {
+                    let old = groups
+                        .entry((tr.emitter, binding))
+                        .or_default()
+                        .insert(key.clone(), queue.len());
+                    ensure!(old.is_none(), "事件身份冲突，请检查发射器随机种子");
+                }
                 queue.push(Proposal {
+                    key,
+                    layout: Layout::default(),
                     track: tr.id,
                     event,
                     binding,
@@ -505,12 +549,27 @@ pub(super) fn reserve(
             }
         }
     }
+    for (emitter, cfg) in sim.emitters.iter().enumerate() {
+        for (binding, b) in cfg.events.iter().enumerate() {
+            if !b.score.groups.is_empty() || !b.score.edits.is_empty() {
+                let items = groups.remove(&(emitter, binding)).unwrap_or_default();
+                score::arrange(&b.score, &items, &mut queue, r);
+            }
+        }
+    }
+    for q in &mut queue {
+        q.start = q
+            .start
+            .saturating_add_signed(q.layout.transform.delay)
+            .max(r.tracks[q.track].events[q.event].tick);
+    }
     queue.sort_by(|a, b| {
         a.start
             .cmp(&b.start)
             .then_with(|| b.speed.total_cmp(&a.speed))
     });
     let mut state = HashMap::<_, Active>::new();
+    let mut joint = joint::Joint::new(e.duration);
     for q in queue {
         let tr = &r.tracks[q.track];
         let cfg = &sim.emitters[tr.emitter];
@@ -521,6 +580,12 @@ pub(super) fn reserve(
         let active = state.entry(key).or_default();
         let start = q.start;
         let mut inst = Instance {
+            key: q.key,
+            saved: 0,
+            contested: 0,
+            shared: 0,
+            group: q.layout.group,
+            layout: q.layout,
             base: INDEX | ((r.instances.len() as u32) << 5),
             layers: vec![],
             track: q.track,
@@ -533,7 +598,9 @@ pub(super) fn reserve(
             clipped: 0,
             position: h.position,
         };
-        if let Some(tier) = active.reject(b, start, h) {
+        if inst.layout.muted {
+            inst.tier = Tier::Empty;
+        } else if let Some(tier) = active.reject(b, start, h) {
             inst.tier = tier;
         } else if start < e.duration
             && (budget.total >= p.max_events || budget.starts[start as usize] >= p.per_tick)
@@ -545,14 +612,20 @@ pub(super) fn reserve(
                 e,
                 p,
                 tr,
-                h,
                 b,
                 clip: c,
                 layer: layers[tr.emitter],
                 shade: paint::inherited(cfg, tr, h, p),
             };
+            let schedule = if inst.layout.moving() {
+                &clip::Schedule::moving(c, b)
+            } else {
+                &schedules[&key]
+            };
+            let index = r.instances.len();
+            let mut dest = joint.destination(b, index, &inst, pending);
             r.budget_dropped +=
-                plan.reserve(&schedules[&key], &mut inst, &mut budget, pending, &mut work)?;
+                plan.reserve(schedule, &mut inst, &mut budget, &mut dest, &mut work)?;
             r.clipped += inst.clipped;
         } else {
             let mut frames = Vec::new();
@@ -599,7 +672,7 @@ pub(super) fn reserve(
                 let index = inst.base;
                 let (shade, grain) = paint::inherited(cfg, tr, h, p);
                 for (t, width) in frames {
-                    let pose = b.pose(e, p, tr, h, t);
+                    let pose = b.pose_at(e, p, tr, &inst, t, b.attach);
                     if inst.emitted == 0 {
                         inst.position = pose.center;
                     }
@@ -634,6 +707,9 @@ pub(super) fn reserve(
                         if let Some(ink) = &b.ink {
                             ink.apply(&mut dust);
                         }
+                        for (v, a) in dust.color.iter_mut().zip(inst.layout.transform.tint) {
+                            *v *= a
+                        }
                         let dot = Dot {
                             layer: layers[tr.emitter],
                             index: index + k as u32,
@@ -665,7 +741,7 @@ pub(super) fn reserve(
         }
         r.instances.push(inst);
     }
-    Ok(())
+    joint.finish(sim, r, pending, &mut budget)
 }
 pub(super) struct Capacity {
     pub total: u32,

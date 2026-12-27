@@ -410,7 +410,9 @@ fn replay_outliers(
                 )?;
                 match packs[0].0 {
                     "slian" | "pour_a" | "ring63" => check_lotus_probe(&data),
-                    "hua64" | "lot_a" | "ripple6" => steady::main_thread(&data),
+                    "hua64" | "lot_a" | "ripple6" | "bin65" | "hua_a" | "late65" => {
+                        steady::main_thread(&data)
+                    }
                     _ => {}
                 }
                 check_fences(
@@ -498,6 +500,27 @@ fn check_environment_timing(
             .all(|w| w.contains("刻标记间隔超过") || w.contains("帧超过 50 ms"))
     );
     match packs[0].0 {
+        "hua_a" => {
+            assert_eq!(gaps, [("hua_c", "top", 29, "发射与调度")]);
+            assert!(frames.is_empty());
+            let row = report
+                .rows
+                .iter()
+                .find(|r| r.id == "hua_c" && r.view == "top")
+                .unwrap();
+            let gap = &row.clocks[0].stalls[0];
+            assert_eq!(gap.server_pause_ms, Some(56.099));
+            assert_eq!(gap.intervals["elapsedMs"], 110.389);
+            assert_eq!(report.warnings.len(), 1);
+        }
+        "late65" => {
+            assert!(gaps.is_empty());
+            assert_eq!(
+                frames,
+                [("pair65", "front", 123, 56.026, "G1PauseRemark 重合 39.9 ms")]
+            );
+            assert_eq!(report.warnings.len(), 1);
+        }
         "hua64" => {
             assert_eq!(
                 gaps,
@@ -698,6 +721,9 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
             | "hua64"
             | "lot_a"
             | "ripple6"
+            | "bin65"
+            | "hua_a"
+            | "late65"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -757,7 +783,9 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
                 check_fences(&data, expected, report.plan.length, id, view, &phase)?;
                 match packs[0].0 {
                     "slian" | "pour_a" | "ring63" => check_lotus_probe(&data),
-                    "hua64" | "lot_a" | "ripple6" => steady::main_thread(&data),
+                    "hua64" | "lot_a" | "ripple6" | "bin65" | "hua_a" | "late65" => {
+                        steady::main_thread(&data)
+                    }
                     _ => {}
                 }
             }
@@ -1056,13 +1084,14 @@ fn validate_release_study<const N: usize>(
     // always keeps the filmed source in the last slot of the first pair.
     let birds = matches!(
         pairs[0].0,
-        "birds" | "water" | "roof" | "reed" | "bloom" | "time"
+        "birds" | "water" | "roof" | "reed" | "bloom" | "time" | "duel"
     );
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
+            _ if env == "MCFX_BINDI_STUDY" => 320,
             "water" | "swallow" | "roof" | "reed" | "bloom" | "drop" | "time" | "petals" => 320,
             "practice" if matches!(env, "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY") => 264,
             "ramp" | "practice" if env == "MCFX_BAMBOO_STUDY" => 264,
@@ -1075,6 +1104,15 @@ fn validate_release_study<const N: usize>(
         };
         assert_eq!(plan.length, expected_length);
         assert_eq!(plan.shots.len(), 27);
+        if env == "MCFX_BINDI_STUDY" {
+            assert!(
+                [
+                    131, 135, 138, 141, 143, 158, 174, 199, 204, 207, 211, 219, 227
+                ]
+                .iter()
+                .all(|t| plan.shots.contains(t))
+            );
+        }
         if env == "MCFX_BLOSSOM_STUDY" {
             let marks: &[usize] = match name {
                 "time" | "petals" => &[120, 131, 135, 138, 143, 148, 151, 158, 199, 207, 211, 227],
@@ -1132,6 +1170,8 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_BINDI_STUDY", "practice") => Some("pair65"),
+            ("MCFX_BINDI_STUDY", "timing") => Some("hua_b"),
             ("MCFX_BLOSSOM_STUDY", "practice") => Some("star64"),
             ("MCFX_BLOSSOM_STUDY", "petals") => Some("lot_b"),
             ("MCFX_LOTUS_STUDY", "practice") => Some("mark63"),
@@ -1171,7 +1211,10 @@ fn validate_release_study<const N: usize>(
         movie["sha256"],
         pack::hash(&fs::read(dir.join(movie_pack))?)
     );
-    if matches!(env, "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY") {
+    if matches!(
+        env,
+        "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY" | "MCFX_BINDI_STUDY"
+    ) {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
     }
@@ -1534,5 +1577,103 @@ fn blossom64_four_views_layers_and_movie_match_every_tick() -> Result<()> {
             ("practice", "ripple6", "petal64"),
         ],
         "time/legacy/hua64-1.21.8.zip",
+    )
+}
+
+#[test]
+fn bindi65_four_views_scores_and_movie_match_every_tick() -> Result<()> {
+    if let Some(folder) = std::env::var_os("MCFX_BINDI_STUDY") {
+        let root = PathBuf::from(folder);
+        let read =
+            |s: &str| -> Result<Value> { Ok(serde_json::from_slice(&fs::read(root.join(s))?)?) };
+        let ledger = read("gaps.json")?;
+        let mut rows = read("diagnosis.json")?.as_array().unwrap().clone();
+        assert_eq!(rows.len(), 32);
+        // The first checkpoint was taken across a real client disconnect.
+        // Do not reuse any incomplete pass, even if it left server telemetry.
+        for (name, file, n, reused) in [
+            ("duel", "part", 16, 1),
+            ("timing", "pass-one", 24, 1),
+            ("practice", "part", 24, 12),
+        ] {
+            let start = read(&format!("{name}/{file}.json"))?;
+            let finished = read(&format!("{name}/checkpoint.json"))?;
+            let status = read(&format!("{name}/verified.json"))?;
+            let resumed = read(&format!("{name}/resumed.json"))?;
+            assert_eq!(status["verified"], n);
+            assert_eq!(status["pending"], json!([]));
+            assert_eq!(status["needsRollback"], false);
+            assert_eq!(resumed["reused"], reused);
+            assert_eq!(finished["passes"].as_object().unwrap().len(), n);
+            assert_eq!(start["plan"], finished["plan"]);
+            let saved = start["passes"].as_object().unwrap();
+            assert_eq!(saved.len(), reused);
+            for (id, pass) in saved {
+                assert_eq!(finished["passes"][id], *pass);
+            }
+            for stage in ["recheck", "quiet"] {
+                let path = format!("{name}/{stage}/diagnosis.json");
+                if root.join(&path).is_file() {
+                    rows.extend_from_slice(read(&path)?.as_array().unwrap());
+                }
+            }
+        }
+        assert_eq!(ledger["runs"].as_array().unwrap(), &rows);
+        assert_eq!(ledger["blocked"], false);
+        assert_eq!(ledger["repeated"], json!([]));
+        assert_eq!(rows.len(), 44);
+        assert_eq!(
+            rows.iter()
+                .map(|v| v["packets"].as_u64().unwrap())
+                .sum::<u64>(),
+            581334
+        );
+        for row in &rows[32..] {
+            assert_eq!(row["stalls"], json!([]));
+            assert_eq!(row["clientFrames"]["over"][0], 0);
+        }
+        let comparison = read("hua64.json")?;
+        assert_eq!(
+            comparison["nearPairs"]["counts"],
+            json!({"bin65":0,"duo65":1,"hua_a":99,"hua_b":10,"hua_c":1,"late65":99,"pair65":10,"space65":1})
+        );
+        assert_eq!(comparison["commands"], 13796);
+        assert_eq!(comparison["passes"].as_array().unwrap().len(), 8);
+        for (view, widths) in [
+            ("front", [116, 220, 215]),
+            ("side", [53, 44, 43]),
+            ("detail", [157, 294, 290]),
+            ("top", [50, 86, 84]),
+        ] {
+            for (id, width) in ["hua_a", "hua_b", "hua_c"].into_iter().zip(widths) {
+                let row = comparison["pinkPixels"]["rows"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|r| r["view"] == view && r["id"] == id && r["tick"] == 211)
+                    .unwrap();
+                assert_eq!(row["width"], width);
+            }
+        }
+        let movie = read("film.json")?;
+        assert_eq!(
+            movie["mp4Sha256"],
+            pack::hash(&fs::read(root.join("gallery/twins65.mp4"))?)
+        );
+        let passes = movie["passes"].as_array().unwrap();
+        for pass in passes {
+            assert_eq!(pass["markers"], 256);
+            assert_eq!(pass["traceSha256"], passes[0]["traceSha256"]);
+            assert_eq!(pass["deployment"]["sourceSha256"], movie["sha256"]);
+        }
+    }
+    validate_release_study(
+        "MCFX_BINDI_STUDY",
+        [
+            ("duel", "duo65", "bin65"),
+            ("timing", "hua_a", "hua_c"),
+            ("practice", "late65", "space65"),
+        ],
+        "../../bin65-1.21.8.zip",
     )
 }

@@ -1,4 +1,5 @@
 """Assemble a silent, one-frame-per-tick Observer study from consecutive exact passes."""
+from contextlib import contextmanager
 import hashlib
 import json
 from pathlib import Path
@@ -13,6 +14,30 @@ import lab
 import sampling
 
 
+@contextmanager
+def timed_study():
+    """Hold the CLI's shared lab lease for non-CLI captures, including rollback."""
+    import fcntl
+    import os
+    import signal
+
+    def interrupt(signum, frame):
+        signal.signal(signum, signal.SIG_DFL)
+        raise SystemExit("已中止录制，恢复实验部署")
+
+    with (lab.HOME_LAB / "lock").open("a+b") as lease:
+        fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lab.ensure_owner()
+        if not lab.running() or os.getenv("MCFX_TIMING") != "1":
+            raise RuntimeError("请先用 --timing 启动专用实验服，采集时设置 MCFX_TIMING=1")
+        previous = signal.signal(signal.SIGTERM, interrupt)
+        try:
+            with sampling.quiet_builds(True):
+                yield
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+
+
 def main(name="wing", folder="wings"):
     pack = ROOT / f"dist/{name}-1.21.8.zip"
     target = ROOT / "dist/studies" / folder
@@ -25,18 +50,19 @@ def main(name="wing", folder="wings"):
         src = work / "study.zip"
         shutil.copyfile(pack, src)
         info = lab.pack_info(src, name)
-        long_studies = {"pose", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror", "wind",
+        long_studies = {"pose", "twins65", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror", "wind",
                         "fall", "feather", "plume", "retarget"}
         duration = 260 if folder == "choreo" else 240 if folder in long_studies else 184
         if info["duration"] != duration or info["loop"]:
             raise ValueError(f"{name} 需要 {duration} 刻的一次性播放")
-        view = "detail" if duration == 184 or folder in {"lotus", "blossom"} else "front"
+        view = "detail" if duration == 184 or folder in {"lotus", "blossom", "twins65"} else "front"
         aim = 4.86 if folder == "wind" else 3.15
         length = {184: 192, 240: 256, 260: 288}[duration]
         meta = dict(sha256=info["sha256"], view=view, aim=aim, fps=20, passes=[])
+        main_timing = folder in {"blossom", "twins65"}
         trace = None
         with sampling.session(dict(views=[view], lighting="studio", aim=aim), work):
-            if folder == "blossom":
+            if main_timing:
                 import residency
                 deployment = residency.Deployment("auto", [(src, info)], work)
             else:
@@ -44,7 +70,7 @@ def main(name="wing", folder="wings"):
             for first in range(0, length, 32):
                 dest = work / str(first)
                 shots = list(range(first, first + 32))
-                if folder == "blossom":
+                if main_timing:
                     receipt = deployment.select(src, info)
                 data = sampling.capture_pass(view, aim, info, shots, length, dest, False)
                 current = [(f["packets"], f["requested"]) for f in data["fences"]]
@@ -52,7 +78,7 @@ def main(name="wing", folder="wings"):
                     raise RuntimeError("同一数据包逐刻发射数不一致，放弃合成")
                 trace = current
                 meta["passes"].append(dict(plan=data["plan"], camera=json.loads((dest/"camera.json").read_text())))
-                if folder == "blossom":
+                if main_timing:
                     from choreo_report import blossom_probe, lotus_probe
                     residency.annotate(data, receipt, dest)
                     lotus_probe(data)
@@ -72,14 +98,17 @@ def main(name="wing", folder="wings"):
         subprocess.run([ffmpeg,"-v","error","-framerate","20","-i",str(work/"%04d.png"),
                         "-an","-c:v","libx264","-threads","2","-crf","15","-pix_fmt","yuv420p",
                         "-movflags","+faststart",str(work/"wings.mp4")], check=True)
-        if folder == "blossom":
+        if main_timing:
             meta["mp4Sha256"] = hashlib.sha256((work/"wings.mp4").read_bytes()).hexdigest()
         (work/"wings.mp4").replace(target/f"{folder}.mp4")
         (target/"film.json").write_text(json.dumps(meta, indent=2) + "\n")
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["blossom"]:
+    if sys.argv[1:] == ["twins65"]:
+        with timed_study():
+            main("bin65", "twins65")
+    elif sys.argv[1:] == ["blossom"]:
         with sampling.quiet_builds(True):
             main("hua64", "blossom")
     elif sys.argv[1:] == ["lotus"]:
@@ -140,4 +169,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 1:
         main()
     else:
-        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo|lotus|blossom]")
+        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo|lotus|blossom|twins65]")

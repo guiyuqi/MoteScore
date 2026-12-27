@@ -395,6 +395,10 @@ impl Studio {
         rect: Rect,
         response: &egui::Response,
     ) {
+        if self.instance_lane_open() {
+            self.ensemble_lane(ui, rect, response);
+            return;
+        }
         let view = self.tools.view;
         let paint = ui.painter_at(rect);
         let x = |t| view.x(t, rect.left(), rect.width());
