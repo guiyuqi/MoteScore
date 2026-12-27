@@ -746,6 +746,10 @@ impl Studio {
                                     if assembly::hit(ui.selectable_label(self.contact_open() && !self.independent_open(), "空间交互").on_hover_text("编辑接触面、关联响应和触发时刻"),"空间交互"){self.toggle_contact();}
                                     if assembly::hit(ui.selectable_label(self.independent_open() && !self.design_active(), "粒子物理").on_hover_text("编辑本体和拖尾，在碰撞、脱离等事件上放置图案"), "粒子物理"){self.toggle_independent();}
                                     if self.can_open_spatial()
+                                        && assembly::hit(ui.button("运动引导").on_hover_text("沿路径行进、分流归队、预览交会并试算避让"),"运动引导") {
+                                        self.guidance_preview();
+                                    }
+                                    if self.can_open_spatial()
                                         && assembly::hit(ui.button("空间编排").on_hover_text("定位当前刻附近的一簇事件，在视口编辑群体造型与路径"),"空间编排") {
                                         self.spatial_preview();
                                     }

@@ -71,6 +71,7 @@ impl Studio {
             return;
         }
         let (rect, spatial_input) = self.spatial_lane(ui, rect, response);
+        let rect = self.guidance_band(ui, rect, response);
         let Some(r) = self.effect.simulation_report() else {
             return;
         };

@@ -97,12 +97,15 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("deng66","水镜 · 流灯"),("dual66","水镜 · 双灯"),("bank66","沿河排灯")]{
+                            for (id,name) in [("flow67","水镜 · 逐流"),("pass67","水镜 · 借道"),("line67","循线而行")]{
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                             ui.menu_button("水镜…",|ui|{
                                 for (group,ids) in [
-                                    ("流灯与双灯",&["deng66","dual66"][..]),
+                                    ("逐流与借道",&["flow67","pass67"][..]),
+                                    ("流灯对照",&["deng_a","deng_b","deng_c"]),
+                                    ("运动练习",&["line67","queue67","meet67"]),
+                                    ("流灯与双灯",&["deng66","dual66"]),
                                     ("并蒂对照",&["bin_a","bin_b","bin_c"]),
                                     ("空间练习",&["bank66","ring66","depth66"]),
                                     ("并蒂与双生",&["bin65","duo65"]),

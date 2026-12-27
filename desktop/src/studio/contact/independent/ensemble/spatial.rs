@@ -134,10 +134,9 @@ impl Studio {
         self.message =
             "选择机位查看当前簇的遮挡和余辉风险。点击「尝试改善构图」对比候选方案。".into();
     }
-    /// A 0.65 binding may omit dozens of defaults, including fields on
-    /// every source clip pose. Adding then removing a group key must restore
-    /// the original document, without rewriting those unrelated properties.
-    fn patch_keys(&mut self, edited: &Binding) -> bool {
+    /// Old bindings omit many defaults, including fields on every clip
+    /// pose. Touch only the edited group field, even for an empty key list.
+    fn patch_formation(&mut self, edited: &Binding) -> bool {
         let ed = &self.contact.physics;
         let (emitter, binding) = (ed.emitter, ed.art.binding);
         let Some(old) = self.effect.event_binding(emitter, binding) else {
@@ -148,13 +147,24 @@ impl Studio {
             .groups
             .iter()
             .zip(&edited.score.groups)
-            .position(|(a, b)| a.keys != b.keys)
+            .position(|(a, b)| a.keys != b.keys || a.guide != b.guide)
         else {
             return false;
         };
-        let keys = &edited.score.groups[index].keys;
+        let updated = &edited.score.groups[index];
         let mut expected = old.clone();
-        expected.score.groups[index].keys.clone_from(keys);
+        let (field, value) = if old.score.groups[index].guide != updated.guide {
+            expected.score.groups[index]
+                .guide
+                .clone_from(&updated.guide);
+            ("guide", updated.guide.as_ref().map(|g| json!(g)))
+        } else {
+            expected.score.groups[index].keys.clone_from(&updated.keys);
+            (
+                "keys",
+                (!updated.keys.is_empty()).then(|| json!(updated.keys)),
+            )
+        };
         if expected != *edited {
             return false;
         }
@@ -164,17 +174,17 @@ impl Studio {
         else {
             return false;
         };
-        if keys.is_empty() {
-            group.remove("keys");
+        if let Some(value) = value {
+            group.insert(field.into(), value);
         } else {
-            group.insert("keys".into(), json!(keys));
+            group.remove(field);
         }
         true
     }
 
     pub(in crate::studio::contact) fn patch_spatial_panel(&mut self, p: &Program) -> bool {
         let ed = &self.contact.physics;
-        if !self.instance_lane_open() || !ed.art.ensemble.space() {
+        if !self.instance_lane_open() || !(ed.art.ensemble.space() || ed.art.ensemble.guided()) {
             return false;
         }
         let Some(b) = p
@@ -185,11 +195,11 @@ impl Studio {
         else {
             return false;
         };
-        self.patch_keys(b)
+        self.patch_formation(b)
     }
 
     pub(in crate::studio::contact) fn store_spatial_binding(&mut self, b: Binding) {
-        if self.patch_keys(&b) {
+        if self.patch_formation(&b) {
             self.running = false;
             self.finish_edit();
         } else {

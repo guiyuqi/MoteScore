@@ -177,6 +177,41 @@
         {"if":{"required":["shape"],"properties":{"shape":{"const":"free"}}},"then":{"required":["points"],"properties":{"points":{"minItems":1}}}}
       ]
     },
+    "eventDetour":{
+      "type":"object","additionalProperties":false,"required":["key","start","end","offset"],
+      "properties":{
+        "key":{"$ref":"#/$defs/eventKey"},
+        "start":{"type":"integer","minimum":0,"maximum":4094},
+        "end":{"type":"integer","minimum":1,"maximum":4095},
+        "offset":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-16,"maximum":16}}
+      }
+    },
+    "eventGuidance":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "points":{"type":"array","maxItems":128,"not":{"minItems":1,"maxItems":1},"items":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-64,"maximum":64}}},
+        "start":{"type":"integer","minimum":0,"maximum":4094},
+        "end":{"type":"integer","minimum":1,"maximum":4095},
+        "ease":{"enum":["linear","step","smooth","ease_in","ease_out"]},
+        "speed":{"type":"number","minimum":0.05,"maximum":16},
+        "reverse":{"type":"boolean"},
+        "alternate":{"type":"boolean"},
+        "mode":{"enum":["hold","loop","ping_pong","return"]},
+        "spacing":{"type":"number","minimum":0,"maximum":16},
+        "delay":{"type":"integer","minimum":0,"maximum":64},
+        "blend":{"type":"integer","minimum":0,"maximum":64},
+        "weight":{"type":"number","minimum":0,"maximum":1},
+        "heading":{"enum":["keep","upright","velocity"]},
+        "smooth":{"type":"integer","minimum":0,"maximum":16},
+        "turn":{"type":"number","minimum":0,"maximum":180},
+        "bank":{"type":"number","minimum":0,"maximum":60},
+        "avoid":{"enum":["off","side","lift","time","auto"]},
+        "clearance":{"type":"number","minimum":0.01,"maximum":16},
+        "limit":{"type":"number","minimum":0,"maximum":16},
+        "locks":{"type":"array","maxItems":32,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":0,"maximum":4095}}},
+        "detours":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/eventDetour"}}
+      }
+    },
     "eventGroup":{
       "type":"object","additionalProperties":false,"required":["members"],
       "properties":{
@@ -190,7 +225,8 @@
         "unfold":{"type":"integer","minimum":0,"maximum":256},
         "shared":{"$ref":"#/$defs/eventLayerMask"},
         "keys":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/eventSpatialKey"}},
-        "stable":{"type":"boolean"}
+        "stable":{"type":"boolean"},
+        "guide":{"anyOf":[{"type":"null"},{"$ref":"#/$defs/eventGuidance"}]}
       }
     },
     "eventScore":{

@@ -159,7 +159,7 @@ fn ramp(c: V, t: f64) -> f64 {
         c[1] + (c[2] - c[1]) * (t * 2. - 1.)
     }
 }
-fn spline(p: &[V], t: f64) -> V {
+pub(super) fn spline(p: &[V], t: f64) -> V {
     let x = t * (p.len() - 1) as f64;
     let i = (x as usize).min(p.len() - 2);
     let (a, b, c, d) = (

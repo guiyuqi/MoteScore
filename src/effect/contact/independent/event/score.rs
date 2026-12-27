@@ -60,6 +60,8 @@ pub struct EventGroup {
     pub keys: Vec<SpatialKey>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub stable: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guide: Option<Guidance>,
 }
 impl Default for EventGroup {
     fn default() -> Self {
@@ -75,6 +77,7 @@ impl Default for EventGroup {
             shared: vec![],
             keys: vec![],
             stable: false,
+            guide: None,
         }
     }
 }
@@ -131,6 +134,11 @@ impl Score {
                 .extend(keys.iter().filter(|k| set.remove(k)).cloned());
         }
         self.groups.retain(|g| !g.members.is_empty());
+        for g in &mut self.groups {
+            if let Some(guide) = &mut g.guide {
+                guide.detours.retain(|d| g.members.contains(&d.key));
+            }
+        }
     }
     pub fn missing(&self, valid: &[String]) -> Vec<String> {
         let known = valid.iter().collect::<HashSet<_>>();
@@ -166,6 +174,9 @@ impl Score {
         ids.clear();
         for g in &self.groups {
             spatial::validate(&g.keys)?;
+            if let Some(guide) = &g.guide {
+                guide.validate()?;
+            }
             ensure!(
                 !g.name.trim().is_empty()
                     && g.name.chars().count() <= 48
@@ -219,6 +230,7 @@ pub(super) struct Layout {
     pub hidden: u8,
     pub shared: u8,
     pub slot: Option<spatial::Slot>,
+    pub flight: Vec<guidance::Frame>,
     drift: Vec3,
     unfold: u32,
 }
@@ -238,6 +250,9 @@ impl Layout {
         )
     }
     pub fn moving(&self) -> bool {
+        !self.flight.is_empty() || self.formation_moves()
+    }
+    pub fn formation_moves(&self) -> bool {
         self.slot.is_some_and(|s| s.keyed) || (self.unfold > 0 && self.drift != [0.; 3])
     }
     fn compose(&mut self, edit: &Accent) {

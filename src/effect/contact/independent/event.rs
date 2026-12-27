@@ -17,10 +17,14 @@ use std::collections::HashMap;
 use std::f64::consts::TAU;
 
 mod clip;
+mod guidance;
 mod joint;
 mod score;
 mod spatial;
 pub use clip::{Clip, ClipLayer, CurveEase, LayerStats, PoseKey};
+pub use guidance::{
+    Avoidance, Detour, Encounter, Guidance, GuidanceReport, GuideHeading, GuideTrack, TravelMode,
+};
 use score::Layout;
 pub use score::{Accent, EventGroup, GroupMotion, InstanceEdit, Score, cluster};
 pub use spatial::{Facing, SpatialFrame, SpatialKey, SpatialShape, SpatialSuggestion};
@@ -209,6 +213,24 @@ impl Binding {
         Ok(Some(asset.capture(self.count as usize)?))
     }
     fn pose_at(
+        &self,
+        e: &Effect,
+        p: &Program,
+        tr: &Track,
+        inst: &Instance,
+        tick: u32,
+        channel: (Attach, bool),
+    ) -> EventPose {
+        let mut pose = self.unguided_pose(e, p, tr, inst, tick, channel);
+        // Shared accents stay on the original event. Layer-specific
+        // attachments inherit the same world correction as the group root.
+        if !channel.1 && !inst.layout.flight.is_empty() {
+            let age = (tick.saturating_sub(inst.start) as usize).min(inst.layout.flight.len() - 1);
+            inst.layout.flight[age].apply(&mut pose, self, inst, age);
+        }
+        pose
+    }
+    fn unguided_pose(
         &self,
         e: &Effect,
         p: &Program,
@@ -585,36 +607,47 @@ pub(super) fn reserve(
             .cmp(&b.start)
             .then_with(|| b.speed.total_cmp(&a.speed))
     });
+    // Plan paths on every authored member, before visual admission. Index
+    // and stable slot order cannot depend on a per-tick budget or tier.
+    let mut instances = queue
+        .into_iter()
+        .enumerate()
+        .map(|(id, q)| {
+            let tr = &r.tracks[q.track];
+            let b = &sim.emitters[tr.emitter].events[q.binding];
+            Instance {
+                key: q.key,
+                saved: 0,
+                contested: 0,
+                shared: 0,
+                group: q.layout.group,
+                layout: q.layout,
+                base: INDEX | ((id as u32) << 5),
+                layers: vec![],
+                track: q.track,
+                event: q.event,
+                binding: q.binding,
+                start: q.start,
+                end: q.start + b.life - 1,
+                tier: Tier::Skipped,
+                emitted: 0,
+                clipped: 0,
+                position: tr.events[q.event].position,
+            }
+        })
+        .collect::<Vec<_>>();
+    guidance::bake(e, p, sim, r, &mut instances)?;
     let mut state = HashMap::<_, Active>::new();
     let mut joint = joint::Joint::new(e.duration);
-    for q in queue {
-        let tr = &r.tracks[q.track];
+    for mut inst in instances {
+        let tr = &r.tracks[inst.track];
         let cfg = &sim.emitters[tr.emitter];
-        let h = &tr.events[q.event];
-        let b = &cfg.events[q.binding];
-        let key = (tr.emitter, q.binding);
+        let h = &tr.events[inst.event];
+        let b = &cfg.events[inst.binding];
+        let key = (tr.emitter, inst.binding);
         let asset = assets.get(&key);
         let active = state.entry(key).or_default();
-        let start = q.start;
-        let mut inst = Instance {
-            key: q.key,
-            saved: 0,
-            contested: 0,
-            shared: 0,
-            group: q.layout.group,
-            layout: q.layout,
-            base: INDEX | ((r.instances.len() as u32) << 5),
-            layers: vec![],
-            track: q.track,
-            event: q.event,
-            binding: q.binding,
-            start,
-            end: start + b.life - 1,
-            tier: Tier::Skipped,
-            emitted: 0,
-            clipped: 0,
-            position: h.position,
-        };
+        let start = inst.start;
         if inst.layout.muted {
             inst.tier = Tier::Empty;
         } else if let Some(tier) = active.reject(b, start, h) {

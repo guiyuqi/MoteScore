@@ -5,6 +5,7 @@ use mcfx::effect::contact::independent::{
     Accent, Binding, EventGroup, GroupMotion, Instance, InstanceEdit, Score, cluster,
 };
 use std::collections::HashSet;
+pub(in crate::studio::contact) mod guidance;
 mod lane;
 mod panel;
 pub(in crate::studio::contact) mod spatial;
@@ -25,6 +26,7 @@ enum Page {
     Budget,
     Spatial,
     Views,
+    Guide,
 }
 
 pub(in crate::studio::contact) struct Editing {
@@ -37,6 +39,7 @@ pub(in crate::studio::contact) struct Editing {
     pub marquee: Option<(egui::Pos2, egui::Pos2)>,
     retime: Option<lane::Retime>,
     pub spatial: spatial::Desk,
+    pub guide: guidance::Desk,
 }
 impl Default for Editing {
     fn default() -> Self {
@@ -50,15 +53,22 @@ impl Default for Editing {
             marquee: None,
             retime: None,
             spatial: Default::default(),
+            guide: Default::default(),
         }
     }
 }
 impl Editing {
     pub(in crate::studio::contact) fn dragging(&self) -> bool {
-        self.marquee.is_some() || self.retime.is_some() || self.spatial.dragging()
+        self.marquee.is_some()
+            || self.retime.is_some()
+            || self.spatial.dragging()
+            || self.guide.drag.is_some()
     }
     pub(in crate::studio::contact) fn space(&self) -> bool {
         self.grouped() && matches!(self.page, Page::Spatial | Page::Views)
+    }
+    pub(in crate::studio::contact) fn guided(&self) -> bool {
+        self.grouped() && self.page == Page::Guide
     }
     pub(super) fn rule(&self) -> bool {
         self.scope == Scope::Rule
@@ -262,6 +272,13 @@ impl Studio {
     pub(super) fn ensemble_shortcuts(&mut self, ctx: &egui::Context) {
         use egui::{Key, Modifiers};
         let group = ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::G));
+        if !group
+            && self.contact.physics.art.ensemble.guided()
+            && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Delete))
+        {
+            self.delete_guide_node();
+            return;
+        }
         if !group && self.contact.physics.art.ensemble.space() {
             if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::K)) {
                 self.edit_spatial_key(false);

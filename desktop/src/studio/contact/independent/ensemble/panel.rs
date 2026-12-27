@@ -428,6 +428,7 @@ impl Inspector {
         &mut self,
         ui: &mut Ui,
         effect: &mcfx::effect::Effect,
+        snapshot: &[u8],
         b: &mut Binding,
         tick: u32,
         message: &mut String,
@@ -450,6 +451,7 @@ impl Inspector {
             s.marked.clear();
             s.retime = None;
             s.spatial = Default::default();
+            s.guide = Default::default();
         }
         let missing = if r.orphans > 0 {
             let valid = items.iter().map(|(_, x)| x.key.clone()).collect::<Vec<_>>();
@@ -537,13 +539,17 @@ impl Inspector {
                 (Page::Members, "成员"),
                 (Page::Spatial, "空间"),
                 (Page::Views, "机位"),
+                (Page::Guide, "引导"),
                 (Page::Budget, "联合预算"),
             ] {
-                if s.grouped() || !matches!(page, Page::Spatial | Page::Views) {
+                if s.grouped() || !matches!(page, Page::Spatial | Page::Views | Page::Guide) {
                     hit(ui.selectable_value(&mut s.page, page, label), label);
                 }
             }
         });
+        if !s.guided() {
+            s.guide.release();
+        }
         if !missing.is_empty() && s.page != Page::Budget {
             ui.colored_label(
                 WARN,
@@ -553,7 +559,7 @@ impl Inspector {
         ui.push_id(
             ("ensemble", slot, (s.page == Page::Design).then_some(&x.key)),
             |ui| match s.page {
-                Page::Spatial | Page::Views => {
+                Page::Spatial | Page::Views | Page::Guide => {
                     if !b.score.groups.is_empty() {
                         let current = b.score.group(&x.key);
                         let title = current.map_or_else(
@@ -601,9 +607,18 @@ impl Inspector {
                             group,
                             tick,
                         };
-                        jump = view
-                            .panel(ui, &mut s.spatial, b, s.page == Page::Views, message)
-                            .or(jump);
+                        jump = if s.guided() {
+                            view.guidance_panel(
+                                ui,
+                                &mut s.guide,
+                                &mut b.score.groups[group],
+                                x,
+                                snapshot,
+                            )
+                        } else {
+                            view.panel(ui, &mut s.spatial, b, s.page == Page::Views, message)
+                        }
+                        .or(jump);
                     } else {
                         ui.small("先在「成员」页勾选至少两次触发，点「编为一簇」。");
                         if button(ui, "选择成员编组") {

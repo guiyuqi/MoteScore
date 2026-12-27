@@ -4678,3 +4678,91 @@ fn lantern66_reopens_and_edits_without_replacing_old_art() -> Result<()> {
     }
     Ok(())
 }
+
+const STREAMS: &[(&str, &str, &[&str])] = &[
+    ("deng_a", "流灯 · 原版", &[]),
+    ("deng_b", "流灯 · 引导", &["灯随弯道"]),
+    ("deng_c", "流灯 · 避让", &["灯随弯道", "灯间让行"]),
+    ("line67", "循线而行", &["拉出水线"]),
+    ("queue67", "鱼贯而入", &["拉出水线", "鱼贯过弯"]),
+    (
+        "flow67",
+        "水镜 · 逐流",
+        &["拉出水线", "鱼贯过弯", "分汊再合"],
+    ),
+    ("meet67", "擦肩而过", &["双灯相向", "擦肩让路"]),
+    (
+        "pass67",
+        "水镜 · 借道",
+        &["双灯相向", "擦肩让路", "借势起伏"],
+    ),
+];
+
+#[test]
+fn gui_only_from_blank_stream67() -> Result<()> {
+    let base = &[
+        "骨架",
+        "竹下支架",
+        "疏竹映月",
+        "承雨倾竹",
+        "水过石阶",
+        "银珠青尾",
+        "竹影错峰",
+        "筒口贴金",
+        "挂上银丝",
+        "池上生莲",
+        "青环托花",
+        "五瓣低开",
+        "迟开的三瓣",
+        "三蕊升空",
+        "两滴共环",
+        "错落成簇",
+        "联合留白",
+        "收瓣衔金",
+    ][..];
+    for &(id, title, steps) in STREAMS {
+        let route = if matches!(id, "meet67" | "pass67") {
+            LANTERNS[1].2
+        } else {
+            LANTERNS[0].2
+        };
+        exercise(id, title, &[base, route, steps].concat())?;
+    }
+    Ok(())
+}
+
+#[test]
+fn streams_reopen_and_change_one_motion_step_without_baking() -> Result<()> {
+    for &(id, _, _) in STREAMS {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        r.click("视图");
+        r.click("运动引导");
+        r.draw(vec![]);
+        assert!(r.app.instance_lane_open());
+        assert!(source_bytes(&r.app.doc)? == src);
+        assert!(!r.app.dirty());
+        r.click("粒子物理");
+        r.click("骨架");
+        r.draw(vec![]);
+        let Some((step, other)) = (match id {
+            "deng_a" => Some(("灯随弯道", "deng_b")),
+            "deng_b" => Some(("灯间让行", "deng_c")),
+            "line67" => Some(("鱼贯过弯", "queue67")),
+            "queue67" => Some(("分汊再合", "flow67")),
+            "meet67" => Some(("借势起伏", "pass67")),
+            _ => None,
+        }) else {
+            continue;
+        };
+        let target: Value = serde_json::from_slice(flow::builtin_bytes(other)?)?;
+        r.click(step);
+        assert_eq!(r.app.doc["contacts"], target["contacts"]);
+        r.app.history(true);
+        assert!(source_bytes(&r.app.doc)? == src);
+        r.app.history(false);
+        assert_eq!(r.app.doc["contacts"], target["contacts"]);
+    }
+    Ok(())
+}

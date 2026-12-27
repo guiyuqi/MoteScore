@@ -890,3 +890,20 @@ cargo test --locked --manifest-path desktop/Cargo.toml -- lantern66 spatial66 me
 逐刻、实时与短片共 84 段，26,368 刻都已匹配服务端时钟。原实验服 424 份文件摘要保持一致。离线画廊通过 Chromium 及 Windows Edge 交互、四种宽度与短片播放检查。隔离目录重新生成画廊与报告逐字节一致，独立归档预检覆盖 904 个条目。
 
 桌面独立目录解压 2,684 份文件，逐文件哈希一致。Windows 上验证 90 份粒子预算、80 个数据包全部文件、24 份物理真源和共享工程。实际启动窗口在 168 DPI 的工作区内完整可见，按 F8 打开历史，可返回并正常退出。交付 ZIP 为 762,584,527 字节，SHA-256 为 `54e7528d44726d7583c21c8d09ec43a4a21beaa2b23e910c30f6c4fbdf189d0b`。
+
+## 0.67　群体运动引导与智能避让
+
+从引擎目录执行。GUI 验收在临时目录从空白作品重做八件，保存并导出，逐字节比较源文件。另测重开与可撤销编辑。曲线最小距离取同刻的三维连续运动，画廊从留档数据读取，不能用颜色阈值代替几何验证。
+
+```sh
+cargo test --locked --test guidance --test stream --test lanterns --test spatial
+cargo test --locked --manifest-path desktop/Cargo.toml -- guidance67
+cargo test --locked --manifest-path desktop/Cargo.toml -- gui_only_from_blank_stream67
+cargo test --locked --manifest-path desktop/Cargo.toml -- streams_reopen
+cargo run --locked --example visual -- --guide 0 2 0 examples/{flow67,pass67,deng_a,deng_b,deng_c,line67,queue67,meet67}.mcfx.json > /tmp/stream67.motion.json
+cmp /tmp/stream67.motion.json examples/stream67.motion.json
+MCFX_LANTERN_STUDY="$PWD/dist/studies/lantern66" MCFX_STREAM_STUDY="$PWD/dist/studies/stream67" cargo test --locked --test wings -- all_cameras
+python3 examples/choreo_report.py --stream67
+```
+
+四机位每件各取 27 张，共 864 张，当场重做的流灯 A 另外与 0.66 的 108 张历史截图配对。实时首测、复测和独立长测分别记账。实验方法见[客户端 JVM 对照](CLIENT-JVM.md)。实机短片须有连续 256 刻，使用 8 段独立逐刻采集并按 20 FPS 合成。该短片只用于核对动作。

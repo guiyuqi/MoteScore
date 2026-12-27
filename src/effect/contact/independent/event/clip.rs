@@ -491,9 +491,11 @@ impl Schedule {
         let mut schedule = Self::new(c, b);
         for (i, ticks) in &mut schedule.0 {
             let l = &c.layers[*i];
-            if inst
-                .group
-                .is_some_and(|g| b.score.groups[g].keys.len() != 1)
+            if (!inst.layout.flight.is_empty() && inst.layout.shared & (1 << *i) == 0)
+                || (inst.layout.formation_moves()
+                    && inst
+                        .group
+                        .is_some_and(|g| b.score.groups[g].keys.len() != 1))
             {
                 *ticks = l.sample_times(b.life, c.smart, true);
             }

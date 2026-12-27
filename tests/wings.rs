@@ -415,7 +415,9 @@ fn replay_outliers(
                 match packs[0].0 {
                     "slian" | "pour_a" | "ring63" => check_lotus_probe(&data),
                     "hua64" | "lot_a" | "ripple6" | "bin65" | "hua_a" | "late65" | "deng66"
-                    | "bank66" | "bin_a" => steady::main_thread(&data),
+                    | "bank66" | "bin_a" | "flow67" | "deng_a" | "line67" => {
+                        steady::main_thread(&data)
+                    }
                     _ => {}
                 }
                 check_fences(
@@ -469,6 +471,110 @@ fn replay_outliers(
     Ok(issues)
 }
 
+// The 0.67 ledger pins every run, including the quiet ones. Reconcile the
+// incident identities against the raw captures, irrespective of archive order.
+fn check_stream_timing<'a>(
+    folder: &Path,
+    report: &'a mcfx::observer::Report,
+    packs: &[(&str, &[u8])],
+    mut pending: std::collections::BTreeSet<&'a str>,
+) -> Result<()> {
+    let compare = |stage: &str, views: &[&str], runs: usize, observed: Vec<Value>| -> Result<()> {
+        let path = if stage == "profile" {
+            folder.parent().unwrap().join("diagnosis.json")
+        } else {
+            folder.join(stage).join("diagnosis.json")
+        };
+        let rows: Vec<Value> = serde_json::from_slice(&fs::read(path)?)?;
+        let mut expected = Vec::new();
+        let mut seen = std::collections::BTreeSet::new();
+        for row in &rows {
+            let id = row["id"].as_str().unwrap();
+            if stage == "profile" && !packs.iter().any(|p| p.0 == id) {
+                continue;
+            }
+            let view = row["view"].as_str().unwrap();
+            let trial = row["trial"].as_u64().unwrap() as usize;
+            assert_eq!(row["test"], stage);
+            assert!(
+                packs.iter().any(|p| p.0 == id)
+                    && views.contains(&view)
+                    && (1..=runs).contains(&trial)
+            );
+            assert!(
+                seen.insert((id, view, trial)),
+                "duplicate {stage} trace for {id} {view} {trial}"
+            );
+            for (kind, incidents) in [
+                ("gap", &row["stalls"]),
+                ("frame", &row["clientFrames"]["incidents"]),
+            ] {
+                for incident in incidents.as_array().unwrap() {
+                    expected.push(json!([id, view, trial, incident["tick"], kind]).to_string());
+                }
+            }
+        }
+        assert_eq!(seen.len(), packs.len() * views.len() * runs);
+        let mut actual = observed
+            .iter()
+            .map(|v| json!(&v.as_array().unwrap()[..5]).to_string())
+            .collect::<Vec<_>>();
+        expected.sort_unstable();
+        actual.sort_unstable();
+        assert_eq!(actual, expected, "raw incidents differ from {stage} ledger");
+        Ok(())
+    };
+    let mut first = Vec::new();
+    for r in &report.rows {
+        let clock = &r.clocks[0];
+        for gap in &clock.stalls {
+            first.push(json!([r.id, r.view, 1, gap.tick, "gap"]));
+        }
+        for frame in &clock.client_frames.as_ref().unwrap().incidents {
+            first.push(json!([r.id, r.view, 1, frame.tick, "frame"]));
+        }
+    }
+    let views = report
+        .plan
+        .views
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>();
+    compare("profile", &views, 1, first)?;
+    for stage in ["recheck", "quiet", "client"] {
+        let archive = format!("{stage}.zip");
+        let path = folder.join(&archive);
+        assert_eq!(
+            path.is_file(),
+            folder.join(stage).join("diagnosis.json").is_file()
+        );
+        if !path.is_file() {
+            continue;
+        }
+        let mut replay = zip::ZipArchive::new(fs::File::open(&path)?)?;
+        let plan: Value = serde_json::from_reader(replay.by_name("plan.json")?)?;
+        assert_eq!(plan["shots"], json!(report.plan.shots));
+        let angles = plan["views"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert!(!angles.is_empty());
+        for (i, view) in angles.iter().enumerate() {
+            assert!(views.contains(view) && !angles[..i].contains(view));
+            pending.remove(*view);
+        }
+        let observed = replay_outliers(folder, report, packs, &angles, &archive)?;
+        compare(stage, &angles, 2, observed)?;
+    }
+    assert!(
+        pending.is_empty(),
+        "missing alternating replay for {pending:?}"
+    );
+    Ok(())
+}
+
 // Preserve the measured outliers. Every affected camera must also have a
 // trace for all variants in both playback orders using the same ZIP hashes.
 fn check_environment_timing(
@@ -505,6 +611,9 @@ fn check_environment_timing(
     match packs[0].0 {
         // Require paired replay for every actual incident. The ledger below
         // verifies the complete initial evidence, including quiet cameras.
+        "flow67" | "deng_a" | "line67" => {
+            return check_stream_timing(folder, report, packs, views);
+        }
         "deng66" | "bin_a" => {
             assert!(gaps.is_empty() && frames.is_empty() && report.warnings.is_empty());
         }
@@ -743,6 +852,9 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
             | "deng66"
             | "bank66"
             | "bin_a"
+            | "flow67"
+            | "deng_a"
+            | "line67"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -803,7 +915,9 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
                 match packs[0].0 {
                     "slian" | "pour_a" | "ring63" => check_lotus_probe(&data),
                     "hua64" | "lot_a" | "ripple6" | "bin65" | "hua_a" | "late65" | "deng66"
-                    | "bank66" | "bin_a" => steady::main_thread(&data),
+                    | "bank66" | "bin_a" | "flow67" | "deng_a" | "line67" => {
+                        steady::main_thread(&data)
+                    }
                     _ => {}
                 }
             }
@@ -1102,14 +1216,20 @@ fn validate_release_study<const N: usize>(
     // always keeps the filmed source in the last slot of the first pair.
     let birds = matches!(
         pairs[0].0,
-        "birds" | "water" | "roof" | "reed" | "bloom" | "time" | "duel" | "lamps"
+        "birds" | "water" | "roof" | "reed" | "bloom" | "time" | "duel" | "lamps" | "flow"
     );
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
-            _ if matches!(env, "MCFX_BINDI_STUDY" | "MCFX_LANTERN_STUDY") => 320,
+            _ if matches!(
+                env,
+                "MCFX_BINDI_STUDY" | "MCFX_LANTERN_STUDY" | "MCFX_STREAM_STUDY"
+            ) =>
+            {
+                320
+            }
             "water" | "swallow" | "roof" | "reed" | "bloom" | "drop" | "time" | "petals" => 320,
             "practice" if matches!(env, "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY") => 264,
             "ramp" | "practice" if env == "MCFX_BAMBOO_STUDY" => 264,
@@ -1122,7 +1242,7 @@ fn validate_release_study<const N: usize>(
         };
         assert_eq!(plan.length, expected_length);
         assert_eq!(plan.shots.len(), 27);
-        if env == "MCFX_LANTERN_STUDY" {
+        if matches!(env, "MCFX_LANTERN_STUDY" | "MCFX_STREAM_STUDY") {
             let marks: &[usize] = if name == "depth" {
                 &[131, 199, 204, 207, 211, 219]
             } else {
@@ -1196,6 +1316,8 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_STREAM_STUDY", "practice") => Some("queue67"),
+            ("MCFX_STREAM_STUDY", "lantern") => Some("deng_b"),
             ("MCFX_LANTERN_STUDY", "practice") => Some("ring66"),
             ("MCFX_LANTERN_STUDY", "depth") => Some("bin_b"),
             ("MCFX_BINDI_STUDY", "practice") => Some("pair65"),
@@ -1241,7 +1363,11 @@ fn validate_release_study<const N: usize>(
     );
     if matches!(
         env,
-        "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY" | "MCFX_BINDI_STUDY" | "MCFX_LANTERN_STUDY"
+        "MCFX_LOTUS_STUDY"
+            | "MCFX_BLOSSOM_STUDY"
+            | "MCFX_BINDI_STUDY"
+            | "MCFX_LANTERN_STUDY"
+            | "MCFX_STREAM_STUDY"
     ) {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
@@ -1764,6 +1890,121 @@ fn lantern66_all_cameras_preserve_the_original_and_all_warnings() -> Result<()> 
             ("depth", "bin_a", "bin_c"),
             ("practice", "bank66", "depth66"),
         ],
-        "../../deng66-1.21.8.zip",
+        "lamps/legacy/deng66-1.21.8.zip",
+    )
+}
+#[test]
+fn stream67_all_cameras_preserve_the_original_and_all_warnings() -> Result<()> {
+    let Some(folder) = std::env::var_os("MCFX_STREAM_STUDY") else {
+        return Ok(());
+    };
+    let root = PathBuf::from(folder);
+    let read =
+        |name: &str| -> Result<Value> { Ok(serde_json::from_slice(&fs::read(root.join(name))?)?) };
+    let mut rows = read("diagnosis.json")?.as_array().unwrap().clone();
+    assert_eq!(rows.len(), 32);
+    for (folder, count) in [("flow", 16), ("lantern", 24), ("practice", 24)] {
+        let status = read(&format!("{folder}/verified.json"))?;
+        assert_eq!(status["verified"], count);
+        assert_eq!(status["pending"], json!([]));
+        assert_eq!(status["needsRollback"], false);
+        for stage in ["recheck", "quiet", "client"] {
+            let item = format!("{folder}/{stage}/diagnosis.json");
+            if root.join(&item).exists() {
+                rows.extend_from_slice(read(&item)?.as_array().unwrap());
+            }
+        }
+    }
+    let manifest: Value = serde_json::from_slice(&fs::read("docs/playback-0670.json")?)?;
+    assert_eq!(rows.len(), manifest["liveRuns"].as_u64().unwrap() as usize);
+    assert_eq!(rows.len(), manifest["runs"].as_array().unwrap().len());
+    for (row, record) in rows.iter().zip(manifest["runs"].as_array().unwrap()) {
+        for field in [
+            "id", "test", "view", "trial", "packets", "stalls", "maxFrame",
+        ] {
+            assert_eq!(row[field], record[field]);
+        }
+        assert_eq!(row["clientFrames"]["incidents"], record["clientIncidents"]);
+    }
+    let ledger = read("gaps.json")?;
+    assert_eq!(ledger["runs"].as_array().unwrap(), &rows);
+    assert_eq!(
+        ledger["blocked"],
+        !ledger["repeated"].as_array().unwrap().is_empty()
+    );
+    let mut counts = std::collections::BTreeMap::new();
+    for row in &rows {
+        let phases = row["stalls"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["phase"].as_str().unwrap())
+            .collect::<std::collections::BTreeSet<_>>();
+        for phase in phases {
+            *counts
+                .entry((row["id"].as_str().unwrap(), phase))
+                .or_insert(0usize) += 1;
+        }
+        assert_eq!(row["serverProbe"]["dropped"], 0);
+        assert_eq!(
+            row["clientFrames"]["over"][0],
+            row["clientFrames"]["incidents"].as_array().unwrap().len()
+        );
+    }
+    let repeated = ledger["repeated"].as_array().unwrap();
+    counts.retain(|_, n| *n >= 2);
+    assert_eq!(counts.len(), repeated.len());
+    for ((id, phase), runs) in counts {
+        assert!(repeated.contains(&json!({"id":id,"phase":phase,"runs":runs})));
+    }
+    let before = read("deng66.json")?;
+    assert_eq!(before["shots"].as_array().unwrap().len(), 27);
+    assert!(before["shots"].as_array().unwrap().contains(&json!(216)));
+    for group in ["flow", "lantern", "practice"] {
+        let mut archive =
+            zip::ZipArchive::new(fs::File::open(root.join(group).join("profile.zip"))?)?;
+        let plan: Value = serde_json::from_reader(archive.by_name("plan.json")?)?;
+        assert_eq!(plan["shots"], before["shots"]);
+    }
+    assert_eq!(before["pairedFrames"].as_array().unwrap().len(), 108);
+    let mut seen = std::collections::BTreeSet::new();
+    for pair in before["pairedFrames"].as_array().unwrap() {
+        let view = pair["view"].as_str().unwrap();
+        assert!(["front", "side", "detail", "top"].contains(&view));
+        assert!(before["shots"].as_array().unwrap().contains(&pair["tick"]));
+        assert!(seen.insert((view, pair["tick"].as_u64().unwrap())));
+        let path = format!(
+            "{}/{:04}.png",
+            pair["view"].as_str().unwrap(),
+            pair["tick"].as_u64().unwrap()
+        );
+        for (dir, field) in [
+            ("reference", "referenceSha256"),
+            ("frames/deng_a", "remakeSha256"),
+        ] {
+            assert_eq!(
+                pack::hash(&fs::read(root.join("gallery").join(dir).join(&path))?),
+                pair[field].as_str().unwrap()
+            );
+        }
+    }
+    assert_eq!(before["commands"], 11376);
+    assert_eq!(before["amberPixels"].as_array().unwrap().len(), 80);
+    assert_eq!(
+        read("film.json")?["mp4Sha256"],
+        pack::hash(&fs::read(root.join("gallery/stream67.mp4"))?)
+    );
+    validate_release_study(
+        "MCFX_STREAM_STUDY",
+        [
+            ("flow", "pass67", "flow67"),
+            ("lantern", "deng_a", "deng_c"),
+            ("practice", "line67", "meet67"),
+        ],
+        if root.join("flow/legacy/flow67-1.21.8.zip").is_file() {
+            "flow/legacy/flow67-1.21.8.zip"
+        } else {
+            "../../flow67-1.21.8.zip"
+        },
     )
 }

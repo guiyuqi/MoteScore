@@ -150,6 +150,13 @@ impl Effect {
         let Some(ctx) = self.inspect_group(emitter, binding, group) else {
             return vec![];
         };
+        // Choosing among seven layouts would require seven full plans. The
+        // interactive suggestion panel has a smaller budget than one export.
+        if ctx.b.score.groups[group].guide.is_some()
+            && ctx.ids.len() * ctx.ids.len() * ctx.b.life as usize > 65_536
+        {
+            return vec![];
+        }
         let current = ctx.inspect(ctx.b, tick, false);
         if current.centers.len() < 2 {
             return vec![];
@@ -242,8 +249,16 @@ impl Inspection<'_> {
         let age = tick.saturating_sub(start).min(4095);
         let keys = &self.b.score.groups[self.group].keys;
         let tween = Tween::at(keys, age);
+        let shift = |id: usize| {
+            let x = &self.r.instances[id];
+            tick.checked_sub(x.start)
+                .and_then(|age| x.layout.flight.get(age as usize))
+                .map_or([0.; 3], |frame| frame.shift)
+        };
+        let guided = self.b.score.groups[self.group].guide.is_some()
+            && self.ids.iter().any(|&id| shift(id) != [0.; 3]);
         if let Some(t) = &tween
-            && (t.to.is_none() || self.ids.len() > 128)
+            && ((!guided && t.to.is_none()) || self.ids.len() > 128)
         {
             return SpatialKey {
                 tick: age,
@@ -274,17 +289,34 @@ impl Inspection<'_> {
                 key.scale = v.scale;
                 v.displacement
             } else {
-                let p = self
-                    .b
-                    .pose_at(self.e, self.p, tr, x, x.start, (Attach::World, false));
+                let p =
+                    self.b
+                        .unguided_pose(self.e, self.p, tr, x, x.start, (Attach::World, false));
                 let [u, n, v] = delta(
                     x.layout.at(tick.saturating_sub(x.start)),
                     x.layout.transform.offset,
                 );
                 add(mul(p.u, u), add(mul(p.n, n), mul(p.v, v)))
             };
-            key.points
-                .push(add(delta(h.position, slot.anchor), displacement));
+            // A newly authored key pins the guide. Include its current world
+            // correction, expressed in the impact frame, to avoid a jump.
+            let mut correction = shift(id);
+            if self.b.attach == Attach::Surface
+                && correction != [0.; 3]
+                && let Some(index) = h.surface
+            {
+                let surface = &self.p.surfaces[index];
+                let at = Motion::new(surface, self.e, h.tick).at(h.fraction);
+                let now = surface.pose(self.e, tick);
+                correction = mul(
+                    at.direction(now.inverse_direction(correction)),
+                    at.scale / now.scale,
+                );
+            }
+            key.points.push(add(
+                add(delta(h.position, slot.anchor), displacement),
+                correction,
+            ));
         }
         let reach = key
             .points
@@ -301,6 +333,11 @@ impl Inspection<'_> {
         key
     }
     fn subjects(&self, b: &Binding, tick: u32) -> Vec<Subject> {
+        let proposal = if std::ptr::eq(b, self.b) {
+            None
+        } else {
+            guidance::suggested_centers(self.e, self.p, self.r, b, self.group, &self.ids, tick)
+        };
         self.ids
             .iter()
             .filter_map(|&id| {
@@ -340,7 +377,11 @@ impl Inspection<'_> {
                 };
                 Some(Subject {
                     id,
-                    center: pose.center,
+                    center: proposal
+                        .as_ref()
+                        .and_then(|v| v.get(&id))
+                        .copied()
+                        .unwrap_or(pose.center),
                     radius: (pose.scale * footprint).max(0.04),
                 })
             })

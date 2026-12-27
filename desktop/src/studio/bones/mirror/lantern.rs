@@ -1,5 +1,6 @@
 //! Build editable arrangements from impacts on the current canvas. These
 //! operations only modify the visual profiles and the ambient refresh rates.
+mod stream;
 use super::*;
 use mcfx::effect::contact::independent::{
     CurveEase, EventGroup, Facing, Score, SpatialKey, SpatialShape,
@@ -256,7 +257,10 @@ impl Studio {
                 "保留聚散成环练习，展开弯月，让莲灯各自漂走。",
                 &["月弧远去"],
             ),
-            _ => return false,
+            _ => match stream::lesson(clip, first) {
+                Some(lesson) => lesson,
+                None => return false,
+            },
         };
         let Some(r) = self.effect.simulation_report() else {
             return false;
@@ -319,12 +323,30 @@ impl Studio {
                 score.groups[0].stable = true;
                 211
             }
-            _ => unreachable!(),
+            _ => match stream::apply(&mut score.groups[0], step) {
+                Some(t) => t,
+                None => return false,
+            },
         };
+        if step == "拉出水线" {
+            // Removing the formation keys releases the thinning at the end of
+            // the arc. Trade only background refreshes for these extra samples.
+            if let Some(stand) = self.doc["emitters"]
+                .as_array_mut()
+                .and_then(|layers| layers.iter_mut().find(|e| e["id"] == "stand"))
+                && stand["schedule"]["interval_ticks"] == 6
+            {
+                stand["schedule"]["interval_ticks"] = json!(8);
+            }
+        }
         self.doc["contacts"]["simulation"]["emitters"][0]["events"][2]["score"] = json!(score);
         self.mirror_step(vec![], None, tick);
         if !self.message.starts_with("无法修改") {
-            self.message = "视图 → 粒子物理 → 图案 → 这一簇 → 空间。按 K 记录造型。".into();
+            self.message = if score.groups[0].guide.is_some() {
+                "视图 → 运动引导。拖动路线点，或打开交会查看避让前后。".into()
+            } else {
+                "视图 → 粒子物理 → 图案 → 这一簇 → 空间。按 K 记录造型。".into()
+            };
         }
         true
     }

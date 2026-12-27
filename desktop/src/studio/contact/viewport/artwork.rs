@@ -1,6 +1,7 @@
 //! Every handle uses the same sampled local basis as the exporter. Press
 //! captures that basis, so rotation and scale never accumulate projection error.
 use super::super::independent::{clip, ensemble::Target};
+pub(in crate::studio::contact) mod guidance;
 mod picking;
 pub(in crate::studio::contact) mod space;
 use super::*;
@@ -284,7 +285,7 @@ impl Studio {
         if self.instance_lane_open() && self.marquee(ui, r) {
             return;
         }
-        if self.space_input(ui, r) {
+        if self.guidance_input(ui, r) || self.space_input(ui, r) {
             return;
         }
         if self.instance_lane_open() && self.contact.physics.art.ensemble.space() {
@@ -434,8 +435,15 @@ impl Studio {
         let at = |v| project(camera, r, v);
         let center = ed.selected_glyph(report);
         if self.instance_lane_open() && !ed.art.hidden {
-            self.members_overlay(p, r, camera);
-            if self.space_overlay(p, r, camera) || ed.art.ensemble.space() {
+            if ed.art.ensemble.guided() && ed.art.ensemble.marquee.is_none() {
+                self.guidance_overlay(p, r, camera);
+            } else {
+                self.members_overlay(p, r, camera);
+            }
+            if ed.art.ensemble.guided()
+                || self.space_overlay(p, r, camera)
+                || ed.art.ensemble.space()
+            {
                 if self.glyph_solo()
                     && let Some((id, _)) = center
                 {

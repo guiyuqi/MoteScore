@@ -1,6 +1,8 @@
 //! Interactions start in Studio and use pointer/keyboard events. The motion
 //! report is used to aim gestures and compare physical records across edits.
 use super::*;
+#[path = "tests67.rs"]
+mod guidance67;
 #[path = "tests66.rs"]
 mod spatial66;
 use egui::{Key, Modifiers};

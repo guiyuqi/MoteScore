@@ -4,7 +4,13 @@ use mcfx::effect::{Effect, focus::Program};
 use serde_json::{Value, json};
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let bytes = std::fs::read(args.next().context("visual <path.mcfx.json> [ticks...]")?)?;
+    let first = args.next().context(
+        "visual <path.mcfx.json> [ticks...] or visual --guide emitter binding group <paths...>",
+    )?;
+    if first == "--guide" {
+        return distances(args);
+    }
+    let bytes = std::fs::read(first)?;
     let doc: Value = serde_json::from_slice(&bytes)?;
     let e = Effect::parse(&bytes)?;
     let mut out = json!({"id":doc["id"],"peak":e.counts.peak,"total":e.counts.total});
@@ -41,6 +47,48 @@ fn main() -> Result<()> {
         }
         out["centers"][tick] = json!(centers);
     }
+    println!("{}", serde_json::to_string(&out)?);
+    Ok(())
+}
+
+// Export the same continuous minima used in the 3D inspector. This is model
+// geometry in blocks, kept separate from screenshots and particle packets.
+fn distances(mut args: impl Iterator<Item = String>) -> Result<()> {
+    let emitter = args.next().context("emitter")?.parse()?;
+    let binding = args.next().context("binding")?.parse()?;
+    let group = args.next().context("group")?.parse()?;
+    let mut out = serde_json::Map::new();
+    for path in args {
+        let bytes = std::fs::read(&path)?;
+        let doc: Value = serde_json::from_slice(&bytes)?;
+        let id = doc["id"].as_str().context("id")?;
+        let e = Effect::parse(&bytes)?;
+        let r = e
+            .guidance_report(emitter, binding, group)
+            .context("group has no active members")?;
+        anyhow::ensure!(
+            !r.limited && !out.contains_key(id) && r.before.len() == r.after.len(),
+            "incomplete or duplicate group {id}"
+        );
+        let mut ticks = Vec::new();
+        for (a, b) in r.before.iter().zip(&r.after) {
+            anyhow::ensure!(a.tick == b.tick, "encounter clock mismatch");
+            let mm = |x: f64| (x * 1000.).round() as u64;
+            ticks.push(json!([
+                a.tick,
+                mm(a.distance),
+                mm(b.distance),
+                a.locked,
+                b.locked
+            ]));
+        }
+        out.insert(
+            id.into(),
+            json!({"sha256":mcfx::pack::hash(&bytes),"start":r.start,"clearance":r.clearance,
+            "members":r.tracks.len(),"ticks":ticks}),
+        );
+    }
+    anyhow::ensure!(!out.is_empty(), "provide one or more effect paths");
     println!("{}", serde_json::to_string(&out)?);
     Ok(())
 }

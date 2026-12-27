@@ -106,6 +106,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "flow67",
+        "水镜 · 逐流",
+        include_bytes!("../../../examples/flow67.mcfx.json"),
+    ),
+    (
+        "pass67",
+        "水镜 · 借道",
+        include_bytes!("../../../examples/pass67.mcfx.json"),
+    ),
+    (
+        "deng_a",
+        "流灯 · 原版",
+        include_bytes!("../../../examples/deng_a.mcfx.json"),
+    ),
+    (
+        "deng_b",
+        "流灯 · 引导",
+        include_bytes!("../../../examples/deng_b.mcfx.json"),
+    ),
+    (
+        "deng_c",
+        "流灯 · 避让",
+        include_bytes!("../../../examples/deng_c.mcfx.json"),
+    ),
+    (
+        "line67",
+        "循线而行",
+        include_bytes!("../../../examples/line67.mcfx.json"),
+    ),
+    (
+        "queue67",
+        "鱼贯而入",
+        include_bytes!("../../../examples/queue67.mcfx.json"),
+    ),
+    (
+        "meet67",
+        "擦肩而过",
+        include_bytes!("../../../examples/meet67.mcfx.json"),
+    ),
+    (
         "deng66",
         "水镜 · 流灯",
         include_bytes!("../../../examples/deng66.mcfx.json"),
