@@ -52,14 +52,14 @@ def main(name="wing", folder="wings"):
         info = lab.pack_info(src, name)
         long_studies = {"pose", "twins65", "lantern66", "stream67", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror", "wind",
                         "fall", "feather", "plume", "retarget"}
-        duration = 260 if folder == "choreo" else 240 if folder in long_studies else 184
+        duration = {"choreo": 260, "ink68": 300}.get(folder, 240 if folder in long_studies else 184)
         if info["duration"] != duration or info["loop"]:
             raise ValueError(f"{name} 需要 {duration} 刻的一次性播放")
-        view = "detail" if duration == 184 or folder in {"lotus", "blossom", "twins65", "lantern66", "stream67"} else "front"
+        view = "detail" if duration == 184 or folder in {"lotus", "blossom", "twins65", "lantern66", "stream67", "ink68"} else "front"
         aim = 4.86 if folder == "wind" else 3.15
-        length = {184: 192, 240: 256, 260: 288}[duration]
+        length = {184: 192, 240: 256, 260: 288, 300: 320}[duration]
         meta = dict(sha256=info["sha256"], view=view, aim=aim, fps=20, passes=[])
-        main_timing = folder in {"blossom", "twins65", "lantern66", "stream67"}
+        main_timing = folder in {"blossom", "twins65", "lantern66", "stream67", "ink68"}
         trace = None
         with sampling.session(dict(views=[view], lighting="studio", aim=aim), work):
             if main_timing:
@@ -105,7 +105,10 @@ def main(name="wing", folder="wings"):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["stream67"], ["--stream67"]):
+    if sys.argv[1:] in (["ink68"], ["--ink68"]):
+        with timed_study():
+            main("koi68", "ink68")
+    elif sys.argv[1:] in (["stream67"], ["--stream67"]):
         with timed_study():
             main("flow67", "stream67")
     elif sys.argv[1:] == ["lantern66"]:
@@ -175,4 +178,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 1:
         main()
     else:
-        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo|lotus|blossom|twins65|lantern66|stream67]")
+        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo|lotus|blossom|twins65|lantern66|stream67|ink68]")

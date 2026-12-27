@@ -6,6 +6,7 @@ mod bamboo;
 mod bindi;
 mod blossom;
 mod eaves;
+mod ink;
 mod lantern;
 mod lotus;
 mod water;
@@ -402,7 +403,14 @@ impl Studio {
             return;
         };
         self.remember(before);
-        self.focus_node(Node::Layer(0));
+        // A supporting layer (the pool) may precede the editable skeleton.
+        let active = self.doc["emitters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|l| l["source"]["kind"] == "skeleton")
+            .unwrap_or(0);
+        self.focus_node(Node::Layer(active));
         self.rig_open();
         self.rig.rest = false;
         self.rig.page = 2;
@@ -414,7 +422,8 @@ impl Studio {
         if self.parent.is_some() || self.rig.page == 11 {
             return false;
         }
-        if self.lantern_guide(ui)
+        if self.ink_guide(ui)
+            || self.lantern_guide(ui)
             || self.bindi_guide(ui)
             || self.blossom_guide(ui)
             || self.lotus_guide(ui)

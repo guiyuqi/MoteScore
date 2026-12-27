@@ -13,10 +13,12 @@ use serde_json::{Value, json};
 
 mod lenses;
 pub(super) mod review;
+pub(super) mod vision;
 
 #[derive(Default)]
 pub(super) struct Panel {
     pub open: bool,
+    vision: vision::Editor,
     tab: usize,
     active: Option<usize>,
     pick: Option<Cue>,
@@ -403,6 +405,10 @@ impl Studio {
         self.focus_open().then_some(self.focus.tab)
     }
     pub(super) fn toggle_focus(&mut self) {
+        if self.focus.tab == vision::PAGE {
+            self.focus.tab = 0;
+            self.focus.open = false;
+        }
         self.focus.open = !self.focus.open;
         self.focus.drag = None;
         self.focus.pick = None;
@@ -416,6 +422,10 @@ impl Studio {
         }
     }
     pub(super) fn focus_header(&mut self, ui: &mut Ui) {
+        if self.vision_open() {
+            ui.colored_label(MINT, "动态轮廓    /    视觉寿命");
+            return;
+        }
         ui.horizontal(|ui| {
             ui.colored_label(MINT, "视觉焦点");
             for (i, label) in ["角色", "留白", "机位"].iter().enumerate() {
@@ -424,6 +434,10 @@ impl Studio {
         });
     }
     pub(super) fn focus_inspect(&mut self, ui: &mut Ui, duration: u32) {
+        if self.vision_open() {
+            self.vision_inspect(ui, duration);
+            return;
+        }
         let saved = self.doc.get("focus").is_some();
         let base = read(&self.doc).unwrap_or_default();
         let mut p = self.focus.drag.take().unwrap_or_else(|| base.clone());
@@ -504,6 +518,10 @@ impl Studio {
         }
     }
     pub(super) fn focus_overlay(&mut self, ui: &Ui, response: &egui::Response) {
+        if self.vision_open() {
+            self.vision_overlay(ui, response);
+            return;
+        }
         let Ok(sites) = self.effect.frame(self.tick) else {
             return;
         };

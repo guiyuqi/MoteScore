@@ -106,6 +106,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "koi68",
+        "墨境 · 游鱼",
+        include_bytes!("../../../examples/koi68.mcfx.json"),
+    ),
+    (
+        "solo68",
+        "墨境 · 一尾",
+        include_bytes!("../../../examples/solo68.mcfx.json"),
+    ),
+    (
+        "flow_a",
+        "逐流 · 原版",
+        include_bytes!("../../../examples/flow_a.mcfx.json"),
+    ),
+    (
+        "flow_b",
+        "逐流 · 智能余辉",
+        include_bytes!("../../../examples/flow_b.mcfx.json"),
+    ),
+    (
+        "flow_c",
+        "逐流 · 多角度避让",
+        include_bytes!("../../../examples/flow_c.mcfx.json"),
+    ),
+    (
+        "ember68",
+        "余烬渐熄",
+        include_bytes!("../../../examples/ember68.mcfx.json"),
+    ),
+    (
+        "trace68",
+        "一笔留痕",
+        include_bytes!("../../../examples/trace68.mcfx.json"),
+    ),
+    (
+        "cross68",
+        "双光交错",
+        include_bytes!("../../../examples/cross68.mcfx.json"),
+    ),
+    (
         "flow67",
         "水镜 · 逐流",
         include_bytes!("../../../examples/flow67.mcfx.json"),

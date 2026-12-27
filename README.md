@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.67.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.68.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.67.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.68.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 墨境 · 游鱼与一尾
+
+从「一笔留痕」开始，用 F6 分开看本刻发射与历史余辉。再到「游鱼」第 180 刻看双鱼交错，试着保护白鲤，让后方的墨鲤留下淡一些的笔触。打开「逐流」三版可以只改变余辉，逐刻比较同一场运动。
+
+[视觉寿命与动态轮廓](docs/VISION.md) · [从空白画布制作八件作品](examples/INK68.md) · [后台长测](docs/JOBS.md) · [服务端分配报告说明](docs/ALLOCATION.md)
+
+![墨境 · 游鱼的动态轮廓](docs/images/ink68.png)
 
 ## 水镜 · 逐流与借道
 

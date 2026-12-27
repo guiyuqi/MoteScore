@@ -5,8 +5,27 @@ use serde_json::{Value, json};
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let first = args.next().context(
-        "visual <path.mcfx.json> [ticks...] or visual --guide emitter binding group <paths...>",
+        "visual <path.mcfx.json> [ticks...] or visual --vision <paths...> or visual --guide emitter binding group <paths...>",
     )?;
+    if first == "--vision" {
+        let mut out = json!({});
+        for path in args {
+            let bytes = std::fs::read(&path)?;
+            let mut doc: Value = serde_json::from_slice(&bytes)?;
+            // Compare an opt-out source with the same measurement window
+            // without enabling grading in its saved document or data pack.
+            if doc.get("vision").is_none() {
+                doc["vision"] = json!({"history":36});
+            }
+            let e = Effect::parse(&serde_json::to_vec(&doc)?)?;
+            let id = doc["id"].as_str().context("id")?;
+            anyhow::ensure!(out.get(id).is_none(), "duplicate id {id}");
+            out[id] = json!({"sha256":mcfx::pack::hash(&bytes),"peak":e.counts.peak,"total":e.counts.total,"report":e.vision_report().context("vision")?});
+        }
+        anyhow::ensure!(out != json!({}), "--vision requires at least one source");
+        println!("{}", serde_json::to_string(&out)?);
+        return Ok(());
+    }
     if first == "--guide" {
         return distances(args);
     }

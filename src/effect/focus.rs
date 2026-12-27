@@ -1,10 +1,11 @@
 //! Authoring in world space, inspection in screen space. A single set of
 //! decisions is baked for every viewer. Never feed edits back into motion.
-use super::{Effect, PROTECTED_INDEX, RELEASE_INDEX, Site, Vec3};
+use super::{Effect, PROTECTED_INDEX, ParticleIR, RELEASE_INDEX, Site, Vec3};
 use crate::budget::Demand;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+pub mod vision;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -323,7 +324,7 @@ fn survival(kind: crate::particle::Kind, scale: f64, age: u32) -> f64 {
         }
         (10. / k as f64 - 0.25).clamp(0., 1.)
     } else if kind == crate::particle::Kind::EndRod {
-        1.
+        (72u32.saturating_sub(age) as f64 / 12.).min(1.)
     } else {
         kind.survival(age as usize)
     }
@@ -352,7 +353,8 @@ pub(super) struct Plan {
     // Store compact runs to serve layer and total load charts without ever
     // re-expanding trajectories or doing a second projection pass.
     pub(super) costs: HashMap<String, Vec<(usize, u32, Demand)>>,
-    pub(super) report: Report,
+    report: Option<Report>,
+    vision: Option<vision::Plan>,
 }
 impl Plan {
     pub(super) fn apply(&self, t: u32, sites: &mut Vec<Site<'_>>, quality: bool) {
@@ -373,11 +375,7 @@ struct Dot<'a> {
     index: u32,
     cue: Option<&'a Cue>,
     pos: Vec3,
-    kind: crate::particle::Kind,
-    count: u32,
-    force: bool,
-    color: Vec3,
-    size: f64,
+    dust: ParticleIR,
     mix: f64,
     edit: Edit,
     pressure: f64,
@@ -398,11 +396,7 @@ impl<'a> Dot<'a> {
             index: s.index,
             cue,
             pos: s.position,
-            kind: s.dust.kind,
-            count: s.dust.count,
-            force: s.dust.force,
-            color: s.dust.color,
-            size: s.dust.scale,
+            dust: s.dust,
             mix,
             edit,
             pressure: 0.,
@@ -441,17 +435,17 @@ impl<'a> Dot<'a> {
         self.cue.is_some_and(|c| c.allow)
     }
     fn size(&self) -> f64 {
-        if self.kind.dust() {
-            (self.size * self.edit.grain).clamp(0.01, 4.)
+        if self.dust.kind.dust() {
+            (self.dust.scale * self.edit.grain).clamp(0.01, 4.)
         } else {
-            self.size
+            self.dust.scale
         }
     }
     fn color(&self) -> Vec3 {
-        if self.kind.tint() {
-            self.color.map(|x| (x * self.edit.gain).min(1.))
+        if self.dust.kind.tint() {
+            self.dust.color.map(|x| (x * self.edit.gain).min(1.))
         } else {
-            self.color
+            self.dust.color
         }
     }
     fn protect(&self) -> bool {
@@ -582,7 +576,7 @@ impl Program {
                         if d.edit.skip || d.allow() {
                             continue;
                         }
-                        let w = survival(d.kind, d.size(), age as u32);
+                        let w = survival(d.dust.kind, d.size(), age as u32);
                         if w <= 0. {
                             continue;
                         }
@@ -675,14 +669,23 @@ impl Program {
     }
 }
 impl Effect {
-    pub(super) fn prepare_focus(&mut self, p: Program) -> Result<()> {
+    pub(super) fn prepare_focus(
+        &mut self,
+        focus: Option<Program>,
+        vision: Option<vision::Program>,
+    ) -> Result<()> {
+        let explicit = focus.is_some();
+        let p = focus.unwrap_or_default();
         p.validate(self)?;
         ensure!(
             self.counts.total <= 500_000
                 && self.duration as usize * self.emitters.len() <= 1_000_000,
             "视觉分析上限为 50 万点、100 万图层刻，请缩短作品或降低采样"
         );
-        let (edits, report, costs) = {
+        if let Some(v) = &vision {
+            v.validate(self, p.views.len())?;
+        }
+        let (edits, report, costs, vision) = {
             let mut rows = Vec::new();
             let rigs: HashMap<_, _> = self
                 .emitters
@@ -698,28 +701,32 @@ impl Effect {
                         .collect::<Vec<_>>(),
                 );
             }
-            let mut report = Report {
-                before: p.scan(&mut rows, self.looping, true)?,
-                ..Report::default()
-            };
-            // The before side is raw for manual grading, manual for smart.
-            // Measure with the same lenses and subject selection on both sides.
-            if !p.smart {
-                for d in rows.iter_mut().flatten() {
-                    d.apply_cue();
+            let mut report = explicit.then(Report::default);
+            if let Some(r) = &mut report {
+                r.before = p.scan(&mut rows, self.looping, true)?;
+                // The before side is raw for manual grading, manual for smart.
+                if !p.smart {
+                    for d in rows.iter_mut().flatten() {
+                        d.apply_cue();
+                    }
                 }
+                p.grade(&mut rows, r, self.looping);
             }
-            p.grade(&mut rows, &mut report, self.looping);
-            report.views = p.scan(&mut rows, self.looping, false)?;
+            let vision = vision
+                .map(|v| v.plan(self, &p.views, &mut rows))
+                .transpose()?;
+            if let Some(r) = &mut report {
+                r.views = p.scan(&mut rows, self.looping, false)?;
+            }
             let mut costs: HashMap<_, Vec<(usize, u32, Demand)>> =
                 self.layer_ids().map(|id| (id.to_owned(), vec![])).collect();
             for (t, row) in rows.iter().enumerate() {
                 for dot in row.iter().filter(|d| !d.edit.skip) {
                     let runs = costs.get_mut(dot.layer).unwrap();
                     let cost = Demand {
-                        kind: dot.kind,
-                        count: dot.count,
-                        force: dot.force,
+                        kind: dot.dust.kind,
+                        count: dot.dust.count,
+                        force: dot.dust.force,
                         scale: dot.size(),
                     };
                     if let Some((n, at, prev)) = runs.last_mut()
@@ -736,7 +743,7 @@ impl Effect {
                 .into_iter()
                 .map(|r| r.into_iter().map(|d| d.edit).collect())
                 .collect();
-            (edits, report, costs)
+            (edits, report, costs, vision)
         };
         // Store original sampling ordinals only for frames where thinning
         // changed them. F6 can then reuse exactly the same per-site seed.
@@ -763,6 +770,7 @@ impl Effect {
             program: p,
             edits,
             report,
+            vision,
         });
         self.counts = super::SiteCounts {
             total: loads.iter().sum(),
@@ -784,7 +792,7 @@ impl Effect {
             .map_or(index, |n| *n as usize)
     }
     pub fn focus_report(&self) -> Option<&Report> {
-        self.focus.as_ref().map(|p| &p.report)
+        self.focus.as_ref()?.report.as_ref()
     }
     pub fn unfocused_frame(&self, t: u32) -> Result<Vec<Site<'_>>> {
         let mut sites = self.source_frame(t, false)?;
@@ -798,7 +806,7 @@ impl Effect {
     }
     pub fn focus_frame(&self, t: u32) -> Result<Vec<Mark>> {
         ensure!(t < self.duration, "焦点预览超出时间轴");
-        let Some(plan) = &self.focus else {
+        let Some(plan) = self.focus.as_ref().filter(|p| p.report.is_some()) else {
             return Ok(vec![]);
         };
         let p = &plan.program;
@@ -828,7 +836,7 @@ impl Effect {
                     .collect::<Vec<_>>();
             }
             for d in row {
-                let weight = survival(d.kind, d.size(), age);
+                let weight = survival(d.dust.kind, d.size(), age);
                 if weight == 0. {
                     continue;
                 }

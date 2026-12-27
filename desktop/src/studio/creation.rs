@@ -4700,26 +4700,7 @@ const STREAMS: &[(&str, &str, &[&str])] = &[
 
 #[test]
 fn gui_only_from_blank_stream67() -> Result<()> {
-    let base = &[
-        "骨架",
-        "竹下支架",
-        "疏竹映月",
-        "承雨倾竹",
-        "水过石阶",
-        "银珠青尾",
-        "竹影错峰",
-        "筒口贴金",
-        "挂上银丝",
-        "池上生莲",
-        "青环托花",
-        "五瓣低开",
-        "迟开的三瓣",
-        "三蕊升空",
-        "两滴共环",
-        "错落成簇",
-        "联合留白",
-        "收瓣衔金",
-    ][..];
+    let base = STREAM_BASE;
     for &(id, title, steps) in STREAMS {
         let route = if matches!(id, "meet67" | "pass67") {
             LANTERNS[1].2
@@ -4763,6 +4744,99 @@ fn streams_reopen_and_change_one_motion_step_without_baking() -> Result<()> {
         assert!(source_bytes(&r.app.doc)? == src);
         r.app.history(false);
         assert_eq!(r.app.doc["contacts"], target["contacts"]);
+    }
+    Ok(())
+}
+
+const STREAM_BASE: &[&str] = &[
+    "骨架",
+    "竹下支架",
+    "疏竹映月",
+    "承雨倾竹",
+    "水过石阶",
+    "银珠青尾",
+    "竹影错峰",
+    "筒口贴金",
+    "挂上银丝",
+    "池上生莲",
+    "青环托花",
+    "五瓣低开",
+    "迟开的三瓣",
+    "三蕊升空",
+    "两滴共环",
+    "错落成簇",
+    "联合留白",
+    "收瓣衔金",
+];
+
+const INK_STEPS: &[(&str, &str, &[&str])] = &[
+    (
+        "solo68",
+        "墨境 · 一尾",
+        &["落墨入水", "勾出白鲤", "摆尾入画"],
+    ),
+    (
+        "koi68",
+        "墨境 · 游鱼",
+        &["落墨入水", "勾出白鲤", "摆尾入画", "双鱼回转", "过隙留白"],
+    ),
+    ("flow_a", "逐流 · 原版", &[]),
+    ("flow_b", "逐流 · 智能余辉", &["收拢灯影"]),
+    ("flow_c", "逐流 · 多角度避让", &["收拢灯影", "灯影避让"]),
+    ("ember68", "余烬渐熄", &["点起星火", "渐熄"]),
+    ("trace68", "一笔留痕", &["落笔起势", "保留笔痕"]),
+    (
+        "cross68",
+        "双光交错",
+        &["落笔起势", "保留笔痕", "回锋交错", "主笔优先"],
+    ),
+];
+
+#[test]
+fn gui_only_from_blank_ink68() -> Result<()> {
+    for &(id, title, steps) in INK_STEPS {
+        let intro = if id.starts_with("flow_") {
+            [
+                STREAM_BASE,
+                LANTERNS[0].2,
+                STREAMS.iter().find(|s| s.0 == "flow67").unwrap().2,
+            ]
+            .concat()
+        } else {
+            vec!["骨架"]
+        };
+        exercise(id, title, &[&intro[..], steps].concat())?;
+    }
+    Ok(())
+}
+
+#[test]
+fn ink68_reopen_and_edit_without_baking() -> Result<()> {
+    for &(id, _, _) in INK_STEPS {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        r.click("视图");
+        r.click("骨架");
+        r.draw(vec![]);
+        assert!(!r.app.dirty());
+        assert!(source_bytes(&r.app.doc)? == src);
+        if let Some((step, target)) = match id {
+            "flow_b" => Some(("灯影避让", "flow_c")),
+            "trace68" => Some(("回锋交错", "cross68")),
+            "solo68" => Some(("双鱼回转", "koi68")),
+            _ => None,
+        } {
+            r.click(step);
+            let expected: Value = serde_json::from_slice(flow::builtin_bytes(target)?)?;
+            assert_eq!(r.app.doc["emitters"], expected["emitters"]);
+            let changed = source_bytes(&r.app.doc)?;
+            assert!(changed != src);
+            r.app.history(true);
+            assert!(source_bytes(&r.app.doc)? == src);
+            r.app.history(false);
+            assert!(source_bytes(&r.app.doc)? == changed);
+        }
     }
     Ok(())
 }

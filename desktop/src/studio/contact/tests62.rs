@@ -187,6 +187,9 @@ fn surface_budget_and_particle_inspection_do_not_retime_hits() -> Result<()> {
 fn point_attach_and_release_keep_the_center_and_can_be_undone() -> Result<()> {
     let mut r = surface()?;
     r.click("交互面几何");
+    // The default ring emits every third tick. Always pick on an emission
+    // frame, regardless of how much wall time the previous clicks took.
+    r.app.jump(0);
     r.draw(vec![]);
     let initial = r.app.snapshot.clone();
     let t = r.app.tick;

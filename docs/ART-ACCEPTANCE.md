@@ -907,3 +907,25 @@ python3 examples/choreo_report.py --stream67
 ```
 
 四机位每件各取 27 张，共 864 张，当场重做的流灯 A 另外与 0.66 的 108 张历史截图配对。实时首测、复测和独立长测分别记账。实验方法见[客户端 JVM 对照](CLIENT-JVM.md)。实机短片须有连续 256 刻，使用 8 段独立逐刻采集并按 20 FPS 合成。该短片只用于核对动作。
+
+## 0.68 · 墨境与逐流
+
+[八件作品的制作步骤与命令量](../examples/INK68.md) · [渲染与规则](VISION.md) · [逐轮告警](playback-0680.json) · [四机位实拍](../dist/studies/ink68/gallery/index.html)
+
+在引擎目录执行。旧「逐流」及「借道」的 0.67.0 包位于 stream67/flow/legacy，保留原始指纹。新作的视觉寿命统计对应保存的真源和实际发射序列。第一条命令还会重开八件作品并检查撤销和重做。
+
+```sh
+unset MCFX_GUI_CAPTURE
+cargo test --locked --manifest-path desktop/Cargo.toml -- ink68 vision68
+cargo test --locked --test vision68 --test ink68
+cargo run --locked --release --example visual -- --vision examples/{koi68,solo68,flow_a,flow_b,flow_c,ember68,trace68,cross68}.mcfx.json > dist/ink68.vision.json
+cmp dist/ink68.vision.json examples/ink68.vision.json
+MCFX_INK_STUDY="$PWD/dist/studies/ink68" MCFX_STREAM_STUDY="$PWD/dist/studies/stream67" cargo test --locked --test wings
+python3 examples/choreo_report.py --ink68
+```
+
+同一套原版 1.21.8 客户端，每组 4 个机位各取 27 张，另有 108 张旧逐流基准。实时采集每轮包含 80 刻尾段，游鱼和一尾各 380 刻，其余 320 刻。近景实拍短片由 10 段逐刻采集合成，含 20 刻片尾。短片不能用来证明实时播放无停顿。
+
+本轮在独立预览服完成 32 轮逐刻、32 轮实时和 10 段短片，共 24,640 刻。两类对照各收到 204,220 包，逐刻无驱逐、无片尾残留。32 轮实时首测均未达到复测阈值。逐流 A 与 0.67 的 11,359 条粒子指令和四机位逐刻、实时收包一致，108 对新旧画面可在画廊切换。三个实验组的图表与四机位经 Chromium 复核，Windows Edge 校验了四个窗口宽度和 H.264 播放。回放结束后核实独立客户端退出、预览服停止、控制包归位和主实验室文件未变。
+
+[后台任务](JOBS.md)与[服务端分配诊断](ALLOCATION.md)独立记账。早期的 5 次告警与本轮分配实验的 4 次间隔告警、1 次长帧仍保留。八件作品通过短时回放检查，长期稳定性仍需观察。

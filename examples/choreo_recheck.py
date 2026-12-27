@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from choreo_report import DIST, VIEWS, CHOREO, POSE, FALL, CONTACT, EAVES, BAMBOO, LOTUS, BLOSSOM, BINDI, LANTERNS, STREAMS, pack_path, timing_report
+from choreo_report import DIST, VIEWS, CHOREO, POSE, FALL, CONTACT, EAVES, BAMBOO, LOTUS, BLOSSOM, BINDI, LANTERNS, STREAMS, INK, pack_path, timing_report
 import lab
 import sampling
 
@@ -18,6 +18,7 @@ def main():
     parser.add_argument('--twins65', action='store_true')
     parser.add_argument('--lantern66', action='store_true')
     parser.add_argument('--stream67', action='store_true')
+    parser.add_argument('--ink68', action='store_true')
     parser.add_argument('--blossom', action='store_true')
     parser.add_argument('--lotus', action='store_true')
     parser.add_argument('--bamboo', action='store_true')
@@ -28,7 +29,7 @@ def main():
     parser.add_argument('--plume',action='store_true')
     parser.add_argument('--retarget',action='store_true')
     parser.add_argument('--pose',action='store_true')
-    parser.add_argument('group',choices=sorted({g[0] for g in CHOREO+POSE+FALL+CONTACT+EAVES+BAMBOO+LOTUS+BLOSSOM+BINDI+LANTERNS+STREAMS}))
+    parser.add_argument('group',choices=sorted({g[0] for g in CHOREO+POSE+FALL+CONTACT+EAVES+BAMBOO+LOTUS+BLOSSOM+BINDI+LANTERNS+STREAMS+INK}))
     treatment = parser.add_mutually_exclusive_group()
     treatment.add_argument('--pressure', action='store_true', help='单独保存允许并行构建的压力对照，不计入正式结果')
     treatment.add_argument('--client',action='store_true',help='带客户端 GC 计数的独立复核')
@@ -47,8 +48,12 @@ def main():
         parser.error('--lantern66 复测组为 lamps、depth 或 practice')
     if args.stream67 and args.group not in dict(STREAMS):
         parser.error('--stream67 复测组为 flow、lantern 或 practice')
-    studies = ("stream67", "lantern66", "twins65", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror",
+    if args.ink68 and args.group not in dict(INK):
+        parser.error('--ink68 复测组为 fish、wake 或 practice')
+    studies = ("ink68", "stream67", "lantern66", "twins65", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror",
                "wind", "fall", "feather", "plume", "retarget", "pose")
+    if sum(getattr(args, name) for name in studies) > 1:
+        parser.error("每次请选择一个系列复测")
     study = next((name for name in studies if getattr(args, name)), "choreo")
     home = DIST / "studies" / study / args.group
     if args.pressure and not args.lotus:
@@ -74,7 +79,7 @@ def main():
             if info['sha256']!=p['sha256']:
                 raise ValueError(f'{name} 与首测不符')
             builds.append((dest,info))
-        if args.twins65 or args.lantern66 or args.stream67:
+        if args.twins65 or args.lantern66 or args.stream67 or args.ink68:
             from wings_film import timed_study
             capture = timed_study()
         else:

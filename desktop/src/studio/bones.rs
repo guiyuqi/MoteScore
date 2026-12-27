@@ -553,26 +553,32 @@ impl Studio {
         let Some(mut s) = self.rig_current() else {
             if self.rig.page != 11 && self.doc["emitters"][0]["id"] == "empty_canvas" {
                 ui.heading("动力学练习");
-                for (i, label) in ["风吹余烬", "落叶回旋", "灵气归心"].into_iter().enumerate()
-                {
-                    if button(ui, label) {
-                        self.rig_add(label, plume::weather::exercise(i));
-                        self.rig.page = 12;
-                        self.rig.rest = false;
-                        self.select_accent();
-                        self.jump([38, 49, 14][i].min(
-                            self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1,
-                        ));
-                        return;
+                let mut picked = None;
+                ui.horizontal_wrapped(|ui| {
+                    for (i, (label, tip)) in [
+                        ("风吹余烬", "拖动风向，观察火星转弯"),
+                        ("落叶回旋", "移动旋眼，观察落叶随风翻转"),
+                        ("灵气归心", "改变阻力，看光点如何停在中心"),
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        if hit(ui.button(label).on_hover_text(tip), label) {
+                            picked = Some((i, label));
+                        }
                     }
-                    ui.small(
-                        [
-                            "拖动风向，观察火星转弯",
-                            "移动旋眼，观察落叶随风翻转",
-                            "改变阻力，看光点如何停在中心",
-                        ][i],
+                });
+                if let Some((i, label)) = picked {
+                    self.rig_add(label, plume::weather::exercise(i));
+                    self.rig.page = 12;
+                    self.rig.rest = false;
+                    self.select_accent();
+                    self.jump(
+                        [38, 49, 14][i].min(
+                            self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1,
+                        ),
                     );
-                    ui.add_space(9.);
+                    return;
                 }
             }
             ui.label("选择骨架图层，或用上方「单点起稿」开始。");

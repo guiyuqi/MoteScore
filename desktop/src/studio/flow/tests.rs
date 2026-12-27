@@ -828,7 +828,15 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "flow67"
+            "koi68"
+                | "solo68"
+                | "flow_a"
+                | "flow_b"
+                | "flow_c"
+                | "ember68"
+                | "trace68"
+                | "cross68"
+                | "flow67"
                 | "pass67"
                 | "deng_a"
                 | "deng_b"

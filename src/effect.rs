@@ -22,6 +22,7 @@ pub mod focus;
 pub(crate) use emission::check_behavior;
 pub use emission::{Arrival, GuideMotion, GuideSummary, ParticleTrace};
 pub use emission::{events, formation};
+pub use focus::vision;
 mod geometry;
 pub mod ink;
 mod kinematics;
@@ -40,6 +41,7 @@ type Vec3 = [f64; 3];
 struct Document {
     contacts: Option<contact::Program>,
     focus: Option<focus::Program>,
+    vision: Option<vision::Program>,
     format: String,
     schema_version: u32,
     minecraft_version: String,
@@ -748,8 +750,8 @@ impl Effect {
         if let Some(p) = doc.contacts {
             effect.prepare_contacts(p)?;
         }
-        if let Some(p) = doc.focus {
-            effect.prepare_focus(p)?;
+        if doc.focus.is_some() || doc.vision.is_some() {
+            effect.prepare_focus(doc.focus, doc.vision)?;
         }
         Ok(effect)
     }

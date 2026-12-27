@@ -1,0 +1,290 @@
+{
+  "emitters": [
+    {
+      "density": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 0,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 60,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 220,
+            "value": 0.22
+          }
+        ]
+      },
+      "id": "cinder",
+      "label": "星火",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 0,
+                "value": 1.32
+              },
+              {
+                "easing": "smooth",
+                "tick": 55,
+                "value": 1.28
+              },
+              {
+                "easing": "smooth",
+                "tick": 222,
+                "value": 0.4
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 223,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.929,
+                0.771
+              ],
+              "grain": 1.19,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                0.16,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                0.08000000000000002,
+                0.13856406460551018
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                -0.07999999999999996,
+                0.13856406460551018
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                -0.16,
+                1.959434878635765e-17
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                -0.08000000000000007,
+                -0.13856406460551016
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                0.08000000000000002,
+                -0.13856406460551018
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0.0,
+            0.0,
+            90.0
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                0.0,
+                1.5,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 33,
+              "value": [
+                0.44,
+                2.13,
+                -0.2
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 72,
+              "value": [
+                -0.58,
+                3.01,
+                0.1
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 125,
+              "value": [
+                0.63,
+                4.0,
+                -0.54
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 175,
+              "value": [
+                -0.16,
+                4.83,
+                0.21
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 224,
+              "value": [
+                0.24,
+                5.6,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "ember68",
+  "label": "余烬渐熄",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  },
+  "vision": {
+    "history": 32,
+    "mode": "dissolve",
+    "strength": 0.92
+  }
+}

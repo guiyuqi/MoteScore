@@ -459,6 +459,26 @@ impl Layout {
             .collect()
     }
 }
+impl Instance {
+    // Only the event sampler owns the index layout and the conversion from
+    // group-local keys to the admitted instance's clock.
+    pub(in crate::effect) fn contour_lane(&self, b: &Binding, i: usize) -> (u32, bool, Vec<u32>) {
+        let mut ticks = vec![self.start, self.end];
+        if let Some(l) = b.clip.as_ref().and_then(|c| c.layers.get(i)) {
+            let group = self.layout.group_ticks(b, self.start, i);
+            ticks.extend(
+                l.keys
+                    .iter()
+                    .map(|k| k.tick)
+                    .chain(group)
+                    .map(|t| self.start + t),
+            );
+        }
+        ticks.sort_unstable();
+        ticks.dedup();
+        (self.base | ((i as u32) << 5), self.layout.locked, ticks)
+    }
+}
 impl LayerStats {
     pub(super) fn check_keys(
         &mut self,

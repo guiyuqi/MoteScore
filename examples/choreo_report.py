@@ -106,6 +106,14 @@ STREAM_TITLES = dict(flow67='逐流', pass67='借道', deng_a='流灯 · 原作'
                      line67='循线而行', queue67='鱼贯而入', meet67='擦肩而过')
 
 
+INK = [('fish', ('koi68', 'solo68')),
+       ('wake', ('flow_a', 'flow_b', 'flow_c')),
+       ('practice', ('ember68', 'trace68', 'cross68'))]
+INK_TITLES = dict(koi68='墨境 · 游鱼', solo68='墨境 · 一尾', flow_a='逐流 · 原版',
+                  flow_b='逐流 · 智能余辉', flow_c='逐流 · 多角度避让',
+                  ember68='余烬渐熄', trace68='一笔留痕', cross68='双光交错')
+
+
 def contact_resume(directory, archive):
     """Verify the paused camera pass against the final archive, including images."""
     def read(file):
@@ -225,7 +233,7 @@ def contact_samples(archive, group, *, timeline=False, probe=False):
                     raw = json.loads(z.read(f"{key}/{view}/{phase}/raw.json"))
                     if probe:
                         lotus_probe(raw)
-                    if probe in {"blossom", "twins65", "lantern66", "stream67"}:
+                    if probe in {"blossom", "twins65", "lantern66", "stream67", "ink68"}:
                         blossom_probe(raw, pack)
                     if (raw["width"], raw["height"], raw["maxFps"]) != (1280, 720, 120):
                         raise ValueError("实机画面尺寸或帧率设置不符")
@@ -256,7 +264,7 @@ def emission_track(archive, run, *, probe=False):
     raw = json.loads(archive.read(f"{run}/raw.json"))
     if probe:
         lotus_probe(raw)
-    if probe in {"blossom", "twins65", "lantern66", "stream67"}:
+    if probe in {"blossom", "twins65", "lantern66", "stream67", "ink68"}:
         key = "ABC".index(run.split("/", 1)[0])
         blossom_probe(raw, json.loads(archive.read("plan.json"))["packs"][key])
     samples = raw["samples"]
@@ -355,7 +363,7 @@ def baseline_reference(reference, current, variants, *, source_id, remade_id,
             if hashlib.sha256(original.read_bytes()).hexdigest() != asset["sha256"]:
                 raise ValueError(f"{title}数据包与原始拍摄记录不符")
         summary = dict(reference=before, remake=after, shots=common, passes=[])
-        if source_id in ("hua64", "bin65", "deng66"):
+        if source_id in ("hua64", "bin65", "deng66", "flow67"):
             cameras = {}
             for view in VIEWS:
                 def camera(z, key, phase):
@@ -422,7 +430,7 @@ def verify_smart_variant(variants):
         raise ValueError("生莲 B/C 实测的逐刻采样没有变化")
 
 
-def near_pairs(commands, length):
+def near_pairs(commands, length, *, origins=False):
     """Count pairs in the export, before per-client random lifetimes and projection."""
     from collections import defaultdict
     from decimal import Decimal
@@ -432,8 +440,9 @@ def near_pairs(commands, length):
     for (tick, line), copies in commands.items():
         fields = line.decode().split()
         xyz = fields[2:5]
-        if (len(xyz) != 3 or any(not pos.startswith("~") for pos in xyz)
-                or fields[5:] != ["0", "0", "0", "0", "1", "normal"]):
+        if len(fields) != 11 or any(not pos.startswith("~") for pos in xyz) or fields[-1] not in ("normal", "force"):
+            raise ValueError("需要相对世界坐标的原版粒子命令")
+        if not origins and fields[5:] != ["0", "0", "0", "0", "1", "normal"]:
             raise ValueError("此组只比较相对世界坐标的单颗静止粒子")
         position = tuple(Decimal(pos[1:] or "0") for pos in xyz)
         by_tick[tick, fields[1]].extend([position] * copies)
@@ -613,6 +622,12 @@ def stream_reference(folder, groups):
                 raise ValueError(f"{item['id']} 超过流灯的逐刻预算")
     reference["nearPairs"] = dict(start=199, end=219, exclusiveDistance="0.01", counts=counts)
     reference["amberPixels"] = stream_spans(gallery, groups)
+    paired_images(archive, comparison, reference, gallery)
+    (folder/"deng66.json").write_text(json.dumps(reference, indent=2, ensure_ascii=False))
+
+
+def paired_images(archive, comparison, reference, gallery):
+    """Preserve both original PNG byte streams from the same camera and tick."""
     reference["pairedFrames"] = []
     comparison["reference"] = {}
     with ZipFile(archive) as old:
@@ -624,14 +639,119 @@ def stream_reference(folder, groups):
             for tick in reference["shots"]:
                 name = f"{tick:04}.png"
                 previous = old.read(f"A/{view}/exact/{name}")
-                current = (gallery/"frames/deng_a"/view/name).read_bytes()
+                current = (gallery/"frames"/reference["remake"]["id"]/view/name).read_bytes()
                 if previous[:8] != bytes.fromhex("89504e470d0a1a0a"):
-                    raise ValueError(f"流灯留档 {view} 第 {tick} 刻缺少原图")
+                    raise ValueError(f"旧版留档 {view} 第 {tick} 刻缺少原图")
                 (target/name).write_bytes(previous)
                 reference["pairedFrames"].append(dict(
                     tick=tick, view=view, referenceSha256=hashlib.sha256(previous).hexdigest(),
                     remakeSha256=hashlib.sha256(current).hexdigest()))
-    (folder/"deng66.json").write_text(json.dumps(reference, indent=2, ensure_ascii=False))
+
+
+def ink_pixels(gallery, study, ticks, anchor):
+    """Compare only captured pixels, relative to this take's own first frame."""
+    from PIL import Image, ImageChops
+
+    centers = {}
+    for view in VIEWS:
+        for item in study["ids"]:
+            folder = gallery/"frames"/item["id"]/view
+            def rgb(tick):
+                with Image.open(folder/f"{tick:04}.png") as image:
+                    if image.size != (1280, 720):
+                        raise ValueError(f"{item['id']} 第 {tick} 刻实拍分辨率不符")
+                    return image.convert("RGB")
+
+            first = rgb(study["shots"][0])
+            values = {}
+            for tick in ticks:
+                r, g, b = ImageChops.difference(first, rgb(tick)).split()
+                change = ImageChops.lighter(r, ImageChops.lighter(g, b))
+                mask = change.point([0]*33 + [255]*223)
+                # Read the high-contrast pixels only. No modified image is stored.
+                xs, ys = [], []
+                for m in re.finditer(b"\xff", mask.tobytes()):
+                    y, x = divmod(m.start(), 1280)
+                    xs.append(x)
+                    ys.append(y)
+                width = None
+                if len(xs) >= 20:
+                    xs.sort()
+                    n = len(xs) - 1
+                    width = xs[95*n//100] - xs[5*n//100] + 1
+                    if tick == anchor and item is study["ids"][0]:
+                        centers[view] = [round(sum(xs)/(1280*len(xs)), 6),
+                                         round(sum(ys)/(720*len(ys)), 6)]
+                values[tick] = dict(width=width, pixels=len(xs))
+            item["views"][view]["difference"] = values
+    study["focus"] = dict(tick=anchor, key=0, centers=centers)
+
+
+def ink_reference(folder, groups):
+    """Verify reference commands and keep predicted and observed counts separate."""
+    archive = DIST/"studies/stream67/flow/profile.zip"
+    gallery = folder/"gallery"
+    comparison = groups[1]
+    variants = comparison["ids"]
+    reference, remake = baseline_reference(
+        archive, folder/"wake/profile.zip", variants, source_id="flow67", remade_id="flow_a",
+        slot="A", title="逐流", version="0.67", same_shots=27)
+
+    def effect(name):
+        source = json.loads((ROOT/f"examples/{name}.mcfx.json").read_bytes())
+        if source.pop("id") != name:
+            raise ValueError(f"{name} 工程编号不一致")
+        source.pop("label")
+        return source
+
+    if effect("flow67") != effect("flow_a"):
+        raise ValueError("逐流原版复刻与 0.67 真源不一致")
+    if comparison["shots"] != reference["shots"]:
+        raise ValueError("逐流的 27 个采样刻与 0.67 留档不符")
+    results = json.loads((ROOT/"examples/ink68.vision.json").read_bytes())
+    if set(results) != set(INK_TITLES):
+        raise ValueError("缺少视觉寿命预测")
+    reference["model"] = {}
+    budget = reference["reference"]["costs"]
+    reference["budget"] = {}
+    for (key, _), group, (ticks, anchor) in zip(INK, groups, [
+            ((83, 152, 200, 243), 152), ((199, 211, 216, 221), 216),
+            ((79, 119, 122, 155), 122)], strict=True):
+        if not set(ticks) <= set(group["shots"]):
+            raise ValueError(f"{key} 缺少轮廓对照画面")
+        for item in group["ids"]:
+            name = item["id"]
+            rows = remake if item is variants[0] else scheduled_particles(folder/key, item)
+            item["nearPairs"] = near_pairs(rows, len(item["packets"]), origins=True)
+            raw = (ROOT/f"examples/{name}.mcfx.json").read_bytes()
+            if hashlib.sha256(raw).hexdigest() != results[name]["sha256"]:
+                raise ValueError(f"{name} 工程与视觉寿命预测不一致")
+            item["vsFlow67"] = dict(commands=item["particle_commands"] - budget["particle_commands"],
+                                    peak=item["peak_sites"] - budget["peak_sites"])
+            reference["budget"][name] = item["vsFlow67"]
+            report = results[name]["report"]
+            frames = report["frames"]
+            duration = len(item["packets"]) - 80
+            if (len(frames) < duration or any(f["tick"] != t for t, f in enumerate(frames))
+                    or [f["after"]["commands"] for f in frames[:duration]] != item["packets"][:duration]
+                    or any(f["after"]["commands"] for f in frames[duration:])
+                    or report["after"]["commands"] != item["particle_commands"]):
+                raise ValueError(f"{name} 视觉寿命模型与逐刻发射记录不一致")
+            item["vision"] = report
+            predicted = [f["after"]["live"] for f in frames]
+            reference["model"][name] = dict(sha256=results[name]["sha256"], views={})
+            for view, label in zip(VIEWS, ["正面", "侧面", "近景", "俯视"], strict=True):
+                measured = item["views"][view]
+                measured["modelIndex"] = next((i for i, v in enumerate(report["views"])
+                                               if v["name"] == label), None)
+                delta = [abs(a-b) for a, b in zip(measured["alive"], predicted)]
+                metrics = dict(ticks=len(delta), meanAbsoluteError=round(sum(delta)/len(delta), 3),
+                               maxAbsoluteError=round(max(delta), 3), peakTick=delta.index(max(delta)))
+                measured["accuracy"] = metrics
+                reference["model"][name]["views"][view] = metrics
+        ink_pixels(gallery, group, ticks, anchor)
+    paired_images(archive, comparison, reference, gallery)
+    (folder/"flow67.json").write_text(json.dumps(reference, indent=2, ensure_ascii=False))
 
 
 def verify_static_binding(folder, variants):
@@ -660,6 +780,7 @@ def main():
     parser.add_argument('--twins65', action='store_true')
     parser.add_argument('--lantern66', action='store_true')
     parser.add_argument('--stream67', action='store_true')
+    parser.add_argument('--ink68', action='store_true')
     parser.add_argument('--hua64', type=Path, help='指定 0.64 主作品组的 profile.zip，逐刻核对花时')
     parser.add_argument('--blossom', action='store_true')
     parser.add_argument('--slian', type=Path, help='指定 0.63 主作品组的 profile.zip，逐刻核对生莲')
@@ -725,7 +846,10 @@ def main():
     if args.stream67:
         version, kind, durations, passes = "0.67.0", "stream67", [240, 240, 240], 8
         GROUPS, TITLES = STREAMS, STREAM_TITLES
-    main_study = kind in {"blossom", "twins65", "lantern66", "stream67"}
+    if args.ink68:
+        version, kind, durations, passes = "0.68.0", "ink68", [300, 240, 240], 10
+        GROUPS, TITLES = INK, INK_TITLES
+    main_study = kind in {"blossom", "twins65", "lantern66", "stream67", "ink68"}
     probe_study = main_study or kind == "lotus"
     contact_study = probe_study or kind in {"contact", "eaves", "bamboo"}
     timeline_study = probe_study or kind in {"eaves", "bamboo"}
@@ -780,6 +904,8 @@ def main():
         (HERE/"slian.json").write_text(json.dumps(reference, indent=2, ensure_ascii=False))
     if args.stream67:
         stream_reference(HERE, groups)
+    if args.ink68:
+        ink_reference(HERE, groups)
     if args.lantern66:
         petal_focus(GALLERY, groups[1], 0, 211)
         if set(groups[1].get("petals",{}).get("centers",{})) != set(VIEWS):
@@ -851,13 +977,15 @@ def main():
     if probe_study:
         if any(r["serverProbe"]["dropped"] for r in rows):
             raise ValueError("服务端计时记录有丢弃")
-        archives.append(HERE/{"stream67": "deng66.json", "lantern66": "bin65.json", "twins65": "hua64.json", "blossom": "slian.json", "lotus": "yiqing.json"}[kind])
+        archives.append(HERE/{"ink68": "flow67.json", "stream67": "deng66.json", "lantern66": "bin65.json", "twins65": "hua64.json", "blossom": "slian.json", "lotus": "yiqing.json"}[kind])
         for label, _ in GROUPS:
             extra = HERE/label/"pressure/conditions.json"
             if extra.is_file() and (HERE/label/"pressure.zip").is_file():
                 archives.append(extra)
     counts=Counter((r['id'],phase) for r in rows for phase in {s['phase'] for s in r['stalls']})
     repeated=[dict(id=k[0],phase=k[1],runs=v) for k,v in counts.items() if v>=2]
+    if args.ink68:
+        repeated.sort(key=lambda issue: (issue["id"], issue["phase"]))
     (HERE/'gaps.json').write_text(json.dumps(dict(blocked=bool(repeated),repeated=repeated,runs=rows),ensure_ascii=False,indent=2))
     notes=[]
     for r in rows:
@@ -869,7 +997,7 @@ def main():
                 if probe_study:
                     notes[-1].update(probe=r["serverProbe"],
                         evidence=[message for h in r["stalls"] for message in h["evidence"]])
-                if args.twins65 or args.lantern66 or args.stream67:
+                if args.twins65 or args.lantern66 or args.stream67 or args.ink68:
                     notes[-1]["frames"] = [
                         dict(tick=f["tick"], ms=f["ms"], stage=f["stage"])
                         for f in r["clientFrames"]["incidents"]
@@ -931,8 +1059,11 @@ def main():
                 raise ValueError("侧面实拍像素统计已变化，请重新运行 mirror_pixels.py")
             template=template.replace("/*PIXELS*/[]",json.dumps(actual["summary"]))
             archives.extend([pixels,HERE/"dragons/side-2.zip",HERE/"dragons/side-3.zip"])
-    (GALLERY/"index.html").write_text(template.replace('/*ART*/[]',json.dumps(groups,ensure_ascii=False))
-                                    .replace('/*REPEATS*/[]',json.dumps(notes,ensure_ascii=False)))
+    def embedded(value):
+        return json.dumps(value, ensure_ascii=False, allow_nan=False).replace("<", r"\u003c")
+
+    (GALLERY/"index.html").write_text(template.replace('/*ART*/[]', embedded(groups))
+                                    .replace('/*REPEATS*/[]', embedded(notes)))
     if not (HERE/"film.json").exists():
         if args.archive:
             raise ValueError(f"{kind} 缺少 film.json，完成实机短片后再归档")
@@ -987,7 +1118,7 @@ def main():
                 guide=guide.replace("../dist/studies/frames/","frames/")
                 guide=guide.replace("../../servers/observer/README.md","OBSERVER.md")
                 if contact_study:
-                    tool = {"contact": "CONTACT", "eaves": "INDEPENDENT", "bamboo": "SURFACE", "lotus": "EVENT-PATTERN", "blossom": "EVENT-ANIMATION", "twins65": "EVENT-GROUPS", "lantern66":"SPATIAL", "stream67":"GUIDANCE"}[kind]
+                    tool = {"contact": "CONTACT", "eaves": "INDEPENDENT", "bamboo": "SURFACE", "lotus": "EVENT-PATTERN", "blossom": "EVENT-ANIMATION", "twins65": "EVENT-GROUPS", "lantern66":"SPATIAL", "stream67":"GUIDANCE", "ink68":"VISION"}[kind]
                     handbook = f"{kind.upper()}-TOOLS.md"
                     guide = guide.replace(f"../docs/{tool}.md", handbook)
                     manual = (ROOT / f"docs/{tool}.md").read_text(encoding="utf-8")
@@ -1016,6 +1147,18 @@ def main():
                             intro = (ROOT/"docs/GROUP-EDIT.md").read_text(encoding="utf-8")
                             out.writestr("GROUP-EDIT.md", local_links(intro))
                         guide = guide.replace(f"../dist/studies/{kind}/", "measurements/")
+                    if args.ink68:
+                        def local(text):
+                            text = text.replace("../examples/INK68.md", "INK68.md").replace("VISION.md", handbook)
+                            text = text.replace("(ink68.vision.json)", "(measurements/ink68.vision.json)")
+                            text = text.replace("../docs/playback-0680.json", "measurements/gaps.json")
+                            for ref in ("examples/calibration.rs", "data/preview-1.21.8.json"):
+                                text = text.replace(f"(../{ref})", f"({ref})")
+                            return re.sub(r"\[([^\]]+)\]\((?:\.\./(?:examples|docs)/)?(?:STREAM67|GUIDANCE|FOCUS|JOBS|ALLOCATION|STABILITY|CLIENT-JVM|CLIENT-FRAMES)\.md\)", r"「\1」", text)
+                        guide, manual = local(guide), local(manual)
+                        out.write(ROOT/"examples/ink68.vision.json", "measurements/ink68.vision.json")
+                        for ref in ("examples/calibration.rs", "data/preview-1.21.8.json"):
+                            out.write(ROOT/ref, ref)
                     if args.stream67:
                         def portable(text):
                             text = text.replace("../examples/STREAM67.md", "STREAM67.md")

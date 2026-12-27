@@ -61,6 +61,9 @@ use std::{
 };
 
 fn mirror_preview(id: &str) -> Option<u32> {
+    if let Some(tick) = focus::vision::preview_tick(id) {
+        return Some(tick);
+    }
     match id {
         "flow67" => Some(211),
         "pass67" | "meet67" => Some(218),
@@ -819,6 +822,11 @@ impl Studio {
         self.selected = 0;
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
+        if let Some(t) = focus::vision::preview_tick(&self.workspace.id) {
+            self.open_vision();
+            self.jump(t.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
+            return Ok(());
+        }
         if self.doc["emitters"][0]["id"] == "empty_canvas"
             || self.doc["emitters"]
                 .as_array()
@@ -1073,6 +1081,7 @@ impl Studio {
         // A little elevation separates the near and far rims of the channel.
         // The shield sits on edge in a frontal view, so look along the sparks.
         let (yaw, pitch, zoom) = match self.doc["id"].as_str() {
+            Some("flow_a" | "flow_b" | "flow_c" | "cross68") => (0.21, 0.42, 0.91),
             Some("spin62") => (0.55, 0.33, 0.91),
             Some("mark63" | "star64") => (0.88, 0.27, 0.98),
             Some("ring63" | "ripple6" | "petal64") => (0.28, 0.65, 1.02),
@@ -1371,6 +1380,9 @@ impl Studio {
             }
             if retimed {
                 self.elapsed = u64::from(self.tick);
+            }
+            if changed || retimed {
+                self.clear_vision_selection();
             }
             self.time = Instant::now();
             self.message = if back { "已撤销" } else { "已重做" }.into();
@@ -2460,12 +2472,25 @@ mod tests {
             let tick = std::env::var("MCFX_TICK")
                 .ok()
                 .and_then(|v| v.parse().ok())
+                .or_else(|| focus::vision::preview_tick(&tab))
                 .unwrap_or(85);
             if mirror_preview(&tab).is_some() {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if let Some(page) = mode.strip_prefix("contact") {
+                    if matches!(mode.as_str(), "vision68" | "vision68-edit") {
+                        app.open_vision();
+                        if mode == "vision68" {
+                            ensure!(app.effect.vision_report().is_some(), "请先启用视觉寿命");
+                            app.start_render(&ctx);
+                            app.running = false;
+                            app.render
+                                .as_mut()
+                                .context("无法进入轮廓检查")?
+                                .vision
+                                .compare = true;
+                        }
+                    } else if let Some(page) = mode.strip_prefix("contact") {
                         app.choose_tab(Tab::View);
                         app.toggle_contact();
                         app.contact.page = page.parse().unwrap_or(0);

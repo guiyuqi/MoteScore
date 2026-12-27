@@ -736,12 +736,23 @@ impl Studio {
                             Tab::View => {
                                 group(ui, "视图工具", |ui| {
                                     if assembly::hit(
-                                        ui.selectable_label(self.focus_open(), "视觉焦点")
+                                        ui.selectable_label(self.focus_open() && !self.vision_open(), "视觉焦点")
                                         .on_hover_text("选中角色，编排留白，从多个机位检查余辉与出画"),
                                         "视觉焦点",
                                     ) {
                                         self.contact = Default::default();
                                         self.toggle_focus();
+                                    }
+                                    if assembly::hit(
+                                        ui.selectable_label(self.vision_open(), "动态轮廓")
+                                            .on_hover_text("调整视觉寿命和在场预算，按 F6 检查新旧颗粒的重叠"),
+                                        "动态轮廓",
+                                    ) {
+                                        if self.vision_open() {
+                                            self.focus.open = false;
+                                        } else {
+                                            self.open_vision();
+                                        }
                                     }
                                     if assembly::hit(ui.selectable_label(self.contact_open() && !self.independent_open(), "空间交互").on_hover_text("编辑接触面、关联响应和触发时刻"),"空间交互"){self.toggle_contact();}
                                     if assembly::hit(ui.selectable_label(self.independent_open() && !self.design_active(), "粒子物理").on_hover_text("编辑本体和拖尾，在碰撞、脱离等事件上放置图案"), "粒子物理"){self.toggle_independent();}

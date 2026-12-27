@@ -73,6 +73,7 @@ impl Render {
 }
 pub(super) struct Render {
     pub(super) review: super::focus::review::Review,
+    pub(super) vision: super::focus::vision::Review,
     edit_tick: u32,
     edit_elapsed: u64,
     edit_camera: Camera,
@@ -181,6 +182,7 @@ impl Studio {
         }
         self.render = Some(Render {
             review: super::focus::review::Review::new(self),
+            vision: super::focus::vision::Review::new(self),
             edit_tick: self.tick,
             edit_elapsed: self.elapsed,
             edit_camera: self.camera,
@@ -217,7 +219,19 @@ impl Studio {
     pub(super) fn show_render(&mut self, ctx: &egui::Context, duration: u32, looping: bool) {
         let mut render = self.render.take().unwrap();
         let mut exit = false;
-        let span = render.span;
+        let mut to_rules = false;
+        let span = if render.vision.open && render.original.is_none() {
+            self.effect
+                .vision_report()
+                .map_or(render.span, |r| r.frames.len() as u32)
+        } else {
+            render.span
+        };
+        // Switching from material preview to a shorter history while the
+        // non-looping tail plays must clamp before advance subtracts the tick.
+        if self.tick >= span {
+            self.jump(span - 1);
+        }
         if self.pending.is_none() {
             render.textures.material(ctx);
             if !ctx.wants_keyboard_input() {
@@ -279,6 +293,12 @@ impl Studio {
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         exit |= accent(ui, "返回编辑   Esc");
+                        if render.vision.open && render.original.is_none() {
+                            to_rules = super::assembly::button(ui, "返回规则");
+                            exit |= to_rules;
+                            ui.label("投影估算");
+                            return;
+                        }
                         if !render.review.open && ui.button("复位视角").clicked() {
                             self.reset_camera();
                         }
@@ -291,7 +311,18 @@ impl Studio {
                     });
                 });
             });
-        if render.original.is_none() && render.review.available() {
+        if render.original.is_none() && !render.review.open && self.effect.vision_report().is_some()
+        {
+            egui::TopBottomPanel::top("vision_review")
+                .frame(edge)
+                .show(ctx, |ui| {
+                    render.vision.controls(ui, self);
+                    if render.vision.open {
+                        render.following = false;
+                    }
+                });
+        }
+        if render.original.is_none() && !render.vision.open && render.review.available() {
             egui::TopBottomPanel::top("review")
                 .frame(edge)
                 .show(ctx, |ui| {
@@ -301,7 +332,7 @@ impl Studio {
                     }
                 });
         }
-        if render.original.is_none() && !render.review.open {
+        if render.original.is_none() && !render.review.open && !render.vision.open {
             egui::TopBottomPanel::top("readability")
                 .frame(edge)
                 .show(ctx, |ui| {
@@ -406,6 +437,10 @@ impl Studio {
             .show(ctx, |ui| {
                 let (rect, response) =
                     ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
+                if render.vision.open && render.original.is_none() {
+                    render.vision.draw(ui, &response, self);
+                    return;
+                }
                 if render.review.open {
                     if let Err(e) = render.review.draw(
                         ui,
@@ -573,6 +608,9 @@ impl Studio {
             self.elapsed = render.edit_elapsed;
             self.camera = render.edit_camera;
             self.running = false;
+            if to_rules {
+                self.return_to_vision();
+            }
             ctx.request_repaint();
         } else {
             self.render = Some(render);

@@ -8,6 +8,11 @@ pub(super) struct Candidate {
     pub surface: Option<usize>,
     pub dot: Dot,
 }
+impl Track {
+    pub(in crate::effect) fn body_index(&self) -> u32 {
+        CHILD_INDEX | (1 << 26) | ((self.id as u32) << 5)
+    }
+}
 pub(super) fn grain(color: Vec3, scale: f64) -> ParticleIR {
     ParticleIR {
         role: crate::style::Role::Impact,
@@ -71,7 +76,7 @@ pub(super) fn render(
         let mut history = track.events.iter().peekable();
         let size = cfg.scale * libm::pow(0.72, track.depth as f64);
         let layer = layers[track.emitter];
-        let index = CHILD_INDEX | (1 << 26) | ((track.id as u32) << 5);
+        let index = track.body_index();
         for j in 0..track.samples.len() {
             let sample = track.samples[j];
             let t = sample.tick;

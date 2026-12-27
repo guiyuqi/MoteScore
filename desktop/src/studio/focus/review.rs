@@ -30,11 +30,11 @@ pub(in crate::studio) struct Review {
     raw: Option<(Effect, Simulation)>,
     marks: Option<(u32, Vec<Mark>)>,
 }
-fn gate(r: Rect, v: &View) -> Rect {
+pub(super) fn gate(r: Rect, v: &View) -> Rect {
     let h = r.height().min(r.width() / v.aspect as f32);
     Rect::from_center_size(r.center(), egui::vec2(h * v.aspect as f32, h))
 }
-fn point(r: Rect, v: &View, p: [f64; 3]) -> Option<(egui::Pos2, f32)> {
+pub(super) fn point(r: Rect, v: &View, p: [f64; 3]) -> Option<(egui::Pos2, f32)> {
     let ([x, y], k) = v.project(p)?;
     let pixel = r.center() + egui::vec2(x as f32 * r.width() * 0.5, -y as f32 * r.height() * 0.5);
     Some((pixel, k as f32 * r.height() * 0.5))
