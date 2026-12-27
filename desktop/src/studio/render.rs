@@ -220,6 +220,7 @@ impl Studio {
         let mut render = self.render.take().unwrap();
         let mut exit = false;
         let mut to_rules = false;
+        let mut to_brush = false;
         let span = if render.vision.open && render.original.is_none() {
             self.effect
                 .vision_report()
@@ -295,7 +296,8 @@ impl Studio {
                         exit |= accent(ui, "返回编辑   Esc");
                         if render.vision.open && render.original.is_none() {
                             to_rules = super::assembly::button(ui, "返回规则");
-                            exit |= to_rules;
+                            to_brush = super::assembly::button(ui, "返回笔刷");
+                            exit |= to_rules || to_brush;
                             ui.label("投影估算");
                             return;
                         }
@@ -608,7 +610,9 @@ impl Studio {
             self.elapsed = render.edit_elapsed;
             self.camera = render.edit_camera;
             self.running = false;
-            if to_rules {
+            if to_brush {
+                self.return_to_brush();
+            } else if to_rules {
                 self.return_to_vision();
             }
             ctx.request_repaint();

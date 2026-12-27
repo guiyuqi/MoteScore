@@ -114,6 +114,17 @@ INK_TITLES = dict(koi68='墨境 · 游鱼', solo68='墨境 · 一尾', flow_a='�
                   ember68='余烬渐熄', trace68='一笔留痕', cross68='双光交错')
 
 
+BRUSH = [('stroke', ('dian69', 'bai69')),
+         ('koi', ('koi_a', 'koi_b', 'koi_c')),
+         ('practice', ('red69', 'tri69', 'mist69')),
+         ('moon', ('flow_a', 'flow_c', 'moon69'))]
+BRUSH_TITLES = dict(dian69='墨境 · 点睛', bai69='墨境 · 留白', koi_a='游鱼 · 原版',
+                    koi_b='游鱼 · 局部收笔', koi_c='游鱼 · 轮廓保真',
+                    red69='一点朱砂', tri69='一笔三色', mist69='墨散成烟',
+                    flow_a=INK_TITLES['flow_a'], flow_c=INK_TITLES['flow_c'], moon69='逐流 · 护月')
+TIMED_STUDIES = {"blossom", "twins65", "lantern66", "stream67", "ink68", "brush69"}
+
+
 def contact_resume(directory, archive):
     """Verify the paused camera pass against the final archive, including images."""
     def read(file):
@@ -156,7 +167,7 @@ def lotus_resume(directory, archive):
     if (directory/"interrupted.json").is_file():
         pauses.append((read("interrupted"), read("prior"), True))
     finish = read("checkpoint")
-    total = 16 if directory.name in {"bloom", "time", "duel", "flow"} else 24
+    total = 16 if directory.name in {"bloom", "time", "duel", "flow", "fish", "stroke"} else 24
     if len(finish["passes"]) != total or not finish["quiet"] or not finish["timing"]:
         raise ValueError("正式采样轮数、构建锁或计时配置不符")
     if directory.name in {"drop", "petals", "timing"} and set(first["passes"]) != {"A/front/exact"}:
@@ -233,7 +244,7 @@ def contact_samples(archive, group, *, timeline=False, probe=False):
                     raw = json.loads(z.read(f"{key}/{view}/{phase}/raw.json"))
                     if probe:
                         lotus_probe(raw)
-                    if probe in {"blossom", "twins65", "lantern66", "stream67", "ink68"}:
+                    if probe in TIMED_STUDIES:
                         blossom_probe(raw, pack)
                     if (raw["width"], raw["height"], raw["maxFps"]) != (1280, 720, 120):
                         raise ValueError("实机画面尺寸或帧率设置不符")
@@ -264,7 +275,7 @@ def emission_track(archive, run, *, probe=False):
     raw = json.loads(archive.read(f"{run}/raw.json"))
     if probe:
         lotus_probe(raw)
-    if probe in {"blossom", "twins65", "lantern66", "stream67", "ink68"}:
+    if probe in TIMED_STUDIES:
         key = "ABC".index(run.split("/", 1)[0])
         blossom_probe(raw, json.loads(archive.read("plan.json"))["packs"][key])
     samples = raw["samples"]
@@ -363,7 +374,7 @@ def baseline_reference(reference, current, variants, *, source_id, remade_id,
             if hashlib.sha256(original.read_bytes()).hexdigest() != asset["sha256"]:
                 raise ValueError(f"{title}数据包与原始拍摄记录不符")
         summary = dict(reference=before, remake=after, shots=common, passes=[])
-        if source_id in ("hua64", "bin65", "deng66", "flow67"):
+        if source_id in ("hua64", "bin65", "deng66", "flow67", "koi68"):
             cameras = {}
             for view in VIEWS:
                 def camera(z, key, phase):
@@ -648,7 +659,7 @@ def paired_images(archive, comparison, reference, gallery):
                     remakeSha256=hashlib.sha256(current).hexdigest()))
 
 
-def ink_pixels(gallery, study, ticks, anchor):
+def ink_pixels(gallery, study, ticks, anchor, *, region=None):
     """Compare only captured pixels, relative to this take's own first frame."""
     from PIL import Image, ImageChops
 
@@ -668,6 +679,10 @@ def ink_pixels(gallery, study, ticks, anchor):
                 r, g, b = ImageChops.difference(first, rgb(tick)).split()
                 change = ImageChops.lighter(r, ImageChops.lighter(g, b))
                 mask = change.point([0]*33 + [255]*223)
+                if region and view == region["view"]:
+                    count = mask.crop(region["rect"]).histogram()[255]
+                    region["counts"].setdefault(item["id"], []).append(count)
+                    item["views"][view].setdefault("moonPixels", {})[tick] = count
                 # Read the high-contrast pixels only. No modified image is stored.
                 xs, ys = [], []
                 for m in re.finditer(b"\xff", mask.tobytes()):
@@ -687,15 +702,61 @@ def ink_pixels(gallery, study, ticks, anchor):
     study["focus"] = dict(tick=anchor, key=0, centers=centers)
 
 
-def ink_reference(folder, groups):
+def brush_cameras(current, original, ids):
+    """Keep a fixed screen rectangle meaningful across separately recorded works."""
+    with ZipFile(original) as old, ZipFile(current) as new:
+        a, b = (json.loads(z.read("plan.json")) for z in (old, new))
+        if any(a[k] != b[k] for k in ("shots", "version", "views", "lighting", "length", "aim")):
+            raise ValueError(f"{ids[0]} 采样刻与 0.68 的拍摄设置不符")
+        for pack in a["packs"]:
+            if pack["id"] in ids:
+                old_pack = pack_path(original.parent, pack["id"])
+                if hashlib.sha256(old_pack.read_bytes()).hexdigest() != pack["sha256"]:
+                    raise ValueError(f"{pack['id']} 留档数据包与 0.68 拍摄记录不符")
+        for view in VIEWS:
+            before = json.loads(old.read(f"A/{view}/exact/camera.json"))
+            for key, name in zip("ABC", ids):
+                for phase in ("exact", "live-1"):
+                    after = json.loads(new.read(f"{key}/{view}/{phase}/camera.json"))
+                    if any(before[k] != after[k] for k in ("x", "y", "z", "yaw", "pitch", "dimension")):
+                        raise ValueError(f"{name} {view} 机位与 0.68 留档不符")
+
+
+def brush_metrics(item, raw, report):
+    """Report each layer separately. Commands can belong to multiple brushes."""
+    name = item["id"]
+    layers = (json.loads(raw).get("vision") or {}).get("brushes", [])
+    stats = report.get("brushes", [])
+    if len(stats) != len(layers):
+        raise ValueError(f"{name} 笔刷统计与源图层数量不符")
+    item["brushNames"] = [b.get("name") or f"局部层 {i+1}" for i, b in enumerate(layers)]
+    for frame in report["frames"]:
+        for state in ("before", "after"):
+            for metric in ("local_risk", "continuity", "intensity"):
+                values = frame[state].get(metric, [])
+                if (len(values) != (len(report["views"]) if layers else 0)
+                        or any(not 0 <= value <= 1 for value in values)):
+                    raise ValueError(f"{name} 第 {frame['tick']} 刻 {metric} 机位统计无效")
+    return stats
+
+
+def ink_reference(folder, groups, *, brush=False):
     """Verify reference commands and keep predicted and observed counts separate."""
-    archive = DIST/"studies/stream67/flow/profile.zip"
+    if brush:
+        archive = DIST/"studies/ink68/fish/profile.zip"
+        studies, titles, model = BRUSH, BRUSH_TITLES, "brush69"
+        source, remake_id, title, version = "koi68", "koi_a", "游鱼", "0.68"
+        original = json.loads((ROOT/"examples/ink68.vision.json").read_bytes())
+    else:
+        archive = DIST/"studies/stream67/flow/profile.zip"
+        studies, titles, model = INK, INK_TITLES, "ink68"
+        source, remake_id, title, version = "flow67", "flow_a", "逐流", "0.67"
     gallery = folder/"gallery"
     comparison = groups[1]
     variants = comparison["ids"]
     reference, remake = baseline_reference(
-        archive, folder/"wake/profile.zip", variants, source_id="flow67", remade_id="flow_a",
-        slot="A", title="逐流", version="0.67", same_shots=27)
+        archive, folder/studies[1][0]/"profile.zip", variants, source_id=source, remade_id=remake_id,
+        slot="A", title=title, version=version, same_shots=27)
 
     def effect(name):
         source = json.loads((ROOT/f"examples/{name}.mcfx.json").read_bytes())
@@ -704,21 +765,30 @@ def ink_reference(folder, groups):
         source.pop("label")
         return source
 
-    if effect("flow67") != effect("flow_a"):
-        raise ValueError("逐流原版复刻与 0.67 真源不一致")
+    if effect(source) != effect(remake_id):
+        raise ValueError(f"{title}原版复刻与 {version} 真源不一致")
     if comparison["shots"] != reference["shots"]:
-        raise ValueError("逐流的 27 个采样刻与 0.67 留档不符")
-    results = json.loads((ROOT/"examples/ink68.vision.json").read_bytes())
-    if set(results) != set(INK_TITLES):
+        raise ValueError(f"{title}的 27 个采样刻与 {version} 留档不符")
+    results = json.loads((ROOT/f"examples/{model}.vision.json").read_bytes())
+    if set(results) != set(titles):
         raise ValueError("缺少视觉寿命预测")
     reference["model"] = {}
     budget = reference["reference"]["costs"]
     reference["budget"] = {}
-    for (key, _), group, (ticks, anchor) in zip(INK, groups, [
-            ((83, 152, 200, 243), 152), ((199, 211, 216, 221), 216),
-            ((79, 119, 122, 155), 122)], strict=True):
+    fish = ((83, 152, 200, 243), 152)
+    wake = ((199, 211, 216, 221), 216)
+    practice = ((79, 119, 122, 155), 122)
+    screens = [fish, fish, practice, wake] if brush else [fish, wake, practice]
+    if brush:
+        reference["brushes"] = {}
+        reference["moon"] = dict(view="front", rect=[712, 207, 846, 340], base=1,
+                                 threshold=32, ticks=list(wake[0]), counts={})
+    for (key, ids), group, (ticks, anchor) in zip(studies, groups, screens, strict=True):
         if not set(ticks) <= set(group["shots"]):
             raise ValueError(f"{key} 缺少轮廓对照画面")
+        if brush:
+            old_group = {"stroke":"fish", "koi":"fish", "practice":"practice", "moon":"wake"}[key]
+            brush_cameras(folder/key/"profile.zip", archive.parents[1]/old_group/"profile.zip", ids)
         for item in group["ids"]:
             name = item["id"]
             rows = remake if item is variants[0] else scheduled_particles(folder/key, item)
@@ -726,9 +796,10 @@ def ink_reference(folder, groups):
             raw = (ROOT/f"examples/{name}.mcfx.json").read_bytes()
             if hashlib.sha256(raw).hexdigest() != results[name]["sha256"]:
                 raise ValueError(f"{name} 工程与视觉寿命预测不一致")
-            item["vsFlow67"] = dict(commands=item["particle_commands"] - budget["particle_commands"],
-                                    peak=item["peak_sites"] - budget["peak_sites"])
-            reference["budget"][name] = item["vsFlow67"]
+            comparison_key = "vsKoi68" if brush else "vsFlow67"
+            item[comparison_key] = dict(commands=item["particle_commands"] - budget["particle_commands"],
+                                        peak=item["peak_sites"] - budget["peak_sites"])
+            reference["budget"][name] = item[comparison_key]
             report = results[name]["report"]
             frames = report["frames"]
             duration = len(item["packets"]) - 80
@@ -738,6 +809,13 @@ def ink_reference(folder, groups):
                     or report["after"]["commands"] != item["particle_commands"]):
                 raise ValueError(f"{name} 视觉寿命模型与逐刻发射记录不一致")
             item["vision"] = report
+            if brush:
+                reference["brushes"][name] = brush_metrics(item, raw, report)
+                if name in ("flow_a", "flow_c"):
+                    # Compare the source and scheduled commands, not ZIP metadata.
+                    if (original[name]["sha256"] != results[name]["sha256"]
+                            or scheduled_particles(archive.parents[1]/"wake", item) != rows):
+                        raise ValueError(f"{name} 对照的工程或逐刻指令与 0.68 留档不符")
             predicted = [f["after"]["live"] for f in frames]
             reference["model"][name] = dict(sha256=results[name]["sha256"], views={})
             for view, label in zip(VIEWS, ["正面", "侧面", "近景", "俯视"], strict=True):
@@ -749,9 +827,9 @@ def ink_reference(folder, groups):
                                maxAbsoluteError=round(max(delta), 3), peakTick=delta.index(max(delta)))
                 measured["accuracy"] = metrics
                 reference["model"][name]["views"][view] = metrics
-        ink_pixels(gallery, group, ticks, anchor)
+        ink_pixels(gallery, group, ticks, anchor, region=reference.get("moon") if key == "moon" else None)
     paired_images(archive, comparison, reference, gallery)
-    (folder/"flow67.json").write_text(json.dumps(reference, indent=2, ensure_ascii=False))
+    (folder/f"{source}.json").write_text(json.dumps(reference, indent=2, ensure_ascii=False))
 
 
 def verify_static_binding(folder, variants):
@@ -769,6 +847,36 @@ def pack_path(folder, name):
             return file
     raise FileNotFoundError(name)
 
+
+def brush_links(text):
+    """All three guides are adjacent to index.html in the offline archive."""
+    def link(match):
+        label, href, suffix = match.groups()
+        if href.startswith(("http:", "https:")):
+            return match.group()
+        name = href.rsplit("/", 1)[-1]
+        target = {"BRUSH.md": "BRUSH69-TOOLS.md", "BRUSH-ENGINE.md": "BRUSH-ENGINE.md",
+                  "BRUSH69.md": "BRUSH69.md", "playback-0690.json": "measurements/gaps.json",
+                  "brush69.vision.json": "measurements/brush69.vision.json",
+                  "VISION.md": "VISION.md", "effect-v1.schema.json": "schema/effect-v1.schema.json",
+                  "brush.rs": "tests/brush.rs",
+                  "calibration.rs": "examples/calibration.rs", "preview-1.21.8.json": "data/preview-1.21.8.json"}
+        if name in target:
+            href = target[name]
+        elif href.startswith("../dist/studies/brush69/"):
+            path = href.removeprefix("../dist/studies/brush69/")
+            href = path[8:] if path.startswith("gallery/") else "measurements/" + path
+        elif name.endswith(".mcfx.json") and name.removesuffix(".mcfx.json") in BRUSH_TITLES:
+            href = "sources/" + name
+        elif href.startswith("../../particle-engine/") or href == "mod":
+            return f"「{label}」"
+        elif name.endswith(".md") and name not in ("BRUSH69-TOOLS.md", "RECOVERY.md", "OBSERVER.md"):
+            return f"「{label}」"
+        return f"[{label}]({href}{suffix or ''})"
+
+    return re.sub(r"\[([^\]]+)\]\(([^#)]+)(#[^)]*)?\)", link, text)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles',type=Path,nargs='*')
@@ -781,6 +889,7 @@ def main():
     parser.add_argument('--lantern66', action='store_true')
     parser.add_argument('--stream67', action='store_true')
     parser.add_argument('--ink68', action='store_true')
+    parser.add_argument('--brush69', action='store_true', help='点睛、游鱼、练习与护月四组实测')
     parser.add_argument('--hua64', type=Path, help='指定 0.64 主作品组的 profile.zip，逐刻核对花时')
     parser.add_argument('--blossom', action='store_true')
     parser.add_argument('--slian', type=Path, help='指定 0.63 主作品组的 profile.zip，逐刻核对生莲')
@@ -849,7 +958,12 @@ def main():
     if args.ink68:
         version, kind, durations, passes = "0.68.0", "ink68", [300, 240, 240], 10
         GROUPS, TITLES = INK, INK_TITLES
-    main_study = kind in {"blossom", "twins65", "lantern66", "stream67", "ink68"}
+    if args.brush69:
+        if any(value is True for key, value in vars(args).items() if key not in {"brush69", "archive"}):
+            parser.error("--brush69 请单独选择一套实测系列")
+        version, kind, durations, passes = "0.69.0", "brush69", [300, 300, 240, 240], 10
+        GROUPS, TITLES = BRUSH, BRUSH_TITLES
+    main_study = kind in TIMED_STUDIES
     probe_study = main_study or kind == "lotus"
     contact_study = probe_study or kind in {"contact", "eaves", "bamboo"}
     timeline_study = probe_study or kind in {"eaves", "bamboo"}
@@ -904,8 +1018,8 @@ def main():
         (HERE/"slian.json").write_text(json.dumps(reference, indent=2, ensure_ascii=False))
     if args.stream67:
         stream_reference(HERE, groups)
-    if args.ink68:
-        ink_reference(HERE, groups)
+    if args.ink68 or args.brush69:
+        ink_reference(HERE, groups, brush=args.brush69)
     if args.lantern66:
         petal_focus(GALLERY, groups[1], 0, 211)
         if set(groups[1].get("petals",{}).get("centers",{})) != set(VIEWS):
@@ -977,14 +1091,14 @@ def main():
     if probe_study:
         if any(r["serverProbe"]["dropped"] for r in rows):
             raise ValueError("服务端计时记录有丢弃")
-        archives.append(HERE/{"ink68": "flow67.json", "stream67": "deng66.json", "lantern66": "bin65.json", "twins65": "hua64.json", "blossom": "slian.json", "lotus": "yiqing.json"}[kind])
+        archives.append(HERE/{"brush69": "koi68.json", "ink68": "flow67.json", "stream67": "deng66.json", "lantern66": "bin65.json", "twins65": "hua64.json", "blossom": "slian.json", "lotus": "yiqing.json"}[kind])
         for label, _ in GROUPS:
             extra = HERE/label/"pressure/conditions.json"
             if extra.is_file() and (HERE/label/"pressure.zip").is_file():
                 archives.append(extra)
     counts=Counter((r['id'],phase) for r in rows for phase in {s['phase'] for s in r['stalls']})
     repeated=[dict(id=k[0],phase=k[1],runs=v) for k,v in counts.items() if v>=2]
-    if args.ink68:
+    if args.ink68 or args.brush69:
         repeated.sort(key=lambda issue: (issue["id"], issue["phase"]))
     (HERE/'gaps.json').write_text(json.dumps(dict(blocked=bool(repeated),repeated=repeated,runs=rows),ensure_ascii=False,indent=2))
     notes=[]
@@ -997,7 +1111,7 @@ def main():
                 if probe_study:
                     notes[-1].update(probe=r["serverProbe"],
                         evidence=[message for h in r["stalls"] for message in h["evidence"]])
-                if args.twins65 or args.lantern66 or args.stream67 or args.ink68:
+                if args.twins65 or args.lantern66 or args.stream67 or args.ink68 or args.brush69:
                     notes[-1]["frames"] = [
                         dict(tick=f["tick"], ms=f["ms"], stage=f["stage"])
                         for f in r["clientFrames"]["incidents"]
@@ -1102,7 +1216,13 @@ def main():
         with ZipFile(DIST/f'MCFX-Observer-{version}-{kind}.zip','w',ZIP_DEFLATED,compresslevel=2) as out:
             for path in GALLERY.rglob('*'):
                 if path.is_file():
-                    out.write(path,path.relative_to(GALLERY))
+                    if args.brush69 and path == GALLERY/"index.html":
+                        html = path.read_text(encoding="utf-8")
+                        for report in ("gaps.json", "koi68.json"):
+                            html = html.replace(f'href="../{report}"', f'href="measurements/{report}"')
+                        out.writestr("index.html", html)
+                    else:
+                        out.write(path,path.relative_to(GALLERY))
             for path in [*archives,*[HERE/name for name in ["art.json","gaps.json","diagnosis.csv","diagnosis.json","film.json"]]]:
                 out.write(path,"measurements/"+str(path.relative_to(HERE)))
             for path in ([] if kind != "choreo" else (DIST/"studies/frames").rglob("*")):
@@ -1118,7 +1238,7 @@ def main():
                 guide=guide.replace("../dist/studies/frames/","frames/")
                 guide=guide.replace("../../servers/observer/README.md","OBSERVER.md")
                 if contact_study:
-                    tool = {"contact": "CONTACT", "eaves": "INDEPENDENT", "bamboo": "SURFACE", "lotus": "EVENT-PATTERN", "blossom": "EVENT-ANIMATION", "twins65": "EVENT-GROUPS", "lantern66":"SPATIAL", "stream67":"GUIDANCE", "ink68":"VISION"}[kind]
+                    tool = {"contact": "CONTACT", "eaves": "INDEPENDENT", "bamboo": "SURFACE", "lotus": "EVENT-PATTERN", "blossom": "EVENT-ANIMATION", "twins65": "EVENT-GROUPS", "lantern66":"SPATIAL", "stream67":"GUIDANCE", "ink68":"VISION", "brush69":"BRUSH"}[kind]
                     handbook = f"{kind.upper()}-TOOLS.md"
                     guide = guide.replace(f"../docs/{tool}.md", handbook)
                     manual = (ROOT / f"docs/{tool}.md").read_text(encoding="utf-8")
@@ -1159,6 +1279,14 @@ def main():
                         out.write(ROOT/"examples/ink68.vision.json", "measurements/ink68.vision.json")
                         for ref in ("examples/calibration.rs", "data/preview-1.21.8.json"):
                             out.write(ROOT/ref, ref)
+                    if args.brush69:
+                        guide, manual = brush_links(guide), brush_links(manual)
+                        for chapter in ("BRUSH-ENGINE.md", "VISION.md"):
+                            out.writestr(chapter, brush_links((ROOT/"docs"/chapter).read_text(encoding="utf-8")))
+                        out.write(ROOT/"examples/brush69.vision.json", "measurements/brush69.vision.json")
+                        for ref in ("examples/calibration.rs", "data/preview-1.21.8.json",
+                                    "schema/effect-v1.schema.json", "tests/brush.rs"):
+                            out.write(ROOT/ref, ref)
                     if args.stream67:
                         def portable(text):
                             text = text.replace("../examples/STREAM67.md", "STREAM67.md")
@@ -1168,7 +1296,11 @@ def main():
                     for resource in (f"images/{kind}.png", "RECOVERY.md"):
                         out.write(ROOT / "docs" / resource, resource)
                 out.writestr(Path(path).name,guide)
-            out.write(ROOT.parent/"servers/observer/README.md","OBSERVER.md")
+            observer = ROOT.parent/"servers/observer/README.md"
+            if args.brush69:
+                out.writestr("OBSERVER.md", brush_links(observer.read_text(encoding="utf-8")))
+            else:
+                out.write(observer,"OBSERVER.md")
 
 if __name__=="__main__":
     main()

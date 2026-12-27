@@ -106,6 +106,51 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "dian69",
+        "墨境 · 点睛",
+        include_bytes!("../../../examples/dian69.mcfx.json"),
+    ),
+    (
+        "bai69",
+        "墨境 · 留白",
+        include_bytes!("../../../examples/bai69.mcfx.json"),
+    ),
+    (
+        "koi_a",
+        "游鱼 · 原版",
+        include_bytes!("../../../examples/koi_a.mcfx.json"),
+    ),
+    (
+        "koi_b",
+        "游鱼 · 局部收笔",
+        include_bytes!("../../../examples/koi_b.mcfx.json"),
+    ),
+    (
+        "koi_c",
+        "游鱼 · 轮廓保真",
+        include_bytes!("../../../examples/koi_c.mcfx.json"),
+    ),
+    (
+        "red69",
+        "一点朱砂",
+        include_bytes!("../../../examples/red69.mcfx.json"),
+    ),
+    (
+        "tri69",
+        "一笔三色",
+        include_bytes!("../../../examples/tri69.mcfx.json"),
+    ),
+    (
+        "mist69",
+        "墨散成烟",
+        include_bytes!("../../../examples/mist69.mcfx.json"),
+    ),
+    (
+        "moon69",
+        "逐流 · 护月",
+        include_bytes!("../../../examples/moon69.mcfx.json"),
+    ),
+    (
         "koi68",
         "墨境 · 游鱼",
         include_bytes!("../../../examples/koi68.mcfx.json"),

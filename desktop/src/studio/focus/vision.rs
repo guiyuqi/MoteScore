@@ -8,6 +8,7 @@ use mcfx::{
 };
 use serde_json::json;
 
+mod brush;
 mod review;
 pub(in crate::studio) use review::Review;
 
@@ -26,6 +27,7 @@ pub(in crate::studio) fn preview_tick(id: &str) -> Option<u32> {
 
 #[derive(Default)]
 pub(super) struct Editor {
+    brush: brush::Panel,
     draft: Option<Program>,
     cancel: bool,
     pick: Option<Mark>,
@@ -300,7 +302,35 @@ fn rule_editor(ui: &mut Ui, app: &Studio, r: &mut Rule, duration: u32) {
 
 fn rules(ui: &mut Ui, app: &Studio, editor: &mut Editor, p: &mut Program, duration: u32) {
     ui.separator();
-    ui.colored_label(MINT, format!("局部规则  ·  {}", p.rules.len()));
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.;
+        ui.colored_label(MINT, format!("局部规则 · {}", p.rules.len()))
+            .on_hover_text("下方优先");
+        if !p.rules.is_empty() {
+            let index = &mut editor.selected;
+            *index = (*index).min(p.rules.len() - 1);
+            if ui
+                .add_enabled(*index > 0, egui::Button::new("上移").small())
+                .clicked()
+            {
+                p.rules.swap(*index, *index - 1);
+                *index -= 1;
+            }
+            if ui
+                .add_enabled(
+                    *index + 1 < p.rules.len(),
+                    egui::Button::new("下移").small(),
+                )
+                .clicked()
+            {
+                p.rules.swap(*index, *index + 1);
+                *index += 1;
+            }
+            if hit(ui.small_button("删除规则"), "删除规则") {
+                p.rules.remove(*index);
+            }
+        }
+    });
     if let Some(pick) = &editor.pick {
         ui.add(
             egui::Label::new(format!(
@@ -365,26 +395,6 @@ fn rules(ui: &mut Ui, app: &Studio, editor: &mut Editor, p: &mut Program, durati
             }
         });
     rule_editor(ui, app, &mut p.rules[*index], duration);
-    ui.horizontal(|ui| {
-        if ui
-            .add_enabled(*index > 0, egui::Button::new("上移"))
-            .clicked()
-        {
-            p.rules.swap(*index, *index - 1);
-            *index -= 1;
-        }
-        if ui
-            .add_enabled(*index + 1 < p.rules.len(), egui::Button::new("下移"))
-            .clicked()
-        {
-            p.rules.swap(*index, *index + 1);
-            *index += 1;
-        }
-        if button(ui, "删除规则") {
-            p.rules.remove(*index);
-        }
-        note(ui, "下方优先");
-    });
 }
 
 impl Studio {
@@ -399,10 +409,67 @@ impl Studio {
         self.choose_tab(Tab::View);
         self.toggle_focus();
         self.focus.tab = PAGE;
+        self.focus.vision.brush.open = false;
+        self.focus.vision.brush.reset_drag();
         self.focus.vision.draft = None;
         self.message = "点选当刻颗粒设定保护规则   ·   F6 查看历史与优化对照".into();
     }
+    pub(super) fn vision_header(&mut self, ui: &mut Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.colored_label(MINT, "动态轮廓");
+            let brush = &mut self.focus.vision.brush;
+            if hit(ui.selectable_label(!brush.open, "整体"), "整体轮廓") {
+                brush.open = false;
+                self.focus.vision.draft = None;
+            }
+            if hit(ui.selectable_label(brush.open, "局部绘制"), "笔刷页") {
+                brush.open = true;
+                self.focus.vision.draft = None;
+                self.running = false;
+            }
+        });
+    }
+
+    fn brush_inspect(&mut self, ui: &mut Ui, duration: u32) {
+        let base = brush::program(self);
+        let preview = self.can_render() && self.effect.vision_report().is_some();
+        let mut editor = std::mem::take(&mut self.focus.vision);
+        let mut p = editor.draft.take().unwrap_or_else(|| base.clone());
+        let mut inspect = false;
+        ui.horizontal(|ui| {
+            note(ui, format!("属性层 {} / 64", p.brushes.len()));
+            inspect = hit(
+                ui.add_enabled(preview, egui::Button::new("检查轮廓 · F6")),
+                "检查轮廓 · F6",
+            );
+        });
+        editor.brush.navigation(ui, self, duration, &p);
+        editor.brush.controls(ui, self, &mut p, duration);
+        let down = ui.input(|i| i.pointer.primary_down());
+        editor.cancel |= ui.input(|i| i.key_pressed(egui::Key::Escape) || !i.focused);
+        if editor.cancel {
+            editor.cancel = down;
+        } else if p != base {
+            if down {
+                editor.draft = Some(p);
+                note(ui, "松开更新 · Esc 取消");
+            } else {
+                self.doc["vision"] = json!(p);
+                self.running = false;
+            }
+        }
+        self.focus.vision = editor;
+        if inspect {
+            self.start_render(ui.ctx());
+            self.running = false;
+        }
+    }
+
     pub(super) fn vision_inspect(&mut self, ui: &mut Ui, duration: u32) {
+        if self.brush_open() {
+            self.brush_inspect(ui, duration);
+            return;
+        }
         let Some(value) = self.doc.get("vision") else {
             ui.label("检查新发射和历史颗粒的重叠，按来源保留关键轮廓。");
             if button(ui, "启用视觉寿命") {
@@ -518,6 +585,10 @@ impl Studio {
     }
 
     pub(super) fn vision_overlay(&mut self, ui: &Ui, response: &egui::Response) {
+        if self.brush_open() {
+            self.local_brush_overlay(ui, response);
+            return;
+        }
         if self.effect.vision_report().is_none() {
             return;
         }

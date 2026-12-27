@@ -1,6 +1,7 @@
 //! The ink lesson uses the normal skeleton, transform and renewal tracks.
 //! Its bends, individual grains, timing and visual rules remain editable.
 use super::*;
+mod brush;
 
 const PEARL: V = [1., 0.929, 0.771];
 const RED: V = [1., 0.176, 0.083];
@@ -354,10 +355,15 @@ fn step(doc: &mut Value, label: &str) -> u32 {
 }
 impl Studio {
     pub(super) fn ink_guide(&mut self, ui: &mut Ui) -> bool {
-        let Some((hint, buttons)) = offer(&self.doc) else {
+        let local = brush::offer(&self.doc);
+        let Some((hint, buttons)) = local.or_else(|| offer(&self.doc)) else {
             return false;
         };
-        ui.heading("墨境 · 视觉寿命");
+        ui.heading(if local.is_some() {
+            "墨境 · 局部绘制"
+        } else {
+            "墨境 · 视觉寿命"
+        });
         ui.small(hint);
         let mut picked = None;
         ui.horizontal_wrapped(|ui| {
@@ -371,10 +377,29 @@ impl Studio {
         let Some(label) = picked else {
             return false;
         };
-        let t = step(&mut self.doc, label);
+        let n = self.doc["vision"]["brushes"].as_array().map_or(0, Vec::len);
+        let t = brush::step(&mut self.doc, label);
+        if let Some(brushes) = self
+            .doc
+            .pointer_mut("/vision/brushes")
+            .and_then(Value::as_array_mut)
+        {
+            for b in brushes.iter_mut().skip(n) {
+                if let Some(signature) = b["emitter"]
+                    .as_str()
+                    .and_then(|id| self.effect.brush_signature(id))
+                {
+                    b["signature"] = json!(signature);
+                }
+            }
+        }
         self.mirror_step(vec![], None, t);
         if !self.message.starts_with("无法修改") {
-            self.message = "视图 → 动态轮廓   ·   F6 检查余辉   ·   Ctrl+Z 撤销这一步".into();
+            self.message = if local.is_some() {
+                "视图 → 局部绘制   ·   F6 看笔触   ·   Ctrl+Z 撤销这一步".into()
+            } else {
+                "视图 → 动态轮廓   ·   F6 检查余辉   ·   Ctrl+Z 撤销这一步".into()
+            };
         }
         true
     }

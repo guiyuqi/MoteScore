@@ -4,7 +4,10 @@ use super::{Dot, Effect, ParticleIR, Vec3, View};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 mod assign;
+mod brush;
 mod screen;
+pub(in crate::effect) use brush::signature;
+pub use brush::{Brush, BrushPoint, BrushStats, Locks, Span};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -39,6 +42,8 @@ pub struct Program {
     pub grain: f64,
     pub refresh: u32,
     pub rules: Vec<Rule>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub brushes: Vec<Brush>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub calibration: Option<Calibration>,
 }
@@ -53,6 +58,7 @@ impl Default for Program {
             grain: 0.8,
             refresh: 2,
             rules: vec![],
+            brushes: vec![],
             calibration: None,
         }
     }
@@ -105,6 +111,10 @@ pub enum Confidence {
 /// uses its expected center. Weight is per-particle survival probability.
 #[derive(Clone, Debug, Serialize)]
 pub struct Mark {
+    pub id: u32,
+    pub signature: String,
+    pub brushes: Vec<usize>,
+    pub local_risk: Vec<f64>,
     pub emitter: String,
     pub instance: String,
     pub binding: Option<usize>,
@@ -129,6 +139,12 @@ pub struct Mark {
 
 #[derive(Default, Clone, Debug, Serialize)]
 pub struct Stats {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub intensity: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub continuity: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub local_risk: Vec<f64>,
     pub commands: usize,
     pub protected: usize,
     pub live: f64,
@@ -147,9 +163,12 @@ pub struct Frame {
 
 #[derive(Default, Clone, Debug, Serialize)]
 pub struct Report {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub brushes: Vec<BrushStats>,
     pub views: Vec<View>,
     pub frames: Vec<Frame>,
-    /// Commands and protected are totals, all other fields are peaks.
+    /// Commands and protected are totals. Continuity is the minimum,
+    /// all other fields are peaks.
     pub before: Stats,
     pub after: Stats,
     pub unmatched: Vec<usize>,
@@ -166,6 +185,14 @@ impl Stats {
         }
     }
     fn observe(&mut self, s: &Self) {
+        if !s.continuity.is_empty() {
+            self.intensity.resize(s.intensity.len(), 0.);
+            self.local_risk.resize(s.local_risk.len(), 0.);
+            self.continuity.resize(s.continuity.len(), 1.);
+            for (a, b) in self.continuity.iter_mut().zip(&s.continuity) {
+                *a = a.min(*b);
+            }
+        }
         self.commands += s.commands;
         self.protected += s.protected;
         self.live = self.live.max(s.live);
@@ -176,6 +203,8 @@ impl Stats {
             .iter_mut()
             .zip(&s.risk)
             .chain(self.coverage.iter_mut().zip(&s.coverage))
+            .chain(self.intensity.iter_mut().zip(&s.intensity))
+            .chain(self.local_risk.iter_mut().zip(&s.local_risk))
         {
             *a = a.max(*b);
         }
@@ -184,6 +213,7 @@ impl Stats {
 
 #[derive(Default)]
 struct Lane {
+    signature: String,
     emitter: String,
     instance: String,
     binding: Option<usize>,
@@ -196,6 +226,7 @@ struct Lane {
 /// Retain one compact snapshot per admitted command, not a copy per age or
 /// camera. None for after means the pack will omit this birth altogether.
 struct Birth {
+    paint: Option<Box<brush::Paint>>,
     lane: usize,
     index: u32,
     origin: Vec3,
@@ -217,6 +248,12 @@ pub(super) struct Plan {
 
 impl Program {
     pub(super) fn validate(&self, e: &Effect, views: usize) -> Result<()> {
+        ensure!(self.brushes.len() <= 64, "局部绘制最多 64 层");
+        let mut expanded = 0usize;
+        for b in &self.brushes {
+            expanded += b.validate(e.duration)?;
+            ensure!(expanded <= 131072, "局部绘制的权重和范围展开超过 131072 点");
+        }
         let custom = |grain, refresh| (0.1..=1.).contains(&grain) && (1..=24).contains(&refresh);
         ensure!(
             (0.0..=1.).contains(&self.strength)
@@ -273,9 +310,13 @@ impl Effect {
             return vec![];
         }
         let mut marks = vec![];
-        plan.inspect(tick, before, |birth, s, risk| {
+        plan.inspect(tick, before, |birth, s, risk, local_risk| {
             let lane = &plan.lanes[birth.lane];
             marks.push(Mark {
+                id: lane.id(birth.index),
+                signature: lane.signature.clone(),
+                brushes: birth.selected().collect(),
+                local_risk: local_risk.to_vec(),
                 emitter: lane.emitter.clone(),
                 instance: lane.instance.clone(),
                 layer: lane.layer,
@@ -286,7 +327,7 @@ impl Effect {
                 birth: s.tick as u32,
                 age: s.age,
                 count: birth.dust.count.max(1),
-                origin: birth.origin,
+                origin: birth.position(before),
                 position: s.position,
                 color: s.color,
                 scale: s.scale,

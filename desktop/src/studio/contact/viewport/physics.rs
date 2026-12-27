@@ -226,7 +226,17 @@ impl Studio {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0));
         let Some((_, point)) = picked else {
-            self.message = "请按住 Shift 点选来源层首份造型上的点。".into();
+            self.message = if sites
+                .iter()
+                .any(|site| site.emitter == e.source && site.index & RELEASE_INDEX == 0)
+            {
+                "请按住 Shift 点选来源层首份造型上的点。".into()
+            } else {
+                format!(
+                    "{} 此刻没有可拾取的造型点。请将时间轴移到来源层发射的时刻，再按 Shift 点选。",
+                    e.source
+                )
+            };
             return;
         };
         e.origin = Origin::Point;

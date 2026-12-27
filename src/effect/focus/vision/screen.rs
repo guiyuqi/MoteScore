@@ -38,8 +38,8 @@ impl Program {
         if weight <= 0. {
             return None;
         }
-        let mut position = b.origin;
-        let mut color = d.color;
+        let mut position = b.position(before);
+        let mut color = b.tint(before);
         let mut velocity = if d.count == 0 {
             d.delta.map(|v| v * d.speed)
         } else {
@@ -136,6 +136,8 @@ impl Program {
 }
 
 struct Target {
+    mask: u64,
+    covered: bool,
     pos: Projection,
     radius: f64,
     lane: usize,
@@ -150,11 +152,12 @@ fn visible(camera: &Camera, world: Vec3, radius: f64) -> Option<(Projection, f64
 
 struct Contour {
     camera: Camera,
+    local: bool,
     points: Vec<Target>,
     widest: f64,
 }
 impl Contour {
-    fn new(v: &View, row: &[Birth], p: &Program) -> Self {
+    fn new(v: &View, row: &[Birth], p: &Program, before: bool) -> Self {
         let camera = v.camera();
         let mut widest = 0.0_f64;
         let mut points = Vec::with_capacity(row.len());
@@ -162,11 +165,13 @@ impl Contour {
             let Some(s) = p.sample(b, 0, 0, 0, true) else {
                 continue;
             };
-            let Some((pos, radius)) = visible(&camera, b.origin, s.radius) else {
+            let Some((pos, radius)) = visible(&camera, b.position(before), s.radius) else {
                 continue;
             };
             widest = widest.max(radius);
             points.push(Target {
+                mask: b.mask(),
+                covered: false,
                 pos,
                 radius,
                 lane: b.lane,
@@ -176,27 +181,30 @@ impl Contour {
         points.sort_unstable_by(|a, b| a.pos.x.total_cmp(&b.pos.x));
         Self {
             camera,
+            local: !p.brushes.is_empty(),
             points,
             widest,
         }
     }
 
     // Projected disk overlap, graded by depth and the target's visual role.
-    // Points from the same layer form one stroke. Do not grade its intended
-    // density as a collision with itself.
-    fn measure(&self, b: &Birth, s: &Sample) -> (f64, f64) {
+    // Points sharing an address and a mask are one stroke. Another stroke
+    // on the same shape can cover it, even if both use the same emitter.
+    fn measure(&mut self, b: &Birth, s: &Sample) -> (f64, f64, f64) {
         let Some((q, r)) = visible(&self.camera, s.position, s.radius) else {
-            return (0., 0.);
+            return (0., 0., 0.);
         };
         let area = std::f64::consts::PI * r * r / (4. * self.camera.aspect);
         let span = (self.widest + r) * 1.5;
         let start = self.points.partition_point(|t| t.pos.x < q.x - span);
         let mut risk = 0.0_f64;
-        for t in &self.points[start..] {
+        let mut local = 0.0_f64;
+        let mask = b.mask();
+        for t in &mut self.points[start..] {
             if t.pos.x > q.x + span {
                 break;
             }
-            if b.lane == t.lane {
+            if !self.local && b.lane == t.lane {
                 continue;
             }
             let x = t.pos.x - q.x;
@@ -206,13 +214,25 @@ impl Contour {
             if d2 > 2.25 * size * size {
                 continue;
             }
+            if b.lane == t.lane && mask == t.mask {
+                t.covered |= d2 <= size * size && s.weight * s.opacity >= 0.25;
+                continue;
+            }
             let overlap = smooth(1. - d2 / (2.25 * size * size));
             let depth = if q.k >= t.pos.k { 1. } else { 0.65 };
             let priority = 0.25 + 0.075 * f64::from(t.priority);
-            risk = risk.max(depth * priority * overlap * (r / t.radius).min(1.));
+            let score = depth * priority * overlap * (r / t.radius).min(1.);
+            risk = risk.max(score);
+            if b.lane == t.lane {
+                local = local.max(score);
+            }
         }
         let weight = s.weight * s.opacity * b.dust.count.max(1) as f64;
-        (area * weight, (risk * weight).min(1.))
+        (
+            area * weight,
+            (risk * weight).min(1.),
+            (local * weight).min(1.),
+        )
     }
 }
 
@@ -234,16 +254,23 @@ impl Plan {
         &self,
         tick: u32,
         before: bool,
-        mut visit: impl FnMut(&Birth, &Sample, &[f64]),
+        mut visit: impl FnMut(&Birth, &Sample, &[f64], &[f64]),
     ) -> Stats {
         let views = &self.report.views;
         let mut stats = Stats::new(views.len());
+        let local = !self.p.brushes.is_empty();
+        if local {
+            stats.intensity = vec![0.; views.len()];
+            stats.local_risk = vec![0.; views.len()];
+            stats.continuity = vec![1.; views.len()];
+        }
         let row = self.rows.get(tick as usize).map_or(&[][..], Vec::as_slice);
-        let cameras: Vec<_> = views
+        let mut cameras: Vec<_> = views
             .iter()
-            .map(|v| Contour::new(v, row, &self.p))
+            .map(|v| Contour::new(v, row, &self.p, before))
             .collect();
         let mut risk = [0.; 8];
+        let mut local_risk = [0.; 8];
         for (t, age) in self.window(tick) {
             for (i, b) in self.rows[t].iter().enumerate() {
                 let Some(s) = self.p.sample(b, t, i, age, before) else {
@@ -257,16 +284,35 @@ impl Plan {
                     stats.commands += 1;
                     stats.protected += usize::from(b.protected);
                 }
-                for (v, c) in cameras.iter().enumerate() {
-                    let (coverage, score) = c.measure(b, &s);
+                for (v, c) in cameras.iter_mut().enumerate() {
+                    let (coverage, score, same) = c.measure(b, &s);
                     stats.coverage[v] += coverage;
                     stats.risk[v] += score;
                     risk[v] = score;
+                    if local {
+                        local_risk[v] = same;
+                        stats.local_risk[v] += same;
+                        stats.intensity[v] += coverage * super::brush::luminance(s.color);
+                    }
                 }
-                visit(b, &s, &risk[..views.len()]);
+                visit(
+                    b,
+                    &s,
+                    &risk[..views.len()],
+                    &local_risk[..stats.local_risk.len()],
+                );
             }
         }
         for (v, c) in cameras.iter().enumerate() {
+            if local {
+                stats.intensity[v] = stats.intensity[v].min(1.);
+                stats.local_risk[v] =
+                    1. - libm::exp(-stats.local_risk[v] / c.points.len().max(1) as f64);
+                if !c.points.is_empty() {
+                    stats.continuity[v] = c.points.iter().filter(|t| t.covered).count() as f64
+                        / c.points.len() as f64;
+                }
+            }
             stats.coverage[v] = stats.coverage[v].min(1.);
             stats.risk[v] = 1. - libm::exp(-stats.risk[v] / c.points.len().max(1) as f64);
         }

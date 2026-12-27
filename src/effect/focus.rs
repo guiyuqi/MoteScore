@@ -368,6 +368,9 @@ impl Plan {
             }
             !edit.skip
         });
+        if let Some(v) = &self.vision {
+            v.finish(t, sites);
+        }
     }
 }
 struct Dot<'a> {

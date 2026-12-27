@@ -359,6 +359,7 @@ def capture_pass(view, aim, info, shots, length, dest, live, *, treatment=None):
     inspector = review.connect(view, aim)
     for attempt in range(2):
         before = inspector.state()
+        sampled_at = time.monotonic()
         try:
             if not before["window"]["mouseWidth"]:
                 raise RuntimeError("观察窗口已最小化")
@@ -372,10 +373,15 @@ def capture_pass(view, aim, info, shots, length, dest, live, *, treatment=None):
             inspector = review.connect(view, aim)
     # MC-Inspector may close an idle HTTP connection during long captures.
     # Retry only the read. Never reposition the camera between the two checks.
-    try:
-        after = inspector.state()
-    except ConnectionError:
+    # A wait for autosave plus one pass can outlive the idle connection.
+    # A fresh MCP session performs no game actions. Check the actual view.
+    if time.monotonic() - sampled_at >= 30:
         after = client.Inspector().state()
+    else:
+        try:
+            after = inspector.state()
+        except (ConnectionError, TimeoutError):
+            after = client.Inspector().state()
     if not after.get("inWorld") or not after["window"]["mouseWidth"]:
         raise RuntimeError("采样结束时观察窗口或连接已失效")
     if any(abs(before["player"][k]-after["player"][k]) > .1 for k in ("x","y","z","yaw","pitch")):

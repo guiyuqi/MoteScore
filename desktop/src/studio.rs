@@ -60,7 +60,23 @@ use std::{
     time::{Duration, Instant},
 };
 
+fn brush_preview(id: &str) -> Option<u32> {
+    match id {
+        "dian69" | "bai69" => Some(141),
+        "koi_a" | "koi_b" => Some(151),
+        "koi_c" => Some(152),
+        "red69" => Some(122),
+        "tri69" => Some(123),
+        "mist69" => Some(129),
+        "moon69" => Some(216),
+        _ => None,
+    }
+}
+
 fn mirror_preview(id: &str) -> Option<u32> {
+    if let Some(tick) = brush_preview(id) {
+        return Some(tick);
+    }
     if let Some(tick) = focus::vision::preview_tick(id) {
         return Some(tick);
     }
@@ -822,6 +838,11 @@ impl Studio {
         self.selected = 0;
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
+        if let Some(t) = brush_preview(&self.workspace.id) {
+            self.open_brush();
+            self.jump(t.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
+            return Ok(());
+        }
         if let Some(t) = focus::vision::preview_tick(&self.workspace.id) {
             self.open_vision();
             self.jump(t.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
@@ -1081,7 +1102,7 @@ impl Studio {
         // A little elevation separates the near and far rims of the channel.
         // The shield sits on edge in a frontal view, so look along the sparks.
         let (yaw, pitch, zoom) = match self.doc["id"].as_str() {
-            Some("flow_a" | "flow_b" | "flow_c" | "cross68") => (0.21, 0.42, 0.91),
+            Some("flow_a" | "flow_b" | "flow_c" | "cross68" | "moon69") => (0.21, 0.42, 0.91),
             Some("spin62") => (0.55, 0.33, 0.91),
             Some("mark63" | "star64") => (0.88, 0.27, 0.98),
             Some("ring63" | "ripple6" | "petal64") => (0.28, 0.65, 1.02),
@@ -2478,7 +2499,18 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if matches!(mode.as_str(), "vision68" | "vision68-edit") {
+                    if matches!(mode.as_str(), "brush69" | "brush69-edit") {
+                        app.open_brush();
+                        app.jump(tick);
+                        if mode == "brush69" {
+                            app.start_render(&ctx);
+                            app.running = false;
+                            let vision =
+                                &mut app.render.as_mut().context("无法进入局部对照")?.vision;
+                            vision.compare = true;
+                            vision.local_overlay();
+                        }
+                    } else if matches!(mode.as_str(), "vision68" | "vision68-edit") {
                         app.open_vision();
                         if mode == "vision68" {
                             ensure!(app.effect.vision_report().is_some(), "请先启用视觉寿命");

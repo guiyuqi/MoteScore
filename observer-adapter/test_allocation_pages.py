@@ -131,6 +131,39 @@ class PageTests(unittest.TestCase):
         self.assertEqual((p["all"]["ticks"],p["all"]["slow"],p["count"]), (2240,1,0))
         self.assertAlmostEqual(p["windows"][0]["gcMs"],213.599,places=3)
 
+    @unittest.skipUnless(os.getenv("MCFX_PAGES_LONG_STUDY"), "optional 0.68.1 full playback")
+    def test_long_playback_keeps_page_and_presentation_incidents_separate(self):
+        source = Path(os.environ["MCFX_PAGES_LONG_STUDY"])
+        server = {g["batch"]: g for g in json.loads(source.read_bytes())["groups"]}
+        client = {g["batch"]: g for g in json.loads((source.parent / "client/summary.json").read_bytes())["groups"]}
+        pre, fixed = "20261227-200344-627079", "20261227-203900-202130"
+        self.assertEqual(server[pre]["sha256"], server[fixed]["sha256"])
+        for batch, config, gaps, slow, frames in (
+                (pre, "gen-pretouch", 27, 5, 28), (fixed, "gen-fixed", 2, 1, 1)):
+            g, c = server[batch], client[batch]
+            self.assertEqual((g["serverJVM"], g["clientJVM"]), (config, "default"))
+            self.assertEqual((g["serverRuns"], g["ticks"], g["commands"]), (113, 36160, 1012367))
+            self.assertEqual((g["gaps"], len(c["gaps"]), g["pages"]["all"]["slow"]), (gaps, gaps, slow))
+            self.assertEqual(len(c["incidents"]), frames)
+            self.assertEqual({(r["run"], r["tick"]) for r in c["gaps"]},
+                             {(w["run"], w["tick"]) for w in g["pages"]["windows"] if w["gapMs"] is not None})
+
+        pages = server[pre]["pages"]
+        w, = [w for w in pages["windows"] if (w["run"], w["tick"]) == (6, 209)]
+        self.assertEqual((w["gapMs"], w["gcMs"], w["stallMs"]), (3620.074, 0, 0))
+        ref, = w["pages"]
+        page, = [e for e in pages["events"] if e["id"] == ref["id"]]
+        self.assertEqual((page["eventThread"], page["type"], page["size"], page["committed"]),
+                         ("main", "Small", 2097152, 0))
+        self.assertEqual(w["mainPageMs"], 3567.156935)
+        self.assertEqual(ref["markerParts"]["beforeMarker"], page["durationMs"])
+        self.assertLessEqual(page["startMs"] + page["durationMs"], w["startMs"] + w["main"]["beforeParticleMs"])
+        self.assertLess(w["mainPageMs"], w["tickMs"])
+        self.assertGreater(w["safepointMs"] + w["mainPageMs"], w["tickMs"])
+        self.assertEqual(server[fixed]["pages"]["mainEvents"], 0)
+        frame = max(client[pre]["incidents"], key=lambda e: e["ms"])
+        self.assertEqual((frame["run"], frame["parts"]["窗口交换"], frame["gcMs"]), (64, 1218.503, 0))
+
 
 if __name__ == "__main__":
     unittest.main()

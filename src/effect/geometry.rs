@@ -30,7 +30,7 @@ pub(super) struct Provenance {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Point {
-    position: Vec3,
+    pub(super) position: Vec3,
     color: Option<[f64; 4]>,
 }
 #[derive(Deserialize)]

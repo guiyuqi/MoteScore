@@ -1,12 +1,14 @@
 //! Resolve stable event identities before any thinning. Motion, collision
 //! and dispatch have already finished when this module runs.
 use super::super::{PROTECTED_INDEX, dot, smooth, sub};
-use super::{Birth, Dot, Effect, Frame, Lane, Mode, Plan, Program, Report, Result, Stats, View};
+use super::{
+    Birth, Dot, Effect, Frame, Lane, Mode, Plan, Program, Report, Result, Stats, Vec3, View,
+};
 use crate::style::Role;
 use anyhow::ensure;
 use std::collections::HashMap;
 
-fn event_lanes(e: &Effect, lanes: &mut Vec<Lane>) -> HashMap<u32, usize> {
+pub(super) fn event_lanes(e: &Effect, lanes: &mut Vec<Lane>) -> HashMap<u32, usize> {
     let mut events = HashMap::new();
     let Some(report) = e.simulation_report() else {
         return events;
@@ -24,6 +26,7 @@ fn event_lanes(e: &Effect, lanes: &mut Vec<Lane>) -> HashMap<u32, usize> {
         keys.sort_unstable();
         events.insert(tr.body_index(), lanes.len());
         lanes.push(Lane {
+            signature: format!("body.{:016x}", tr.seed),
             priority: 8,
             keys,
             ..Lane::default()
@@ -39,6 +42,10 @@ fn event_lanes(e: &Effect, lanes: &mut Vec<Lane>) -> HashMap<u32, usize> {
             let layer = binding.clip.as_ref().and_then(|c| c.layers.get(i));
             events.insert(base, lanes.len());
             lanes.push(Lane {
+                signature: layer.map_or_else(
+                    || format!("event.{:?}.{}", binding.shape, binding.count),
+                    |l| format!("clip.{:?}.{}.{}", l.shape, l.count, l.petals),
+                ),
                 instance: inst.key.clone(),
                 emitter: String::new(),
                 binding: Some(inst.binding),
@@ -61,6 +68,11 @@ impl Program {
     ) -> Result<Plan> {
         let mut lanes = vec![];
         let events = event_lanes(e, &mut lanes);
+        let signatures: HashMap<_, _> = e
+            .emitters
+            .iter()
+            .map(|r| (r.id.as_str(), &r.brush_signature))
+            .collect();
         let mut layers = HashMap::new();
         let mut seen = vec![false; self.rules.len()];
         let mut report = Report {
@@ -84,6 +96,7 @@ impl Program {
                 } else {
                     *layers.entry(d.layer).or_insert_with(|| {
                         lanes.push(Lane {
+                            signature: signatures[d.layer].clone(),
                             emitter: d.layer.to_owned(),
                             priority: 5,
                             ..Lane::default()
@@ -126,6 +139,7 @@ impl Program {
                 dust.color = d.color();
                 report.truncated |= self.weight(dust.kind, dust.scale, self.history + 1) > 0.;
                 active.push(Birth {
+                    paint: None,
                     lane,
                     index: d.index,
                     origin: d.pos,
@@ -165,6 +179,13 @@ impl Program {
             report,
         };
         let mut pressure: Vec<Vec<f64>> = plan.rows.iter().map(|r| vec![0.; r.len()]).collect();
+        plan.paint(e)?;
+        let shifted = plan.p.avoid
+            && plan
+                .rows
+                .iter()
+                .flatten()
+                .any(|b| b.paint.as_ref().is_some_and(|p| p.offset != [0.; 3]));
         let mut comparisons = 0usize;
         for tick in 0..n {
             let active: usize = plan.window(tick).map(|(t, _)| plan.rows[t].len()).sum();
@@ -175,10 +196,18 @@ impl Program {
                 active <= 65536 && comparisons <= 320_000_000,
                 "动态轮廓超出 65536 个回看样点或 3.2 亿次比较，请缩短回看长度或减少采样"
             );
-            let before = plan.inspect(tick, true, |_, s, risk| {
-                let a = &mut pressure[s.tick][s.i];
-                *a = risk.iter().copied().fold(*a, f64::max);
+            let before = plan.inspect(tick, true, |_, s, risk, _| {
+                if !shifted {
+                    let a = &mut pressure[s.tick][s.i];
+                    *a = risk.iter().copied().fold(*a, f64::max);
+                }
             });
+            if shifted {
+                plan.inspect(tick, false, |_, s, risk, _| {
+                    let a = &mut pressure[s.tick][s.i];
+                    *a = risk.iter().copied().fold(*a, f64::max);
+                });
+            }
             plan.report.before.observe(&before);
             plan.report.frames.push(Frame {
                 tick,
@@ -190,8 +219,17 @@ impl Program {
         if plan.p.budget > 0 {
             plan.reserve();
         }
+        for b in plan.rows.iter().flatten().filter(|b| b.after.is_some()) {
+            for i in b.selected() {
+                plan.report.brushes[i].emitted += 1;
+            }
+            plan.report.truncated |=
+                plan.p
+                    .weight(b.dust.kind, b.after.unwrap(), plan.p.history + 1)
+                    > 0.;
+        }
         for tick in 0..n {
-            let after = plan.inspect(tick, false, |_, _, _| {});
+            let after = plan.inspect(tick, false, |_, _, _, _| {});
             plan.report.after.observe(&after);
             plan.report.frames[tick as usize].after = after;
         }
@@ -204,7 +242,17 @@ impl Program {
                     Some(scale) if scale != b.dust.scale => d.edit.grain = scale / d.dust.scale,
                     _ => (),
                 }
-                if b.protected && (b.mode != Mode::Natural || plan.p.avoid || plan.p.budget > 0) {
+                if b.paint.is_some() {
+                    d.pos = b.position(false);
+                    d.dust.color = b.tint(false);
+                    d.edit.gain = 1.;
+                }
+                if b.protected
+                    && (b.paint.is_some()
+                        || b.mode != Mode::Natural
+                        || plan.p.avoid
+                        || plan.p.budget > 0)
+                {
                     d.edit.principal = true;
                 }
             }
@@ -223,29 +271,35 @@ impl Plan {
         let p = &self.p;
         let mut previous = HashMap::new();
         let mut refreshed = HashMap::new();
+        let mut anchors: HashMap<(usize, u32), (u32, Vec3, f64)> = HashMap::new();
         let n = self.rows.len() as u32;
         if self.looping {
             for (t, row) in self.rows.iter().enumerate() {
                 for b in row {
-                    previous.insert((b.lane, b.index), (t as u32, b.origin));
+                    previous.insert((b.lane, b.index), (t as u32, b.position(false)));
                 }
             }
         }
         for (t, row) in self.rows.iter_mut().enumerate() {
             for (b, &risk) in row.iter_mut().zip(&pressure[t]) {
                 let current = t as u32 + n;
-                let last = previous.insert((b.lane, b.index), (current, b.origin));
-                if b.pinned {
+                let at = b.position(false);
+                let last = previous.insert((b.lane, b.index), (current, at));
+                if b.pinned && b.paint.is_none() {
                     continue;
                 }
                 let (speed, gap) = last.map_or((0., u32::MAX), |(t, position)| {
                     let gap = (current - t).max(1);
-                    let d = sub(b.origin, position);
+                    let d = sub(at, position);
                     (libm::sqrt(dot(d, d)) / gap as f64, gap)
                 });
                 let rule = b.rule.map(|i| &p.rules[i]);
-                let start = rule.map_or(0, |r| r.start);
-                let end = rule.map(|r| r.end).filter(|&end| end != 0).unwrap_or(n);
+                let (start, end) = b
+                    .paint
+                    .as_ref()
+                    .and_then(|q| q.clock)
+                    .unwrap_or_else(|| rule.map_or((0, 0), |r| (r.start, r.end)));
+                let end = if end == 0 { n } else { end };
                 let elapsed = t as u32 - start;
                 let motion = smooth(speed / (0.03 + 0.14 * b.dust.scale));
                 let linger = if gap <= p.history {
@@ -256,7 +310,12 @@ impl Plan {
                 let mut grain = 1.;
                 let mut thin = 0.;
                 let mut skip = false;
-                match b.mode {
+                let mode = if b.pinned && b.paint.as_ref().is_none_or(|q| q.mode.is_none()) {
+                    Mode::Natural
+                } else {
+                    b.mode
+                };
+                match mode {
                     Mode::Natural => (),
                     Mode::Crisp => {
                         grain -= p.strength * (0.12 + 0.34 * motion + 0.1 * linger);
@@ -283,7 +342,7 @@ impl Plan {
                             .is_some_and(|&at| current - at < interval);
                     }
                 }
-                if p.avoid {
+                if p.avoid && !b.pinned {
                     let amount = p.strength * risk * (1. - 0.06 * b.priority as f64);
                     grain *= 1. - 0.62 * amount;
                     thin = thin.max(amount * if b.dust.kind.dust() { 0.24 } else { 0.70 });
@@ -293,6 +352,38 @@ impl Plan {
                 } else {
                     elapsed / 3
                 };
+                let mut scale = (b.dust.scale * grain).max(0.01);
+                if let Some(q) = &b.paint {
+                    let mut keep = q.density;
+                    if b.dust.kind.dust() {
+                        scale = q.scale(grain);
+                    } else {
+                        keep *= q.glow.min(1.);
+                    }
+                    if q.glow > 1. {
+                        thin *= 2. - q.glow;
+                    }
+                    let material = self.lanes[b.lane].id(b.index);
+                    skip |= rank(material.wrapping_add((t as u32).wrapping_mul(97_127))) >= keep;
+                    // Reserve another sample only once the last *reserved*
+                    // one would die or fall behind the moving contour. An
+                    // optional sample may still be dropped by the live cap.
+                    if q.locks.continuity {
+                        let key = (b.lane, b.index & !PROTECTED_INDEX);
+                        let gap = anchors.get(&key).is_none_or(|&(t, pos, size)| {
+                            let d = sub(at, pos);
+                            let age = current - t;
+                            age > p.history
+                                || age > 4
+                                || dot(d, d) > (size * 0.15).powi(2)
+                                || p.weight(b.dust.kind, size, age) < 0.6
+                        });
+                        b.protected |= gap;
+                        if b.protected {
+                            anchors.insert(key, (current, at, scale));
+                        }
+                    }
+                }
                 if !b.protected && (skip || rank(b.index.wrapping_add(phase)) < thin) {
                     b.after = None;
                 } else {
@@ -300,7 +391,7 @@ impl Plan {
                         refreshed.insert((b.lane, b.index, b.rule), current);
                     }
                     if b.dust.kind.dust() {
-                        b.after = Some((b.dust.scale * grain).max(0.01));
+                        b.after = Some(scale);
                     }
                 }
             }

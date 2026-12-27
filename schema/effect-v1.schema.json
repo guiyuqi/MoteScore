@@ -63,12 +63,53 @@
         "budget":{"type":"integer","minimum":0,"maximum":16384,"default":0},
         "avoid":{"type":"boolean","default":false},
         "rules":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/visionRule"}},
+        "brushes":{"type":"array","maxItems":64,"items":{"$ref":"#/$defs/visionBrush"}},
         "calibration":{
           "type":"object","additionalProperties":false,"required":["scale","radius","survival"],
           "properties":{
             "scale":{"type":"number","minimum":0.01,"maximum":4},
             "radius":{"type":"number","minimum":0.0001,"maximum":2},
             "survival":{"type":"array","minItems":2,"maxItems":161,"items":{"type":"number","minimum":0,"maximum":1}}
+          }
+        }
+      }
+    },
+    "visionWeight":{"type":"number","minimum":0,"maximum":1},
+    "visionPointId":{"type":"integer","anyOf":[{"minimum":0,"maximum":1073741823},{"minimum":2147483648,"maximum":3221225471}]},
+    "visionBrush":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "name":{"type":"string","maxLength":48},
+        "enabled":{"type":"boolean","default":true},
+        "emitter":{"type":"string","pattern":"^[a-z0-9_]{0,48}$","default":""},
+        "instance":{"type":"string","maxLength":256,"default":""},
+        "binding":{"type":["integer","null"],"minimum":0,"maximum":15},
+        "layer":{"type":["integer","null"],"minimum":0,"maximum":7},
+        "signature":{"type":"string","maxLength":96},
+        "fade_in":{"type":"integer","minimum":0,"maximum":72000,"default":0},
+        "fade_out":{"type":"integer","minimum":0,"maximum":72000,"default":0},
+        "start":{"type":"integer","minimum":0,"maximum":71999,"default":0},
+        "end":{"type":"integer","minimum":0,"maximum":72000,"default":0},
+        "weights":{"type":"object","maxProperties":16384,"propertyNames":{"pattern":"^(0|[1-9][0-9]{0,9})$"},"additionalProperties":{"$ref":"#/$defs/visionWeight"}},
+        "spans":{"type":"array","maxItems":128,"items":{
+          "type":"object","additionalProperties":false,"required":["first","last"],
+          "properties":{
+            "first":{"$ref":"#/$defs/visionPointId"},"last":{"$ref":"#/$defs/visionPointId"},
+            "weight":{"$ref":"#/$defs/visionWeight","default":1}
+          }
+        }},
+        "opacity":{"$ref":"#/$defs/visionWeight","default":1},
+        "color":{"type":["array","null"],"minItems":3,"maxItems":3,"items":{"$ref":"#/$defs/visionWeight"}},
+        "offset":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-8,"maximum":8}},
+        "grain":{"type":"number","minimum":0.1,"maximum":3,"default":1},
+        "density":{"$ref":"#/$defs/visionWeight","default":1},
+        "glow":{"type":"number","minimum":0,"maximum":2,"default":1},
+        "mode":{"anyOf":[{"type":"null"},{"$ref":"#/$defs/visionMode"}]},
+        "locks":{
+          "type":"object","additionalProperties":false,
+          "properties":{
+            "position":{"type":"boolean"},"emission":{"type":"boolean"},"grain":{"type":"boolean"},
+            "color":{"type":"boolean"},"continuity":{"type":"boolean"},"intensity":{"type":"boolean"}
           }
         }
       }

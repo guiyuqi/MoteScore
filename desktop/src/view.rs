@@ -110,6 +110,7 @@ pub struct Scene<'a> {
     pub effect: &'a Effect,
     pub child: Option<(&'a str, usize, Option<usize>)>,
     pub isolated: Option<usize>,
+    pub painting: bool,
     pub cohort: Option<(&'a str, u32)>,
     pub tick: u32,
     pub trail: bool,
@@ -274,6 +275,7 @@ impl Camera {
             effect,
             cohort,
             isolated,
+            painting,
             child,
             tick,
             trail,
@@ -439,13 +441,15 @@ impl Camera {
             font.clone(),
             text,
         );
-        painter.text(
-            rect.left_bottom() + Vec2::new(18., -15.),
-            egui::Align2::LEFT_BOTTOM,
-            "空白旋转   ·   右键平移   ·   滚轮缩放   ·   每格 1 方块",
-            font.clone(),
-            text,
-        );
+        if !painting {
+            painter.text(
+                rect.left_bottom() + Vec2::new(18., -15.),
+                egui::Align2::LEFT_BOTTOM,
+                "空白旋转   ·   右键平移   ·   滚轮缩放   ·   每格 1 方块",
+                font.clone(),
+                text,
+            );
+        }
         let center = rect.right_bottom() - Vec2::splat(55.);
         for (i, name) in ["X", "Y", "Z"].into_iter().enumerate() {
             let c = COLORS[i];

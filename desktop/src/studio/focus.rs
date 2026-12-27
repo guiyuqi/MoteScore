@@ -423,7 +423,7 @@ impl Studio {
     }
     pub(super) fn focus_header(&mut self, ui: &mut Ui) {
         if self.vision_open() {
-            ui.colored_label(MINT, "动态轮廓    /    视觉寿命");
+            self.vision_header(ui);
             return;
         }
         ui.horizontal(|ui| {

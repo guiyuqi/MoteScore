@@ -265,6 +265,7 @@ pub struct Effect {
     pub closed_path: bool,
 }
 struct EmitterIR {
+    brush_signature: String,
     accents: Option<skeleton::plume::Plan>,
     finish: Option<finish::Layer>,
     parent_surface: Option<String>,
@@ -437,6 +438,7 @@ impl Emitter {
         } else {
             None
         };
+        let brush_signature = vision::signature(&self.source);
         let (source, path) = trajectory::extract(self.source, duration)?;
         ensure!(
             path.is_none() || matches!(out.point_color, PointColor::Ignore),
@@ -493,6 +495,11 @@ impl Emitter {
             f.validate()?;
         }
         let mut ir = EmitterIR {
+            brush_signature: format!(
+                "{brush_signature}.{}.{}",
+                geometry.samples.len(),
+                placement.copies()
+            ),
             accents: None,
             finish: self.finish,
             parent_surface,

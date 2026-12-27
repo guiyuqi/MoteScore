@@ -700,6 +700,7 @@ impl Studio {
     pub(super) fn editing(&self) -> bool {
         self.editor.drag.is_some()
             || self.contact_dragging()
+            || self.brush_dragging()
             || self.dragging_bone()
             || self.motion_dragging()
             || self.mark_dragging()
@@ -993,7 +994,7 @@ impl Studio {
         if self.contact_open() && self.sketch.is_none() {
             self.contact_input(ui, &response);
         } else if self.focus_open() && self.sketch.is_none() {
-            self.camera.navigate(&response, self.invert_x);
+            self.vision_navigate(&response);
         } else if self.tab == Tab::Bones {
             self.rig_input(ui, &response);
         } else if self.tab == Tab::Emit
@@ -1030,6 +1031,7 @@ impl Studio {
             ui,
             rect,
             Scene {
+                painting: self.brush_open(),
                 effect: &self.effect,
                 tick: self.tick,
                 trail: self.ghost,

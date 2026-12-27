@@ -1,0 +1,285 @@
+{
+  "emitters": [
+    {
+      "id": "stroke",
+      "label": "运笔",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 1.0
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 223,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 1.0,
+              "parent": null,
+              "pivot": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.929,
+                0.771
+              ],
+              "grain": 1.19,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                0.16,
+                0.0
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                0.08000000000000002,
+                0.13856406460551018
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                -0.07999999999999996,
+                0.13856406460551018
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                -0.16,
+                1.959434878635765e-17
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                -0.08000000000000007,
+                -0.13856406460551016
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.22,
+                0.08000000000000002,
+                -0.13856406460551018
+              ],
+              "color": [
+                1.0,
+                0.176,
+                0.083
+              ],
+              "grain": 0.62,
+              "joint": 0,
+              "pin": false,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                -4.2,
+                2.0,
+                1.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 58,
+              "value": [
+                -2.9,
+                4.48,
+                -0.95
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 121,
+              "value": [
+                0.0,
+                3.15,
+                0.18
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 181,
+              "value": [
+                2.45,
+                2.0,
+                0.86
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 225,
+              "value": [
+                4.17,
+                4.24,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "red69",
+  "label": "一点朱砂",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  },
+  "vision": {
+    "brushes": [
+      {
+        "color": [
+          0.197,
+          0.415,
+          0.586
+        ],
+        "emitter": "stroke",
+        "glow": 0.8,
+        "grain": 0.76,
+        "name": "外晕 · 退青",
+        "signature": "202dcdeaa91f600adf0079d3.7.1",
+        "spans": [
+          {
+            "first": 1,
+            "last": 6
+          }
+        ]
+      },
+      {
+        "color": [
+          1.0,
+          0.072,
+          0.037
+        ],
+        "emitter": "stroke",
+        "fade_in": 12,
+        "grain": 0.72,
+        "locks": {
+          "color": true,
+          "emission": true
+        },
+        "name": "笔心 · 朱砂",
+        "signature": "202dcdeaa91f600adf0079d3.7.1",
+        "start": 36,
+        "weights": {
+          "0": 1.0
+        }
+      }
+    ],
+    "history": 36,
+    "mode": "natural"
+  }
+}

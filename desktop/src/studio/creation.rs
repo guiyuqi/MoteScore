@@ -4840,3 +4840,79 @@ fn ink68_reopen_and_edit_without_baking() -> Result<()> {
     }
     Ok(())
 }
+
+const BRUSH_STEPS: &[(&str, &str, &[&str])] = &[
+    (
+        "dian69",
+        "墨境 · 点睛",
+        &["落墨入水", "聚墨成鲤", "金线游背", "朱砂点睛", "绡尾随波"],
+    ),
+    (
+        "bai69",
+        "墨境 · 留白",
+        &["落墨入水", "略写鱼身", "疏写留白"],
+    ),
+    ("koi_a", "游鱼 · 原版", &[]),
+    ("koi_b", "游鱼 · 局部收笔", &["游鱼收笔"]),
+    ("koi_c", "游鱼 · 轮廓保真", &["游鱼收笔", "护住鳍线"]),
+    ("red69", "一点朱砂", &["落笔起势", "一点着红"]),
+    ("tri69", "一笔三色", &["落笔起势", "长锋入纸", "蘸墨三色"]),
+    ("mist69", "墨散成烟", &["点起星火", "墨烟起势", "虚实晕染"]),
+    (
+        "moon69",
+        "逐流 · 护月",
+        &["收拢灯影", "灯影避让", "月满如初"],
+    ),
+];
+
+#[test]
+fn gui_only_from_blank_brush69() -> Result<()> {
+    for &(id, title, steps) in BRUSH_STEPS {
+        let mut intro = vec!["骨架"];
+        if id == "moon69" {
+            intro = [
+                STREAM_BASE,
+                LANTERNS[0].2,
+                STREAMS.iter().find(|s| s.0 == "flow67").unwrap().2,
+            ]
+            .concat();
+        } else if id.starts_with("koi_") {
+            intro.extend_from_slice(INK_STEPS[1].2);
+        }
+        intro.extend_from_slice(steps);
+        exercise(id, title, &intro)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn brush69_sources_reopen_and_undo_without_mutating_old_projects() -> Result<()> {
+    for &(id, _, _) in BRUSH_STEPS {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        r.click("视图");
+        r.click("骨架");
+        r.draw(vec![]);
+        ensure!(
+            !r.app.dirty() && source_bytes(&r.app.doc)? == src,
+            "打开 {id} 意外修改了文档"
+        );
+        if let Some((label, to)) = match id {
+            "koi_a" => Some(("游鱼收笔", "koi_b")),
+            "koi_b" => Some(("护住鳍线", "koi_c")),
+            _ => None,
+        } {
+            r.click(label);
+            let expected: Value = serde_json::from_slice(flow::builtin_bytes(to)?)?;
+            assert_eq!(r.app.doc["vision"], expected["vision"]);
+            let changed = source_bytes(&r.app.doc)?;
+            ensure!(changed != src);
+            r.app.history(true);
+            ensure!(source_bytes(&r.app.doc)? == src);
+            r.app.history(false);
+            ensure!(source_bytes(&r.app.doc)? == changed);
+        }
+    }
+    Ok(())
+}

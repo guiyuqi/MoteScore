@@ -8,6 +8,9 @@ use mcfx::effect::{
     vision::{Confidence, Mark, Report, Stats},
 };
 
+mod metric;
+use metric::Metric;
+
 const GOLD: Color32 = Color32::from_rgb(255, 195, 108);
 const RED: Color32 = Color32::from_rgb(250, 128, 145);
 
@@ -25,6 +28,7 @@ pub(in crate::studio) struct Review {
     pub open: bool,
     pub compare: bool,
     show: Show,
+    metric: Metric,
     risk: bool,
     camera: usize,
     cache: [Option<(u32, Vec<Mark>)>; 2],
@@ -45,6 +49,16 @@ pub(super) fn description(m: &Mark) -> String {
     }
     if let Some(i) = m.layer {
         source.push_str(&format!(" · 层 {}", i + 1));
+    }
+    source.push_str(&format!(" · 点 {}", m.id));
+    if !m.brushes.is_empty() {
+        let layers = m
+            .brushes
+            .iter()
+            .map(|i| (i + 1).to_string())
+            .collect::<Vec<_>>()
+            .join("、");
+        source.push_str(&format!(" · 属性层 {layers}"));
     }
     format!(
         "{source}\n{} ×{}   ·   {}{}   ·   出生 {}t   ·   年龄 {}t\n{}   ·   半径 {:.3} 格   ·   存活 {:.1}%",
@@ -143,7 +157,11 @@ pub(super) fn chart(ui: &mut Ui, r: &Report, view: usize, tick: u32, height: f32
 }
 
 impl Review {
-    pub fn new(app: &Studio) -> Self {
+    pub fn new(app: &mut Studio) -> Self {
+        if app.brush_open() {
+            // Any previous inspection belongs to an older document or tick.
+            app.focus.vision.pick = None;
+        }
         Self {
             open: app.vision_open() && app.effect.vision_report().is_some(),
             camera: app.focus.view,
@@ -204,7 +222,17 @@ impl Review {
         });
         if self.open {
             app.focus.view = self.camera;
-            if let Some(t) = chart(ui, report, self.camera, app.tick, 56.).or(jump) {
+            if !report.brushes.is_empty() {
+                jump = self.diagnostics(ui, report, app.tick).or(jump);
+            } else {
+                self.metric = Metric::Overview;
+            }
+            let selected = if self.metric == Metric::Overview {
+                chart(ui, report, self.camera, app.tick, 56.)
+            } else {
+                self.metric.chart(ui, report, self.camera, app.tick)
+            };
+            if let Some(t) = selected.or(jump) {
                 app.jump(t);
             }
         }
@@ -232,8 +260,8 @@ impl Review {
             || tips.to_owned(),
             |m| {
                 format!(
-                    "已选 {} · 出生 {}t · 年龄 {}t · 返回规则定位来源",
-                    m.emitter, m.birth, m.age
+                    "已选 {} · 点 {} · 出生 {}t · 年龄 {}t · 返回笔刷定位采样点",
+                    m.emitter, m.id, m.birth, m.age
                 )
             },
         );
@@ -273,12 +301,16 @@ impl Review {
             painter.text(
                 area.center_top(),
                 egui::Align2::CENTER_TOP,
-                format!(
-                    "{name}    ·    在场 {:.1}    ·    余辉 {:.1}    ·    风险 {:.1}%",
-                    stats.live,
-                    stats.glow,
-                    risk(stats, self.camera) * 100.
-                ),
+                if self.metric == Metric::Overview {
+                    format!(
+                        "{name}    ·    在场 {:.1}    ·    余辉 {:.1}    ·    风险 {:.1}%",
+                        stats.live,
+                        stats.glow,
+                        risk(stats, self.camera) * 100.
+                    )
+                } else {
+                    format!("{name}    ·    {}", self.metric.caption(stats, self.camera))
+                },
                 egui::FontId::proportional(15.),
                 if before { GOLD } else { MINT },
             );
@@ -309,6 +341,7 @@ impl Review {
                 index: self.camera,
                 gate,
                 show: self.show,
+                metric: self.metric,
                 risk: self.risk,
                 history,
             };
@@ -328,6 +361,7 @@ struct Lens<'a> {
     index: usize,
     gate: Rect,
     show: Show,
+    metric: Metric,
     risk: bool,
     history: f32,
 }
@@ -359,6 +393,9 @@ impl Lens<'_> {
                     let t = (m.age as f32 / self.history).sqrt().clamp(0., 1.);
                     [63, (255. - 167. * t) as u8, (168. + 87. * t) as u8]
                 }
+            } else if self.metric == Metric::Intensity {
+                let [r, g, b] = m.color;
+                [(255. * (0.2126 * r + 0.7152 * g + 0.0722 * b).clamp(0., 1.)).round() as u8; 3]
             } else {
                 m.color.map(|c| (c.clamp(0., 1.) * 255.).round() as u8)
             };
@@ -371,6 +408,18 @@ impl Lens<'_> {
                 radius,
                 Color32::from_rgba_unmultiplied(r, g, b, (255. * alpha) as u8),
             );
+            if self.metric == Metric::Local
+                && let Some(&risk) = m.local_risk.get(self.index)
+                && risk > 0.
+            {
+                paint.circle_stroke(
+                    p,
+                    (radius + 1.5).max(3.),
+                    (1., RED.gamma_multiply(0.45 + 0.55 * risk as f32)),
+                );
+            } else if self.metric == Metric::Continuity && m.age == 0 {
+                paint.circle_stroke(p, (radius + 1.).max(2.), (1., MINT));
+            }
             if self.risk && m.risk[self.index] > 0.25 {
                 paint.circle_stroke(p, radius + 1., (1., RED));
             }
@@ -389,6 +438,14 @@ impl Lens<'_> {
 }
 
 impl Studio {
+    pub(in crate::studio) fn return_to_brush(&mut self) {
+        self.open_brush();
+        if let Some(mark) = self.focus.vision.pick.clone() {
+            let duration = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32;
+            self.jump(mark.birth.min(duration - 1));
+            self.focus.vision.brush.select_mark(&mark, &self.doc);
+        }
+    }
     pub(in crate::studio) fn return_to_vision(&mut self) {
         self.open_vision();
         if let Some(m) = self.focus.vision.pick.as_ref() {

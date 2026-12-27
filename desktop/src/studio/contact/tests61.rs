@@ -203,6 +203,31 @@ fn shift_picks_source_geometry_for_a_new_point_emitter() -> Result<()> {
         .as_str()
         .unwrap()
         .to_owned();
+    // A new ring emits at 0, 3, ... . The elapsed wall time before pausing
+    // the viewport must not determine whether the pick has a valid target.
+    let modifiers = egui::Modifiers::SHIFT;
+    let tap = |r: &mut Session, screen| {
+        r.modified(vec![Event::PointerMoved(screen)], modifiers);
+        for pressed in [true, false] {
+            r.modified(
+                vec![Event::PointerButton {
+                    pos: screen,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers,
+                }],
+                modifiers,
+            );
+        }
+        r.draw(vec![]);
+    };
+    r.app.jump(1);
+    r.draw(vec![]);
+    tap(&mut r, rect.center());
+    assert!(r.app.message.contains("此刻没有可拾取"));
+    assert_eq!(r.app.snapshot, before);
+    r.app.jump(0);
+    r.draw(vec![]);
     let (index, position, screen) = r
         .app
         .effect
@@ -217,20 +242,7 @@ fn shift_picks_source_geometry_for_a_new_point_emitter() -> Result<()> {
         })
         .next()
         .context("无可用的造型点")?;
-    let modifiers = egui::Modifiers::SHIFT;
-    r.modified(vec![Event::PointerMoved(screen)], modifiers);
-    for pressed in [true, false] {
-        r.modified(
-            vec![Event::PointerButton {
-                pos: screen,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers,
-            }],
-            modifiers,
-        );
-    }
-    r.draw(vec![]);
+    tap(&mut r, screen);
     assert_eq!(
         r.app.doc["contacts"]["simulation"]["emitters"][0]["point"],
         index

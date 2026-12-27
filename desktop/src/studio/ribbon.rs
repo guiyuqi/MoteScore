@@ -744,15 +744,22 @@ impl Studio {
                                         self.toggle_focus();
                                     }
                                     if assembly::hit(
-                                        ui.selectable_label(self.vision_open(), "动态轮廓")
+                                        ui.selectable_label(self.vision_open() && !self.brush_open(), "动态轮廓")
                                             .on_hover_text("调整视觉寿命和在场预算，按 F6 检查新旧颗粒的重叠"),
                                         "动态轮廓",
                                     ) {
-                                        if self.vision_open() {
+                                        if self.vision_open() && !self.brush_open() {
                                             self.focus.open = false;
                                         } else {
                                             self.open_vision();
                                         }
+                                    }
+                                    if assembly::hit(
+                                        ui.selectable_label(self.brush_open(), "局部绘制")
+                                            .on_hover_text("给运动中的采样点绘制颜色、密度、粒径与余辉，分层保护轮廓"),
+                                        "局部绘制",
+                                    ) {
+                                        if self.brush_open() {self.focus.open=false;}else{self.open_brush();}
                                     }
                                     if assembly::hit(ui.selectable_label(self.contact_open() && !self.independent_open(), "空间交互").on_hover_text("编辑接触面、关联响应和触发时刻"),"空间交互"){self.toggle_contact();}
                                     if assembly::hit(ui.selectable_label(self.independent_open() && !self.design_active(), "粒子物理").on_hover_text("编辑本体和拖尾，在碰撞、脱离等事件上放置图案"), "粒子物理"){self.toggle_independent();}

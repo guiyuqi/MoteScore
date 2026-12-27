@@ -1,0 +1,5777 @@
+{
+  "version": "0.68.1",
+  "minecraft": "1.21.8",
+  "hashes": {
+    "summary.json": "36209f332aaea7543047ed34391a8c1a03dafcc902d79acb3c5acbf1ff63adfc",
+    "index.html": "5524c881b177d7ac415d230385d571b779e2fde5f84256515fa06edcf433f555",
+    "client/summary.json": "77bb034324a8c0dee02da17db465527e1dd85f753c75191ee906ed3df18a6239",
+    "client/index.html": "6007c3120fa53b5b45b6f6273583c39dee8e909d922e83c481ea4baa8ea91049"
+  },
+  "excludedAttempts": [
+    {
+      "batch": "20261227-155929-930808",
+      "session": "session-000",
+      "index": 0,
+      "checked": 2,
+      "planned": 8
+    }
+  ],
+  "groups": [
+    {
+      "label": "pass67 · 服务端 default · 客户端 default · 2 min",
+      "batch": "20261227-155929-930808",
+      "session": "session-001",
+      "index": 0,
+      "id": "pass67",
+      "sha256": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+      "resident": "f91592853d819d3e53d07e4be25145d73045a02b60376bcde2cd19a618c36073",
+      "serverJVM": "default",
+      "clientJVM": "default",
+      "recording": "b2989eeb6fd86215c3d92d265ab20a935835e6186f73089b216d81b83c8261fd",
+      "receipts": "792cda6c50b2853d56bedca5d6bca7d00e9566bde02db57dddbbaad623e88d9c",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 44795,
+      "gaps": 1,
+      "gcMatched": 1,
+      "maxGapMs": 262.951,
+      "maxPauseMs": 213.5991,
+      "maxZStallMs": 0.0,
+      "mainKiBTick": 76.349,
+      "rateMiBs": 1.6825,
+      "incidents": [
+        {
+          "run": 3,
+          "tick": 222,
+          "mode": "record",
+          "stage": "发射与调度",
+          "ms": 262.951,
+          "serverMs": 266.5235,
+          "gcOverlapMs": 213.5991,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 2,
+          "weightMiB": 3.5397
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 41.482,
+          "rateMiBs": 0.4858,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 90.483,
+          "rateMiBs": 2.1707,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 90.614,
+          "rateMiBs": 2.0741,
+          "gaps": 1
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 89.948,
+          "rateMiBs": 2.1953,
+          "gaps": 0
+        }
+      ],
+      "pages": {
+        "zgc": false,
+        "count": 0,
+        "mainEvents": 0,
+        "peakMainMs": null,
+        "all": {
+          "ticks": 2240,
+          "slow": 1,
+          "slowRate": 0.0004464,
+          "maxMs": 218.173799
+        },
+        "inside": null,
+        "outside": null,
+        "windows": [
+          {
+            "tick": 222,
+            "startMs": 11099.94087,
+            "tickMs": 218.173799,
+            "commands": 8,
+            "packets": 8,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 218.173799,
+              "beforeMarkerMs": 216.805921,
+              "markerMs": 0.178287,
+              "particleMs": 0.01022,
+              "commands": 8,
+              "beforeParticleMs": 216.728173,
+              "particleSpanMs": 0.03703,
+              "afterParticleMs": 0.040718,
+              "cpuMs": 2.233062,
+              "allocatedBytes": 100712,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 262.951,
+            "stage": "发射与调度",
+            "gcMs": 213.599074,
+            "stallMs": 0.0,
+            "safepointMs": 215.493318,
+            "safepoints": [
+              {
+                "name": "G1CollectForAllocation",
+                "overlapMs": 215.493318
+              }
+            ],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 11051.549824,
+              "durationMs": 266.523457,
+              "gcMs": 213.599074,
+              "stallMs": 0.0,
+              "safepointMs": 215.493318,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 248.269,
+              "runtimeMs": 6.794,
+              "waitMs": 1.385,
+              "slices": 41
+            },
+            "linux": {
+              "spanMs": 1001.69,
+              "minorFaults": 4644,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 204.813,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 6859.555
+            },
+            "run": 3,
+            "mode": "record",
+            "phase": "play",
+            "wallSpreadMs": 0.909,
+            "raw": "e495020702851161aa7bee64733dc9b4e6dbf67d30d8f88625bdfacf693929a9"
+          }
+        ],
+        "sources": {
+          "host": "6fd29b00674264a5e1e958d75995fce20600285bf7e43e5bb0a98e2825bda356"
+        },
+        "events": []
+      },
+      "client": {
+        "stats": {
+          "count": 15074,
+          "seconds": 127.834,
+          "fps": 117.92,
+          "p95": 10.351,
+          "p99": 11.652,
+          "p999": 14.065,
+          "worst": 20.814,
+          "low": 78.22,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": [
+          {
+            "run": 3,
+            "mode": "record",
+            "tick": 222,
+            "phase": "播放",
+            "stage": "发射与调度",
+            "intervals": {
+              "serverMs": 50.03,
+              "enqueueMs": 266.152,
+              "writeMs": 266.199,
+              "networkMs": 266.279,
+              "elapsedMs": 262.951
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 10.574,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 266.523,
+            "serverPauseMs": 215.493
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass67 · 服务端 generational · 客户端 default · 2 min",
+      "batch": "20261227-160627-923246",
+      "session": "session-000",
+      "index": 0,
+      "id": "pass67",
+      "sha256": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+      "resident": "f91592853d819d3e53d07e4be25145d73045a02b60376bcde2cd19a618c36073",
+      "serverJVM": "generational",
+      "clientJVM": "default",
+      "recording": "bc116484986b078434a6a8fa95e1189179da4b6260236001604c8e72b3a6e733",
+      "receipts": "c73aa5fd858a173e0c733ce1e56b376f616bb7b7898848253799e3af94575678",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 44795,
+      "gaps": 3,
+      "gcMatched": 0,
+      "maxGapMs": 961.888,
+      "maxPauseMs": 0.9948,
+      "maxZStallMs": 0.0,
+      "mainKiBTick": 112.448,
+      "rateMiBs": 2.5576,
+      "incidents": [
+        {
+          "run": 1,
+          "tick": 165,
+          "mode": "blank",
+          "stage": "发射与调度",
+          "ms": 961.888,
+          "serverMs": 965.7437,
+          "gcOverlapMs": 0.0246,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 3,
+          "weightMiB": 0.4282
+        },
+        {
+          "run": 5,
+          "tick": 269,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 179.797,
+          "serverMs": 175.0061,
+          "gcOverlapMs": 0.0306,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 1.2467
+        },
+        {
+          "run": 6,
+          "tick": 87,
+          "mode": "play",
+          "stage": "写包至网络回调（同刻长帧）",
+          "ms": 111.863,
+          "serverMs": 51.0384,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 0.2494
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 66.449,
+          "rateMiBs": 1.5202,
+          "gaps": 1
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 131.296,
+          "rateMiBs": 2.9735,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 131.153,
+          "rateMiBs": 2.9708,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 130.247,
+          "rateMiBs": 2.9727,
+          "gaps": 2
+        }
+      ],
+      "pages": {
+        "zgc": true,
+        "count": 18,
+        "mainEvents": 7,
+        "peakMainMs": 910.638503,
+        "all": {
+          "ticks": 2240,
+          "slow": 2,
+          "slowRate": 0.0008929,
+          "maxMs": 917.989827
+        },
+        "inside": {
+          "ticks": 55,
+          "slow": 2,
+          "slowRate": 0.0363636,
+          "maxMs": 917.989827
+        },
+        "outside": {
+          "ticks": 2185,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 30.241288
+        },
+        "windows": [
+          {
+            "tick": 165,
+            "startMs": 8250.155684,
+            "tickMs": 917.989827,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 917.989827,
+              "beforeMarkerMs": 911.955666,
+              "markerMs": 0.742876,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 551.576818,
+              "allocatedBytes": 70536,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 961.888,
+            "stage": "发射与调度",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": 910.638503,
+            "completion": {
+              "startMs": 8202.474723,
+              "durationMs": 965.743676,
+              "gcMs": 0.024597,
+              "stallMs": 0.0,
+              "safepointMs": 0.105189,
+              "mainPageMs": 910.638503
+            },
+            "pages": [
+              {
+                "id": 290,
+                "eventThread": "gc-young",
+                "tickMs": 359.143185,
+                "markerParts": {
+                  "setup": 0.10054,
+                  "beforeMarker": 359.042645,
+                  "marker": 0.0,
+                  "afterMarker": 0.0
+                },
+                "completionMs": 388.731273
+              },
+              {
+                "id": 291,
+                "eventThread": "main",
+                "tickMs": 910.638503,
+                "markerParts": {
+                  "setup": 0.0,
+                  "beforeMarker": 910.638503,
+                  "marker": 0.0,
+                  "afterMarker": 0.0
+                },
+                "completionMs": 910.638503
+              }
+            ],
+            "relocations": [
+              {
+                "gcId": 4,
+                "name": "Y: Concurrent Relocate",
+                "overlapMs": 917.989827,
+                "atStart": true
+              }
+            ],
+            "scheduler": {
+              "spanMs": 937.693,
+              "runtimeMs": 553.913,
+              "waitMs": 10.655,
+              "slices": 70
+            },
+            "linux": {
+              "spanMs": 1503.068,
+              "minorFaults": 2779,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 680.616,
+                "cpu.full": 0.0,
+                "memory.some": 160.004,
+                "memory.full": 151.074,
+                "io.some": 0.873,
+                "io.full": 0.138
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 5763.039
+            },
+            "run": 1,
+            "mode": "blank",
+            "phase": "play",
+            "wallSpreadMs": 1.007,
+            "raw": "758dac9246665ee9de4647f1f151ae3c3ae8e3ba3088b8f483670394dc54f0e4"
+          },
+          {
+            "tick": 269,
+            "startMs": 13441.634428,
+            "tickMs": 125.356611,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 125.356611,
+              "beforeMarkerMs": 0.995875,
+              "markerMs": 71.895319,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 113.124454,
+              "allocatedBytes": 62568,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 179.797,
+            "stage": "发射与调度",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": 60.979055,
+            "completion": {
+              "startMs": 13395.565333,
+              "durationMs": 175.00613,
+              "gcMs": 0.030628,
+              "stallMs": 0.0,
+              "safepointMs": 0.093327,
+              "mainPageMs": 60.979055
+            },
+            "pages": [
+              {
+                "id": 293,
+                "eventThread": "native",
+                "tickMs": 0.0,
+                "markerParts": null,
+                "completionMs": 2.742063
+              },
+              {
+                "id": 294,
+                "eventThread": "gc-old",
+                "tickMs": 32.341045,
+                "markerParts": {
+                  "setup": 0.273888,
+                  "beforeMarker": 0.995875,
+                  "marker": 31.071282,
+                  "afterMarker": 0.0
+                },
+                "completionMs": 44.244762
+              },
+              {
+                "id": 295,
+                "eventThread": "main",
+                "tickMs": 60.979055,
+                "markerParts": {
+                  "setup": 0.0,
+                  "beforeMarker": 0.0,
+                  "marker": 60.979055,
+                  "afterMarker": 0.0
+                },
+                "completionMs": 60.979055
+              },
+              {
+                "id": 296,
+                "eventThread": "netty",
+                "tickMs": 8.593169,
+                "markerParts": {
+                  "setup": 0.0,
+                  "beforeMarker": 0.0,
+                  "marker": 1.161683,
+                  "afterMarker": 7.431486
+                },
+                "completionMs": 8.593169
+              },
+              {
+                "id": 297,
+                "eventThread": "other",
+                "tickMs": 2.204396,
+                "markerParts": {
+                  "setup": 0.0,
+                  "beforeMarker": 0.0,
+                  "marker": 0.0,
+                  "afterMarker": 2.204396
+                },
+                "completionMs": 2.204396
+              }
+            ],
+            "relocations": [
+              {
+                "gcId": 6,
+                "name": "O: Concurrent Relocate",
+                "overlapMs": 125.356611,
+                "atStart": true
+              }
+            ],
+            "scheduler": {
+              "spanMs": 159.02,
+              "runtimeMs": 122.515,
+              "waitMs": 13.203,
+              "slices": 54
+            },
+            "linux": {
+              "spanMs": 503.545,
+              "minorFaults": 1714,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 211.267,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 4409.773
+            },
+            "run": 5,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.993,
+            "raw": "3c0a0a8601981a5926987b19616e4e1f0bebb101ff3045cfbcc03fd64c99f846"
+          },
+          {
+            "tick": 87,
+            "startMs": 4350.029097,
+            "tickMs": 3.788693,
+            "commands": 21,
+            "packets": 21,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 3.788693,
+              "beforeMarkerMs": 2.505115,
+              "markerMs": 0.219355,
+              "particleMs": 0.648909,
+              "commands": 21,
+              "beforeParticleMs": 0.843501,
+              "particleSpanMs": 1.060166,
+              "afterParticleMs": 0.601448,
+              "cpuMs": 2.899775,
+              "allocatedBytes": 149784,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 111.863,
+            "stage": "写包至网络回调（同刻长帧）",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 4302.721909,
+              "durationMs": 51.038393,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.285,
+              "runtimeMs": 3.174,
+              "waitMs": 0.884,
+              "slices": 25
+            },
+            "linux": {
+              "spanMs": 500.71,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 108.686,
+                "cpu.full": 0.0,
+                "memory.some": 9.409,
+                "memory.full": 8.919,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 4262.457
+            },
+            "run": 6,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.962,
+            "raw": "571185e2ba7df1f1342e31c7532b50459db590b8001a7e8be31016ccc04900b4"
+          }
+        ],
+        "sources": {
+          "host": "0ef3b199c27004fac26e0607127dbdce75edc2ef11c1b74cbf6c597358599a1b",
+          "mcfx-memory.log": "ff3fb97dbd452a4fe66f0f3118e5ae6da34a78f0becfd077d4365bb7529a7b18"
+        },
+        "events": [
+          {
+            "eventThread": "main",
+            "osThreadId": 352496,
+            "type": "Medium",
+            "size": 33554432,
+            "committed": 33554432,
+            "nonBlocking": true,
+            "durationMs": 910.638503,
+            "stack": [],
+            "id": 291,
+            "run": 1,
+            "mode": "blank",
+            "startMs": 8250.660199,
+            "runOverlapMs": 910.638503
+          },
+          {
+            "eventThread": "gc-young",
+            "osThreadId": 352308,
+            "type": "Medium",
+            "size": 33554432,
+            "committed": 33554432,
+            "nonBlocking": true,
+            "durationMs": 388.731273,
+            "stack": [],
+            "id": 290,
+            "run": 1,
+            "mode": "blank",
+            "startMs": 8220.567596,
+            "runOverlapMs": 388.731273
+          },
+          {
+            "eventThread": "main",
+            "osThreadId": 352496,
+            "type": "Medium",
+            "size": 33554432,
+            "committed": 0,
+            "nonBlocking": true,
+            "durationMs": 60.979055,
+            "stack": [],
+            "id": 295,
+            "run": 5,
+            "mode": "play",
+            "startMs": 13443.210655,
+            "runOverlapMs": 60.979055
+          },
+          {
+            "eventThread": "gc-old",
+            "osThreadId": 352307,
+            "type": "Medium",
+            "size": 33554432,
+            "committed": 0,
+            "nonBlocking": true,
+            "durationMs": 44.244762,
+            "stack": [],
+            "id": 294,
+            "run": 5,
+            "mode": "play",
+            "startMs": 13429.730711,
+            "runOverlapMs": 44.244762
+          },
+          {
+            "eventThread": "netty",
+            "osThreadId": 358346,
+            "type": "Small",
+            "size": 2097152,
+            "committed": 0,
+            "nonBlocking": true,
+            "durationMs": 8.593169,
+            "stack": [],
+            "id": 296,
+            "run": 5,
+            "mode": "play",
+            "startMs": 13513.637827,
+            "runOverlapMs": 8.593169
+          },
+          {
+            "eventThread": "native",
+            "osThreadId": 352340,
+            "type": "Small",
+            "size": 2097152,
+            "committed": 0,
+            "nonBlocking": true,
+            "durationMs": 2.742063,
+            "stack": [],
+            "id": 293,
+            "run": 5,
+            "mode": "play",
+            "startMs": 13429.493366,
+            "runOverlapMs": 2.742063
+          },
+          {
+            "eventThread": "other",
+            "osThreadId": 352532,
+            "type": "Small",
+            "size": 2097152,
+            "committed": 0,
+            "nonBlocking": true,
+            "durationMs": 2.204396,
+            "stack": [
+              "sun.nio.ch.NioSocketImpl.timedAccept",
+              "sun.nio.ch.NioSocketImpl.accept",
+              "java.net.ServerSocket.implAccept",
+              "java.net.ServerSocket.platformImplAccept",
+              "java.net.ServerSocket.implAccept"
+            ],
+            "id": 297,
+            "run": 5,
+            "mode": "play",
+            "startMs": 13522.261212,
+            "runOverlapMs": 2.204396
+          }
+        ]
+      },
+      "client": {
+        "stats": {
+          "count": 14895,
+          "seconds": 127.875,
+          "fps": 116.48,
+          "p95": 10.979,
+          "p99": 13.998,
+          "p999": 17.922,
+          "worst": 109.646,
+          "low": 61.64,
+          "over": [
+            1,
+            1,
+            0
+          ]
+        },
+        "incidents": [
+          {
+            "run": 6,
+            "mode": "play",
+            "index": 510,
+            "tick": 86,
+            "ms": 109.646,
+            "phase": "播放",
+            "stage": "G1PauseRemark 重合 99.0 ms",
+            "hostMs": 0,
+            "gcMs": 99,
+            "watchdogMs": 102.0,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.664,
+              "窗口交换": 0.122,
+              "建粒": 0.0,
+              "粒子更新": 1.647
+            }
+          }
+        ],
+        "gaps": [
+          {
+            "run": 1,
+            "mode": "blank",
+            "tick": 165,
+            "phase": "播放",
+            "stage": "发射与调度",
+            "intervals": {
+              "serverMs": 50.151,
+              "enqueueMs": 962.122,
+              "writeMs": 962.959,
+              "networkMs": 966.072,
+              "elapsedMs": 961.888
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 10.261,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 965.744,
+            "serverPauseMs": 0.105
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "tick": 269,
+            "phase": "尾段",
+            "stage": "发射与调度",
+            "intervals": {
+              "serverMs": 51.296,
+              "enqueueMs": 123.711,
+              "writeMs": 132.795,
+              "networkMs": 174.682,
+              "elapsedMs": 179.797
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 12.222,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 175.006,
+            "serverPauseMs": 0.093
+          },
+          {
+            "run": 6,
+            "mode": "play",
+            "tick": 87,
+            "phase": "播放",
+            "stage": "写包至网络回调（同刻长帧）",
+            "intervals": {
+              "serverMs": 50.12,
+              "enqueueMs": 51.252,
+              "writeMs": 50.449,
+              "networkMs": 104.813,
+              "elapsedMs": 111.863
+            },
+            "clientGcMs": 99,
+            "longestFrameMs": 109.646,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 51.038,
+            "serverPauseMs": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass67 · 服务端 gen-fixed · 客户端 default · 2 min",
+      "batch": "20261227-171754-526753",
+      "session": "session-000",
+      "index": 0,
+      "id": "pass67",
+      "sha256": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+      "resident": "f91592853d819d3e53d07e4be25145d73045a02b60376bcde2cd19a618c36073",
+      "serverJVM": "gen-fixed",
+      "clientJVM": "default",
+      "recording": "2a771fb655a633dc50c05aa98fc709fffac93cb51ad99f5a349816e4acbc3465",
+      "receipts": "c6c81af3dcd78c56b118c18e01f385427cb2ac34d6891844ca4558a0e65751cb",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 44795,
+      "gaps": 0,
+      "gcMatched": 0,
+      "maxGapMs": 92.787,
+      "maxPauseMs": 0.5343,
+      "maxZStallMs": 0.0,
+      "mainKiBTick": 96.956,
+      "rateMiBs": 2.1016,
+      "incidents": [],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 50.11,
+          "rateMiBs": 0.6099,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 115.911,
+          "rateMiBs": 2.6178,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 116.248,
+          "rateMiBs": 2.9085,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 115.202,
+          "rateMiBs": 2.6737,
+          "gaps": 0
+        }
+      ],
+      "pages": {
+        "zgc": true,
+        "count": 1,
+        "mainEvents": 1,
+        "peakMainMs": 1.308056,
+        "all": {
+          "ticks": 2240,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 49.92991
+        },
+        "inside": {
+          "ticks": 3,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 2.002869
+        },
+        "outside": {
+          "ticks": 2237,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 49.92991
+        },
+        "windows": [],
+        "sources": {
+          "host": "338ab97305eba68a66933cbb470d7ebde03a8866d1494162d40f8cb8ea80a20e",
+          "mcfx-memory.log": "19bcbb8ab82725444decc7d6c999274f875b0b18c02697798803cd263b00dc25"
+        },
+        "events": []
+      },
+      "client": {
+        "stats": {
+          "count": 15065,
+          "seconds": 127.82,
+          "fps": 117.86,
+          "p95": 9.7,
+          "p99": 10.351,
+          "p999": 11.246,
+          "worst": 56.688,
+          "low": 90.01,
+          "over": [
+            1,
+            0,
+            0
+          ]
+        },
+        "incidents": [
+          {
+            "run": 3,
+            "mode": "record",
+            "index": 310,
+            "tick": 51,
+            "ms": 56.688,
+            "phase": "播放",
+            "stage": "G1PauseRemark 重合 52.4 ms",
+            "hostMs": 0,
+            "gcMs": 53,
+            "watchdogMs": 53.39,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.297,
+              "窗口交换": 0.067,
+              "建粒": 0.0,
+              "粒子更新": 0.298
+            }
+          }
+        ],
+        "gaps": []
+      }
+    },
+    {
+      "label": "pass67 · 服务端 gen-pretouch · 客户端 default · 2 min",
+      "batch": "20261227-172229-040138",
+      "session": "session-000",
+      "index": 0,
+      "id": "pass67",
+      "sha256": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+      "resident": "f91592853d819d3e53d07e4be25145d73045a02b60376bcde2cd19a618c36073",
+      "serverJVM": "gen-pretouch",
+      "clientJVM": "default",
+      "recording": "64f39feb914c94256cb22e7904141c17465b34c77d3c2b37fbbf28b1b2d56419",
+      "receipts": "53fe494a5a1ccd828a0f0bcaa00ae5787e20b4d35a01996ed069ff161edcbc2f",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 44795,
+      "gaps": 0,
+      "gcMatched": 0,
+      "maxGapMs": 81.406,
+      "maxPauseMs": 0.2787,
+      "maxZStallMs": 0.0,
+      "mainKiBTick": 98.043,
+      "rateMiBs": 2.259,
+      "incidents": [],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 51.952,
+          "rateMiBs": 1.0242,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 116.686,
+          "rateMiBs": 2.6368,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 117.09,
+          "rateMiBs": 2.7205,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 115.967,
+          "rateMiBs": 2.8851,
+          "gaps": 0
+        }
+      ],
+      "pages": {
+        "zgc": true,
+        "count": 2,
+        "mainEvents": 1,
+        "peakMainMs": 1.533171,
+        "all": {
+          "ticks": 2240,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 20.860758
+        },
+        "inside": {
+          "ticks": 4,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 20.860758
+        },
+        "outside": {
+          "ticks": 2236,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 12.118865
+        },
+        "windows": [],
+        "sources": {
+          "host": "adb92841a84cbab1d456385cb0716530089f588943d0b440c8c34146eb0e6c54",
+          "mcfx-memory.log": "022b87d2482da0c80579560ddc24cfeecc690abe346b4484e014f350a7ae3af1"
+        },
+        "events": []
+      },
+      "client": {
+        "stats": {
+          "count": 15086,
+          "seconds": 127.85,
+          "fps": 118.0,
+          "p95": 9.983,
+          "p99": 10.919,
+          "p999": 13.353,
+          "worst": 58.42,
+          "low": 82.84,
+          "over": [
+            1,
+            0,
+            0
+          ]
+        },
+        "incidents": [
+          {
+            "run": 2,
+            "mode": "receive",
+            "index": 1618,
+            "tick": 274,
+            "ms": 58.42,
+            "phase": "尾段",
+            "stage": "G1PauseRemark 重合 53.0 ms",
+            "hostMs": 0,
+            "gcMs": 53,
+            "watchdogMs": 54.35,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.727,
+              "窗口交换": 1.488,
+              "建粒": 0.0,
+              "粒子更新": 0.004
+            }
+          }
+        ],
+        "gaps": []
+      }
+    },
+    {
+      "label": "pass67 · 服务端 gen-warm · 客户端 default · 2 min",
+      "batch": "20261227-172651-210834",
+      "session": "session-000",
+      "index": 0,
+      "id": "pass67",
+      "sha256": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+      "resident": "f91592853d819d3e53d07e4be25145d73045a02b60376bcde2cd19a618c36073",
+      "serverJVM": "gen-warm",
+      "clientJVM": "default",
+      "recording": "c42c8d069793ed9cd5d9411f9ad7014aec599afeb353868129a3016c1ca6364c",
+      "receipts": "7216c54d6ed6a9390c7949531191e874206ec66219424ddedc7058d40caafcbc",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 44795,
+      "gaps": 6,
+      "gcMatched": 0,
+      "maxGapMs": 450.086,
+      "maxPauseMs": 0.2328,
+      "maxZStallMs": 0.0,
+      "mainKiBTick": 97.422,
+      "rateMiBs": 2.2352,
+      "incidents": [
+        {
+          "run": 5,
+          "tick": 96,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 108.885,
+          "serverMs": 51.2788,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 5,
+          "tick": 242,
+          "mode": "play",
+          "stage": "写包至网络回调",
+          "ms": 109.389,
+          "serverMs": 82.2057,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 5,
+          "tick": 252,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 450.086,
+          "serverMs": 47.1517,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 5,
+          "tick": 261,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 236.425,
+          "serverMs": 50.3061,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 5,
+          "tick": 298,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 128.965,
+          "serverMs": 50.0154,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 8,
+          "tick": 150,
+          "mode": "blank",
+          "stage": "客户端排队",
+          "ms": 110.962,
+          "serverMs": 49.242,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 51.297,
+          "rateMiBs": 1.0946,
+          "gaps": 1
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 115.947,
+          "rateMiBs": 2.6695,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 116.417,
+          "rateMiBs": 2.6739,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 115.524,
+          "rateMiBs": 2.7221,
+          "gaps": 5
+        }
+      ],
+      "pages": {
+        "zgc": true,
+        "count": 2,
+        "mainEvents": 1,
+        "peakMainMs": 1.369201,
+        "all": {
+          "ticks": 2240,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 42.912557
+        },
+        "inside": {
+          "ticks": 3,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 5.472003
+        },
+        "outside": {
+          "ticks": 2237,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 42.912557
+        },
+        "windows": [
+          {
+            "tick": 96,
+            "startMs": 4800.000493,
+            "tickMs": 2.699809,
+            "commands": 50,
+            "packets": 50,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 2.699809,
+              "beforeMarkerMs": 1.199375,
+              "markerMs": 0.390514,
+              "particleMs": 0.093868,
+              "commands": 50,
+              "beforeParticleMs": 0.415015,
+              "particleSpanMs": 0.273257,
+              "afterParticleMs": 0.511103,
+              "cpuMs": 2.698146,
+              "allocatedBytes": 146648,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 108.885,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 4751.670014,
+              "durationMs": 51.278829,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.323,
+              "runtimeMs": 2.881,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 500.804,
+              "minorFaults": 3,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 1.767,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 5769.762
+            },
+            "run": 5,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.987,
+            "raw": "ff5620e19956de1558dcec511e7809a5c46ee56753f7094535e885b66eb43ec8"
+          },
+          {
+            "tick": 242,
+            "startMs": 12100.797313,
+            "tickMs": 33.1755,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 33.1755,
+              "beforeMarkerMs": 0.846511,
+              "markerMs": 2.073754,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 16.552778,
+              "allocatedBytes": 47616,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 109.389,
+            "stage": "写包至网络回调",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 12050.927918,
+              "durationMs": 82.205702,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 66.109,
+              "runtimeMs": 17.901,
+              "waitMs": 0.0,
+              "slices": 4
+            },
+            "linux": {
+              "spanMs": 531.608,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 11.845,
+                "cpu.full": 0.0,
+                "memory.some": 0.103,
+                "memory.full": 0.103,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 5788.219
+            },
+            "run": 5,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.987,
+            "raw": "ff5620e19956de1558dcec511e7809a5c46ee56753f7094535e885b66eb43ec8"
+          },
+          {
+            "tick": 252,
+            "startMs": 12600.141285,
+            "tickMs": 1.203297,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 1.203297,
+              "beforeMarkerMs": 0.076324,
+              "markerMs": 0.215889,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 1.200822,
+              "allocatedBytes": 47344,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 450.086,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 12554.239331,
+              "durationMs": 47.151729,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.37,
+              "runtimeMs": 1.415,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 516.622,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 3.945,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.24,
+                "io.full": 0.234
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 5784.301
+            },
+            "run": 5,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.987,
+            "raw": "ff5620e19956de1558dcec511e7809a5c46ee56753f7094535e885b66eb43ec8"
+          },
+          {
+            "tick": 261,
+            "startMs": 13050.063599,
+            "tickMs": 1.637688,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 1.637688,
+              "beforeMarkerMs": 0.102254,
+              "markerMs": 0.356284,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 1.634453,
+              "allocatedBytes": 47624,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 236.425,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 13001.48199,
+              "durationMs": 50.306081,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.288,
+              "runtimeMs": 1.874,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 500.913,
+              "minorFaults": 1,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 1.719,
+                "cpu.full": 0.0,
+                "memory.some": 0.116,
+                "memory.full": 0.117,
+                "io.some": 3.552,
+                "io.full": 3.324
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 5781.02
+            },
+            "run": 5,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.987,
+            "raw": "ff5620e19956de1558dcec511e7809a5c46ee56753f7094535e885b66eb43ec8"
+          },
+          {
+            "tick": 298,
+            "startMs": 14900.11515,
+            "tickMs": 2.506026,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 2.506026,
+              "beforeMarkerMs": 0.115528,
+              "markerMs": 0.414865,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 2.382132,
+              "allocatedBytes": 47552,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 128.965,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 14852.704029,
+              "durationMs": 50.015443,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.405,
+              "runtimeMs": 2.684,
+              "waitMs": 0.0,
+              "slices": 2
+            },
+            "linux": {
+              "spanMs": 500.943,
+              "minorFaults": 2,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 5.093,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 5782.43
+            },
+            "run": 5,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.987,
+            "raw": "ff5620e19956de1558dcec511e7809a5c46ee56753f7094535e885b66eb43ec8"
+          },
+          {
+            "tick": 150,
+            "startMs": 7500.038298,
+            "tickMs": 1.673226,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 1.673226,
+              "beforeMarkerMs": 0.246407,
+              "markerMs": 0.256305,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 1.669699,
+              "allocatedBytes": 50368,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 110.962,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 7452.554336,
+              "durationMs": 49.242033,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.395,
+              "runtimeMs": 1.886,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 501.25,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 5.175,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 5779.473
+            },
+            "run": 8,
+            "mode": "blank",
+            "phase": "play",
+            "wallSpreadMs": 0.996,
+            "raw": "f429beac64a9e3f89cfb0823d8b250a11ac94d9a4a1c52f2941e5314576c78b3"
+          }
+        ],
+        "sources": {
+          "host": "ba29b63278699eb60cd0d7a4dc513bb78df88538fc4c42096491f53a3d885f76",
+          "mcfx-memory.log": "f325781232441fccf638a126de8911aa73d81eec90677c32000b606aa09883a3"
+        },
+        "events": []
+      },
+      "client": {
+        "stats": {
+          "count": 14891,
+          "seconds": 127.877,
+          "fps": 116.45,
+          "p95": 9.777,
+          "p99": 10.531,
+          "p999": 39.859,
+          "worst": 442.969,
+          "low": 46.18,
+          "over": [
+            12,
+            4,
+            2
+          ]
+        },
+        "incidents": [
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 570,
+            "tick": 97,
+            "ms": 89.249,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 47,
+            "gcMs": 0,
+            "watchdogMs": 7.22,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.329,
+              "窗口交换": 0.051,
+              "建粒": 0.134,
+              "粒子更新": 0.947
+            }
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 1423,
+            "tick": 242,
+            "ms": 67.678,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 59,
+            "gcMs": 0,
+            "watchdogMs": 8.29,
+            "cpuMs": 46.88,
+            "parts": {
+              "渲染": 21.301,
+              "窗口交换": 1.576,
+              "建粒": 0.0,
+              "粒子更新": 7.737
+            }
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 1424,
+            "tick": 243,
+            "ms": 61.399,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 62,
+            "gcMs": 0,
+            "watchdogMs": 7.27,
+            "cpuMs": 46.88,
+            "parts": {
+              "渲染": 13.852,
+              "窗口交换": 4.319,
+              "建粒": 0.0,
+              "粒子更新": 8.091
+            }
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 1425,
+            "tick": 245,
+            "ms": 53.776,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 63,
+            "gcMs": 0,
+            "watchdogMs": 7.26,
+            "cpuMs": 62.5,
+            "parts": {
+              "渲染": 5.975,
+              "窗口交换": 3.138,
+              "建粒": 0.0,
+              "粒子更新": 9.208
+            }
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 1426,
+            "tick": 246,
+            "ms": 66.974,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 77,
+            "gcMs": 0,
+            "watchdogMs": 7.54,
+            "cpuMs": 46.88,
+            "parts": {
+              "渲染": 12.559,
+              "窗口交换": 5.399,
+              "建粒": 0.0,
+              "粒子更新": 8.884
+            }
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 1432,
+            "tick": 250,
+            "ms": 59.339,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 61,
+            "gcMs": 0,
+            "watchdogMs": 6.65,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.914,
+              "窗口交换": 0.359,
+              "建粒": 0.0,
+              "粒子更新": 0.276
+            }
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 1437,
+            "tick": 260,
+            "ms": 442.969,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 429,
+            "gcMs": 0,
+            "watchdogMs": 7.32,
+            "cpuMs": 15.62,
+            "parts": {
+              "渲染": 2.346,
+              "窗口交换": 0.281,
+              "建粒": 0.0,
+              "粒子更新": 0.525
+            }
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 1438,
+            "tick": 264,
+            "ms": 224.406,
+            "phase": "尾段",
+            "stage": "窗口交换区间",
+            "hostMs": 429,
+            "gcMs": 0,
+            "watchdogMs": 7.52,
+            "cpuMs": 15.62,
+            "parts": {
+              "渲染": 0.236,
+              "窗口交换": 219.764,
+              "建粒": 0.0,
+              "粒子更新": 0.191
+            }
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 1528,
+            "tick": 283,
+            "ms": 61.109,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 61,
+            "gcMs": 0,
+            "watchdogMs": 5.53,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.27,
+              "窗口交换": 0.64,
+              "建粒": 0.0,
+              "粒子更新": 0.038
+            }
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "index": 1598,
+            "tick": 299,
+            "ms": 103.843,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 78,
+            "gcMs": 0,
+            "watchdogMs": 7.0,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.332,
+              "窗口交换": 0.632,
+              "建粒": 0.0,
+              "粒子更新": 0.081
+            }
+          },
+          {
+            "run": 8,
+            "mode": "blank",
+            "index": 7,
+            "tick": 0,
+            "ms": 60.717,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 74,
+            "gcMs": 0,
+            "watchdogMs": 7.0,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.27,
+              "窗口交换": 0.076,
+              "建粒": 0.0,
+              "粒子更新": 0.001
+            }
+          },
+          {
+            "run": 8,
+            "mode": "blank",
+            "index": 875,
+            "tick": 151,
+            "ms": 103.627,
+            "phase": "播放",
+            "stage": "窗口交换区间",
+            "hostMs": 115,
+            "gcMs": 0,
+            "watchdogMs": 7.4,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.373,
+              "窗口交换": 100.519,
+              "建粒": 0.0,
+              "粒子更新": 0.002
+            }
+          }
+        ],
+        "gaps": [
+          {
+            "run": 5,
+            "mode": "play",
+            "tick": 96,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.029,
+              "enqueueMs": 50.825,
+              "writeMs": 50.978,
+              "networkMs": 51.42,
+              "elapsedMs": 108.885
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 10.461,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 51.279,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "tick": 242,
+            "phase": "尾段",
+            "stage": "写包至网络回调",
+            "intervals": {
+              "serverMs": 50.826,
+              "enqueueMs": 53.599,
+              "writeMs": 56.435,
+              "networkMs": 83.708,
+              "elapsedMs": 109.389
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 47.097,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 82.206,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "tick": 252,
+            "phase": "尾段",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.918,
+              "enqueueMs": 49.287,
+              "writeMs": 48.737,
+              "networkMs": 46.836,
+              "elapsedMs": 450.086
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 25.712,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 47.152,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "tick": 261,
+            "phase": "尾段",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.067,
+              "enqueueMs": 50.092,
+              "writeMs": 50.187,
+              "networkMs": 50.052,
+              "elapsedMs": 236.425
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 442.969,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 50.306,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 5,
+            "mode": "play",
+            "tick": 298,
+            "phase": "尾段",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.058,
+              "enqueueMs": 50.184,
+              "writeMs": 50.102,
+              "networkMs": 50.038,
+              "elapsedMs": 128.965
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 9.709,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 50.015,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 8,
+            "mode": "blank",
+            "tick": 150,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.881,
+              "enqueueMs": 49.479,
+              "writeMs": 49.426,
+              "networkMs": 49.067,
+              "elapsedMs": 110.962
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 9.961,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 49.242,
+            "serverPauseMs": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass67 · 服务端 gen-pretouch · 客户端 default · 30 min",
+      "batch": "20261227-200344-627079",
+      "session": "session-000",
+      "index": 0,
+      "id": "pass67",
+      "sha256": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+      "resident": "f91592853d819d3e53d07e4be25145d73045a02b60376bcde2cd19a618c36073",
+      "serverJVM": "gen-pretouch",
+      "clientJVM": "default",
+      "recording": "11620e05d9c5bf6fdea79919e29059917e4a49fcdfa2aff891c0ccc3d02c20ee",
+      "receipts": "c94c6b52a860e3114fb76f0c6d43c5c301e5bfabfa646ab9923fd3a1b11bcd69",
+      "runs": 113,
+      "serverRuns": 113,
+      "ticks": 36160,
+      "commands": 1012367,
+      "gaps": 27,
+      "gcMatched": 0,
+      "maxGapMs": 3620.074,
+      "maxPauseMs": 0.431,
+      "maxZStallMs": 0.0,
+      "mainKiBTick": 113.565,
+      "rateMiBs": 2.594,
+      "incidents": [
+        {
+          "run": 6,
+          "tick": 209,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 3620.074,
+          "serverMs": 3621.0785,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 38,
+          "tick": 74,
+          "mode": "play",
+          "stage": "写包至网络回调",
+          "ms": 105.266,
+          "serverMs": 49.4601,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 63,
+          "tick": 19,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 253.547,
+          "serverMs": 48.8455,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 63,
+          "tick": 24,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 1044.544,
+          "serverMs": 51.168,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 0.2494
+        },
+        {
+          "run": 64,
+          "tick": 68,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 106.741,
+          "serverMs": 101.9378,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 64,
+          "tick": 69,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 132.2,
+          "serverMs": 38.6544,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 64,
+          "tick": 72,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 404.807,
+          "serverMs": 49.1598,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 2,
+          "weightMiB": 0.4989
+        },
+        {
+          "run": 64,
+          "tick": 80,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 235.493,
+          "serverMs": 56.7049,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 64,
+          "tick": 96,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 250.222,
+          "serverMs": 157.1689,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 0.2494
+        },
+        {
+          "run": 64,
+          "tick": 97,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 100.095,
+          "serverMs": 120.8611,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 64,
+          "tick": 109,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 108.907,
+          "serverMs": 50.3427,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 0.2494
+        },
+        {
+          "run": 64,
+          "tick": 111,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 1220.54,
+          "serverMs": 49.0968,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 68,
+          "tick": 287,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 298.197,
+          "serverMs": 52.3395,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 68,
+          "tick": 293,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 383.922,
+          "serverMs": 50.4917,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 68,
+          "tick": 300,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 443.737,
+          "serverMs": 54.9541,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 68,
+          "tick": 309,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 298.092,
+          "serverMs": 49.6333,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 69,
+          "tick": 4,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 100.494,
+          "serverMs": 50.0928,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 69,
+          "tick": 237,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 213.458,
+          "serverMs": 49.6995,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 69,
+          "tick": 243,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 107.341,
+          "serverMs": 50.1968,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 70,
+          "tick": 7,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 118.2,
+          "serverMs": 51.0756,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 71,
+          "tick": 19,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 137.582,
+          "serverMs": 51.0314,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 71,
+          "tick": 43,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 139.442,
+          "serverMs": 46.1756,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 71,
+          "tick": 55,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 238.181,
+          "serverMs": 54.063,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 0.4989
+        },
+        {
+          "run": 71,
+          "tick": 129,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 193.672,
+          "serverMs": 50.4586,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 71,
+          "tick": 132,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 738.784,
+          "serverMs": 49.7909,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 0.4989
+        },
+        {
+          "run": 71,
+          "tick": 194,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 274.11,
+          "serverMs": 49.2598,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 0.2494
+        },
+        {
+          "run": 71,
+          "tick": 199,
+          "mode": "play",
+          "stage": "客户端排队",
+          "ms": 113.546,
+          "serverMs": 50.1543,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "play",
+          "runs": 113,
+          "ticks": 36160,
+          "mainKiBTick": 113.565,
+          "rateMiBs": 2.594,
+          "gaps": 27
+        }
+      ],
+      "pages": {
+        "zgc": true,
+        "count": 5,
+        "mainEvents": 4,
+        "peakMainMs": 3567.156935,
+        "all": {
+          "ticks": 36160,
+          "slow": 5,
+          "slowRate": 0.0001383,
+          "maxMs": 3571.690122
+        },
+        "inside": {
+          "ticks": 15,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 18.187625
+        },
+        "outside": {
+          "ticks": 36145,
+          "slow": 5,
+          "slowRate": 0.0001383,
+          "maxMs": 3571.690122
+        },
+        "windows": [
+          {
+            "tick": 209,
+            "startMs": 10450.012401,
+            "tickMs": 3571.690122,
+            "commands": 37,
+            "packets": 37,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 3571.690122,
+              "beforeMarkerMs": 3569.842296,
+              "markerMs": 0.297483,
+              "particleMs": 0.01701,
+              "commands": 37,
+              "beforeParticleMs": 3569.478157,
+              "particleSpanMs": 0.249472,
+              "afterParticleMs": 0.114667,
+              "cpuMs": 3.919619,
+              "allocatedBytes": 139992,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 3620.074,
+            "stage": "发射与调度",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 1158.687702,
+            "safepoints": [
+              {
+                "name": "Cleanup",
+                "overlapMs": 1158.687702
+              }
+            ],
+            "mainPageMs": 3567.156935,
+            "completion": {
+              "startMs": 10402.132595,
+              "durationMs": 3621.078546,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 1158.687702,
+              "mainPageMs": 3567.156935
+            },
+            "pages": [
+              {
+                "id": 4,
+                "eventThread": "main",
+                "tickMs": 3567.156935,
+                "markerParts": {
+                  "setup": 0.0,
+                  "beforeMarker": 3567.156935,
+                  "marker": 0.0,
+                  "afterMarker": 0.0
+                },
+                "completionMs": 3567.156935
+              }
+            ],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 3828.1,
+              "runtimeMs": 18.933,
+              "waitMs": 0.194,
+              "slices": 15
+            },
+            "linux": {
+              "spanMs": 4300.169,
+              "minorFaults": 12,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 7.744,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 3427.866,
+                "io.full": 3367.512
+              },
+              "peakSwapMiB": 0.008,
+              "minAvailableMiB": 4087.422
+            },
+            "run": 6,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.987,
+            "raw": "7f52c2fc758c6a4d6eff1ac501b3a0a309a6d2591a7c80c0c0c44b36437efd83"
+          },
+          {
+            "tick": 74,
+            "startMs": 3700.023719,
+            "tickMs": 0.84026,
+            "commands": 22,
+            "packets": 22,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 0.84026,
+              "beforeMarkerMs": 0.465971,
+              "markerMs": 0.050426,
+              "particleMs": 0.03738,
+              "commands": 22,
+              "beforeParticleMs": 0.251536,
+              "particleSpanMs": 0.073328,
+              "afterParticleMs": 0.141107,
+              "cpuMs": 0.838487,
+              "allocatedBytes": 133672,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 105.266,
+            "stage": "写包至网络回调",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 3651.49944,
+              "durationMs": 49.46015,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.157,
+              "runtimeMs": 0.937,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 1001.255,
+              "minorFaults": 1,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 5.224,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3837.176
+            },
+            "run": 38,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.971,
+            "raw": "baa947310a6d73ead54ea417b27ab91156a38f0fb33ca8deda7fbcb40e5422b3"
+          },
+          {
+            "tick": 19,
+            "startMs": 950.049509,
+            "tickMs": 0.8297,
+            "commands": 20,
+            "packets": 20,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 0.8297,
+              "beforeMarkerMs": 0.374939,
+              "markerMs": 0.070884,
+              "particleMs": 0.057682,
+              "commands": 20,
+              "beforeParticleMs": 0.102874,
+              "particleSpanMs": 0.077968,
+              "afterParticleMs": 0.194097,
+              "cpuMs": 0.828798,
+              "allocatedBytes": 129584,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 253.547,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 902.114053,
+              "durationMs": 48.845532,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.341,
+              "runtimeMs": 0.943,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 501.91,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 1.228,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3786.785
+            },
+            "run": 63,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.991,
+            "raw": "185663c6cd601b6d196490748a39ceb0b675b4a1da326c0343ca96a38dfbdc3f"
+          },
+          {
+            "tick": 24,
+            "startMs": 1200.136338,
+            "tickMs": 1.365493,
+            "commands": 50,
+            "packets": 50,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 1.365493,
+              "beforeMarkerMs": 0.616626,
+              "markerMs": 0.095191,
+              "particleMs": 0.096686,
+              "commands": 50,
+              "beforeParticleMs": 0.146327,
+              "particleSpanMs": 0.152759,
+              "afterParticleMs": 0.31754,
+              "cpuMs": 1.362959,
+              "allocatedBytes": 144720,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 1044.544,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 1150.562327,
+              "durationMs": 51.168031,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.367,
+              "runtimeMs": 1.574,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 501.91,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 1.228,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3786.785
+            },
+            "run": 63,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.991,
+            "raw": "185663c6cd601b6d196490748a39ceb0b675b4a1da326c0343ca96a38dfbdc3f"
+          },
+          {
+            "tick": 68,
+            "startMs": 3401.099625,
+            "tickMs": 51.364014,
+            "commands": 48,
+            "packets": 48,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 51.364014,
+              "beforeMarkerMs": 39.07397,
+              "markerMs": 5.992317,
+              "particleMs": 3.547571,
+              "commands": 48,
+              "beforeParticleMs": 13.007698,
+              "particleSpanMs": 7.84348,
+              "afterParticleMs": 18.222792,
+              "cpuMs": 47.262774,
+              "allocatedBytes": 142496,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 106.741,
+            "stage": "发射与调度",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 3351.755552,
+              "durationMs": 101.937837,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 65.614,
+              "runtimeMs": 47.841,
+              "waitMs": 0.0,
+              "slices": 4
+            },
+            "linux": {
+              "spanMs": 500.846,
+              "minorFaults": 1,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 7.1,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.063,
+                "io.full": 0.062
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3805.668
+            },
+            "run": 64,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.982,
+            "raw": "7d9afae689e74e59769d01a153c882434adc14404dd9f08f9ec1ee24897143c6"
+          },
+          {
+            "tick": 69,
+            "startMs": 3452.780068,
+            "tickMs": 39.42403,
+            "commands": 36,
+            "packets": 36,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 39.42403,
+              "beforeMarkerMs": 28.056181,
+              "markerMs": 7.524542,
+              "particleMs": 1.305269,
+              "commands": 36,
+              "beforeParticleMs": 15.581634,
+              "particleSpanMs": 4.121623,
+              "afterParticleMs": 8.352924,
+              "cpuMs": 36.740933,
+              "allocatedBytes": 139072,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 132.2,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 3453.693389,
+              "durationMs": 38.654395,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 42.13,
+              "runtimeMs": 37.109,
+              "waitMs": 0.069,
+              "slices": 4
+            },
+            "linux": {
+              "spanMs": 500.846,
+              "minorFaults": 1,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 7.1,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.063,
+                "io.full": 0.062
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3805.668
+            },
+            "run": 64,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.982,
+            "raw": "7d9afae689e74e59769d01a153c882434adc14404dd9f08f9ec1ee24897143c6"
+          },
+          {
+            "tick": 72,
+            "startMs": 3600.065118,
+            "tickMs": 3.273579,
+            "commands": 49,
+            "packets": 49,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 3.273579,
+              "beforeMarkerMs": 2.149253,
+              "markerMs": 0.197053,
+              "particleMs": 0.10149,
+              "commands": 49,
+              "beforeParticleMs": 0.915621,
+              "particleSpanMs": 0.50278,
+              "afterParticleMs": 0.730852,
+              "cpuMs": 3.197109,
+              "allocatedBytes": 145200,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 404.807,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 3554.286012,
+              "durationMs": 49.159763,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.255,
+              "runtimeMs": 3.53,
+              "waitMs": 0.0,
+              "slices": 3
+            },
+            "linux": {
+              "spanMs": 500.822,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 3.153,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3805.602
+            },
+            "run": 64,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.982,
+            "raw": "7d9afae689e74e59769d01a153c882434adc14404dd9f08f9ec1ee24897143c6"
+          },
+          {
+            "tick": 80,
+            "startMs": 4000.060276,
+            "tickMs": 5.29346,
+            "commands": 66,
+            "packets": 66,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 5.29346,
+              "beforeMarkerMs": 3.269903,
+              "markerMs": 0.4385,
+              "particleMs": 0.239893,
+              "commands": 66,
+              "beforeParticleMs": 0.749848,
+              "particleSpanMs": 1.392514,
+              "afterParticleMs": 1.127541,
+              "cpuMs": 5.292284,
+              "allocatedBytes": 151512,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 235.493,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 3951.782377,
+              "durationMs": 56.704944,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 40.434,
+              "runtimeMs": 5.815,
+              "waitMs": 0.0,
+              "slices": 9
+            },
+            "linux": {
+              "spanMs": 500.822,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 3.153,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3805.602
+            },
+            "run": 64,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.982,
+            "raw": "7d9afae689e74e59769d01a153c882434adc14404dd9f08f9ec1ee24897143c6"
+          },
+          {
+            "tick": 96,
+            "startMs": 4801.236389,
+            "tickMs": 106.981373,
+            "commands": 50,
+            "packets": 50,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 106.981373,
+              "beforeMarkerMs": 65.517806,
+              "markerMs": 6.693395,
+              "particleMs": 12.681313,
+              "commands": 50,
+              "beforeParticleMs": 13.592235,
+              "particleSpanMs": 26.194977,
+              "afterParticleMs": 25.730594,
+              "cpuMs": 97.436161,
+              "allocatedBytes": 144840,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 250.222,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 4752.001515,
+              "durationMs": 157.168949,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 113.649,
+              "runtimeMs": 98.302,
+              "waitMs": 0.109,
+              "slices": 8
+            },
+            "linux": {
+              "spanMs": 538.319,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 9.33,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3805.68
+            },
+            "run": 64,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.982,
+            "raw": "7d9afae689e74e59769d01a153c882434adc14404dd9f08f9ec1ee24897143c6"
+          },
+          {
+            "tick": 97,
+            "startMs": 4908.574687,
+            "tickMs": 119.513577,
+            "commands": 62,
+            "packets": 62,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 119.513577,
+              "beforeMarkerMs": 86.60225,
+              "markerMs": 9.490645,
+              "particleMs": 6.433936,
+              "commands": 62,
+              "beforeParticleMs": 40.118973,
+              "particleSpanMs": 28.509774,
+              "afterParticleMs": 17.973503,
+              "cpuMs": 109.003695,
+              "allocatedBytes": 149160,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 100.095,
+            "stage": "服务端推进",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 4909.170464,
+              "durationMs": 120.861116,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 133.259,
+              "runtimeMs": 115.329,
+              "waitMs": 1.001,
+              "slices": 7
+            },
+            "linux": {
+              "spanMs": 538.319,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 9.33,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3805.68
+            },
+            "run": 64,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.982,
+            "raw": "7d9afae689e74e59769d01a153c882434adc14404dd9f08f9ec1ee24897143c6"
+          },
+          {
+            "tick": 98,
+            "startMs": 5029.749926,
+            "tickMs": 71.241558,
+            "commands": 22,
+            "packets": 22,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 71.241558,
+              "beforeMarkerMs": 48.532704,
+              "markerMs": 8.89734,
+              "particleMs": 2.369539,
+              "commands": 22,
+              "beforeParticleMs": 23.376088,
+              "particleSpanMs": 3.805495,
+              "afterParticleMs": 21.351121,
+              "cpuMs": 67.904912,
+              "allocatedBytes": 131832,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": null,
+            "stage": null,
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": null,
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 86.731,
+              "runtimeMs": 82.982,
+              "waitMs": 1.041,
+              "slices": 4
+            },
+            "linux": {
+              "spanMs": 1040.321,
+              "minorFaults": 1,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 14.981,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.449,
+                "io.full": 0.227
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3805.68
+            },
+            "run": 64,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.982,
+            "raw": "7d9afae689e74e59769d01a153c882434adc14404dd9f08f9ec1ee24897143c6"
+          },
+          {
+            "tick": 109,
+            "startMs": 5450.04864,
+            "tickMs": 2.732036,
+            "commands": 61,
+            "packets": 61,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 2.732036,
+              "beforeMarkerMs": 1.647455,
+              "markerMs": 0.177766,
+              "particleMs": 0.121389,
+              "commands": 61,
+              "beforeParticleMs": 0.732665,
+              "particleSpanMs": 0.379117,
+              "afterParticleMs": 0.535673,
+              "cpuMs": 2.730106,
+              "allocatedBytes": 150536,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 108.907,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 5402.573738,
+              "durationMs": 50.3427,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 40.641,
+              "runtimeMs": 2.962,
+              "waitMs": 0.0,
+              "slices": 2
+            },
+            "linux": {
+              "spanMs": 502.002,
+              "minorFaults": 1,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 5.651,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.449,
+                "io.full": 0.227
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3805.68
+            },
+            "run": 64,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.982,
+            "raw": "7d9afae689e74e59769d01a153c882434adc14404dd9f08f9ec1ee24897143c6"
+          },
+          {
+            "tick": 111,
+            "startMs": 5550.214861,
+            "tickMs": 1.959334,
+            "commands": 26,
+            "packets": 26,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 1.959334,
+              "beforeMarkerMs": 1.17446,
+              "markerMs": 0.150705,
+              "particleMs": 0.044073,
+              "commands": 26,
+              "beforeParticleMs": 0.603921,
+              "particleSpanMs": 0.135707,
+              "afterParticleMs": 0.434832,
+              "cpuMs": 1.956552,
+              "allocatedBytes": 133648,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 1220.54,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 5503.181592,
+              "durationMs": 49.096801,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.219,
+              "runtimeMs": 2.347,
+              "waitMs": 0.0,
+              "slices": 2
+            },
+            "linux": {
+              "spanMs": 502.002,
+              "minorFaults": 1,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 5.651,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.449,
+                "io.full": 0.227
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3805.68
+            },
+            "run": 64,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.982,
+            "raw": "7d9afae689e74e59769d01a153c882434adc14404dd9f08f9ec1ee24897143c6"
+          },
+          {
+            "tick": 287,
+            "startMs": 14350.436579,
+            "tickMs": 4.524309,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 4.524309,
+              "beforeMarkerMs": 0.414214,
+              "markerMs": 1.038224,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 4.520373,
+              "allocatedBytes": 45688,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 298.197,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 14302.920206,
+              "durationMs": 52.339472,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 21.176,
+              "runtimeMs": 4.948,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 503.8,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 2.383,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3798.246
+            },
+            "run": 68,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.988,
+            "raw": "2bb4a843e717a6b23739459715f6eaadc604914fca549a674ea2c2af8f7c0ce2"
+          },
+          {
+            "tick": 293,
+            "startMs": 14650.380139,
+            "tickMs": 6.075723,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 6.075723,
+              "beforeMarkerMs": 0.356274,
+              "markerMs": 1.349322,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 4.830379,
+              "allocatedBytes": 46232,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 383.922,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 14605.879791,
+              "durationMs": 50.491672,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.565,
+              "runtimeMs": 5.223,
+              "waitMs": 0.0,
+              "slices": 3
+            },
+            "linux": {
+              "spanMs": 500.837,
+              "minorFaults": 1,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 1.746,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.625,
+                "io.full": 0.557
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3798.223
+            },
+            "run": 68,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.988,
+            "raw": "2bb4a843e717a6b23739459715f6eaadc604914fca549a674ea2c2af8f7c0ce2"
+          },
+          {
+            "tick": 300,
+            "startMs": 15000.133191,
+            "tickMs": 5.145469,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 5.145469,
+              "beforeMarkerMs": 0.265663,
+              "markerMs": 0.50254,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 4.648316,
+              "allocatedBytes": 46128,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 443.737,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 14950.606726,
+              "durationMs": 54.954128,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 41.487,
+              "runtimeMs": 6.088,
+              "waitMs": 0.0,
+              "slices": 8
+            },
+            "linux": {
+              "spanMs": 503.131,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 2.267,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3798.223
+            },
+            "run": 68,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.988,
+            "raw": "2bb4a843e717a6b23739459715f6eaadc604914fca549a674ea2c2af8f7c0ce2"
+          },
+          {
+            "tick": 309,
+            "startMs": 15450.181892,
+            "tickMs": 3.790681,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 3.790681,
+              "beforeMarkerMs": 0.331297,
+              "markerMs": 0.542066,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 3.790091,
+              "allocatedBytes": 46280,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 298.092,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 15404.687078,
+              "durationMs": 49.633267,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.847,
+              "runtimeMs": 4.452,
+              "waitMs": 0.0,
+              "slices": 7
+            },
+            "linux": {
+              "spanMs": 501.779,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 2.898,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3798.223
+            },
+            "run": 68,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.988,
+            "raw": "2bb4a843e717a6b23739459715f6eaadc604914fca549a674ea2c2af8f7c0ce2"
+          },
+          {
+            "tick": 4,
+            "startMs": 200.00094,
+            "tickMs": 1.977952,
+            "commands": 37,
+            "packets": 37,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 1.977952,
+              "beforeMarkerMs": 1.199871,
+              "markerMs": 0.14302,
+              "particleMs": 0.08833,
+              "commands": 37,
+              "beforeParticleMs": 0.165203,
+              "particleSpanMs": 0.203996,
+              "afterParticleMs": 0.830672,
+              "cpuMs": 1.976971,
+              "allocatedBytes": 138744,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 100.494,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 151.972004,
+              "durationMs": 50.092778,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.328,
+              "runtimeMs": 2.079,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 501.016,
+              "minorFaults": 13,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 0.785,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3803.441
+            },
+            "run": 69,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.996,
+            "raw": "2ec39339d6f47e3e3a94264836b4d0186d0ec354f01500d042c37ebe1680bf93"
+          },
+          {
+            "tick": 237,
+            "startMs": 11850.082559,
+            "tickMs": 3.202827,
+            "commands": 2,
+            "packets": 2,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 3.202827,
+              "beforeMarkerMs": 1.919535,
+              "markerMs": 0.179649,
+              "particleMs": 0.059813,
+              "commands": 2,
+              "beforeParticleMs": 1.803125,
+              "particleSpanMs": 0.062518,
+              "afterParticleMs": 0.053892,
+              "cpuMs": 3.202418,
+              "allocatedBytes": 122976,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 213.458,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 11803.685792,
+              "durationMs": 49.699493,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.314,
+              "runtimeMs": 3.39,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 501.077,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 1.421,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3810.535
+            },
+            "run": 69,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.996,
+            "raw": "2ec39339d6f47e3e3a94264836b4d0186d0ec354f01500d042c37ebe1680bf93"
+          },
+          {
+            "tick": 243,
+            "startMs": 12150.011545,
+            "tickMs": 0.881667,
+            "commands": 0,
+            "packets": 0,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 0.881667,
+              "beforeMarkerMs": 0.024045,
+              "markerMs": 0.231007,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 0.879645,
+              "allocatedBytes": 50232,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 107.341,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 12100.762638,
+              "durationMs": 50.196793,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.335,
+              "runtimeMs": 0.98,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 500.71,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 0.768,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3810.957
+            },
+            "run": 69,
+            "mode": "play",
+            "phase": "tail",
+            "wallSpreadMs": 0.996,
+            "raw": "2ec39339d6f47e3e3a94264836b4d0186d0ec354f01500d042c37ebe1680bf93"
+          },
+          {
+            "tick": 7,
+            "startMs": 350.19114,
+            "tickMs": 3.561191,
+            "commands": 17,
+            "packets": 17,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 3.561191,
+              "beforeMarkerMs": 2.039581,
+              "markerMs": 0.280211,
+              "particleMs": 0.065015,
+              "commands": 17,
+              "beforeParticleMs": 0.255454,
+              "particleSpanMs": 0.222992,
+              "afterParticleMs": 1.561135,
+              "cpuMs": 3.559865,
+              "allocatedBytes": 131304,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 118.2,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 302.800522,
+              "durationMs": 51.075589,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.313,
+              "runtimeMs": 3.843,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 500.658,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 5.157,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3812.242
+            },
+            "run": 70,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.962,
+            "raw": "a3a7718db36af9d10e49f061f874312a5274102745211e667b9b58ef5e1c77f5"
+          },
+          {
+            "tick": 19,
+            "startMs": 950.057769,
+            "tickMs": 2.311251,
+            "commands": 20,
+            "packets": 20,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 2.311251,
+              "beforeMarkerMs": 1.41704,
+              "markerMs": 0.219144,
+              "particleMs": 0.091695,
+              "commands": 20,
+              "beforeParticleMs": 0.317139,
+              "particleSpanMs": 0.154292,
+              "afterParticleMs": 0.945609,
+              "cpuMs": 2.310211,
+              "allocatedBytes": 130592,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 137.582,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 901.454898,
+              "durationMs": 51.031394,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.198,
+              "runtimeMs": 2.498,
+              "waitMs": 0.0,
+              "slices": 2
+            },
+            "linux": {
+              "spanMs": 501.769,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 0.348,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3781.531
+            },
+            "run": 71,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.968,
+            "raw": "682b85651aa13f058969030f5f9e0556e53a403a0f50ad393b001c2b1271521c"
+          },
+          {
+            "tick": 43,
+            "startMs": 2150.194623,
+            "tickMs": 4.728897,
+            "commands": 29,
+            "packets": 29,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 4.728897,
+              "beforeMarkerMs": 2.990667,
+              "markerMs": 0.293625,
+              "particleMs": 0.105029,
+              "commands": 29,
+              "beforeParticleMs": 0.853194,
+              "particleSpanMs": 0.533189,
+              "afterParticleMs": 1.604284,
+              "cpuMs": 4.727327,
+              "allocatedBytes": 132832,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 139.442,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 2108.959042,
+              "durationMs": 46.175618,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.388,
+              "runtimeMs": 4.944,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 502.575,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 1.445,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3787.609
+            },
+            "run": 71,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.968,
+            "raw": "682b85651aa13f058969030f5f9e0556e53a403a0f50ad393b001c2b1271521c"
+          },
+          {
+            "tick": 55,
+            "startMs": 2750.190726,
+            "tickMs": 7.371281,
+            "commands": 67,
+            "packets": 67,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 7.371281,
+              "beforeMarkerMs": 4.071701,
+              "markerMs": 0.753515,
+              "particleMs": 0.652249,
+              "commands": 67,
+              "beforeParticleMs": 0.939126,
+              "particleSpanMs": 1.362417,
+              "afterParticleMs": 1.770158,
+              "cpuMs": 7.373902,
+              "allocatedBytes": 155880,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 238.181,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 2703.747282,
+              "durationMs": 54.063003,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.437,
+              "runtimeMs": 7.634,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 502.638,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 3.187,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3787.609
+            },
+            "run": 71,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.968,
+            "raw": "682b85651aa13f058969030f5f9e0556e53a403a0f50ad393b001c2b1271521c"
+          },
+          {
+            "tick": 129,
+            "startMs": 6450.107182,
+            "tickMs": 1.063412,
+            "commands": 31,
+            "packets": 31,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 1.063412,
+              "beforeMarkerMs": 0.545112,
+              "markerMs": 0.069341,
+              "particleMs": 0.076355,
+              "commands": 31,
+              "beforeParticleMs": 0.288406,
+              "particleSpanMs": 0.139233,
+              "afterParticleMs": 0.117473,
+              "cpuMs": 1.061218,
+              "allocatedBytes": 135064,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 193.672,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 6400.841262,
+              "durationMs": 50.458551,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.267,
+              "runtimeMs": 1.326,
+              "waitMs": 0.0,
+              "slices": 2
+            },
+            "linux": {
+              "spanMs": 500.64,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 0.929,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3797.266
+            },
+            "run": 71,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.968,
+            "raw": "682b85651aa13f058969030f5f9e0556e53a403a0f50ad393b001c2b1271521c"
+          },
+          {
+            "tick": 132,
+            "startMs": 6600.035441,
+            "tickMs": 1.592384,
+            "commands": 55,
+            "packets": 55,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 1.592384,
+              "beforeMarkerMs": 0.832736,
+              "markerMs": 0.109617,
+              "particleMs": 0.038294,
+              "commands": 55,
+              "beforeParticleMs": 0.509454,
+              "particleSpanMs": 0.146307,
+              "afterParticleMs": 0.176975,
+              "cpuMs": 1.592172,
+              "allocatedBytes": 147000,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 738.784,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 6551.940111,
+              "durationMs": 49.790889,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.355,
+              "runtimeMs": 1.793,
+              "waitMs": 0.0,
+              "slices": 3
+            },
+            "linux": {
+              "spanMs": 501.404,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 0.165,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3797.277
+            },
+            "run": 71,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.968,
+            "raw": "682b85651aa13f058969030f5f9e0556e53a403a0f50ad393b001c2b1271521c"
+          },
+          {
+            "tick": 194,
+            "startMs": 9700.038873,
+            "tickMs": 0.5916,
+            "commands": 39,
+            "packets": 39,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 0.5916,
+              "beforeMarkerMs": 0.306099,
+              "markerMs": 0.038473,
+              "particleMs": 0.029727,
+              "commands": 39,
+              "beforeParticleMs": 0.208855,
+              "particleSpanMs": 0.064923,
+              "afterParticleMs": 0.032321,
+              "cpuMs": 0.589164,
+              "allocatedBytes": 138496,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 274.11,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 9651.53205,
+              "durationMs": 49.259777,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.177,
+              "runtimeMs": 0.684,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 500.632,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 2.569,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3796.773
+            },
+            "run": 71,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.968,
+            "raw": "682b85651aa13f058969030f5f9e0556e53a403a0f50ad393b001c2b1271521c"
+          },
+          {
+            "tick": 199,
+            "startMs": 9950.046517,
+            "tickMs": 0.527678,
+            "commands": 38,
+            "packets": 38,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 0.527678,
+              "beforeMarkerMs": 0.257157,
+              "markerMs": 0.039224,
+              "particleMs": 0.024445,
+              "commands": 38,
+              "beforeParticleMs": 0.177766,
+              "particleSpanMs": 0.053051,
+              "afterParticleMs": 0.02634,
+              "cpuMs": 0.526265,
+              "allocatedBytes": 139880,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 113.546,
+            "stage": "客户端排队",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 9900.709828,
+              "durationMs": 50.154336,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.304,
+              "runtimeMs": 0.608,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 500.632,
+              "minorFaults": 0,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 2.569,
+                "cpu.full": 0.0,
+                "memory.some": 0.0,
+                "memory.full": 0.0,
+                "io.some": 0.0,
+                "io.full": 0.0
+              },
+              "peakSwapMiB": 0.727,
+              "minAvailableMiB": 3796.773
+            },
+            "run": 71,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.968,
+            "raw": "682b85651aa13f058969030f5f9e0556e53a403a0f50ad393b001c2b1271521c"
+          }
+        ],
+        "sources": {
+          "host": "bca455ab4d01ffee683dec9f74128ad8f321cefb791d218847bfdd613f265347",
+          "mcfx-memory.log": "619fbe00fffeb8acf3e38cfb1cf2c6d5cf4d899e45642c6fca253dd589571048"
+        },
+        "events": [
+          {
+            "eventThread": "main",
+            "osThreadId": 39806,
+            "type": "Small",
+            "size": 2097152,
+            "committed": 0,
+            "nonBlocking": false,
+            "durationMs": 3567.156935,
+            "stack": [
+              "java.util.List.of",
+              "hu$c.a",
+              "hu$c.execute",
+              "hs.a",
+              "hs$$Lambda.execute"
+            ],
+            "id": 4,
+            "run": 6,
+            "mode": "play",
+            "startMs": 10450.58091,
+            "runOverlapMs": 3567.156935
+          }
+        ]
+      },
+      "client": {
+        "stats": {
+          "count": 211717,
+          "seconds": 1808.696,
+          "fps": 117.06,
+          "p95": 9.626,
+          "p99": 10.319,
+          "p999": 20.724,
+          "worst": 1238.092,
+          "low": 60.43,
+          "over": [
+            28,
+            20,
+            14
+          ]
+        },
+        "incidents": [
+          {
+            "run": 38,
+            "mode": "play",
+            "index": 437,
+            "tick": 73,
+            "ms": 76.727,
+            "phase": "播放",
+            "stage": "G1PauseRemark 重合 66.7 ms",
+            "hostMs": 0,
+            "gcMs": 67,
+            "watchdogMs": 70.25,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.362,
+              "窗口交换": 0.051,
+              "建粒": 0.0,
+              "粒子更新": 0.535
+            }
+          },
+          {
+            "run": 57,
+            "mode": "play",
+            "index": 1082,
+            "tick": 184,
+            "ms": 75.539,
+            "phase": "播放",
+            "stage": "窗口交换区间",
+            "hostMs": 32,
+            "gcMs": 0,
+            "watchdogMs": 6.39,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.771,
+              "窗口交换": 67.694,
+              "建粒": 0.018,
+              "粒子更新": 0.629
+            }
+          },
+          {
+            "run": 63,
+            "mode": "play",
+            "index": 104,
+            "tick": 23,
+            "ms": 222.48,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 232,
+            "gcMs": 0,
+            "watchdogMs": 6.5,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.854,
+              "窗口交换": 0.644,
+              "建粒": 0.072,
+              "粒子更新": 0.79
+            }
+          },
+          {
+            "run": 63,
+            "mode": "play",
+            "index": 106,
+            "tick": 44,
+            "ms": 1071.109,
+            "phase": "播放",
+            "stage": "窗口交换区间",
+            "hostMs": 232,
+            "gcMs": 0,
+            "watchdogMs": 7.08,
+            "cpuMs": 109.38,
+            "parts": {
+              "渲染": 0.498,
+              "窗口交换": 1029.849,
+              "建粒": 0.692,
+              "粒子更新": 10.223
+            }
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "index": 402,
+            "tick": 67,
+            "ms": 72.685,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 31,
+            "gcMs": 0,
+            "watchdogMs": 7.53,
+            "cpuMs": 46.88,
+            "parts": {
+              "渲染": 8.957,
+              "窗口交换": 22.105,
+              "建粒": 0.0,
+              "粒子更新": 9.908
+            }
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "index": 404,
+            "tick": 71,
+            "ms": 104.98,
+            "phase": "播放",
+            "stage": "渲染区间",
+            "hostMs": 45,
+            "gcMs": 0,
+            "watchdogMs": 6.25,
+            "cpuMs": 15.62,
+            "parts": {
+              "渲染": 55.495,
+              "窗口交换": 44.368,
+              "建粒": 0.121,
+              "粒子更新": 1.575
+            }
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "index": 405,
+            "tick": 79,
+            "ms": 414.033,
+            "phase": "播放",
+            "stage": "窗口交换区间",
+            "hostMs": 541,
+            "gcMs": 0,
+            "watchdogMs": 7.5,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.722,
+              "窗口交换": 398.687,
+              "建粒": 0.586,
+              "粒子更新": 4.836
+            }
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "index": 406,
+            "tick": 84,
+            "ms": 229.008,
+            "phase": "播放",
+            "stage": "窗口交换区间",
+            "hostMs": 541,
+            "gcMs": 0,
+            "watchdogMs": 6.24,
+            "cpuMs": 15.62,
+            "parts": {
+              "渲染": 14.565,
+              "窗口交换": 207.458,
+              "建粒": 0.079,
+              "粒子更新": 2.014
+            }
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "index": 449,
+            "tick": 95,
+            "ms": 200.315,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 202,
+            "gcMs": 0,
+            "watchdogMs": 6.96,
+            "cpuMs": 109.38,
+            "parts": {
+              "渲染": 0.71,
+              "窗口交换": 1.101,
+              "建粒": 0.0,
+              "粒子更新": 43.504
+            }
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "index": 450,
+            "tick": 96,
+            "ms": 123.995,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 202,
+            "gcMs": 0,
+            "watchdogMs": 10.84,
+            "cpuMs": 109.38,
+            "parts": {
+              "渲染": 12.177,
+              "窗口交换": 13.184,
+              "建粒": 1.004,
+              "粒子更新": 22.458
+            }
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "index": 484,
+            "tick": 110,
+            "ms": 90.843,
+            "phase": "播放",
+            "stage": "窗口交换区间",
+            "hostMs": 219,
+            "gcMs": 0,
+            "watchdogMs": 6.27,
+            "cpuMs": 15.62,
+            "parts": {
+              "渲染": 0.766,
+              "窗口交换": 88.362,
+              "建粒": 0.059,
+              "粒子更新": 0.521
+            }
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "index": 485,
+            "tick": 135,
+            "ms": 1238.092,
+            "phase": "播放",
+            "stage": "窗口交换区间",
+            "hostMs": 219,
+            "gcMs": 0,
+            "watchdogMs": 6.99,
+            "cpuMs": 31.25,
+            "parts": {
+              "渲染": 0.403,
+              "窗口交换": 1218.503,
+              "建粒": 0.601,
+              "粒子更新": 8.713
+            }
+          },
+          {
+            "run": 68,
+            "mode": "play",
+            "index": 1691,
+            "tick": 292,
+            "ms": 327.036,
+            "phase": "尾段",
+            "stage": "窗口交换区间",
+            "hostMs": 188,
+            "gcMs": 0,
+            "watchdogMs": 6.84,
+            "cpuMs": 46.88,
+            "parts": {
+              "渲染": 86.706,
+              "窗口交换": 211.337,
+              "建粒": 0.0,
+              "粒子更新": 0.16
+            }
+          },
+          {
+            "run": 68,
+            "mode": "play",
+            "index": 1692,
+            "tick": 299,
+            "ms": 392.448,
+            "phase": "尾段",
+            "stage": "窗口交换区间",
+            "hostMs": 528,
+            "gcMs": 0,
+            "watchdogMs": 6.99,
+            "cpuMs": 31.25,
+            "parts": {
+              "渲染": 1.604,
+              "窗口交换": 353.437,
+              "建粒": 0.0,
+              "粒子更新": 0.199
+            }
+          },
+          {
+            "run": 68,
+            "mode": "play",
+            "index": 1693,
+            "tick": 308,
+            "ms": 433.115,
+            "phase": "尾段",
+            "stage": "窗口交换区间",
+            "hostMs": 528,
+            "gcMs": 0,
+            "watchdogMs": 7.49,
+            "cpuMs": 46.88,
+            "parts": {
+              "渲染": 49.475,
+              "窗口交换": 356.891,
+              "建粒": 0.0,
+              "粒子更新": 0.144
+            }
+          },
+          {
+            "run": 68,
+            "mode": "play",
+            "index": 1694,
+            "tick": 314,
+            "ms": 286.748,
+            "phase": "尾段",
+            "stage": "窗口交换区间",
+            "hostMs": 186,
+            "gcMs": 0,
+            "watchdogMs": 6.11,
+            "cpuMs": 15.62,
+            "parts": {
+              "渲染": 0.852,
+              "窗口交换": 270.536,
+              "建粒": 0.0,
+              "粒子更新": 0.1
+            }
+          },
+          {
+            "run": 69,
+            "mode": "play",
+            "index": 17,
+            "tick": 5,
+            "ms": 93.094,
+            "phase": "播放",
+            "stage": "窗口交换区间",
+            "hostMs": 62,
+            "gcMs": 0,
+            "watchdogMs": 6.14,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.249,
+              "窗口交换": 90.962,
+              "建粒": 0.017,
+              "粒子更新": 0.231
+            }
+          },
+          {
+            "run": 69,
+            "mode": "play",
+            "index": 1375,
+            "tick": 240,
+            "ms": 210.518,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 62,
+            "gcMs": 0,
+            "watchdogMs": 6.43,
+            "cpuMs": 31.25,
+            "parts": {
+              "渲染": 0.423,
+              "窗口交换": 0.074,
+              "建粒": 0.026,
+              "粒子更新": 1.299
+            }
+          },
+          {
+            "run": 69,
+            "mode": "play",
+            "index": 1390,
+            "tick": 244,
+            "ms": 67.485,
+            "phase": "尾段",
+            "stage": "其他或混合",
+            "hostMs": 46,
+            "gcMs": 0,
+            "watchdogMs": 6.22,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.293,
+              "窗口交换": 0.055,
+              "建粒": 0.0,
+              "粒子更新": 0.422
+            }
+          },
+          {
+            "run": 70,
+            "mode": "play",
+            "index": 42,
+            "tick": 8,
+            "ms": 90.583,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 63,
+            "gcMs": 0,
+            "watchdogMs": 5.94,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.5,
+              "窗口交换": 0.08,
+              "建粒": 0.027,
+              "粒子更新": 0.246
+            }
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "index": 112,
+            "tick": 20,
+            "ms": 106.406,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 47,
+            "gcMs": 0,
+            "watchdogMs": 6.47,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.238,
+              "窗口交换": 0.062,
+              "建粒": 0.033,
+              "粒子更新": 0.559
+            }
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "index": 236,
+            "tick": 44,
+            "ms": 152.249,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 77,
+            "gcMs": 0,
+            "watchdogMs": 6.57,
+            "cpuMs": 15.62,
+            "parts": {
+              "渲染": 0.988,
+              "窗口交换": 0.172,
+              "建粒": 0.098,
+              "粒子更新": 3.553
+            }
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "index": 286,
+            "tick": 54,
+            "ms": 211.098,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 0,
+            "gcMs": 0,
+            "watchdogMs": 6.64,
+            "cpuMs": 46.88,
+            "parts": {
+              "渲染": 0.516,
+              "窗口交换": 0.101,
+              "建粒": 0.0,
+              "粒子更新": 1.411
+            }
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "index": 693,
+            "tick": 131,
+            "ms": 157.717,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 154,
+            "gcMs": 0,
+            "watchdogMs": 6.78,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.757,
+              "窗口交换": 1.174,
+              "建粒": 0.06,
+              "粒子更新": 1.785
+            }
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "index": 694,
+            "tick": 146,
+            "ms": 748.84,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 154,
+            "gcMs": 0,
+            "watchdogMs": 7.0,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.747,
+              "窗口交换": 0.473,
+              "建粒": 0.354,
+              "粒子更新": 4.589
+            }
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "index": 885,
+            "tick": 187,
+            "ms": 61.822,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 47,
+            "gcMs": 0,
+            "watchdogMs": 6.29,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.255,
+              "窗口交换": 0.411,
+              "建粒": 0.021,
+              "粒子更新": 0.237
+            }
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "index": 923,
+            "tick": 198,
+            "ms": 244.534,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 263,
+            "gcMs": 0,
+            "watchdogMs": 6.52,
+            "cpuMs": 0.0,
+            "parts": {
+              "渲染": 0.411,
+              "窗口交换": 0.105,
+              "建粒": 0.1,
+              "粒子更新": 1.161
+            }
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "index": 924,
+            "tick": 200,
+            "ms": 111.808,
+            "phase": "播放",
+            "stage": "其他或混合",
+            "hostMs": 263,
+            "gcMs": 0,
+            "watchdogMs": 6.52,
+            "cpuMs": 15.62,
+            "parts": {
+              "渲染": 0.492,
+              "窗口交换": 0.381,
+              "建粒": 0.03,
+              "粒子更新": 0.585
+            }
+          }
+        ],
+        "gaps": [
+          {
+            "run": 6,
+            "mode": "play",
+            "tick": 209,
+            "phase": "播放",
+            "stage": "发射与调度",
+            "intervals": {
+              "serverMs": 50.032,
+              "enqueueMs": 3618.648,
+              "writeMs": 3621.287,
+              "networkMs": 3621.366,
+              "elapsedMs": 3620.074
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 10.39,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 3621.079,
+            "serverPauseMs": 1158.688
+          },
+          {
+            "run": 38,
+            "mode": "play",
+            "tick": 74,
+            "phase": "播放",
+            "stage": "写包至网络回调",
+            "intervals": {
+              "serverMs": 50.026,
+              "enqueueMs": 49.556,
+              "writeMs": 49.502,
+              "networkMs": 98.343,
+              "elapsedMs": 105.266
+            },
+            "clientGcMs": 67,
+            "longestFrameMs": 76.727,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 49.46,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 63,
+            "mode": "play",
+            "tick": 19,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.761,
+              "enqueueMs": 49.253,
+              "writeMs": 49.127,
+              "networkMs": 48.494,
+              "elapsedMs": 253.547
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 34.587,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 48.846,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 63,
+            "mode": "play",
+            "tick": 24,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.157,
+              "enqueueMs": 50.621,
+              "writeMs": 50.813,
+              "networkMs": 51.814,
+              "elapsedMs": 1044.544
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 222.48,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 51.168,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "tick": 68,
+            "phase": "播放",
+            "stage": "发射与调度",
+            "intervals": {
+              "serverMs": 51.099,
+              "enqueueMs": 95.092,
+              "writeMs": 96.989,
+              "networkMs": 109.468,
+              "elapsedMs": 106.741
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 72.685,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 101.938,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "tick": 69,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 51.68,
+              "enqueueMs": 42.086,
+              "writeMs": 42.253,
+              "networkMs": 31.329,
+              "elapsedMs": 132.2
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 48.008,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 38.654,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "tick": 72,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.928,
+              "enqueueMs": 49.796,
+              "writeMs": 49.436,
+              "networkMs": 48.955,
+              "elapsedMs": 404.807
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 104.98,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 49.16,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "tick": 80,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.054,
+              "enqueueMs": 52.59,
+              "writeMs": 52.755,
+              "networkMs": 55.46,
+              "elapsedMs": 235.493
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 414.033,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 56.705,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "tick": 96,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 51.153,
+              "enqueueMs": 122.864,
+              "writeMs": 132.218,
+              "networkMs": 166.418,
+              "elapsedMs": 250.222
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 200.315,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 157.169,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "tick": 97,
+            "phase": "播放",
+            "stage": "服务端推进",
+            "intervals": {
+              "serverMs": 107.338,
+              "enqueueMs": 130.709,
+              "writeMs": 129.488,
+              "networkMs": 129.821,
+              "elapsedMs": 100.095
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 123.995,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 120.861,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "tick": 109,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.986,
+              "enqueueMs": 50.232,
+              "writeMs": 50.3,
+              "networkMs": 50.868,
+              "elapsedMs": 108.907
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 21.857,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 50.343,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 64,
+            "mode": "play",
+            "tick": 111,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.134,
+              "enqueueMs": 49.424,
+              "writeMs": 49.442,
+              "networkMs": 48.863,
+              "elapsedMs": 1220.54
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 90.843,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 49.097,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 68,
+            "mode": "play",
+            "tick": 287,
+            "phase": "尾段",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.404,
+              "enqueueMs": 51.555,
+              "writeMs": 52.24,
+              "networkMs": 52.863,
+              "elapsedMs": 298.197
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 8.401,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 52.339,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 68,
+            "mode": "play",
+            "tick": 293,
+            "phase": "尾段",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.954,
+              "enqueueMs": 49.354,
+              "writeMs": 48.978,
+              "networkMs": 50.395,
+              "elapsedMs": 383.922
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 327.036,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 50.492,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 68,
+            "mode": "play",
+            "tick": 300,
+            "phase": "尾段",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.169,
+              "enqueueMs": 50.825,
+              "writeMs": 51.53,
+              "networkMs": 55.671,
+              "elapsedMs": 443.737
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 392.448,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 54.954,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 68,
+            "mode": "play",
+            "tick": 309,
+            "phase": "尾段",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.867,
+              "enqueueMs": 49.691,
+              "writeMs": 49.961,
+              "networkMs": 49.645,
+              "elapsedMs": 298.092
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 433.115,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 49.633,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 69,
+            "mode": "play",
+            "tick": 4,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.021,
+              "enqueueMs": 50.179,
+              "writeMs": 50.434,
+              "networkMs": 50.179,
+              "elapsedMs": 100.494
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 9.264,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 50.093,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 69,
+            "mode": "play",
+            "tick": 237,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.019,
+              "enqueueMs": 49.864,
+              "writeMs": 50.024,
+              "networkMs": 49.663,
+              "elapsedMs": 213.458
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 33.51,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 49.699,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 69,
+            "mode": "play",
+            "tick": 243,
+            "phase": "尾段",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.04,
+              "enqueueMs": 50.055,
+              "writeMs": 50.136,
+              "networkMs": 50.292,
+              "elapsedMs": 107.341
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 9.43,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 50.197,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 70,
+            "mode": "play",
+            "tick": 7,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.145,
+              "enqueueMs": 50.637,
+              "writeMs": 50.685,
+              "networkMs": 51.712,
+              "elapsedMs": 118.2
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 10.752,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 51.076,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "tick": 19,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.035,
+              "enqueueMs": 50.744,
+              "writeMs": 50.945,
+              "networkMs": 51.101,
+              "elapsedMs": 137.582
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 9.613,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 51.031,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "tick": 43,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.942,
+              "enqueueMs": 46.805,
+              "writeMs": 46.521,
+              "networkMs": 46.193,
+              "elapsedMs": 139.442
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 8.521,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 46.176,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "tick": 55,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.099,
+              "enqueueMs": 52.506,
+              "writeMs": 52.934,
+              "networkMs": 54.72,
+              "elapsedMs": 238.181
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 211.098,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 54.063,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "tick": 129,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.106,
+              "enqueueMs": 50.383,
+              "writeMs": 50.32,
+              "networkMs": 50.596,
+              "elapsedMs": 193.672
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 14.787,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 50.459,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "tick": 132,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.006,
+              "enqueueMs": 49.658,
+              "writeMs": 49.646,
+              "networkMs": 49.837,
+              "elapsedMs": 738.784
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 157.717,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 49.791,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "tick": 194,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 49.966,
+              "enqueueMs": 49.535,
+              "writeMs": 49.577,
+              "networkMs": 49.192,
+              "elapsedMs": 274.11
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 9.771,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 49.26,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 71,
+            "mode": "play",
+            "tick": 199,
+            "phase": "播放",
+            "stage": "客户端排队",
+            "intervals": {
+              "serverMs": 50.045,
+              "enqueueMs": 50.083,
+              "writeMs": 50.156,
+              "networkMs": 50.196,
+              "elapsedMs": 113.546
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 244.534,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 50.154,
+            "serverPauseMs": 0
+          }
+        ]
+      }
+    },
+    {
+      "label": "pass67 · 服务端 gen-fixed · 客户端 default · 30 min",
+      "batch": "20261227-203900-202130",
+      "session": "session-000",
+      "index": 0,
+      "id": "pass67",
+      "sha256": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+      "resident": "f91592853d819d3e53d07e4be25145d73045a02b60376bcde2cd19a618c36073",
+      "serverJVM": "gen-fixed",
+      "clientJVM": "default",
+      "recording": "64e0174cbf49b207af3b0f443e0ff247a7f35dedee0924030eb810effe2c220e",
+      "receipts": "796f900cbb02edf7952bd4becf9cd37c73dacb7a062e93e87e572f75d48af671",
+      "runs": 113,
+      "serverRuns": 113,
+      "ticks": 36160,
+      "commands": 1012367,
+      "gaps": 2,
+      "gcMatched": 0,
+      "maxGapMs": 119.325,
+      "maxPauseMs": 0.9166,
+      "maxZStallMs": 0.0,
+      "mainKiBTick": 113.843,
+      "rateMiBs": 2.645,
+      "incidents": [
+        {
+          "run": 9,
+          "tick": 46,
+          "mode": "play",
+          "stage": "写包至网络回调",
+          "ms": 111.492,
+          "serverMs": 49.9462,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 9,
+          "tick": 158,
+          "mode": "play",
+          "stage": "写包至网络回调",
+          "ms": 119.325,
+          "serverMs": 120.439,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 0.2494
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "play",
+          "runs": 113,
+          "ticks": 36160,
+          "mainKiBTick": 113.843,
+          "rateMiBs": 2.645,
+          "gaps": 2
+        }
+      ],
+      "pages": {
+        "zgc": true,
+        "count": 4,
+        "mainEvents": 0,
+        "peakMainMs": null,
+        "all": {
+          "ticks": 36160,
+          "slow": 1,
+          "slowRate": 2.77e-05,
+          "maxMs": 73.246778
+        },
+        "inside": {
+          "ticks": 13,
+          "slow": 0,
+          "slowRate": 0.0,
+          "maxMs": 15.370131
+        },
+        "outside": {
+          "ticks": 36147,
+          "slow": 1,
+          "slowRate": 2.77e-05,
+          "maxMs": 73.246778
+        },
+        "windows": [
+          {
+            "tick": 46,
+            "startMs": 2299.480124,
+            "tickMs": 3.051193,
+            "commands": 18,
+            "packets": 18,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 3.051193,
+              "beforeMarkerMs": 1.593064,
+              "markerMs": 0.315948,
+              "particleMs": 0.121238,
+              "commands": 18,
+              "beforeParticleMs": 0.408403,
+              "particleSpanMs": 0.173047,
+              "afterParticleMs": 1.011614,
+              "cpuMs": 3.048207,
+              "allocatedBytes": 131280,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 111.492,
+            "stage": "写包至网络回调",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 2252.66709,
+              "durationMs": 49.946151,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 20.308,
+              "runtimeMs": 3.25,
+              "waitMs": 0.0,
+              "slices": 1
+            },
+            "linux": {
+              "spanMs": 1001.339,
+              "minorFaults": 8,
+              "majorFaults": 0,
+              "systemPressureMs": {
+                "cpu.some": 3.761,
+                "cpu.full": 0.0,
+                "memory.some": 7.29,
+                "memory.full": 7.283,
+                "io.some": 16.695,
+                "io.full": 16.695
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 3934.262
+            },
+            "run": 9,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.95,
+            "raw": "475f21ce784880489e4746070d51f565e809ecd33e431f66b05e352359399c34"
+          },
+          {
+            "tick": 158,
+            "startMs": 7899.493955,
+            "tickMs": 73.246778,
+            "commands": 44,
+            "packets": 44,
+            "autoSaveMs": 0.0,
+            "main": {
+              "tickMs": 73.246778,
+              "beforeMarkerMs": 2.77219,
+              "markerMs": 0.510747,
+              "particleMs": 0.106898,
+              "commands": 44,
+              "beforeParticleMs": 1.932732,
+              "particleSpanMs": 0.39116,
+              "afterParticleMs": 0.448298,
+              "cpuMs": 72.534901,
+              "allocatedBytes": 144056,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "gapMs": 119.325,
+            "stage": "写包至网络回调",
+            "gcMs": 0.0,
+            "stallMs": 0.0,
+            "safepointMs": 0,
+            "safepoints": [],
+            "mainPageMs": null,
+            "completion": {
+              "startMs": 7852.426203,
+              "durationMs": 120.439011,
+              "gcMs": 0.0,
+              "stallMs": 0.0,
+              "safepointMs": 0.0,
+              "mainPageMs": null
+            },
+            "pages": [],
+            "relocations": [],
+            "scheduler": {
+              "spanMs": 102.568,
+              "runtimeMs": 75.58,
+              "waitMs": 0.0,
+              "slices": 5
+            },
+            "linux": {
+              "spanMs": 501.088,
+              "minorFaults": 5,
+              "majorFaults": 3,
+              "systemPressureMs": {
+                "cpu.some": 12.802,
+                "cpu.full": 0.0,
+                "memory.some": 150.346,
+                "memory.full": 148.71,
+                "io.some": 4.687,
+                "io.full": 4.68
+              },
+              "peakSwapMiB": 0.0,
+              "minAvailableMiB": 3970.664
+            },
+            "run": 9,
+            "mode": "play",
+            "phase": "play",
+            "wallSpreadMs": 0.95,
+            "raw": "475f21ce784880489e4746070d51f565e809ecd33e431f66b05e352359399c34"
+          }
+        ],
+        "sources": {
+          "host": "3e9fac25efd3726362ba6fb2fe8373b32a3eba4d5edb35a6d3d1e3e3a05944e4",
+          "mcfx-memory.log": "f034c7325ff4ee7dffa8ac456f1c239490673637146cd0656984216ba8ac5d43"
+        },
+        "events": []
+      },
+      "client": {
+        "stats": {
+          "count": 212910,
+          "seconds": 1804.99,
+          "fps": 117.96,
+          "p95": 9.605,
+          "p99": 10.181,
+          "p999": 10.895,
+          "worst": 80.186,
+          "low": 94.26,
+          "over": [
+            1,
+            0,
+            0
+          ]
+        },
+        "incidents": [
+          {
+            "run": 9,
+            "mode": "play",
+            "index": 275,
+            "tick": 45,
+            "ms": 80.186,
+            "phase": "播放",
+            "stage": "G1PauseRemark 重合 73.7 ms",
+            "hostMs": 0,
+            "gcMs": 74,
+            "watchdogMs": 78.33,
+            "cpuMs": 31.25,
+            "parts": {
+              "渲染": 0.515,
+              "窗口交换": 0.079,
+              "建粒": 0.0,
+              "粒子更新": 0.308
+            }
+          }
+        ],
+        "gaps": [
+          {
+            "run": 9,
+            "mode": "play",
+            "tick": 46,
+            "phase": "播放",
+            "stage": "写包至网络回调",
+            "intervals": {
+              "serverMs": 50.011,
+              "enqueueMs": 50.297,
+              "writeMs": 50.256,
+              "networkMs": 111.108,
+              "elapsedMs": 111.492
+            },
+            "clientGcMs": 74,
+            "longestFrameMs": 80.186,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 49.946,
+            "serverPauseMs": 0
+          },
+          {
+            "run": 9,
+            "mode": "play",
+            "tick": 158,
+            "phase": "播放",
+            "stage": "写包至网络回调",
+            "intervals": {
+              "serverMs": 49.991,
+              "enqueueMs": 51.698,
+              "writeMs": 51.831,
+              "networkMs": 120.106,
+              "elapsedMs": 119.325
+            },
+            "clientGcMs": 0,
+            "longestFrameMs": 10.962,
+            "autoSaveMs": 0.0,
+            "completionGapMs": 120.439,
+            "serverPauseMs": 0
+          }
+        ]
+      }
+    }
+  ],
+  "marker": {
+    "batch": "20261227-173111-183451",
+    "source": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+    "jvm": "generational",
+    "clock": "5d310fe483e976762457c0b43e25429914b3a69c364f6e056d19ea67b67718bc",
+    "jfr": "8e97018589beba2b7eb88a670bcc73e0530d48187150b0ef1638b50a256d1885",
+    "rounds": [
+      {
+        "nonce": "c919a4df39ee6e61",
+        "mode": "silent",
+        "startNs": 34775585263349,
+        "endNs": 34791536592726,
+        "commands": 8959,
+        "measuredTicks": 318,
+        "medianMs": 1.3673475000000002,
+        "p95Ms": 2.678678,
+        "peakMs": 3.871089,
+        "over50": 0,
+        "saveWindow": {
+          "status": "clear",
+          "before": 4380
+        }
+      },
+      {
+        "nonce": "6d3a0fe46f95bdd8",
+        "mode": "light",
+        "startNs": 34791835239907,
+        "endNs": 34807786257152,
+        "commands": 8959,
+        "measuredTicks": 318,
+        "medianMs": 1.1953015,
+        "p95Ms": 2.17788,
+        "peakMs": 3.085087,
+        "over50": 0,
+        "saveWindow": {
+          "status": "clear",
+          "before": 4050
+        }
+      },
+      {
+        "nonce": "342f141bfca110eb",
+        "mode": "full",
+        "startNs": 34808035276283,
+        "endNs": 34823986899884,
+        "commands": 8959,
+        "measuredTicks": 318,
+        "medianMs": 1.2776475,
+        "p95Ms": 2.539605,
+        "peakMs": 28.055132,
+        "over50": 0,
+        "saveWindow": {
+          "status": "clear",
+          "before": 3730
+        }
+      },
+      {
+        "nonce": "3574873e8466951f",
+        "mode": "full",
+        "startNs": 34824285294811,
+        "endNs": 34840236277146,
+        "commands": 8959,
+        "measuredTicks": 318,
+        "medianMs": 1.3570075,
+        "p95Ms": 2.455456,
+        "peakMs": 6.916096,
+        "over50": 0,
+        "saveWindow": {
+          "status": "clear",
+          "before": 3400
+        }
+      },
+      {
+        "nonce": "e9f3b49a2d92396f",
+        "mode": "light",
+        "startNs": 34840535309343,
+        "endNs": 34856486091565,
+        "commands": 8959,
+        "measuredTicks": 318,
+        "medianMs": 1.221952,
+        "p95Ms": 2.593793,
+        "peakMs": 58.843647,
+        "over50": 1,
+        "saveWindow": {
+          "status": "clear",
+          "before": 3080
+        }
+      },
+      {
+        "nonce": "47809672487a7cfc",
+        "mode": "silent",
+        "startNs": 34856735247357,
+        "endNs": 34872686242036,
+        "commands": 8959,
+        "measuredTicks": 318,
+        "medianMs": 1.0470760000000001,
+        "p95Ms": 1.902104,
+        "peakMs": 3.084166,
+        "over50": 0,
+        "saveWindow": {
+          "status": "clear",
+          "before": 2750
+        }
+      }
+    ]
+  }
+}

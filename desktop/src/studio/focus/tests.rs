@@ -316,3 +316,6 @@ fn vision68_open_does_not_round_authored_values_or_extend_the_clip() -> Result<(
     assert_eq!(r.app.doc, doc);
     Ok(())
 }
+
+#[path = "vision/brush_tests.rs"]
+mod brush69;
