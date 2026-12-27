@@ -23,6 +23,9 @@ def main():
     if sys.argv[1:2] == ["jobs"]:
         import jobs
         return jobs.main(sys.argv[2:])
+    if sys.argv[1:2] == ["io-report"]:
+        import io_report
+        return io_report.main(sys.argv[2:])
     if sys.argv[1:2] == ["allocation-report"]:
         import allocation_report
         return allocation_report.main(sys.argv[2:])

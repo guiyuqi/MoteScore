@@ -17,6 +17,7 @@ import frames
 import lab
 import memory_lab as server
 import residency
+import presentation
 import review
 import sampling
 import stalls
@@ -206,12 +207,12 @@ def session(root, plan, check_stop):
             vm = cj.launch(**spec)
             try:
                 checkpoint.save(out/"startup.json", vm)
-                with client.visible_observer():
+                with client.visible_observer(), presentation.monitor(vm, out, server.progress) as display:
                     measure(out, plan, deployment, builds, check_stop)
             finally:
                 cj.archive(vm, out)
             checkpoint.save(root/f"ok-{i:02}.json", dict(session=folder.name,
-                generation=vm["generation"], plan=checkpoint.sha(root/"plan.json")))
+                generation=vm["generation"], plan=checkpoint.sha(root/"plan.json"), presentation=display))
             server.progress(f"第 {i+1} 组已归档")
     checkpoint.save(folder/"complete.json", dict(groups=pending))
 

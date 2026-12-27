@@ -43,7 +43,10 @@ def read_flight(folder, plan):
     path = folder/"lab.jfr"
     digest = checkpoint.sha(path)
     vm = load(folder/"jvm.json")
-    if digest != load(folder/"archive.json")["sha256"] or vm["args"] != plan["args"]:
+    receipt = load(folder/"archive.json")
+    if "hostSha256" in receipt and checkpoint.sha(folder/"host.jsonl") != receipt["hostSha256"]:
+        raise ValueError("主机 I/O 或内存采样指纹不符")
+    if digest != receipt["sha256"] or vm["args"] != plan["args"]:
         raise ValueError("服务端录制已变化或 JVM 参数不符")
     reader = Path(__file__).with_name("probe")/"AllocationSites.java"
     result = subprocess.run(["java", "-Xmx256m", str(reader), str(path.resolve())],

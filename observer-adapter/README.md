@@ -63,3 +63,15 @@ python3 -m unittest discover -s ../servers/observer -p 'test_marker_study.py'
 ```
 
 若工作区入口尚未转交中断信号，可直接运行 `python3 ../servers/observer/main.py marker-study --help` 查看独立入口。
+
+### 0.69.1 系统 I/O 与窗口呈现
+
+[采样、复算和字段](../docs/IO.md)涵盖 Linux 服务端进程读写、系统压力以及 Windows 专用客户端的窗口状态与传输计数。可对同一组已封存的 client-study 调用 `io-report`。从引擎目录核对采样和报告源码。
+
+```sh
+for f in memory_lab.py client_study.py presentation.py allocation_report.py main.py io_report.py io-report.html test_io_report.py
+do
+    cmp "observer-adapter/$f" "../servers/observer/$f" || exit 1
+done
+python3 -B -m unittest discover -s ../servers/observer -p test_io_report.py
+```

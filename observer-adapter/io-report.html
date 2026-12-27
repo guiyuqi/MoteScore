@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>系统 I/O 与窗口呈现 · 星尘谱</title>
+<style>
+:root {color-scheme:dark;--ink:#e9f3f0;--dim:#a7bbbb;--line:#294049;--jade:#83ded0;--gold:#ffd194;--sky:#9bcfff}
+*{box-sizing:border-box}
+body{max-width:1440px;margin:0 auto;padding:clamp(14px,3vw,46px);color:var(--ink);background:#0c151c;font:15px/1.6 "Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(23px,3vw,36px);letter-spacing:.03em;margin:.3em 0}h2{font-size:19px;margin:0}p{margin:.45em 0;color:var(--dim)}
+small{font-size:13px;color:var(--dim)}header small,.accent{color:var(--jade);font-weight:600}
+section{margin-top:24px;padding:16px;background:#121f28;border-radius:12px;border:1px solid var(--line)}
+button,select{font:inherit;cursor:pointer;border:1px solid #375363;background:#192f3b;color:var(--ink);border-radius:8px;padding:6px 11px}
+button:hover,button[aria-pressed=true],button:focus-visible{background:#22433f;color:var(--jade);border-color:var(--jade)}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tools h2{margin-right:auto}
+.wrap{max-width:100%;overflow:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+td,th{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--dim);font-weight:500}
+td:first-child,th:first-child{text-align:left;padding-left:2px}
+tr:last-child td{border-bottom:0}
+tr:hover{background:#172b36}
+.warn{color:var(--gold)}.blue{color:var(--sky)}
+#strip{display:flex;gap:2px;overflow:auto;min-height:70px;align-items:flex-end;padding:5px 0}
+#strip button{border-radius:3px;position:relative;min-width:7px;padding:0;flex:1;max-width:72px;height:54px;background:transparent;border:1px transparent solid}
+#strip button span{position:absolute;bottom:0;left:0;right:0;border-radius:2px}
+#strip button[aria-pressed=true],#strip button:focus-visible{border-color:white}
+#run{padding:8px 0;font-size:14px}
+details{margin:.6em 0;border-top:1px solid var(--line);padding:.6em 0}
+summary{cursor:pointer;overflow-wrap:anywhere}
+.detail{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));margin-top:12px}
+article{background:#0d1a20;padding:10px 14px;border-radius:8px;min-width:0;overflow-wrap:anywhere}
+article p{font-size:14px}
+code{font:12px/1.7 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--dim);display:block;margin-top:.5em}
+@media(max-width:620px){section{padding:12px}td,th{padding:7px}#strip{gap:1px}}
+</style>
+<header>
+<small id="version"></small>
+<h1>系统 I/O 与窗口呈现</h1>
+<p>先选批次，再按轮次查看慢刻、收包间隔和长帧。三个信号可能来自同一时段，不能把次数或时间相加。</p>
+</header>
+<section>
+<h2>批次对照</h2>
+<div class="wrap"><table><thead><tr><th>作品 · 服务端 · 客户端</th><th>轮次</th><th>慢刻</th><th>最长刻 ms</th><th>收包告警</th><th>最长间隔 ms</th><th>长帧</th><th>交换占半帧</th><th>最长帧 ms</th><th>最长交换 ms</th></tr></thead><tbody id="groups"></tbody></table></div>
+<p id="excluded"></p>
+</section>
+<section>
+<div class="tools"><h2 id="label"></h2><button id="reset">全部轮次</button></div>
+<p id="coverage"></p>
+<p id="evidence"></p>
+<div id="strip" aria-label="逐轮最长帧，点击选择轮次"></div>
+<small>每柱一轮，柱高为最长帧的对数。<span class="accent">青色正常</span>　<span class="warn">金色慢刻或收包告警</span>　<span class="blue">蓝色仅有长帧</span></small>
+<div id="run"></div>
+</section>
+<section>
+<div class="tools"><h2 id="count"></h2><label>筛选　<select id="filter">
+<option value="all">全部异常窗口</option><option value="slow">慢刻 &gt; 50 ms</option><option value="gap">收包间隔 &gt; 100 ms</option>
+<option value="frame">长帧 &gt; 50 ms</option><option value="swap">交换占长帧至少一半</option>
+</select></label></div>
+<p>一行刻记录可同时含慢刻和收包告警。长帧单列。展开查看各自采样跨度，破折号表示未采到或不适用。</p>
+<div id="events"></div><button id="more">显示后面 50 条</button>
+</section>
+<section>
+<h2>读数边界</h2>
+<p>服务端的整刻、相邻标记写入完成区间都对齐到服务端单调时钟。读取覆盖该区间的外侧主机样本，包含区间前后的活动。I/O 压力为 Linux 系统级累计量，进程存储读写取自服务端进程，两者无法证明某次读写的具体等待时长。</p>
+<p>窗口交换为客户端线程在交换调用附近的耗时，不等同于 GPU 绘制耗时。窗口前后台与可见性只代表采样时刻，逻辑客户区尺寸受 DPI 缩放影响。Windows 进程传输量可包含设备及其他 I/O。外侧状态都相同时也不能排除两次采样间切换过窗口。</p>
+<p>按客户端标记处理时刻对照长帧与收包。画面标注的刻号只用于定位，跨 JVM 的绝对时间不直接相减。页分配、GC、安全点及主机压力窗口可能重叠。单次对照不能证明某个 JVM 选项导致停顿。</p>
+<details><summary>当前批次与排除记录的凭证</summary><code id="hashes"></code></details>
+</section>
+<script type="application/json" id="source">__IO_REPORT__</script>
+<script>
+"use strict";
+const $ = k=>document.getElementById(k);
+const doc = JSON.parse($("source").textContent);
+const fmt=(n,d=3)=>n==null?"—":n.toFixed(d);
+const mode={play:"完整播放",record:"录制",blank:"空场",receive:"仅接收",local:"本地重放"};
+const state={foreground:"前台",background:"后台",minimized:"最小化",hidden:"隐藏",unknown:"未知"};
+const node=(tag,t,cls="")=>{const e=document.createElement(tag);e.textContent=t;e.className=cls;return e};
+const metric=(p,k,v)=>p.append(node("p",k+"　"+v));
+const button=(t,fn)=>{let b=node("button",t);b.onclick=fn;return b};
+const candidates=[];
+let group, chosen, limit;
+$("version").textContent="星尘谱　/　Observer　/　Java "+doc.version;
+$("excluded").textContent="已排除 "+doc.excludedAttempts.length+" 次未封存尝试。预热轮不计入对照，客户端本地重放不计入服务端统计。";
+function describeWindow(w){
+ if(!w)return "—";
+ const states=Object.entries(w.insideStates).map(([s,n])=>state[s]+" "+n).join("、");
+ return state[w.before]+" → "+state[w.after]+"，跨度 "+w.spanMs+" ms，区间内"+(states?"有 "+states:"无采样");
+}
+function storage(title,w){
+ const el=node("article","");el.append(node("b",title));
+ if(!w){el.append(node("p","缺少包围该区间的主机采样"));return el}
+ metric(el,"采样跨度",fmt(w.spanMs)+" ms · "+w.samples+" 个样本");
+ metric(el,"系统 I/O some / full",fmt(w.ioSomeMs)+" / "+fmt(w.ioFullMs)+" ms");
+ metric(el,"进程存储读 / 写",fmt(w.readMiB,6)+" / "+fmt(w.writeMiB,6)+" MiB");
+ if(w.process)metric(el,"读 / 写系统调用",w.process.syscr+" / "+w.process.syscw);
+ return el;
+}
+function display(title,w){
+ const el=node("article","");el.append(node("b",title),node("p",describeWindow(w)));
+ if(w){
+  metric(el,"最长采样间隔",w.longestSampleMs+" ms");
+  metric(el,"逻辑客户区",w.sizes.map(v=>v.join(" × ")).join("、")||"—");
+  metric(el,"Windows 进程读 / 写",fmt(w.readMiB,6)+" / "+fmt(w.writeMiB,6)+" MiB");
+ }
+ return el;
+}
+function eventDetail(x){
+ const d=node("details",""), frame=x.kind==="frame";
+ let name="#"+x.run+"　"+(mode[x.mode]||x.mode)+"　T"+x.tick+"　";
+ if(frame)name+="帧 "+fmt(x.frameMs)+" ms　交换 "+fmt(x.swapMs)+" ms";
+ else name+="整刻 "+fmt(x.tickMs)+" ms"+(x.gapMs==null?"":"　收包 "+fmt(x.gapMs)+" ms");
+ d.append(node("summary",name+"　·　"+x.stage,frame?"blue":"warn"));
+ d.ontoggle=()=>{
+  if(!d.open||d.children.length>1)return;
+  const el=node("div","","detail"), a=node("article","");
+  el.append(a);
+  if(frame){
+   a.append(node("b","客户端帧 #"+x.index));
+   metric(a,"渲染 / 窗口交换",fmt(x.parts["渲染"])+" / "+fmt(x.swapMs)+" ms");
+   metric(a,"建粒 / 更新",fmt(x.parts["建粒"])+" / "+fmt(x.parts["粒子更新"])+" ms");
+   metric(a,"GC 最大重合",fmt(x.clientGcMs)+" ms · "+x.match);
+   metric(a,"同期收包告警",x.relatedGaps.map(t=>"T"+t).join("、")||"无");
+   el.append(display("长帧邻近窗口状态",x.window));
+  }else{
+   a.append(node("b","服务端整刻 · "+x.commands+" 条命令"));
+   metric(a,"线程 CPU / 粒子执行",fmt(x.cpuMs)+" / "+fmt(x.particleMs)+" ms");
+   metric(a,"GC / 安全点最大重合",fmt(x.gcMs)+" / "+fmt(x.safepointMs)+" ms");
+   metric(a,"主线程页最大重合",fmt(x.mainPageMs)+" ms");
+   if(x.linux)metric(a,"轻微 / 重大缺页",x.linux.minorFaults+" / "+x.linux.majorFaults);
+   for(const ref of x.pageMatches){
+    const page=group.pages.find(p=>p.id===ref.id);
+    if(page)metric(a,"页 #"+page.id+" · "+page.eventThread,page.type+" · "+fmt(page.durationMs)+" ms，已提交 "+page.committed+" B");
+   }
+   el.append(storage("整刻外侧主机采样",x.tickIo));
+   if(x.completion){
+    const edge=node("article","");edge.append(node("b","标记间隔"));
+    metric(edge,"相邻服务端写入完成",fmt(x.completion.durationMs)+" ms");
+    metric(edge,"页 / GC 最大重合",fmt(x.completion.mainPageMs)+" / "+fmt(x.completion.gcMs)+" ms");
+    metric(edge,"客户端 GC 最大重合",fmt(x.clientGcMs)+" ms");
+    el.append(edge,storage("相邻写入完成外侧主机采样",x.completionIo),display("收包间隔邻近窗口状态",x.window));
+   }
+  }
+  d.append(el,node("code","raw.json · SHA-256　"+x.raw));
+ };
+ return d;
+}
+function list(){
+ const wanted=$("filter").value;
+ const rows=group.windows.filter(x=>(chosen==null||chosen===x.run)&&
+  ({all:true,slow:x.slow,gap:x.gapMs!=null,frame:x.kind==="frame",swap:x.swapDominant})[wanted]);
+ $("count").textContent=(chosen==null?"全部轮次":"第 "+chosen+" 轮")+" · "+rows.length+" 条";
+ $("events").replaceChildren(...rows.slice(0,limit).map(eventDetail));
+ $("more").hidden=rows.length<=limit;
+}
+function select(n){
+ chosen=n;limit=50;
+ Array.from($("strip").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(group.trend[i].run===n)));
+ const box=$("run");box.replaceChildren();
+ const row=group.trend.find(x=>x.run===n);
+ if(row){
+  box.append(node("strong","第 "+row.run+" 轮　"+(mode[row.mode]||row.mode)+"　"+row.frames+" 帧　最长帧 "+fmt(row.maxFrameMs)+" ms　最长交换 "+fmt(row.maxSwapMs)+" ms"));
+  const data=node("div","","detail");
+  if(row.storage)data.append(storage("本轮服务端外侧采样",row.storage));
+  data.append(display("本轮客户端状态",row.window));box.append(data);
+ }else box.append(node("small","请选择柱形查看单轮。即使没有告警也可检查整轮采样覆盖。"));
+ list();
+}
+function show(g){
+ group=g;$("filter").value="all";
+ candidates.forEach((b,i)=>b.setAttribute("aria-pressed",String(doc.groups[i]===g)));
+ $("label").textContent=g.label;
+ $("coverage").textContent=g.batch+"　"+g.size.join(" × ")+"　"+g.ticks.toLocaleString()+" 个服务端刻　"+g.frames.toLocaleString()+" 帧　"+g.commands.toLocaleString()+" 条粒子命令";
+ $("evidence").textContent="进程存储读写"+(g.hasProcessIo?"已采集":"缺测")+"　窗口状态"+(g.hasWindow?"已采集":"缺测")+(g.windowIssue?" · "+g.windowIssue:"");
+ $("hashes").textContent=JSON.stringify({batch:g.batch,session:g.session,index:g.index,source:g.sha256,serverJfr:g.recording,sources:g.sources,excluded:doc.excludedAttempts},null,2);
+ const strip=$("strip");strip.replaceChildren();
+ for(const r of g.trend){
+  const b=button("",()=>select(r.run));b.title="第 "+r.run+" 轮　"+fmt(r.maxFrameMs)+" ms";b.setAttribute("aria-label",b.title);
+  const bar=node("span","");bar.style.background=r.gaps||r.slowTicks?"var(--gold)":r.longFrames?"var(--sky)":"var(--jade)";
+  bar.style.height=Math.max(3,Math.log1p(r.maxFrameMs)/Math.log1p(g.maxFrameMs)*100)+"%";
+  b.append(bar);strip.append(b);
+ }
+ select(null);
+}
+for(const g of doc.groups){
+ const row=$("groups").insertRow(), b=button(g.label,()=>show(g));
+ candidates.push(b);row.insertCell().append(b);
+ for(const v of [g.runs,g.slowTicks,fmt(g.maxTickMs),g.gaps,fmt(g.maxGapMs),g.longFrames,g.swapFrames,fmt(g.maxFrameMs),fmt(g.maxSwapMs)])row.insertCell().textContent=v;
+}
+$("filter").onchange=()=>{limit=50;list()};
+$("more").onclick=()=>{limit+=50;list()};
+$("reset").onclick=()=>select(null);
+show(doc.groups[0]);
+</script>
+</html>

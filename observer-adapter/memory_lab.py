@@ -72,7 +72,15 @@ def host_sample(pid):
         if path.exists():
             for line in path.read_text().splitlines():
                 pressure[metric+"."+line.split()[0]] = int(line.rsplit("=",1)[1])
-    return dict(monotonicNs=time.monotonic_ns(), start=fields[19], minorFaults=int(fields[7]),
+    # Process storage accounting is distinct from the system-wide PSI counters.
+    # Linux may deny /proc/PID/io independently of stat and status.
+    try:
+        items = dict(row.split(": ", 1) for row in (proc/"io").read_text().splitlines())
+        io = {key: int(items[key]) for key in ("read_bytes", "write_bytes", "syscr", "syscw",
+                                             "rchar", "wchar", "cancelled_write_bytes")}
+    except (KeyError, PermissionError):
+        io = None
+    return dict(monotonicNs=time.monotonic_ns(), start=fields[19], minorFaults=int(fields[7]), processIo=io,
                 majorFaults=int(fields[9]), cpuTicks=int(fields[11])+int(fields[12]),
                 memoryKiB=memory, pressureUs=pressure)
 
@@ -85,12 +93,17 @@ def monitor(pid, out):
 
     def write():
         try:
-            with (out/"host.jsonl").open("x") as f:
+            with (out/"host.jsonl").open("x", buffering=65536) as f:
+                pending = 0
                 sample = first
                 while True:
                     if sample["start"] != first["start"]:
                         raise RuntimeError("实验进程发生变化")
-                    print(json.dumps(sample, separators=(",",":")), file=f, flush=True)
+                    print(json.dumps(sample, separators=(",",":")), file=f)
+                    pending += 1
+                    if pending == 16:
+                        f.flush()
+                        pending = 0
                     if stop.wait(.5):
                         return
                     sample = host_sample(pid)
@@ -148,7 +161,8 @@ def archive_trial(base,out):
         if log.readline().strip()!="clock 2" or log.readline().split()!=["proc",str(vm["pid"]),"main1"]:
             raise RuntimeError("时钟记录与 JVM 不匹配，保留现场")
     preserve(source,out/"lab.jfr")
-    checkpoint.save(out/"archive.json",dict(recording=source.name,sha256=checkpoint.sha(source)))
+    checkpoint.save(out/"archive.json",dict(recording=source.name,sha256=checkpoint.sha(source),
+                                            hostSha256=checkpoint.sha(out/"host.jsonl")))
     return source.name
 
 
