@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Observer · 后台长测</title>
+<style>
+:root{color-scheme:dark;background:#0c1621;color:#ecf0f5;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+body{max-width:940px;margin:auto;padding:clamp(18px,4vw,64px)}
+header,.line{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+h1{margin:8px 0;font-size:clamp(24px,4vw,40px);letter-spacing:-.03em}
+h2{font-size:17px;font-weight:600;margin:25px 0 8px}
+header>strong,.good{color:#92e4c0}
+small,p,summary{color:#afc0ce}
+small{font-variant-numeric:tabular-nums}
+#notice,.warn{color:#ffca86}
+section{padding:16px;background:#142536;border:1px solid #243b4d;border-radius:14px;margin-bottom:10px}
+progress{width:100%;height:11px;accent-color:#75d9ba}
+summary{cursor:pointer;font-size:14px}details{margin-top:8px}
+code,#notice,p{overflow-wrap:anywhere}a{color:#96cfee}
+</style>
+<header><strong>星尘谱　/　Observer</strong><small id="batch"></small></header>
+<div class="line"><h1 id="title"></h1><span id="eta"></span></div>
+<progress id="bar"></progress>
+<div class="line"><b id="counts"></b><small id="date"></small></div>
+<p id="notice"></p>
+<h2>进程组</h2>
+<div id="groups"></div>
+<p>进度统计已封存组和正在测量的连续轮次。预计时长按每秒 20 刻换算，测满两轮后按本组实际速度估计，另需预热、切换和归档时间。中途暂停后，未封存组会从首轮重新测量。</p>
+<h2>任务历史</h2>
+<div id="history"></div>
+<p id="log"></p>
+<script>
+const data=__DATA__;
+const labels={starting:"准备中",running:"正在采集",pausing:"等待本轮结束",paused:"已暂停",completed:"已完成",interrupted:"进程中断",failed:"采集失败"};
+const $=id=>document.getElementById(id);
+function add(parent,tag,text,style=""){
+ const el=document.createElement(tag);
+ el.className=style;
+ el.textContent=text;
+ parent.append(el);
+ return el;
+}
+function link(parent,path){
+ const el=add(parent,"a","查看日志");
+ el.href=encodeURIComponent(path.split("/").pop());
+}
+const p=data.progress;
+$("batch").textContent=data.kind+"　"+data.batch;
+$("title").textContent=labels[data.state];
+$("bar").max=p.total;
+$("bar").value=p.completed;
+$("counts").textContent=p.completed+" / "+p.total+" 轮　·　"+p.sealed+" / "+p.groups+" 组已封存";
+$("date").textContent="上次更新 "+data.updated;
+$("notice").textContent=data.error||"";
+if(data.etaSeconds!=null) $("eta").textContent="预计剩余播放 "+Math.floor(data.etaSeconds/60)+" 分 "+data.etaSeconds%60+" 秒";
+for(const g of data.groups){
+ const card=add($("groups"),"section","");
+ const line=add(card,"div","","line");
+ add(line,"b",(g.index+1)+"　"+g.preset+(g.detailed===false?" · 轻量":"")+"　/　服务端 "+g.server);
+ const a=g.attempts.find(x=>x.session===g.current);
+ add(line,"strong",(g.sealed?"已封存":a?.phase||"待测")+"　"+g.completed+" / "+g.total,g.sealed?"good":"");
+ const bar=add(card,"progress","");
+ bar.max=g.total;bar.value=g.completed;
+ for(const item of g.attempts){
+   const extra=item.lastFrameMaxMs==null?"":"　最近一轮最长帧 "+item.lastFrameMaxMs+" ms　超过 50 ms 共 "+item.lastOver50+" 帧";
+   const gaps=item.lastIntervalMaxMs==null?"":"　最长间隔 "+item.lastIntervalMaxMs+" ms　收包告警 "+item.lastStalls+" 次";
+   add(card,"div",item.session+"　"+item.phase+"　"+item.completed+" 轮"+extra+gaps,item.lastOver50||item.lastStalls?"warn":"");
+ }
+}
+for(const item of data.history){
+ const line=add($("history"),"div","","line");
+ add(line,"span",item.started+" → "+item.ended+"　"+labels[item.state]);
+ link(line,item.log);
+ if(item.error)add($("history"),"p",item.error,"warn");
+}
+add($("log"),"span","本次运行　");
+link($("log"),data.log);
+if(["starting","running","pausing"].includes(data.state)){
+ add($("log"),"small","　每 15 秒刷新，长时间未更新时请运行 jobs status "+data.job+" 核实进程");
+ setTimeout(()=>location.reload(),15000);
+}
+</script>
+</html>

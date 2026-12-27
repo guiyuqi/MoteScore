@@ -44,3 +44,7 @@ do
 done
 python3 -m unittest discover -s ../servers/observer -p 'test_client*.py'
 ```
+
+### 服务端分配与后台长测
+
+使用 [jobs](../docs/JOBS.md) 管理跨进程暂停和续测，通过 [allocation-report](../docs/ALLOCATION.md) 复盘已封存的服务端分配。客户端与隔离服务端可分别设置 JVM 对照组。沿用历史计划时，未指定服务端的批次采用 default。

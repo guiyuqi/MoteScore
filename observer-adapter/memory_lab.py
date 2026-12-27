@@ -234,7 +234,7 @@ def checked(data, plan, i, oracle):
                 packets=sum(f["packets"] for f in fs), **report)
 
 
-def collect(out, plan, builds, oracle=None):
+def collect(out, plan, builds, oracle=None, check_stop=None):
     policy = "resident" if len(builds)>1 else "auto"
     deployment = residency.Deployment(policy, builds, out)
     seed = deployment.resident or builds[0][0]
@@ -254,6 +254,8 @@ def collect(out, plan, builds, oracle=None):
         if oracle is None:
             oracle = []
             for i,(path,info) in enumerate(builds):
+                if check_stop:
+                    check_stop()
                 deployment.select(path,info)
                 data = sampling.capture_pass(view, aim, info, [], plan["length"], out/f"exact-{i}", False)
                 oracle.append(stalls.trace(data, "exact", plan))
@@ -271,6 +273,8 @@ def collect(out, plan, builds, oracle=None):
             deployment = residency.Deployment("reload", builds, out)
         time.sleep(2)
         for n,i in enumerate(plan["sequence"]):
+            if check_stop:
+                check_stop()
             path,info = builds[i]
             dest = out/f"live-{n:03}"
             receipt = deployment.select(path,info)
@@ -286,7 +290,7 @@ def collect(out, plan, builds, oracle=None):
     checkpoint.save(out/"completed.json", dict(plays=len(plan["sequence"])))
 
 
-def run(plan, sources, out, oracle=None):
+def run(plan, sources, out, oracle=None, *, check_stop=None):
     out = out.resolve()
     out.mkdir(parents=True)
     checkpoint.save(out/"plan.json",plan)
@@ -301,7 +305,7 @@ def run(plan, sources, out, oracle=None):
     previous = {k:os.environ.get(k) for k in values}
     try:
         os.environ.update(values)
-        collect(out, plan, builds, oracle)
+        collect(out, plan, builds, oracle, check_stop)
     finally:
         for key, value in previous.items():
             if value is None:
@@ -384,8 +388,7 @@ def attempt(root,n,plan):
     return group/f"attempt-{len(runs):03}",False
 
 
-def main(argv):
-    import memory_report
+def arguments(argv):
     p=argparse.ArgumentParser(description="在隔离场地进行服务端内存和播放稳定性长测")
     p.add_argument("packs",type=Path,nargs="*",help="1–3 个可信的独立效果 ZIP")
     duration=p.add_mutually_exclusive_group()
@@ -406,27 +409,42 @@ def main(argv):
         p.error("续测只接受 --resume 批次目录")
     if lab.ROOT!=lab.HOME_LAB:
         p.error("memory 自行建立隔离场地，请取消 MCFX_PREVIEW")
-    os.umask(0o077)
+    return args
+
+
+def prepare(args):
+    if args.resume:
+        return args.resume.absolute()
+    configs=matrix_choices(args.matrix,args.jvm,args.mode)
+    plans=[plan_for(args.packs,jvm,mode,args.minutes,args.view,args.aim,args.tail)
+           for mode,jvm in configs]
+    root=lab.HOME_LAB/"memory"/datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    matrix_save(root,plans,args.packs)
+    return root
+
+
+def measure(root, plans, paths, check_stop=None):
+    import memory_report
     reports=[]
-    with exclusive():
-        if args.resume:
-            root=args.resume.absolute()
+    for n,plan in enumerate(plans):
+        out,reused=attempt(root,n,plan)
+        if reused:
+            progress(f"复核已完成组 {out}")
         else:
-            configs=matrix_choices(args.matrix,args.jvm,args.mode)
-            plans=[plan_for(args.packs,jvm,mode,args.minutes,args.view,args.aim,args.tail)
-                   for mode,jvm in configs]
-            root=lab.HOME_LAB/"memory"/datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-            matrix_save(root,plans,args.packs)
-        progress(f"输出目录 {root}")
-        plans,paths=matrix_load(root)
-        for n,plan in enumerate(plans):
-            out,reused=attempt(root,n,plan)
-            if reused:
-                progress(f"复核已完成组 {out}")
-            else:
-                progress(f"启动 {out}")
-                run(plan,paths,out)
-            report=memory_report.summarize(out)
-            reports.append(dict(group=out.relative_to(root).as_posix(),summary=report))
-            memory_report.publish(root,[root/item["group"] for item in reports])
+            if check_stop:
+                check_stop()
+            progress(f"启动 {out}")
+            run(plan,paths,out,check_stop=check_stop)
+        report=memory_report.summarize(out)
+        reports.append(dict(group=out.relative_to(root).as_posix(),summary=report))
+        memory_report.publish(root,[root/item["group"] for item in reports])
     return dict(path=str(root),groups=reports)
+
+
+def main(argv):
+    args=arguments(argv)
+    os.umask(0o077)
+    with exclusive():
+        root=prepare(args)
+        progress(f"输出目录 {root}")
+        return measure(root,*matrix_load(root))

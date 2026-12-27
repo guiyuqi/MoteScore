@@ -103,6 +103,10 @@ def summarize(root, plan, index, servers):
         raise ValueError("客户端实验计划已变化")
     session = root/ok["session"]
     out = session/f"client-{index:02}"
+    preset = plan["jvm"]
+    if (preset not in lab.JVM_PRESETS or list(lab.JVM_PRESETS[preset]) != plan["args"]
+            or load(session/"jvm.json")["args"] != plan["args"]):
+        raise ValueError("服务端 JVM 预设与采集时的记录不符")
     if not (session/"archive.json").is_file() or checkpoint.sha(session/"resident.zip") != plan["resident"]:
         raise ValueError("缺少服务端封存凭证或常驻包不匹配")
     if session not in servers:
@@ -188,6 +192,8 @@ def summarize(root, plan, index, servers):
     pauses = [r for r in report["gc"] if contains(r["epochMs"])]
     stats = frames.stats(intervals)
     spec_name = vm["preset"] + ("" if flight else "-light")
+    if preset != "default":
+        spec_name += " · 服务端 " + preset
     if len(events) != stats["over"][0]:
         raise ValueError("长帧数与逐帧事件不匹配")
     return dict(label=f'{spec_name} · {plan["minutes"]} min', flags=vm["flags"], jdk=vm["version"],

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星尘谱 · 服务端内存分配</title>
+<style>
+:root{color-scheme:dark;font:15px/1.65 system-ui,sans-serif;color:#deedf4;background:#0c1420;--accent:#7be2cf;--muted:#abc0cf;--warn:#ffc678;--line:#293d50}
+body{max-width:1230px;margin:auto;padding:4vw}
+h1{font-size:clamp(26px,4vw,39px);margin:.2em 0}h2{font-size:20px;margin:.1em 0 .6em}
+h3{font-size:16px}h3,button,summary{color:var(--accent)}small,p,header{color:var(--muted)}
+header{letter-spacing:.16em}p{margin:.65em 0}section{background:#131f2f;padding:1.2em 1.4em;border-radius:12px;margin:1em 0}
+label,summary,select,button{cursor:pointer}button,select{font:inherit;background:#18293a;border:1px solid #3d566b;border-radius:7px;padding:.35em .65em;max-width:100%}
+button[aria-pressed=true],button:hover{border-color:var(--accent);background:#1c413f}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+th,td{padding:.46em .64em;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}td details{text-align:left;max-width:500px}
+summary{overflow-wrap:anywhere;white-space:normal}code{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.warn{color:var(--warn)}.scroll{overflow-x:auto;margin:.5em 0}meter{accent-color:var(--accent);width:85px;vertical-align:middle}
+#trend{display:flex;height:104px;align-items:end;gap:2px;overflow-x:auto;border-bottom:1px solid #456078}
+#trend i{flex:1;max-width:70px;min-width:3px;background:var(--accent)}#trend .alert{background:var(--warn)}
+@media(max-width:640px){body{padding:1em}section{padding:.8em}th,td{padding:.4em}}
+</style>
+<header>MOTESCORE　/　OBSERVER　·　0.67.1</header>
+<h1>服务端内存分配</h1>
+<p>选择实验组，沿着分配调用栈和告警时窗检查播放停顿。所有统计只覆盖正式采样轮次。预热、本地重放和中断前缀不参与服务端测量。</p>
+<div id="excluded" class="warn"></div>
+<section><h2>配置对照</h2><div id="groups"></div>
+<p>主线程按整刻读取探针计数。JFR 按全线程样本权重估算分配速率，两项不能相加。橙色标记超过 100 ms 的收包间隔。GC 重合要求单次服务端暂停覆盖至少一半间隔。</p></section>
+<section><h2 id="title"></h2><p id="evidence"></p><div id="modes"></div>
+<h3>每轮主线程平均分配量 · KiB / 刻</h3>
+<div id="trend"></div><p id="reading"></p><details><summary>展开逐轮数据</summary><div id="runs"></div></details>
+</section>
+<section><h2>分配来源</h2><div id="categories"></div>
+<label>调用栈范围 <select id="scope"></select></label><div id="sites"></div>
+<p>每条样本按最接近分配点的已知调用归类，探针优先标出。相同线程组、类型、来源与前八帧合并排名。短窗口若样本稀少，应复测相同场景再调整指令。</p>
+</section>
+<section><h2>收包告警与服务端暂停</h2><p id="gapInfo"></p><div id="gaps"></div>
+<p>按相邻两次服务端写入完成的时刻切窗。前一秒限于本轮，右端不含告警窗起点。只取单次最大暂停重叠，不累加子阶段。时间重合只能用于定位，不能证明某条分配触发了 GC。</p>
+<details><summary>查看采集凭证与统计口径</summary><code id="origin"></code>
+<p>有效样本量按权重总和的平方除以各权重平方和估算，低于 20 时标为稀疏。它只提示权重集中，无法消除抽样偏差。缺栈样本仍计入总量。无样本时用横线标记，主线程计数缺失时单独留空。JFR 记录样本权重，不反映存活对象或精确分配次数。</p>
+</details>
+</section>
+<script type="application/json" id="source">__ALLOCATION__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const report = JSON.parse($("source").textContent);
+const modes = {play:"完整播放",tail:"尾段",local:"本地重放",blank:"空场",receive:"仅接收",record:"录制"};
+const category = {probe:"计时探针",network:"网络与编解码",brigadier:"Brigadier",particle:"粒子命令与粒子包",selector:"实体选择器",function:"函数与命令",world:"世界与区块",other:"其他",unknown:"缺栈"};
+const quality = {none:"未采到",sparse:"稀疏",missing:"全部缺栈",partial:"部分缺栈",sampled:"已抽样"};
+const fmt = (v,k=2) => v == null ? "—" : v.toFixed(k);
+const rate = r => r.samples ? fmt(r.rateMiBs,3) : "—";
+function node(tag,text,cls=""){
+  const e = document.createElement(tag); e.textContent = text; e.className = cls; return e;
+}
+const warn = n => node("span",n,n?"warn":"");
+function table(id,cols,rows){
+  const box=$(id), sc=node("div","","scroll"), t=node("table","");
+  const h=t.createTHead().insertRow();
+  for(const label of cols) h.append(node("th",label));
+  const body=t.createTBody();
+  for(const row of rows){
+    const tr=body.insertRow();
+    for(const value of row) tr.insertCell().append(value ?? "—");
+  }
+  sc.append(t); box.replaceChildren(sc);
+}
+function stack(r){
+  const d=node("details","");
+  d.append(node("summary",r.site),node("code",r.stack.join("\n")+"\n来源 "+(r.origin || "未知")));
+  return d;
+}
+function showSites(s){
+  if(!s.sites.length){$("sites").textContent="本范围没有分配样本。";return;}
+  table("sites",["展开分配栈","分类","线程组","对象类型","样本","权重 MiB","占范围"],s.sites.map(r=>
+    [stack(r),category[r.category],r.thread,r.type,r.samples,fmt(r.mib,3),fmt(100*r.weightBytes/s.weightBytes,1)+"%"]));
+}
+function detail(r){
+  const d=node("details","");
+  d.append(node("summary",r.samples?fmt(r.weightMiB,3)+" MiB · "+r.samples+" 条":"未采到"));
+  for(const s of r.sites) d.append(node("code",category[s.category]+" / "+s.type+" · "+fmt(s.mib,3)+" MiB"),stack(s));
+  return d;
+}
+function showGroup(g){
+  buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(report.groups[i]===g)));
+  $("title").textContent=g.label;
+  $("evidence").textContent="服务端 "+g.serverRuns+" 轮 · "+fmt(g.seconds,1)+" 秒 · "+g.commands.toLocaleString()+" 条粒子命令 · JFR "+g.samples+" 条样本（有效 "+fmt(g.effectiveSamples,1)+"，缺栈 "+g.missingStacks+"） · ZGC 分配等待 "+g.zStalls+" 次";
+  const scopes=[["整组",g]];
+  for(const r of g.modes) if(r.ticks) scopes.push(["模式 · "+(modes[r.mode]??r.mode),r]);
+  for(const r of g.phases) scopes.push(["阶段 · "+(r.phase==="play"?"作品时段":"尾段"),r]);
+  table("modes",["范围","轮次","秒数","命令","平均 KiB/刻","P95 KiB/刻","样本","估算 MiB/s","告警","证据"],scopes.map(([label,r])=>
+    [label,r.runs,fmt(r.seconds,1),r.commands,fmt(r.mainKiBTick),fmt(r.mainP95KiB),r.samples,rate(r),warn(r.gaps),quality[r.evidence]]));
+  const peak=Math.max(1,...g.trend.map(r=>r.mainKiBTick));
+  $("trend").replaceChildren();
+  const read=r=>$("reading").textContent="第 "+r.run+" 轮 · "+(modes[r.mode]??r.mode)+" · "+fmt(r.mainKiBTick)+" KiB/刻 · 最长间隔 "+fmt(r.maxGapMs)+" ms";
+  for(const r of g.trend){
+    const bar=node("i","",r.gaps?"alert":"");bar.style.height=100*r.mainKiBTick/peak+"%";
+    bar.onmouseenter=()=>read(r);bar.onclick=()=>read(r);$("trend").append(bar);
+  }
+  read(g.trend.reduce((a,b)=>a.maxGapMs>b.maxGapMs?a:b));
+  table("runs",["轮次","模式","平均 KiB/刻","样本","估算 MiB/s","最长间隔 ms","告警","最大暂停 ms"],g.trend.map(r=>
+    [r.run,modes[r.mode]??r.mode,fmt(r.mainKiBTick),r.samples,rate(r),fmt(r.maxGapMs),warn(r.gaps),fmt(r.maxPauseMs)]));
+  $("scope").replaceChildren(...scopes.map(([key],i)=>new Option(key,i)));
+  $("scope").onchange=()=>showSites(scopes[$("scope").selectedIndex][1]);showSites(g);
+  table("categories",["整组调用分类","样本","有效样本","权重 MiB","权重占比","抽样"],g.categories.map(r=>{
+    const meter=node("meter","");meter.value=r.weightBytes/g.weightBytes;
+    return [category[r.category],r.samples,fmt(r.effectiveSamples,1),fmt(r.weightMiB),meter,quality[r.evidence]];
+  }));
+  $("gapInfo").textContent=g.gaps+" 次告警，"+g.gcMatched+" 次主要重合，"+g.incidents.filter(e=>!e.samples).length+" 个告警窗无分配样本。";
+  table("gaps",["轮次 / 刻","模式","阶段","间隔 ms","服务端窗 ms","GC 重合 ms","Z 等待 ms","告警窗","前一秒"],g.incidents.map(e=>
+    [e.run+" / "+e.tick,modes[e.mode]??e.mode,e.phase+" · "+e.stage,fmt(e.ms),fmt(e.serverMs),node("span",fmt(e.gcOverlapMs),e.gcMatched?"warn":""),fmt(e.zStallMs),detail(e),detail(e.before)]));
+  $("origin").textContent=[report.version,g.batch+" / "+g.session+" / "+g.index,"时钟锚点最大离散 "+g.maxWallSpreadMs+" ms","作品包 "+g.sha256,"常驻包 "+g.resident,"服务端 JFR "+g.recording,"任务集合 "+g.receipts].join("\n");
+}
+for(const e of report.excludedAttempts) $("excluded").append(node("div","已排除未封存尝试 "+e.batch+" / "+e.session+" / "+e.index+" · 已核对 "+e.checked+" / "+e.planned+" 轮"));
+const buttons=report.groups.map(g=>{const b=node("button",g.label);b.onclick=()=>showGroup(g);return b;});
+table("groups",["实验组","服务端轮次","主线程 KiB/刻","估算 MiB/s","告警","GC 重合","最长间隔 ms","最大暂停 ms"],report.groups.map((r,i)=>
+  [buttons[i],r.serverRuns,fmt(r.mainKiBTick),rate(r),warn(r.gaps),r.gcMatched,fmt(r.maxGapMs),fmt(r.maxPauseMs)]));
+showGroup(report.groups.reduce((a,b)=>a.maxGapMs>b.maxGapMs?a:b));
+</script>
+</html>

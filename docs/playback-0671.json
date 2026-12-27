@@ -1,0 +1,1503 @@
+{
+  "version": "0.67.1",
+  "minecraft": "1.21.8",
+  "hashes": {
+    "summary.json": "59e343f3a3d585eb42a9207135ab4fced05b0f818586ed25ba9a4872f063e04f",
+    "index.html": "cef71ed7c016b215d04d8f65f3ebc6e604437a5be3ff9968ba5413000c2a9d73",
+    "client/summary.json": "3be4b5380b4b6a2ee94b23eff2c6d8290d185d813f31358284b9569b0b91e00a",
+    "client/index.html": "0b623d398b2641c28ca0cbb52a27d621b66b578631311e33971d0e031eb8dcce"
+  },
+  "excludedAttempts": [
+    {
+      "batch": "20261227-131342-545564",
+      "session": "session-000",
+      "index": 1,
+      "checked": 97,
+      "planned": 113
+    },
+    {
+      "batch": "20261227-155929-930808",
+      "session": "session-000",
+      "index": 0,
+      "checked": 2,
+      "planned": 8
+    }
+  ],
+  "groups": [
+    {
+      "label": "deng66 · 服务端 default · 客户端 default · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 0,
+      "id": "deng66",
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "resident": "5bad5f869c0206b4e98a72a765923931082b52f061453e140e4f9d3179852ab4",
+      "serverJVM": "default",
+      "clientJVM": "default",
+      "recording": "5d4260c5e40f2a4cfa6f6b3544b352d3e774412ec6580a1cfc2b35fefc3fd978",
+      "receipts": "bf3b48faefbcd75029c18847e81e8f7d7db231b62133e7925b98980f92021d97",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 56880,
+      "gaps": 0,
+      "gcMatched": 0,
+      "maxGapMs": 74.409,
+      "maxPauseMs": 0.0,
+      "maxZStallMs": 0.0,
+      "samples": 88,
+      "mainKiBTick": 78.191,
+      "rateMiBs": 1.7212,
+      "hotspots": [
+        {
+          "category": "function",
+          "type": "hk",
+          "site": "hv.a",
+          "samples": 3,
+          "mib": 29.1006
+        },
+        {
+          "category": "function",
+          "type": "java.util.ImmutableCollections$List12",
+          "site": "java.util.List.of",
+          "samples": 2,
+          "mib": 22.3306
+        },
+        {
+          "category": "function",
+          "type": "hj",
+          "site": "hj.a",
+          "samples": 4,
+          "mib": 20.7734
+        }
+      ],
+      "incidents": [],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 41.69,
+          "rateMiBs": 0.5825,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 92.911,
+          "rateMiBs": 2.1412,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 93.408,
+          "rateMiBs": 1.9565,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 92.363,
+          "rateMiBs": 2.3223,
+          "gaps": 0
+        }
+      ]
+    },
+    {
+      "label": "deng66 · 服务端 default · 客户端 warm · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 1,
+      "id": "deng66",
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "resident": "5bad5f869c0206b4e98a72a765923931082b52f061453e140e4f9d3179852ab4",
+      "serverJVM": "default",
+      "clientJVM": "warm",
+      "recording": "5d4260c5e40f2a4cfa6f6b3544b352d3e774412ec6580a1cfc2b35fefc3fd978",
+      "receipts": "14ff27576f7aa238dddfb3f0d91d6700f54549d790c184e0db252d313d24938f",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 56880,
+      "gaps": 3,
+      "gcMatched": 1,
+      "maxGapMs": 221.973,
+      "maxPauseMs": 204.8871,
+      "maxZStallMs": 0.0,
+      "samples": 117,
+      "mainKiBTick": 77.324,
+      "rateMiBs": 1.7437,
+      "hotspots": [
+        {
+          "category": "brigadier",
+          "type": "com.mojang.brigadier.context.CommandContext",
+          "site": "com.mojang.brigadier.context.CommandContext.copyFor",
+          "samples": 4,
+          "mib": 24.9353
+        },
+        {
+          "category": "function",
+          "type": "it.unimi.dsi.fastutil.objects.ObjectArrayList",
+          "site": "hu.a",
+          "samples": 4,
+          "mib": 17.8799
+        },
+        {
+          "category": "function",
+          "type": "java.lang.String",
+          "site": "java.lang.StringBuilder.toString",
+          "samples": 1,
+          "mib": 12.7841
+        }
+      ],
+      "incidents": [
+        {
+          "run": 5,
+          "tick": 109,
+          "mode": "play",
+          "stage": "写包至网络回调（同刻长帧）",
+          "ms": 174.442,
+          "serverMs": 49.8767,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 6,
+          "tick": 58,
+          "mode": "play",
+          "stage": "写包至网络回调",
+          "ms": 103.899,
+          "serverMs": 105.0019,
+          "gcOverlapMs": 51.1329,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 2,
+          "weightMiB": 1.8238
+        },
+        {
+          "run": 6,
+          "tick": 67,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 221.973,
+          "serverMs": 222.9458,
+          "gcOverlapMs": 204.8871,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 40.476,
+          "rateMiBs": 0.6033,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.961,
+          "rateMiBs": 1.8118,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 92.431,
+          "rateMiBs": 2.5397,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.979,
+          "rateMiBs": 2.4181,
+          "gaps": 3
+        }
+      ]
+    },
+    {
+      "label": "deng66 · 服务端 default · 客户端 fixed · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 2,
+      "id": "deng66",
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "resident": "5bad5f869c0206b4e98a72a765923931082b52f061453e140e4f9d3179852ab4",
+      "serverJVM": "default",
+      "clientJVM": "fixed",
+      "recording": "5d4260c5e40f2a4cfa6f6b3544b352d3e774412ec6580a1cfc2b35fefc3fd978",
+      "receipts": "da5ce481c32bf02acd75856d3cf53ae7ad02f1fcd1bccd94b0f65099ea6a533f",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 56880,
+      "gaps": 1,
+      "gcMatched": 0,
+      "maxGapMs": 113.114,
+      "maxPauseMs": 0.0,
+      "maxZStallMs": 0.0,
+      "samples": 83,
+      "mainKiBTick": 76.768,
+      "rateMiBs": 1.7348,
+      "hotspots": [
+        {
+          "category": "function",
+          "type": "java.util.ImmutableCollections$List12",
+          "site": "java.util.List.of",
+          "samples": 4,
+          "mib": 32.1424
+        },
+        {
+          "category": "world",
+          "type": "jb",
+          "site": "jb.b",
+          "samples": 2,
+          "mib": 17.937
+        },
+        {
+          "category": "function",
+          "type": "it.unimi.dsi.fastutil.objects.ObjectArrayList",
+          "site": "hu.a",
+          "samples": 3,
+          "mib": 17.1009
+        }
+      ],
+      "incidents": [
+        {
+          "run": 6,
+          "tick": 132,
+          "mode": "play",
+          "stage": "写包至网络回调",
+          "ms": 113.114,
+          "serverMs": 81.0676,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 40.051,
+          "rateMiBs": 0.4137,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.474,
+          "rateMiBs": 2.2283,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 91.413,
+          "rateMiBs": 2.0279,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.458,
+          "rateMiBs": 2.4158,
+          "gaps": 1
+        }
+      ]
+    },
+    {
+      "label": "deng66 · 服务端 default · 客户端 latency · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 3,
+      "id": "deng66",
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "resident": "5bad5f869c0206b4e98a72a765923931082b52f061453e140e4f9d3179852ab4",
+      "serverJVM": "default",
+      "clientJVM": "latency",
+      "recording": "5d4260c5e40f2a4cfa6f6b3544b352d3e774412ec6580a1cfc2b35fefc3fd978",
+      "receipts": "3b7484d2fc9afeb972d55a7767b038b950ac3907ca0afcb7c3dc66cba2ba4c48",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 56880,
+      "gaps": 1,
+      "gcMatched": 1,
+      "maxGapMs": 112.578,
+      "maxPauseMs": 102.9184,
+      "maxZStallMs": 0.0,
+      "samples": 128,
+      "mainKiBTick": 76.712,
+      "rateMiBs": 1.6202,
+      "hotspots": [
+        {
+          "category": "function",
+          "type": "hk",
+          "site": "hv.a",
+          "samples": 5,
+          "mib": 26.0379
+        },
+        {
+          "category": "brigadier",
+          "type": "com.mojang.brigadier.context.CommandContext",
+          "site": "com.mojang.brigadier.context.CommandContext.copyFor",
+          "samples": 6,
+          "mib": 22.0111
+        },
+        {
+          "category": "brigadier",
+          "type": "com.mojang.brigadier.context.CommandContext",
+          "site": "com.mojang.brigadier.context.CommandContext.copyFor",
+          "samples": 6,
+          "mib": 14.7821
+        }
+      ],
+      "incidents": [
+        {
+          "run": 6,
+          "tick": 4,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 112.578,
+          "serverMs": 114.2441,
+          "gcOverlapMs": 102.9184,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 39.973,
+          "rateMiBs": 0.6701,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.452,
+          "rateMiBs": 2.0831,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 91.336,
+          "rateMiBs": 1.9915,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.399,
+          "rateMiBs": 1.9218,
+          "gaps": 1
+        }
+      ]
+    },
+    {
+      "label": "deng66 · 服务端 default · 客户端 defer · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 4,
+      "id": "deng66",
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "resident": "5bad5f869c0206b4e98a72a765923931082b52f061453e140e4f9d3179852ab4",
+      "serverJVM": "default",
+      "clientJVM": "defer",
+      "recording": "5d4260c5e40f2a4cfa6f6b3544b352d3e774412ec6580a1cfc2b35fefc3fd978",
+      "receipts": "c491241125a176ba86434b48bdbe0364e6faeda2a7a8daf339eb3ea2aa808060",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 56880,
+      "gaps": 0,
+      "gcMatched": 0,
+      "maxGapMs": 59.667,
+      "maxPauseMs": 0.0,
+      "maxZStallMs": 0.0,
+      "samples": 94,
+      "mainKiBTick": 76.726,
+      "rateMiBs": 1.6905,
+      "hotspots": [
+        {
+          "category": "brigadier",
+          "type": "com.mojang.brigadier.context.CommandContext",
+          "site": "com.mojang.brigadier.context.CommandContext.copyFor",
+          "samples": 4,
+          "mib": 37.3584
+        },
+        {
+          "category": "world",
+          "type": "jb",
+          "site": "dmu.a",
+          "samples": 5,
+          "mib": 33.8888
+        },
+        {
+          "category": "function",
+          "type": "java.util.ImmutableCollections$List12",
+          "site": "java.util.List.of",
+          "samples": 3,
+          "mib": 17.8309
+        }
+      ],
+      "incidents": [],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 40.037,
+          "rateMiBs": 0.4197,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.394,
+          "rateMiBs": 2.3445,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 91.424,
+          "rateMiBs": 1.8094,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.396,
+          "rateMiBs": 2.2479,
+          "gaps": 0
+        }
+      ]
+    },
+    {
+      "label": "deng66 · 服务端 default · 客户端 generational · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 5,
+      "id": "deng66",
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "resident": "5bad5f869c0206b4e98a72a765923931082b52f061453e140e4f9d3179852ab4",
+      "serverJVM": "default",
+      "clientJVM": "generational",
+      "recording": "5d4260c5e40f2a4cfa6f6b3544b352d3e774412ec6580a1cfc2b35fefc3fd978",
+      "receipts": "8f4d07be80a3e97eb7177dae5b57d309016255682cabdd5de66470810a9eb1db",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 56880,
+      "gaps": 2,
+      "gcMatched": 2,
+      "maxGapMs": 135.31,
+      "maxPauseMs": 122.0614,
+      "maxZStallMs": 0.0,
+      "samples": 102,
+      "mainKiBTick": 76.655,
+      "rateMiBs": 1.6841,
+      "hotspots": [
+        {
+          "category": "function",
+          "type": "java.util.ImmutableCollections$ListItr",
+          "site": "java.util.ImmutableCollections$AbstractImmutableList.iterator",
+          "samples": 2,
+          "mib": 24.4473
+        },
+        {
+          "category": "world",
+          "type": "jb",
+          "site": "dmu.a",
+          "samples": 6,
+          "mib": 23.9643
+        },
+        {
+          "category": "brigadier",
+          "type": "com.mojang.brigadier.context.CommandContext",
+          "site": "com.mojang.brigadier.context.CommandContext.copyFor",
+          "samples": 3,
+          "mib": 18.1485
+        }
+      ],
+      "incidents": [
+        {
+          "run": 6,
+          "tick": 31,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 110.378,
+          "serverMs": 116.1857,
+          "gcOverlapMs": 55.68,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 2,
+          "weightMiB": 1.6917
+        },
+        {
+          "run": 6,
+          "tick": 42,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 135.31,
+          "serverMs": 136.4854,
+          "gcOverlapMs": 122.0614,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 39.946,
+          "rateMiBs": 0.684,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.322,
+          "rateMiBs": 1.6965,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 91.415,
+          "rateMiBs": 3.2873,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.318,
+          "rateMiBs": 1.8701,
+          "gaps": 2
+        }
+      ]
+    },
+    {
+      "label": "deng66 · 服务端 default · 客户端 default-light · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 6,
+      "id": "deng66",
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "resident": "5bad5f869c0206b4e98a72a765923931082b52f061453e140e4f9d3179852ab4",
+      "serverJVM": "default",
+      "clientJVM": "default-light",
+      "recording": "5d4260c5e40f2a4cfa6f6b3544b352d3e774412ec6580a1cfc2b35fefc3fd978",
+      "receipts": "c54ad837fa31858574f718505c9d29db63cb72d4bd49b8b4575e8954ad5c4a1b",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 56880,
+      "gaps": 0,
+      "gcMatched": 0,
+      "maxGapMs": 59.736,
+      "maxPauseMs": 0.0,
+      "maxZStallMs": 0.0,
+      "samples": 124,
+      "mainKiBTick": 76.676,
+      "rateMiBs": 1.6778,
+      "hotspots": [
+        {
+          "category": "function",
+          "type": "hj",
+          "site": "hj.a",
+          "samples": 3,
+          "mib": 21.1989
+        },
+        {
+          "category": "world",
+          "type": "jb",
+          "site": "dmu.a",
+          "samples": 7,
+          "mib": 19.2281
+        },
+        {
+          "category": "world",
+          "type": "java.lang.Long",
+          "site": "java.lang.Long.valueOf",
+          "samples": 4,
+          "mib": 17.663
+        }
+      ],
+      "incidents": [],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 39.946,
+          "rateMiBs": 0.6301,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.363,
+          "rateMiBs": 1.9287,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 91.339,
+          "rateMiBs": 1.8884,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 91.388,
+          "rateMiBs": 2.3694,
+          "gaps": 0
+        }
+      ]
+    },
+    {
+      "label": "deng66 · 服务端 default · 客户端 generational · 30 min",
+      "batch": "20261227-131342-545564",
+      "session": "session-000",
+      "index": 0,
+      "id": "deng66",
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "resident": "5bad5f869c0206b4e98a72a765923931082b52f061453e140e4f9d3179852ab4",
+      "serverJVM": "default",
+      "clientJVM": "generational",
+      "recording": "6e19392b16cb249a54659a5dcd6bd65f151a4c62eafd0cc0008288f0b9d7e953",
+      "receipts": "150d66e3aaf235f10758739062d99715b179da8e428a82bc66c0b9b9e3654da7",
+      "runs": 113,
+      "serverRuns": 113,
+      "ticks": 36160,
+      "commands": 1285488,
+      "gaps": 10,
+      "gcMatched": 9,
+      "maxGapMs": 288.325,
+      "maxPauseMs": 240.3924,
+      "maxZStallMs": 0.0,
+      "samples": 1878,
+      "mainKiBTick": 90.886,
+      "rateMiBs": 2.0926,
+      "hotspots": [
+        {
+          "category": "brigadier",
+          "type": "com.mojang.brigadier.context.CommandContext",
+          "site": "com.mojang.brigadier.context.CommandContext.copyFor",
+          "samples": 125,
+          "mib": 312.8517
+        },
+        {
+          "category": "world",
+          "type": "jb",
+          "site": "dmu.a",
+          "samples": 86,
+          "mib": 306.4577
+        },
+        {
+          "category": "function",
+          "type": "hs$$Lambda",
+          "site": "java.lang.invoke.DirectMethodHandle.allocateInstance",
+          "samples": 86,
+          "mib": 236.4521
+        }
+      ],
+      "incidents": [
+        {
+          "run": 11,
+          "tick": 65,
+          "mode": "play",
+          "stage": "写包至网络回调",
+          "ms": 177.106,
+          "serverMs": 175.7943,
+          "gcOverlapMs": 122.9557,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 3,
+          "weightMiB": 6.7293
+        },
+        {
+          "run": 11,
+          "tick": 74,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 288.325,
+          "serverMs": 285.7269,
+          "gcOverlapMs": 240.3924,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 17,
+          "tick": 123,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 119.53,
+          "serverMs": 114.8239,
+          "gcOverlapMs": 64.6281,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 3,
+          "weightMiB": 2.8046
+        },
+        {
+          "run": 25,
+          "tick": 133,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 118.62,
+          "serverMs": 120.7516,
+          "gcOverlapMs": 68.7259,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 3,
+          "weightMiB": 1.9287
+        },
+        {
+          "run": 31,
+          "tick": 159,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 238.061,
+          "serverMs": 245.9046,
+          "gcOverlapMs": 217.2088,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 39,
+          "tick": 134,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 128.127,
+          "serverMs": 120.5363,
+          "gcOverlapMs": 80.9107,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 2,
+          "weightMiB": 1.8366
+        },
+        {
+          "run": 53,
+          "tick": 116,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 108.59,
+          "serverMs": 102.7174,
+          "gcOverlapMs": 47.8253,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 3,
+          "weightMiB": 2.3243
+        },
+        {
+          "run": 53,
+          "tick": 124,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 136.361,
+          "serverMs": 139.623,
+          "gcOverlapMs": 105.6211,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 74,
+          "tick": 246,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 126.093,
+          "serverMs": 131.1342,
+          "gcOverlapMs": 100.8589,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 96,
+          "tick": 7,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 170.189,
+          "serverMs": 173.6273,
+          "gcOverlapMs": 134.0961,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "play",
+          "runs": 113,
+          "ticks": 36160,
+          "mainKiBTick": 90.886,
+          "rateMiBs": 2.0926,
+          "gaps": 10
+        }
+      ]
+    },
+    {
+      "label": "deng66 · 服务端 default · 客户端 default · 30 min",
+      "batch": "20261227-131342-545564",
+      "session": "session-001",
+      "index": 1,
+      "id": "deng66",
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "resident": "5bad5f869c0206b4e98a72a765923931082b52f061453e140e4f9d3179852ab4",
+      "serverJVM": "default",
+      "clientJVM": "default",
+      "recording": "e690abc50c55169c236cb4d3f215b6e5f48687a0c9092730cec619a5fdf83237",
+      "receipts": "60461c56982023847c19d70cb7c7ee0dbf18bbd451423470b98ff0905d29bfd8",
+      "runs": 113,
+      "serverRuns": 113,
+      "ticks": 36160,
+      "commands": 1285488,
+      "gaps": 14,
+      "gcMatched": 7,
+      "maxGapMs": 728.616,
+      "maxPauseMs": 613.9809,
+      "maxZStallMs": 0.0,
+      "samples": 4711,
+      "mainKiBTick": 90.917,
+      "rateMiBs": 2.1001,
+      "hotspots": [
+        {
+          "category": "brigadier",
+          "type": "com.mojang.brigadier.context.CommandContext",
+          "site": "com.mojang.brigadier.context.CommandContext.copyFor",
+          "samples": 195,
+          "mib": 359.7661
+        },
+        {
+          "category": "function",
+          "type": "hk",
+          "site": "hv.a",
+          "samples": 127,
+          "mib": 246.5689
+        },
+        {
+          "category": "world",
+          "type": "java.lang.Long",
+          "site": "java.lang.Long.valueOf",
+          "samples": 137,
+          "mib": 236.7043
+        }
+      ],
+      "incidents": [
+        {
+          "run": 15,
+          "tick": 120,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 160.266,
+          "serverMs": 164.1977,
+          "gcOverlapMs": 161.5712,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 35,
+          "tick": 124,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 129.767,
+          "serverMs": 124.6193,
+          "gcOverlapMs": 79.9082,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 42,
+          "tick": 30,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 158.892,
+          "serverMs": 167.1256,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 42,
+          "tick": 35,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 154.621,
+          "serverMs": 156.4436,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 42,
+          "tick": 54,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 194.818,
+          "serverMs": 197.6873,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 42,
+          "tick": 207,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 438.996,
+          "serverMs": 435.0694,
+          "gcOverlapMs": 381.9271,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 3,
+          "weightMiB": 5.7477
+        },
+        {
+          "run": 47,
+          "tick": 177,
+          "mode": "play",
+          "stage": "服务端写包",
+          "ms": 101.609,
+          "serverMs": 97.1389,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 47,
+          "tick": 292,
+          "mode": "play",
+          "stage": "写包至网络回调",
+          "ms": 101.796,
+          "serverMs": 107.3985,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 50,
+          "tick": 6,
+          "mode": "play",
+          "stage": "写包至网络回调",
+          "ms": 111.663,
+          "serverMs": 108.5128,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 52,
+          "tick": 94,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 119.079,
+          "serverMs": 116.3947,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 55,
+          "tick": 50,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 728.616,
+          "serverMs": 724.563,
+          "gcOverlapMs": 613.9809,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 4,
+          "weightMiB": 2.3146
+        },
+        {
+          "run": 55,
+          "tick": 86,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 322.532,
+          "serverMs": 321.8265,
+          "gcOverlapMs": 287.3715,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 76,
+          "tick": 3,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 161.217,
+          "serverMs": 159.0943,
+          "gcOverlapMs": 138.6898,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        },
+        {
+          "run": 96,
+          "tick": 270,
+          "mode": "play",
+          "stage": "服务端推进",
+          "ms": 253.939,
+          "serverMs": 260.1359,
+          "gcOverlapMs": 212.2046,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 0,
+          "weightMiB": 0.0
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "play",
+          "runs": 113,
+          "ticks": 36160,
+          "mainKiBTick": 90.917,
+          "rateMiBs": 2.1001,
+          "gaps": 14
+        }
+      ]
+    },
+    {
+      "label": "pass67 · 服务端 default · 客户端 default · 2 min",
+      "batch": "20261227-155929-930808",
+      "session": "session-001",
+      "index": 0,
+      "id": "pass67",
+      "sha256": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+      "resident": "f91592853d819d3e53d07e4be25145d73045a02b60376bcde2cd19a618c36073",
+      "serverJVM": "default",
+      "clientJVM": "default",
+      "recording": "b2989eeb6fd86215c3d92d265ab20a935835e6186f73089b216d81b83c8261fd",
+      "receipts": "792cda6c50b2853d56bedca5d6bca7d00e9566bde02db57dddbbaad623e88d9c",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 44795,
+      "gaps": 1,
+      "gcMatched": 1,
+      "maxGapMs": 262.951,
+      "maxPauseMs": 213.5991,
+      "maxZStallMs": 0.0,
+      "samples": 82,
+      "mainKiBTick": 76.349,
+      "rateMiBs": 1.6825,
+      "hotspots": [
+        {
+          "category": "brigadier",
+          "type": "com.mojang.brigadier.context.CommandContext",
+          "site": "com.mojang.brigadier.context.CommandContext.copyFor",
+          "samples": 8,
+          "mib": 32.0313
+        },
+        {
+          "category": "function",
+          "type": "java.util.ImmutableCollections$List12",
+          "site": "java.util.List.of",
+          "samples": 3,
+          "mib": 12.9908
+        },
+        {
+          "category": "function",
+          "type": "hk",
+          "site": "hv.a",
+          "samples": 2,
+          "mib": 10.8741
+        }
+      ],
+      "incidents": [
+        {
+          "run": 3,
+          "tick": 222,
+          "mode": "record",
+          "stage": "发射与调度",
+          "ms": 262.951,
+          "serverMs": 266.5235,
+          "gcOverlapMs": 213.5991,
+          "gcMatched": true,
+          "zStallMs": 0.0,
+          "samples": 2,
+          "weightMiB": 3.5397
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 41.482,
+          "rateMiBs": 0.4858,
+          "gaps": 0
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 90.483,
+          "rateMiBs": 2.1707,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 90.614,
+          "rateMiBs": 2.0741,
+          "gaps": 1
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 89.948,
+          "rateMiBs": 2.1953,
+          "gaps": 0
+        }
+      ],
+      "clientFrames": {
+        "count": 15074,
+        "seconds": 127.834,
+        "fps": 117.92,
+        "p95": 10.351,
+        "p99": 11.652,
+        "p999": 14.065,
+        "worst": 20.814,
+        "low": 78.22,
+        "over": [
+          0,
+          0,
+          0
+        ]
+      },
+      "clientIncidents": []
+    },
+    {
+      "label": "pass67 · 服务端 generational · 客户端 default · 2 min",
+      "batch": "20261227-160627-923246",
+      "session": "session-000",
+      "index": 0,
+      "id": "pass67",
+      "sha256": "d49afa1de92d7076e8ea9e227f245b523c955bd222aa98295ec51f318ab15e94",
+      "resident": "f91592853d819d3e53d07e4be25145d73045a02b60376bcde2cd19a618c36073",
+      "serverJVM": "generational",
+      "clientJVM": "default",
+      "recording": "bc116484986b078434a6a8fa95e1189179da4b6260236001604c8e72b3a6e733",
+      "receipts": "c73aa5fd858a173e0c733ce1e56b376f616bb7b7898848253799e3af94575678",
+      "runs": 8,
+      "serverRuns": 7,
+      "ticks": 2240,
+      "commands": 44795,
+      "gaps": 3,
+      "gcMatched": 0,
+      "maxGapMs": 961.888,
+      "maxPauseMs": 0.9948,
+      "maxZStallMs": 0.0,
+      "samples": 746,
+      "mainKiBTick": 112.448,
+      "rateMiBs": 2.5576,
+      "hotspots": [
+        {
+          "category": "world",
+          "type": "it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap$KeyIterator",
+          "site": "it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap$KeySet.iterator",
+          "samples": 82,
+          "mib": 37.6633
+        },
+        {
+          "category": "brigadier",
+          "type": "com.mojang.brigadier.context.CommandContext",
+          "site": "com.mojang.brigadier.context.CommandContext.copyFor",
+          "samples": 80,
+          "mib": 28.9325
+        },
+        {
+          "category": "function",
+          "type": "hk",
+          "site": "hv.a",
+          "samples": 36,
+          "mib": 15.964
+        }
+      ],
+      "incidents": [
+        {
+          "run": 1,
+          "tick": 165,
+          "mode": "blank",
+          "stage": "发射与调度",
+          "ms": 961.888,
+          "serverMs": 965.7437,
+          "gcOverlapMs": 0.0246,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 3,
+          "weightMiB": 0.4282
+        },
+        {
+          "run": 5,
+          "tick": 269,
+          "mode": "play",
+          "stage": "发射与调度",
+          "ms": 179.797,
+          "serverMs": 175.0061,
+          "gcOverlapMs": 0.0306,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 1.2467
+        },
+        {
+          "run": 6,
+          "tick": 87,
+          "mode": "play",
+          "stage": "写包至网络回调（同刻长帧）",
+          "ms": 111.863,
+          "serverMs": 51.0384,
+          "gcOverlapMs": 0.0,
+          "gcMatched": false,
+          "zStallMs": 0.0,
+          "samples": 1,
+          "weightMiB": 0.2494
+        }
+      ],
+      "byMode": [
+        {
+          "mode": "blank",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 66.449,
+          "rateMiBs": 1.5202,
+          "gaps": 1
+        },
+        {
+          "mode": "receive",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 131.296,
+          "rateMiBs": 2.9735,
+          "gaps": 0
+        },
+        {
+          "mode": "record",
+          "runs": 1,
+          "ticks": 320,
+          "mainKiBTick": 131.153,
+          "rateMiBs": 2.9708,
+          "gaps": 0
+        },
+        {
+          "mode": "local",
+          "runs": 1,
+          "ticks": 0,
+          "mainKiBTick": null,
+          "rateMiBs": 0.0,
+          "gaps": 0
+        },
+        {
+          "mode": "play",
+          "runs": 2,
+          "ticks": 640,
+          "mainKiBTick": 130.247,
+          "rateMiBs": 2.9727,
+          "gaps": 2
+        }
+      ],
+      "clientFrames": {
+        "count": 14895,
+        "seconds": 127.875,
+        "fps": 116.48,
+        "p95": 10.979,
+        "p99": 13.998,
+        "p999": 17.922,
+        "worst": 109.646,
+        "low": 61.64,
+        "over": [
+          1,
+          1,
+          0
+        ]
+      },
+      "clientIncidents": [
+        {
+          "mode": "play",
+          "run": 6,
+          "tick": 86,
+          "ms": 109.646,
+          "stage": "G1PauseRemark 重合 99.0 ms",
+          "match": "GC Remark · JFR 同期",
+          "phase": "播放",
+          "parts": {
+            "渲染": 0.664,
+            "窗口交换": 0.122,
+            "建粒": 0.0,
+            "粒子更新": 1.647
+          },
+          "gc": {
+            "overlapMs": 98.926,
+            "ms": 98.926,
+            "name": "Remark 260M->260M(516M)",
+            "gcId": 30,
+            "kind": "Remark",
+            "remarkStages": {
+              "Finalize Marking": 0.195,
+              "Reference Processing": 0.112,
+              "Weak Processing": 0.524,
+              "ClassLoaderData": 0.147,
+              "Trigger cleanups": 0.0,
+              "G1 Complete Cleaning": 89.84,
+              "Purge Unlinked NMethods": 5.672,
+              "Unregister NMethods": 1.209,
+              "Free Code Blobs": 0.367,
+              "Purge Class Loader Data": 0.106,
+              "Class Unloading": 97.596,
+              "Flush Task Caches": 0.078,
+              "Update Remembered Set Tracking Before Rebuild": 0.082,
+              "Reclaim Empty Regions": 0.077,
+              "Report Object Count": 0.001
+            },
+            "classUnloadingMs": 97.596,
+            "cleaningMs": 89.84
+          },
+          "arrivals": 0
+        }
+      ]
+    }
+  ]
+}

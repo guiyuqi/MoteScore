@@ -169,7 +169,7 @@ def resume(root):
         raise ValueError("只接受专用客户端实验目录，不能通过链接续写")
     plan = json.loads((root/"plan.json").read_bytes())
     sources = [root/f"source-{i}.zip" for i in range(2)]
-    expected = server.plan_for(sources, "default", "clean", plan["minutes"],
+    expected = server.plan_for(sources, plan["jvm"], "clean", plan["minutes"],
                                plan["view"], plan["aim"], plan["tail"])
     clients = specs(",".join(c["preset"] + ("" if c["detailed"] else "-light") for c in plan["clients"]))
     expected.update(protocol="client-1", clients=clients,
@@ -259,7 +259,7 @@ def create(args):
     if not args.blank or not args.pack:
         raise ValueError("需要零粒子对照包和作品 ZIP")
     sources = [args.blank, args.pack]
-    plan = server.plan_for(sources, "default", "clean", args.minutes, args.view, args.aim, args.tail)
+    plan = server.plan_for(sources, args.server_jvm, "clean", args.minutes, args.view, args.aim, args.tail)
     if (plan["packs"][0]["costs"]["particle_commands"] or not plan["packs"][1]["costs"]["particle_commands"]
             or plan["packs"][0]["duration"] != plan["packs"][1]["duration"]):
         raise ValueError("需要等长的空载包和非空作品")
@@ -273,10 +273,12 @@ def create(args):
     return root, plan
 
 
-def main(argv):
+def arguments(argv):
     parser = argparse.ArgumentParser(description="专用 Observer 客户端 JVM 对照，按完整进程断点续测")
     parser.add_argument("--blank", type=Path)
     parser.add_argument("--pack", type=Path)
+    parser.add_argument("--server-jvm", choices=lab.JVM_PRESETS, default="default",
+                        help="只在本次隔离服使用。对比服务端时保持 --matrix 不变")
     parser.add_argument("--matrix", default=",".join(cj.PRESETS), help="逗号分组，可加 -light 关闭细分日志与 JFR")
     parser.add_argument("--minutes", type=int, default=2, help="每组最低播放分钟数，混合实验补齐完整周期")
     parser.add_argument("--full", action="store_true", help="只测正常播放")
@@ -285,7 +287,11 @@ def main(argv):
     parser.add_argument("--tail", type=int, default=80)
     parser.add_argument("--resume", help="已有批次编号，以已封存计划为准")
     parser.add_argument("--status", help="只读查看每组已检查的正式轮数和归档状态")
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def main(argv):
+    args = arguments(argv)
     if args.status is not None:
         if not re.fullmatch(r"\d{8}-\d{6}-\d{6}", args.status) or len(argv) != 2:
             raise ValueError("请只给 --status 批次编号")

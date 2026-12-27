@@ -1,4 +1,4 @@
-# MCFX Studio 0.67.0 · 快速上手
+# MCFX Studio 0.67.1 · 快速上手
 
 适用于 Windows x64 和 Minecraft Java 1.21.8。编辑器需要可用的图形驱动，游戏只需原版数据包。
 
@@ -804,3 +804,7 @@
 ## 查阅客户端播放记录
 
 在「预算」内展开「Observer · 客户端长帧与收包」，留空路径后点「读取客户端对照」。展开每一组，查看正常播放、空场、只收包和本地重放的差异。也可以打开[完整离线报告](observation/client67/index.html)或阅读[测试方法](docs/CLIENT-JVM.md)。这些数据只描述测试机上的历史录制。
+
+### 服务端分配与后台长测
+
+在「预算」内展开服务端分配面板，留空路径读取随包的[实测对照](observation/allocation68/index.html)。先看相同播放条件下的每秒分配和停顿，再展开调用位置与告警。采样权重是估计值。查看[对照方法](docs/ALLOCATION.md)、[告警记录](docs/playback-0671.json)或[后台任务管理](docs/JOBS.md)。后台采集需要开发工作区的 Observer，离线查看无需启动游戏。

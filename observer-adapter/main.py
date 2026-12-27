@@ -17,6 +17,12 @@ import review
 
 
 def main():
+    if sys.argv[1:2] == ["jobs"]:
+        import jobs
+        return jobs.main(sys.argv[2:])
+    if sys.argv[1:2] == ["allocation-report"]:
+        import allocation_report
+        return allocation_report.main(sys.argv[2:])
     if sys.argv[1:2] == ["client-report"]:
         import client_report
         return client_report.main(sys.argv[2:])
