@@ -209,6 +209,9 @@ JVM_PRESETS = {
     "latency": ("-Xms512M", "-Xmx3072M", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=40"),
     "pretouch": ("-Xms3072M", "-Xmx3072M", "-XX:+UseG1GC", "-XX:+AlwaysPreTouch"),
     "generational": ("-Xms512M", "-Xmx3072M", "-XX:+UseZGC", "-XX:+ZGenerational"),
+    "gen-warm": ("-Xms1536M", "-Xmx3072M", "-XX:+UseZGC", "-XX:+ZGenerational"),
+    "gen-fixed": ("-Xms3072M", "-Xmx3072M", "-XX:+UseZGC", "-XX:+ZGenerational"),
+    "gen-pretouch": ("-Xms3072M", "-Xmx3072M", "-XX:+UseZGC", "-XX:+ZGenerational", "-XX:+AlwaysPreTouch"),
     "zgc": ("-Xms3072M", "-Xmx3072M", "-XX:+UseZGC"),
 }
 

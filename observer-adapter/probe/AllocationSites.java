@@ -27,6 +27,33 @@ final class AllocationSites {
         return "other";
     }
 
+    // Preserve the event thread, including native Z workers, without exporting
+    // arbitrary thread names (e.g. RCON names can contain an address).
+    private static void page(RecordedEvent e, long start, long end) {
+        var t = e.getThread();
+        String group = thread(t);
+        if (t != null && t.getJavaName() == null && t.getOSName() != null) {
+            if (t.getOSName().startsWith("ZWorkerYoung")) group = "gc-young";
+            else if (t.getOSName().startsWith("ZWorkerOld")) group = "gc-old";
+            else if (t.getOSName().startsWith("ZWorker")) group = "gc";
+            else group = "native";
+        }
+        var frames = new StringJoiner("|");
+        if (e.getStackTrace() != null) {
+            int depth = 0;
+            for (var f : e.getStackTrace().getFrames()) {
+                if (!f.isJavaFrame()) continue;
+                var m = f.getMethod();
+                frames.add(label(m.getType().getName() + "." + m.getName()));
+                if (++depth == 5) break;
+            }
+        }
+        System.out.println("page\t" + start + "\t" + end + "\t" + group + "\t"
+                + (t == null ? -1 : t.getOSThreadId()) + "\t" + label(e.getString("type"))
+                + "\t" + e.getLong("size") + "\t" + e.getLong("committed")
+                + "\t" + e.getBoolean("nonBlocking") + "\t" + frames);
+    }
+
     // Names from the same local Yarn 1.21.8 mappings as LabAgent. Pick one
     // category per trace. A nested Netty write can still have apf on its stack.
     private static String context(String owner) {
@@ -85,6 +112,11 @@ final class AllocationSites {
                     case "jdk.GCPhasePause", "jdk.ZAllocationStall" ->
                         System.out.println(e.getEventType().getName() + "\t" + start + "\t" + end);
                     case "jdk.ObjectAllocationSample" -> sample(e, start);
+                    case "jdk.ZPageAllocation" -> page(e, start, end);
+                    case "jdk.GCPhaseConcurrent" -> {
+                        if ("Concurrent Relocate".equals(e.getString("name")))
+                            System.out.println("relocate\t" + start + "\t" + end + "\t" + e.getInt("gcId"));
+                    }
                 }
             }
         }

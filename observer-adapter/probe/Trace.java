@@ -150,7 +150,11 @@ public final class Trace {
         commands = 0;
         marked = null;
     }
+    // Only a disposable control run needs an independent tick clock. A/B/C
+    // share this cost, including ticks with no outgoing player marker at all.
+    private static final boolean control = Boolean.getBoolean("mcfx.markerControl");
     public static void tickEnd() {
+        if (control) emit("control "+start+" "+System.nanoTime()+" "+commands+" "+saveNs);
         if (marked != null) {
             long end = System.nanoTime();
             if (detailed) report();

@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 
+import allocation_pages
 import checkpoint
 import client_jvm
 import client_study as study
@@ -48,6 +49,7 @@ def read_flight(folder, plan):
     result = subprocess.run(["java", "-Xmx256m", str(reader), str(path.resolve())],
                             check=True, stdout=subprocess.PIPE, text=True, timeout=180)
     samples, pauses, stalls_z, meta = [], [], [], None
+    recording = allocation_pages.Recording()
     for line in result.stdout.splitlines():
         kind, *fields = line.split("\t")
         if kind == "meta":
@@ -62,12 +64,15 @@ def read_flight(folder, plan):
         elif kind in ("jdk.GCPhasePause", "jdk.ZAllocationStall"):
             a, b = map(int, fields)
             (pauses if kind == "jdk.GCPhasePause" else stalls_z).append((a, b))
+        elif kind in ("page", "relocate"):
+            recording.read(kind, fields)
         else:
             raise ValueError("未知 JFR 记录")
     if (not meta or meta["pid"] != int(vm["pid"]) or meta["lostBytes"]
             or meta["endNs"] <= meta["startNs"]):
         raise ValueError("JFR 进程不符、范围异常或发生丢失")
-    return meta, sorted(samples, key=lambda s: s.at), pauses, stalls_z
+    recording.attach(folder, vm)
+    return meta, sorted(samples, key=lambda s: s.at), pauses, stalls_z, recording
 
 
 def cut(rows, a, b):
@@ -127,7 +132,7 @@ class Window:
         self.stalls = []
 
     def add(self, flight, fs, a, b, gaps):
-        _, rows, pauses, stalls_z = flight
+        _, rows, pauses, stalls_z = flight[:4]
         self.samples.extend(cut(rows, a, b))
         self.ns += b-a
         self.ticks += len(fs)
@@ -151,7 +156,7 @@ class Window:
 
 
 def incident(n, mode, gap, fs, flight, start):
-    _, samples, pauses, stalls_z = flight
+    _, samples, pauses, stalls_z = flight[:4]
     i = gap["tick"]
     a, b = [start+round(fs[t]["completeMs"]*1e6) for t in (i-1, i)]
     inside = cut(samples, a, b)
@@ -167,6 +172,7 @@ def incident(n, mode, gap, fs, flight, start):
 
 def analyze(flight, runs):
     meta = flight[0]
+    pages = allocation_pages.Analysis(flight[4]) if len(flight) > 4 else None
     whole, modes, phases = Window(), defaultdict(Window), defaultdict(Window)
     incidents, receipts, spans, trend = [], set(), [], []
     gap_peak = spread = 0.
@@ -189,6 +195,8 @@ def analyze(flight, runs):
         clock = clocktrace.analyze(data, pack["duration"])
         gap_peak = max(gap_peak, clock["longest"]["elapsedMs"])
         gaps = clock["stalls"]
+        if pages:
+            pages.add(n, mode, data, pack["duration"], pair, meta, flight[2], flight[3], gaps)
         whole.add(flight, fs, a, b, len(gaps))
         modes[mode].add(flight, fs, a, b, len(gaps))
         playback = Window()
@@ -205,6 +213,8 @@ def analyze(flight, runs):
         raise ValueError("缺少可供服务端对齐的实测轮次")
     rows = whole.samples
     result = whole.summary()
+    if pages:
+        result["pages"] = pages.summary()
     result.update(serverRuns=whole.runs, runs=len(receipts), maxGapMs=gap_peak, maxWallSpreadMs=spread,
                   recording=meta["sha256"], receipts=hashlib.sha256(json.dumps(sorted(receipts)).encode()).hexdigest(),
                   gcMatched=sum(g["gcMatched"] for g in incidents), incidents=incidents, trend=trend,
@@ -245,6 +255,7 @@ def client_runs(folder, plan, shared):
                     or d["id"] != pack["id"] or d["changed"] or d["reloaded"]):
                 raise ValueError("实测发生换包、重载或部署来源不符")
         if n:
+            data["_rawSha256"] = check["raw"]
             yield n, mode, data, pack
 
 
@@ -292,9 +303,13 @@ def memory_groups(root):
         flight = read_flight(folder, plan)
         packs = plan["packs"]
         # Memory archives start at live-000. UI and portable run IDs start at one.
-        runs = ((n+1, "play" if len(packs) == 1 else packs[k]["id"], load(folder/f"live-{n:03}/raw.json"), packs[k])
-                for n, k in enumerate(plan["sequence"]))
-        stats, spans = analyze(flight, runs)
+        def runs():
+            for n, k in enumerate(plan["sequence"]):
+                raw = (folder/f"live-{n:03}/raw.json").read_bytes()
+                data = json.loads(raw)
+                data["_rawSha256"] = hashlib.sha256(raw).hexdigest()
+                yield n+1, "play" if len(packs) == 1 else packs[k]["id"], data, packs[k]
+        stats, spans = analyze(flight, runs())
         ids = "+".join(p["id"] for p in packs)
         resident = load(folder/"deployment.json")["sha256"]
         label = f'{ids} · {plan["mode"]} · 服务端 {plan["jvm"]} · {plan["minutes"]} min'

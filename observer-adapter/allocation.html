@@ -18,7 +18,7 @@ summary{overflow-wrap:anywhere;white-space:normal}code{display:block;white-space
 #trend i{flex:1;max-width:70px;min-width:3px;background:var(--accent)}#trend .alert{background:var(--warn)}
 @media(max-width:640px){body{padding:1em}section{padding:.8em}th,td{padding:.4em}}
 </style>
-<header>MOTESCORE　/　OBSERVER　·　0.67.1</header>
+<header>MOTESCORE　/　OBSERVER　·　0.68.1</header>
 <h1>服务端内存分配</h1>
 <p>选择实验组，沿着分配调用栈和告警时窗检查播放停顿。所有统计只覆盖正式采样轮次。预热、本地重放和中断前缀不参与服务端测量。</p>
 <div id="excluded" class="warn"></div>
@@ -27,6 +27,18 @@ summary{overflow-wrap:anywhere;white-space:normal}code{display:block;white-space
 <section><h2 id="title"></h2><p id="evidence"></p><div id="modes"></div>
 <h3>每轮主线程平均分配量 · KiB / 刻</h3>
 <div id="trend"></div><p id="reading"></p><details><summary>展开逐轮数据</summary><div id="runs"></div></details>
+</section>
+<section id="pages"><h2>整刻耗时与 ZGC 页分配</h2>
+<p id="pageInfo"></p><div id="pageRates"></div>
+<details><summary>按模式、阶段与搬迁事件核查分母</summary><div id="pageModes"></div><div id="moves"></div><p id="near"></p></details>
+<h3>慢刻与收包告警</h3>
+<p>展开轮次查看整刻、两次写入完成之间的时间及主机采样。主线程页、GC 工作线程页、并发搬迁、安全点与暂停可能重叠，不能叠加。横线表示缺少记录或不适用。</p>
+<div id="pageWindows"></div>
+<details id="pageRanking"><summary>按线程和类型查看页耗时与调用栈</summary>
+<div id="threadKinds"></div><div id="events"></div>
+<p>每条页事件按完整耗时排名，保留前 48 条和所有告警、慢刻引用。页尺寸与 committed 为本次事件字段。nonBlocking 属于分配标志，即使为 true 也可能耗时。未采到 Java 栈时无法定位调用点。</p>
+</details>
+<p>慢刻按服务端整刻超过 50 ms 统计，收包告警按客户端标记间隔超过 100 ms 统计。搬迁按整刻起点分组。短测差异和时间重合都不能证明因果。</p>
 </section>
 <section><h2>分配来源</h2><div id="categories"></div>
 <label>调用栈范围 <select id="scope"></select></label><div id="sites"></div>
@@ -79,8 +91,62 @@ function detail(r){
   for(const s of r.sites) d.append(node("code",category[s.category]+" / "+s.type+" · "+fmt(s.mib,3)+" MiB"),stack(s));
   return d;
 }
+const threadNames={main:"服务端主线程","gc-young":"年轻代 GC","gc-old":"老年代 GC",gc:"GC",probe:"探针",netty:"Netty",native:"其他本机线程",other:"其他 Java 线程",unknown:"未知线程"};
+const threadName=e=>threadNames[e.eventThread]??e.eventThread;
+const mb=b=>fmt(b/1048576,2);
+const period=v=>fmt(v,3);
+function windowDetails(r,events){
+  const d=node("details",""), m=r.main, h=r.linux, s=r.scheduler, c=r.completion;
+  d.append(node("summary","#"+r.run+" / T"+r.tick+" · "+(modes[r.mode]??r.mode)+" · "+(r.phase==="play"?"作品时段":"尾段")));
+  const line=v=>d.append(node("code",v));
+  line("轮内起刻 "+period(r.startMs)+" ms · "+(r.stage??"仅整刻超时"));
+  line("命令 "+r.commands+" · 粒子包 "+r.packets+" · 自动存档 "+period(r.autoSaveMs)+" ms");
+  line("整刻 CPU "+period(m.cpuMs)+" · 标记前 "+period(m.beforeMarkerMs)+" · 标记内 "+period(m.markerMs)+" · 粒子命令 "+period(m.particleMs)+" ms");
+  line("整刻 GC 暂停 "+period(r.gcMs)+" · 安全点 "+period(r.safepointMs)+" · Z 分配等待 "+period(r.stallMs)+" ms");
+  if(c) line("写入完成窗 "+period(c.durationMs)+" ms · GC "+period(c.gcMs)+" · 安全点 "+period(c.safepointMs)+" · 主线程页 "+period(c.mainPageMs)+" ms");
+  for(const z of r.relocations) line("GC("+z.gcId+") "+z.name+" 与整刻重合 "+period(z.overlapMs)+" ms");
+  for(const v of r.pages){
+    const e=events.get(v.id), k=v.markerParts;
+    line("页 #"+e.id+" · "+threadName(e)+" · "+e.type+" · "+mb(e.size)+" MiB · committed "+mb(e.committed)+" MiB · nonBlocking "+e.nonBlocking);
+    line("事件 "+period(e.durationMs)+" · 整刻重合 "+period(v.tickMs)+" · 写入窗重合 "+period(v.completionMs)+" ms");
+    if(k && e.eventThread==="main")line("函数前 / 标记前 / 标记内 / 入队后重合 "+[k.setup,k.beforeMarker,k.marker,k.afterMarker].map(period).join(" / ")+" ms");
+  }
+  if(s)line("调度样本跨 "+period(s.spanMs)+" ms · 主线程运行 "+period(s.runtimeMs)+" · 就绪等待 "+period(s.waitMs)+" ms · 时间片 "+s.slices);
+  if(h){
+    line("主机样本跨 "+period(h.spanMs)+" ms · 进程轻微 / 重大缺页 "+h.minorFaults+" / "+h.majorFaults+" · 进程交换峰值 "+fmt(h.peakSwapMiB)+" MiB · 系统最少可用 "+fmt(h.minAvailableMiB)+" MiB");
+    line("系统压力增量 ms · "+Object.entries(h.systemPressureMs).map(([k,v])=>k+" "+v).join(" · "));
+  }
+  line("调度与主机计数跨越整刻前后的采样点，不能当作该刻的独占耗时。");
+  line("时钟锚点离散 "+period(r.wallSpreadMs)+" ms · raw.json SHA-256 "+(r.raw??"—"));
+  return d;
+}
+function showPages(p){
+  $("pages").hidden=!p;if(!p)return;
+  const seen=p.count+" 条页记录 · 主线程 "+p.mainEvents+" 条 · 最长主线程页 "+period(p.peakMainMs)+" ms";
+  $("pageInfo").textContent=!p.zgc?"本组未使用 ZGC，页事件与搬迁统计不适用。":p.count?seen:"本组未观测到 ZGC 页分配事件。";
+  const cols=["起刻范围","慢刻 / 总刻","慢刻率","峰值 ms"];
+  const row=(label,r)=>[label,r.slow+" / "+r.ticks,r.slowRate==null?"—":fmt(100*r.slowRate,3)+"%",period(r.maxMs)];
+  const rates=[row("全组",p.all)];
+  if(p.inside)rates.push(row("搬迁中",p.inside),row("搬迁外",p.outside));
+  table("pageRates",cols,rates);
+  table("pageModes",cols,[...Object.entries(p.modes).map(([k,r])=>row(modes[k]??k,r)),row("作品时段",p.phases.play),row("尾段",p.phases.tail)]);
+  $("moves").hidden=!p.inside;
+  $("near").textContent=p.inside?"有 "+p.nearBoundary+" 刻距搬迁边界不超过 3 ms，分组可能受时钟精度影响。":"录制未观测到并发搬迁。";
+  table("moves",["轮次与阶段","GC","轮内开始 ms","完整时长 ms","慢刻 / 起刻数"],p.relocations.map(r=>["#"+r.run+" "+r.name,r.gcId,period(r.startMs),period(r.durationMs),r.slow+" / "+r.ticks]));
+  const events=new Map(p.events.map(e=>[e.id,e]));
+  if(p.windows.length)table("pageWindows",["展开证据","收包间隔 ms","整刻 ms","主线程页重合 ms","GC 重合 ms","安全点 ms","就绪等待 ms"],p.windows.map(w=>
+    [windowDetails(w,events),period(w.gapMs),node("span",period(w.tickMs),w.tickMs>50?"warn":""),period(w.mainPageMs),period(w.gcMs),period(w.safepointMs),period(w.scheduler?.waitMs)]));
+  else $("pageWindows").textContent="正式轮次未发现慢刻或收包告警。";
+  $("pageRanking").hidden=!p.count;
+  table("threadKinds",["事件线程","页类型","记录","最长 ms"],p.byThread.map(e=>[threadName(e),e.type,e.count,period(e.peakMs)]));
+  table("events",["页与调用栈","轮次","事件线程 / TID","类型","轮内开始 ms","耗时 ms","页 MiB","committed MiB","nonBlocking"],p.events.map(e=>{
+    const d=node("details","");d.append(node("summary","#"+e.id),node("code",e.stack.join("\n")||"未采到 Java 栈"));
+    return [d,e.run,threadName(e)+" / "+e.osThreadId,e.type,period(e.startMs),period(e.durationMs),mb(e.size),mb(e.committed),String(e.nonBlocking)];
+  }));
+}
 function showGroup(g){
   buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(report.groups[i]===g)));
+  showPages(g.pages);
   $("title").textContent=g.label;
   $("evidence").textContent="服务端 "+g.serverRuns+" 轮 · "+fmt(g.seconds,1)+" 秒 · "+g.commands.toLocaleString()+" 条粒子命令 · JFR "+g.samples+" 条样本（有效 "+fmt(g.effectiveSamples,1)+"，缺栈 "+g.missingStacks+"） · ZGC 分配等待 "+g.zStalls+" 次";
   const scopes=[["整组",g]];
@@ -108,6 +174,7 @@ function showGroup(g){
   table("gaps",["轮次 / 刻","模式","阶段","间隔 ms","服务端窗 ms","GC 重合 ms","Z 等待 ms","告警窗","前一秒"],g.incidents.map(e=>
     [e.run+" / "+e.tick,modes[e.mode]??e.mode,e.phase+" · "+e.stage,fmt(e.ms),fmt(e.serverMs),node("span",fmt(e.gcOverlapMs),e.gcMatched?"warn":""),fmt(e.zStallMs),detail(e),detail(e.before)]));
   $("origin").textContent=[report.version,g.batch+" / "+g.session+" / "+g.index,"时钟锚点最大离散 "+g.maxWallSpreadMs+" ms","作品包 "+g.sha256,"常驻包 "+g.resident,"服务端 JFR "+g.recording,"任务集合 "+g.receipts].join("\n");
+  for(const [k,v] of Object.entries(g.pages?.sources??{})) $("origin").textContent+="\n"+k+" "+v;
 }
 for(const e of report.excludedAttempts) $("excluded").append(node("div","已排除未封存尝试 "+e.batch+" / "+e.session+" / "+e.index+" · 已核对 "+e.checked+" / "+e.planned+" 轮"));
 const buttons=report.groups.map(g=>{const b=node("button",g.label);b.onclick=()=>showGroup(g);return b;});

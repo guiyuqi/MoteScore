@@ -133,6 +133,7 @@ def windows_guide(path):
     for group in ("rig", "choreo", "retarget", "pose", "plume", "feather", "fall","wind","mirror","contact","eaves","bamboo","lotus","blossom","twins65","lantern66","stream67","ink68"):
         text = text.replace(f"../dist/studies/{group}/gallery/", f"../observation/{group}/")
     text = text.replace("../dist/studies/stability/", "../observation/stability/")
+    text = text.replace("../dist/studies/pages681/", "../observation/pages681/")
     text = text.replace("../dist/studies/allocation68/", "../observation/allocation68/")
     text = text.replace("../dist/studies/client67/", "../observation/client67/")
     text = text.replace("../dist/studies/memory/", "../observation/memory/").replace("../observer-adapter/DEPLOYMENT.md", "DEPLOYMENT.md")
@@ -331,10 +332,12 @@ def windows_bundle(args):
         files["observation/memory/" + name] = dist / "studies/memory" / name
     for name in ("index.html","summary.json"):
         files["observation/stability/" + name] = dist / "studies/stability" / name
+        files["observation/pages681/" + name] = dist / "studies/pages681" / name
+        files["observation/pages681/client/" + name] = dist / "studies/pages681/client" / name
         files["observation/allocation68/" + name] = dist / "studies/allocation68" / name
         files["observation/allocation68/client/" + name] = dist / "studies/allocation68/client" / name
         files["observation/client67/" + name] = dist / "studies/client67" / name
-    for name in ("ALLOCATION.md", "JOBS.md", "playback-0671.json"):
+    for name in ("PAGES.md", "ALLOCATION.md", "JOBS.md", "playback-0671.json"):
         files["docs/" + name] = ROOT / "docs" / name
     files["docs/CLIENT-JVM.md"] = ROOT / "docs/CLIENT-JVM.md"
     files["docs/playback-0661.json"] = ROOT / "docs/playback-0661.json"
@@ -620,7 +623,7 @@ def windows_bundle(args):
                             f'<p>工具包保留了往期实机短片。多机位原始记录保存在开发工作区 '
                             f'<code>dist/studies/{group}/gallery/</code>。</p></body></html>')
                     z.writestr(f"observation/{group}/index.html", page)
-                if name in ("docs/VISION.md","examples/INK68.md","docs/ALLOCATION.md","docs/JOBS.md","docs/GUIDANCE.md","examples/STREAM67.md","docs/CLIENT-JVM.md","docs/SPATIAL.md","examples/LANTERN66.md","docs/STABILITY.md","docs/COMPACT.md","docs/GROUP-EDIT.md","docs/EVENT-GROUPS.md","examples/TWINS65.md","docs/EVENT-ANIMATION.md","docs/CLIP-EDIT.md","examples/BLOSSOM.md","docs/EVENT-PATTERN.md","examples/LOTUS.md","docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
+                if name in ("docs/PAGES.md","docs/VISION.md","examples/INK68.md","docs/ALLOCATION.md","docs/JOBS.md","docs/GUIDANCE.md","examples/STREAM67.md","docs/CLIENT-JVM.md","docs/SPATIAL.md","examples/LANTERN66.md","docs/STABILITY.md","docs/COMPACT.md","docs/GROUP-EDIT.md","docs/EVENT-GROUPS.md","examples/TWINS65.md","docs/EVENT-ANIMATION.md","docs/CLIP-EDIT.md","examples/BLOSSOM.md","docs/EVENT-PATTERN.md","examples/LOTUS.md","docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
                     z.writestr(name, windows_guide(path))
                 elif name == "docs/GAME-RUNTIME.md":
                     notes = path.read_text(encoding="utf-8")

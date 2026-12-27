@@ -48,3 +48,18 @@ python3 -m unittest discover -s ../servers/observer -p 'test_client*.py'
 ### 服务端分配与后台长测
 
 使用 [jobs](../docs/JOBS.md) 管理跨进程暂停和续测，通过 [allocation-report](../docs/ALLOCATION.md) 复盘已封存的服务端分配。客户端与隔离服务端可分别设置 JVM 对照组。沿用历史计划时，未指定服务端的批次采用 default。
+
+### 0.68.1 内存页与标记成本
+
+[内存页诊断与五组对照](../docs/PAGES.md)使用新的 `allocation_pages.py` 和 `probe/AllocationSites.java` 解析旧封存。独立的 `marker_study.py` 需要同一版控制包和计时探针。同步时包含新增文件，并保留工作区自己的入口说明。
+
+```bash
+for f in $(git ls-files observer-adapter | grep -v README.md)
+do
+    cmp "$f" "../servers/observer/${f#observer-adapter/}" || exit 1
+done
+python3 -m unittest discover -s ../servers/observer -p 'test_allocation*.py'
+python3 -m unittest discover -s ../servers/observer -p 'test_marker_study.py'
+```
+
+若工作区入口尚未转交中断信号，可直接运行 `python3 ../servers/observer/main.py marker-study --help` 查看独立入口。

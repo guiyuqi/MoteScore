@@ -17,6 +17,9 @@ import review
 
 
 def main():
+    if sys.argv[1:2] == ["marker-study"]:
+        import marker_study
+        return marker_study.main(sys.argv[2:])
     if sys.argv[1:2] == ["jobs"]:
         import jobs
         return jobs.main(sys.argv[2:])

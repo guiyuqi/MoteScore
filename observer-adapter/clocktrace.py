@@ -29,6 +29,8 @@ def jvm_options(root, jar):
         # loading, warmup and teardown, outside the measured capture windows.
         options.append("-Xlog:gc*=info,gc+phases=debug,gc+alloc=debug,gc+ergo+cset=debug:"
                        "file=mcfx-memory.log:uptimenanos,tags:filesize=32M,filecount=2")
+    if os.getenv("MCFX_MARKER_CONTROL") == "1":
+        options.append("-Dmcfx.markerControl=true")
     if os.getenv("MCFX_PROBE_BASIC") == "1":
         options.append("-Dmcfx.basic=true")
     if os.getenv("MCFX_JFR") == "1":
