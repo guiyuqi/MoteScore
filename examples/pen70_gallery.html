@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>墨境 · 幽兰 · 星尘谱实机对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b1d;color:#e7edf6;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1580px;padding:2vw 3vw 54px;margin:auto}
+header,nav,.line,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{padding:8px 0 20px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-family:"Noto Serif CJK SC","Songti SC","SimSun",serif;font-size:clamp(27px,3.2vw,44px);font-weight:600;letter-spacing:.08em}
+#geometry button{font-size:14px;padding:3px 9px}#chart path{vector-effect:non-scaling-stroke}
+h2{font-size:21px;font-weight:500}
+h3{font-size:17px;font-weight:500}
+#group button{letter-spacing:.04em}
+#centerOnInk:not([aria-pressed=true]){border-color:#b68d55;color:#f6d598;background:#332925}
+#marks{justify-content:flex-start;margin:12px 0}
+#sampling{font-size:14px;color:#d3deef}
+#guide{font-size:13px;color:#95acb8}
+#measure button{font-size:14px}
+#plot{scroll-margin-top:14px}
+#totals{color:#d3deef}
+#explain{padding-top:8px}
+#grid figure p{display:flex;flex-flow:row wrap;gap:4px 12px}
+#grid figure p span{white-space:nowrap}
+#grid figure p span:last-child{color:var(--ink)}
+#overlap{color:#f2bad2}
+#explain{max-width:1000px}
+#focus{color:#c7d4df}
+small,p,footer{color:#a9bacc}
+footer a{color:#9adda9}
+small{font-size:13px}
+.brand{color:#9adda9;letter-spacing:.19em;font-size:12px}
+button,.control{font:inherit;cursor:pointer;border:1px solid #29505a;border-radius:6px;background:#172731;color:#c5d2df;padding:7px 14px}
+button:hover{border-color:#a5dcde}
+button[aria-pressed=true]{color:#081b25;background:#9adda9;border-color:#9adda9}
+button:focus-visible,input:focus-visible{outline:2px solid #fdcd7c;outline-offset:3px}
+.buttons{display:flex;gap:6px;flex-wrap:wrap}
+nav{padding:15px 0;border-top:1px solid #2e3b4b}
+#grid{display:grid;gap:12px;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+figure{min-width:0;border-radius:10px;overflow:hidden;background:#172e30}
+figure .line,figure p{padding:10px 14px}
+figure p{font-size:13px;font-variant-numeric:tabular-nums}
+.frame{aspect-ratio:16/9;overflow:hidden;position:relative;cursor:crosshair;background:#090e13;touch-action:pan-y}
+img{width:100%;height:100%;display:block;transform:scale(var(--zoom,1));transform-origin:var(--x,50%) var(--y,50%)}
+.track{padding:17px 0;display:flex;align-items:center;gap:12px}
+input{min-width:30px;flex:1;accent-color:#9adda9}
+output{font-variant-numeric:tabular-nums;color:#f6d598;min-width:55px}
+#marks button{font-size:13px;padding:4px 10px;border-radius:16px}
+#marks button[aria-pressed=true]{background:#ffe1a6;border-color:#ffe1a6}
+.note{font-size:14px}
+.band{margin-top:28px;padding:20px 0;border-top:1px solid #263746}
+.table{overflow-x:auto}
+table{width:100%;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;border-collapse:collapse;margin:12px 0}
+th,td{padding:9px 14px 9px 0;border-bottom:1px solid #273443}
+th{font-weight:400;color:#aabac9;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+em{font-style:normal;color:#f6d598}
+summary{cursor:pointer;font-size:19px;padding-bottom:14px}
+video{display:block;width:100%;max-width:1024px;margin:0 auto 16px}
+footer{margin-top:28px;font-size:13px}
+#outliers{margin-top:12px;line-height:1.85}
+#grid.locked img{transform:translate(calc(50% - var(--x)),calc(50% - var(--y))) scale(var(--lockZoom,4));image-rendering:pixelated}
+#grid.locked .frame{cursor:zoom-out}
+#grid b:before{content:"";display:inline-block;width:.65em;height:.65em;border-radius:50%;margin-right:.65em;background:var(--ink)}
+#plot{margin:24px 0 0;padding:16px 0 0;border-top:1px solid #263746}
+#chart{display:block;width:100%;height:100px;touch-action:pan-y;cursor:crosshair;margin-top:14px;background:repeating-linear-gradient(to bottom,#264045 0 1px,transparent 1px 25px)}
+#chart polyline,#chart line{vector-effect:non-scaling-stroke}
+#legend{display:flex;gap:15px;flex-wrap:wrap;font-size:14px;font-variant-numeric:tabular-nums}
+#axis{font-size:13px;color:#b9cbcb;position:relative}
+#end{position:absolute;transform:translateX(-50%)}
+#guide{margin-top:8px}
+#views button[data-warning]::after{content:"";display:inline-block;width:.5em;height:.5em;background:#ffb85c;border-radius:50%;vertical-align:middle;margin-left:.5em}
+#views button[data-warning][aria-pressed="true"]::after{background:#9f4814}
+#flags{color:#f6d598;font-size:14px;text-decoration:none}
+#flags:hover{text-decoration:underline}
+#load{scroll-margin-top:15px}
+@media(max-width:850px){#grid{grid-template-columns:1fr}button{padding:6px 10px}.track{position:sticky;bottom:0;background:#091720;z-index:1;gap:5px}.track button{padding:6px 8px}main{padding:18px 4vw}header{align-items:flex-start}h1{margin-bottom:6px}figure p{padding:6px 12px}}
+#compare{display:flex;gap:12px;align-items:center;padding-bottom:12px;flex-wrap:wrap}
+#compare button{font-size:14px;padding:4px 10px}
+#compare label{flex:1 1 175px;font-size:14px;color:#b6cfc5}
+#compare input{vertical-align:middle;width:calc(100% - 6em);margin-left:.5em}
+#grid.split{grid-template-columns:repeat(2, minmax(0,1fr));max-width:1080px;gap:0;margin:auto;background:#172e30;border-radius:10px}
+.split figure{display:none}
+.split figure[data-side]{display:contents}
+.split .line{grid-row:1}
+.split p{grid-row:3}
+.split .frame{grid-row:2;grid-column:1/-1;width:100%}
+.split [data-side=right] .frame{clip-path:inset(0 0 0 var(--split))}
+.split [data-side=right] .frame::after{content:"";position:absolute;inset:0 auto 0 var(--split);width:1px;background:#fff7d5;box-shadow:1px 0 8px #183420}
+#history{border-left:3px solid #f7b959;padding:10px 16px 11px;margin-bottom:16px;background:#29271c}
+#history strong{color:#ffcf89}
+#history p{font-size:14px;line-height:1.7;color:#daceba}
+#history button{background:transparent;color:#ffe0a3;border-color:#80633a;padding:2px 9px;font-size:13px}
+#history button:hover{border-color:#ffe0a3}
+#history .line{gap:8px;margin-bottom:5px}
+#angles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;margin-top:1rem}
+#angles button{min-width:0;white-space:normal;overflow:hidden;padding:5px}
+#angles img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+#angles button[aria-current=true]{border-color:#9adda9}
+@media(max-width:820px){#angles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#evidence{margin:16px auto 0;padding:10px 0;border-top:1px solid #29505a}
+#evidence summary{color:#f6d598}
+#matched{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+#matched img{height:auto;aspect-ratio:16/9}
+#matched figcaption{padding:8px 12px;font-size:14px}
+@media(max-width:600px){#matched{grid-template-columns:1fr}}
+#monitor{margin-top:16px;padding:14px 0 0;border-top:1px solid #34434b}
+#monitor summary{color:#9adda9}
+#monitor .note{max-width:1140px}
+#monitor .line{margin:18px auto 2px}
+#monitor button{font-size:14px;padding:4px 10px}
+#strokeTable{max-height:390px;margin:10px 0}
+#strokeTable table{margin-top:0}
+#strokeTable th{position:sticky;top:0;background:#101b1d;z-index:1}
+#strokes tr[data-writing=true]{color:#9adda9}
+#strokes tr:hover{background:#172e30}
+#strokes .progress{font-variant-numeric:tabular-nums;width:110px;background:linear-gradient(90deg,#375551 var(--at),transparent var(--at));text-align:center;padding:6px}
+#strokes .progress[data-active=false]{background:transparent;color:#a9bacc}
+#stage{color:#f6d598}
+@media(max-width:670px){#axis{font-size:11px}#end{transform:translateX(-75%)}#group button{font-size:14px;padding:6px}}
+</style>
+<main>
+<header><div><div class="brand">MOTESCORE　/　OBSERVER　　0.70</div><h1>墨境 · 幽兰</h1><p>Java 1.21.8　·　四机位实机对照　·　864 张新实拍　·　108 张点睛留档</p></div><div id="group" class="buttons"></div></header>
+<aside id="history" hidden aria-label="累计回归告警"><div class="line"><strong></strong><div id="issues" class="buttons"></div></div><p id="attempts"></p><p>同一作品的同一阶段有两轮或以上标记间隔超过 100 ms 即告警。长帧按超过 50 ms 统计。追加复测保留历次记录。</p></aside>
+<nav><div id="views" class="buttons"></div><a id="flags" href="#load" hidden></a><div class="buttons"><div id="zoom" class="buttons"></div><button id="centerOnInk" hidden>聚焦轮廓</button><button id="track" aria-pressed="false">锁定局部 · 4×</button></div></nav>
+<div id="compare"><div id="pairs" class="buttons"></div><label hidden id="divider">左右分界<input id="split" type="range" min="0" max="100" value="50"></label></div>
+<div id="grid"></div>
+<div class="track"><button id="play">播放采样</button><button id="prev" aria-label="上一采样刻">‹</button><input aria-label="采样刻" id="tick" type="range" min="0" max="26"><button id="next" aria-label="下一采样刻">›</button><output></output></div>
+<p id="focus" class="note"></p><div id="marks" class="buttons"></div>
+<p class="note" id="sampling" hidden></p>
+<p class="note" id="widths" hidden></p>
+<p class="note" id="guide">单击画面同步放大各版本的同一位置，再次单击解除。方向键逐张浏览，采样间距不等。下方短片可查看完整动作。</p>
+<details id="monitor" open>
+<summary>笔触与实测　<span id="stage"></span></summary>
+<div class="table"><table><thead><tr><th>作品</th><th>总笔数</th><th>书写中</th><th>本刻调度</th><th>实收包数</th><th>实测存活</th><th>首个命令峰值</th></tr></thead><tbody id="geometry"></tbody></table></div>
+<p class="note">书写进度和调度数来自工程。调度数只计算落在发射间隔上且未淡出的笔触，实际发射量还受密度、采样和预算影响。收包数与存活数来自原版客户端，包含作品的其他图层。</p>
+<div class="line"><h3>逐笔查看</h3><div id="pens" class="buttons"></div></div>
+<div class="table" id="strokeTable"><table><thead><tr><th>笔触</th><th>画笔</th><th>方向</th><th>控制点</th><th>保护位置</th><th>候选数</th><th>笔尖数</th><th>落笔</th><th>写完</th><th>弧长进度</th></tr></thead><tbody id="strokes"></tbody></table></div>
+<p class="note" id="brushInfo"></p>
+</details>
+<details id="evidence" hidden>
+<summary>点睛 A 与 0.69 原作同刻实拍</summary>
+<div id="matched"><figure><img alt=""><figcaption></figcaption></figure><figure><img alt=""><figcaption></figcaption></figure></div>
+<p class="note">本栏随上方时间和机位同步切换。四个机位各保留 27 组同刻画面。两次拍摄使用相同机位、灯光和逐刻粒子指令，彩尘寿命与余辉在客户端独立变化。</p>
+</details>
+<details id="multi"><summary>同一刻看四个角度</summary>
+<div id="selected" class="buttons" role="group" aria-label="四机位联看作品"></div>
+<div id="angles"></div><p class="note">点击任一机位，在上方同步比较不同版本。各视角来自同一数据包的独立实拍，余辉可能不同。</p>
+</details>
+<section id="plot">
+<div class="line"><h2>逐刻对照</h2><div id="legend"></div><div id="measure" class="buttons"></div></div>
+<svg id="chart" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="当前机位的逐刻粒子数量"></svg>
+<div class="line" id="axis"><span>0 刻</span><span id="end"></span><span id="last"></span></div>
+<p class="note" id="overlap"></p>
+<p class="note" id="explain"></p>
+<p class="note">同一刻、同款粒子命令的发射原点相距小于 0.01 格记作一对。一次散射只统计一个原点。像素遮挡和前几刻的余辉请在上方切换机位查看。</p>
+</section>
+<section class="band" id="load"><div class="line"><h2>实时负载与播放间隔</h2><small id="angle"></small></div>
+<div class="table"><table><thead><tr><th>作品</th><th>全程命令</th><th>峰值 / 刻</th><th>实时存活峰值</th><th>最长服务端刻 ms</th><th>最长帧 ms</th><th>最长标记间隔 ms</th></tr></thead><tbody></tbody></table></div>
+<p id="budget" class="note"></p>
+<p id="totals" class="note"></p>
+<p class="note">幽兰和一叶各播放 320 刻，点睛各版 300 刻，练习各 240 刻。每次另录 80 刻观察余辉。客户端存活量受原版彩尘随机寿命影响。超过 100 毫秒的主线程标记间隔与超过 50 毫秒的客户端帧以金色标出。</p>
+<details><summary>服务端同期证据 · 首轮峰值（ms）</summary>
+<div class="table"><table><thead><tr><th>作品</th><th>主线程 CPU</th><th>粒子执行</th><th>等待调度增量</th><th>提交至完成</th><th>记录线程心跳</th><th>事件循环等待</th><th>安全点</th><th>服务端 GC</th><th>丢记录</th><th>重载耗时</th><th>距重载完成</th></tr></thead><tbody id="server"></tbody></table></div>
+<p class="note">重载单独计时，末列显示重载完成到首个标记的间隔。主线程等待调度为 Linux 采样增量。心跳约每 20 ms 记录一次。Netty 完成回调只在服务端计时。安全点可能与 GC 重叠，不能相加。时间重合只能作为排查线索。</p></details>
+<div id="outliers"></div></section>
+<details class="band" open><summary>墨境 · 幽兰　近景短片</summary><video controls muted loop playsinline preload="metadata" src="pen70.mp4"></video>
+<p class="note">10 轮实机逐刻采集，每轮连续 32 帧，按 20 帧 / 秒合成 16 秒无声短片。近景机位瞄准高度为 3.15 格。分段处的随机余辉可能变化。短片用于看动作，无法反映真实收包间隔。</p></details>
+<footer><span>星尘谱　/　艺术创作实验</span><a href="../dian69.json">点睛基准与八份笔触统计</a><a href="../gaps.json">首测与全部追加记录</a><span>全部粒子　·　统一灯光　·　1280 × 720</span></footer>
+</main>
+<script>
+const audit=/*HISTORY*/{}, groups=/*ART*/[], repeats=/*REPEATS*/[], $=s=>document.querySelector(s), grid=$('#grid'), slider=$('#tick')
+const keys=['front','detail','side','top'], labels=['正面','近景','侧面','俯视']
+const colors=['#9adda9','#f6d598','#e9b8ec']
+let group=0,view=0,zoom=0,metric=0,timer,locked=false,focused=false
+const guide=[
+ ['在正面看兰叶从落笔到收尖。切到侧面检查前后层次，再回到近景比较幽兰和一叶的笔锋。',[[12,'初笔'],[41,'伸展'],[90,'看笔锋'],[151,'成形'],[212,'聚焦'],[241,'近看'],[273,'余韵'],[316,'收尾']]],
+ ['A 复现 0.69 点睛。B 用笔触重做造型，C 加上动态书写。用近景 B / C 查看背线写完后尾部的起笔。下方可展开原版同刻实拍。',[[21,'入水'],[53,'起笔'],[83,'背线'],[90,'写尾'],[132,'行笔'],[152,'聚焦'],[200,'回转'],[243,'余辉'],[293,'收尾']]],
+ ['从一条线开始，比较笔宽、粒径和笔尖的变化。点击下方的落笔刻或写完刻，查看最近的实拍画面。',[[15,'起笔'],[55,'行笔'],[79,'伸展'],[102,'聚焦'],[119,'转折'],[144,'收笔'],[155,'余辉'],[205,'收尾']]]
+]
+function matching(){
+ const box=$('#evidence')
+ box.hidden=group!==1
+ if(box.hidden||!box.open)return
+ const study=groups[1],i=+slider.value,t=study.shots[i],key=keys[view]
+ const filenames=['reference','frames/dian_a']
+ const versions=['点睛 · 0.69 留档','点睛 A · 本次复现']
+ const alive=[study.reference[key][i],study.ids[0].views[key].at[i][1]]
+ Array.from($('#matched').children).forEach((figure,j)=>{
+  const img=figure.querySelector('img')
+  img.src=filenames[j]+'/'+key+'/'+String(t).padStart(4,'0')+'.png'
+  img.alt=versions[j]+' · '+labels[view]+' · '+t+' 刻'
+  figure.querySelector('figcaption').textContent=img.alt+'　存活 '+alive[j]+' 颗'
+ })
+}
+$('#evidence').ontoggle=matching
+const unit=[' 包',' 颗',' 对',' 笔',' 笔',' 笔']
+function series(item){
+ return [item.packets,item.views[keys[view]].alive,item.nearPairs,item.pen.writing,item.pen.active,item.pen.scheduled][metric]
+}
+function graph(){
+ const {ids,shots}=groups[group]
+ const data=ids.map(p=>series(p)),last=ids[0].packets.length-1,stop=last+1-80
+ const peak=Math.max(1,...data.map(line=>Math.max(...line)))
+ const X=t=>1000*t/last, Y=n=>98-96*n/peak
+ const path=values=>values.map((n,t)=>n==null?'':(t&&values[t-1]!=null?'L':'M')+X(t).toFixed(2)+','+Y(n).toFixed(2)).join(' ')
+ $('#overlap').textContent='全程同款近重合　'+ids.map((item,i)=>'ABC'[i]+' · '+item.nearPairs.reduce((a,b)=>a+b,0)+' 对').join('　/　')
+ $('#last').textContent=last+' 刻'
+ $('#end').style.left=(100*stop/last)+'%'
+ $('#end').textContent=stop+' 刻起观察余辉'
+ const notes=['实收包数与编译调度的逐刻粒子命令数已核对。','当前机位逐刻采集的存活粒子数。','同款命令的近重合发射原点对数。','笔尖正在移动的笔触数，不含瞬时完成的静态笔触。','发射时段内已落笔且未完全淡出的笔触数，包含笔尖移动与驻留。','在场笔触中，本刻符合发射间隔的笔触数。']
+ $('#explain').textContent='纵轴上限 '+peak+unit[metric]+'。'+notes[metric]+'点击或拖动曲线跳转到最近的采样画面。灰色区间为停发后的 80 刻。'
+ $('#chart').innerHTML='<rect x="'+X(stop)+'" width="'+(1000-X(stop))+'" height="100" fill="#365154" opacity=".5"/>'+
+  data.map((values,i)=>{
+   const points=path(values)
+   return '<path fill="none" stroke="'+colors[i]+'" stroke-width="1.7" d="'+points+'"/>'
+  }).join('')+
+  shots.map(t=>'<line x1="'+X(t)+'" x2="'+X(t)+'" y1="93" y2="100" stroke="#c6d7dc" opacity=".6"/>').join('')+
+  '<line id="caret" stroke="#fff" y2="100" stroke-width="2"/>'
+ highlight()
+}
+function highlight(){
+ const {ids,shots}=groups[group],t=shots[+slider.value],last=ids[0].packets.length-1
+ const values=ids.map((p,i)=>'ABC'[i]+' · '+series(p)[t]+unit[metric])
+ $('#legend').innerHTML=values.map((v,i)=>'<span style="color:'+colors[i]+'">'+v+'</span>').join('')
+ const caret=$('#caret')
+ caret.setAttribute('x1',1000*t/last)
+ caret.setAttribute('x2',1000*t/last)
+ $('#chart').setAttribute('aria-label',t+' 刻，'+values.join('，'))
+}
+function scrub(e){
+ stop()
+ const box=$('#chart').getBoundingClientRect(), {ids,shots}=groups[group]
+ const t=(e.clientX-box.left)/box.width*(ids[0].packets.length-1)
+ const index=shots.reduce((best,v,i)=>Math.abs(v-t)<Math.abs(shots[best]-t)?i:best,0)
+ if(+slider.value!==index){slider.value=index;frame()}
+}
+$('#chart').onpointerdown=e=>{$('#chart').setPointerCapture(e.pointerId);scrub(e)}
+$('#chart').onpointermove=e=>{if($('#chart').hasPointerCapture(e.pointerId))scrub(e)}
+function aim(x=.5,y=.5){
+ grid.style.setProperty('--x',Math.max(12.5,Math.min(87.5,100*x))+'%')
+ grid.style.setProperty('--y',Math.max(12.5,Math.min(87.5,100*y))+'%')
+}
+function buttons(id,names,active,fn){
+ const row=$(id)
+ row.replaceChildren(...names.map((text,i)=>{
+  const b=document.createElement('button')
+  b.textContent=text;b.setAttribute('aria-pressed',i===active)
+  b.onclick=()=>{for(const btn of row.children)btn.setAttribute('aria-pressed',btn===b);fn(i)}
+  return b
+ }))
+}
+function stop(){clearInterval(timer);timer=null;$('#play').textContent='播放采样'}
+function move(delta){slider.value=(+slider.value+delta+27)%27;frame()}
+let selected=0
+function allViews(){
+ if(!$('#multi').open)return
+ const groupData=groups[group],item=groupData.ids[selected],t=groupData.shots[+slider.value]
+ for(const [i,btn] of Array.from($('#angles').children).entries()){
+  const img=btn.querySelector('img')
+  img.alt=item.title+' '+labels[i]+' 第 '+t+' 刻'
+  img.src='frames/'+item.id+'/'+keys[i]+'/'+String(t).padStart(4,'0')+'.png'
+  btn.setAttribute('aria-current',view===i)
+  btn.querySelector('span').textContent=labels[i]+' · '+t+' 刻'
+ }
+}
+{
+ $('#multi').ontoggle=allViews
+ for(const [i,label] of labels.entries()){
+  const btn=document.createElement('button')
+  btn.innerHTML='<img alt=""><span></span>'
+  btn.onclick=()=>{stop();$('#views').children[i].click();$('#views').scrollIntoView({block:'start'})}
+  $('#angles').append(btn)
+ }
+}
+function tableRow(body,cells){
+ const row=document.createElement('tr')
+ for(const v of cells){const td=document.createElement('td');td.textContent=v;row.append(td)}
+ body.append(row)
+ return row
+}
+let selectedPen=0
+function jumpTo(tick,text){
+ const shots=groups[group].shots
+ const near=shots.reduce((best,t)=>Math.abs(t-tick)<Math.abs(best-tick)?t:best)
+ const button=document.createElement('button')
+ button.textContent=text??(tick+' 刻')
+ button.title=near===tick?'查看本刻实拍':'最近的实拍在第 '+near+' 刻'
+ button.setAttribute('aria-label',button.textContent+'，'+button.title)
+ button.onclick=()=>{
+  stop()
+  slider.value=shots.indexOf(near)
+  frame()
+  $('#compare').scrollIntoView({block:'start'})
+ }
+ return button
+}
+function strokeRows(index){
+ selectedPen=index
+ const body=$('#strokes'),item=groups[group].ids[index]
+ body.replaceChildren()
+ for(const b of item.pen.layers){
+  const direction={forward:'正向',reverse:'反向',center:'由中间向两端'}[b.direction]
+  const row=tableRow(body,[b.label,b.style||'未命名',direction,b.points,b.protected,b.count,b.tip,'','',''])
+  row.cells[7].append(jumpTo(b.start))
+  if(b.end===b.start)row.cells[8].textContent='瞬时'
+  else row.cells[8].append(jumpTo(b.end))
+  row.cells[9].className='progress'
+ }
+ $('#strokeTable').scrollTop=0
+ $('#strokeTable').hidden=!item.pen.layers.length
+ $('#brushInfo').textContent=item.pen.layers.length?'落笔和写完按钮跳到最近的一张实拍。进度依据工程书写曲线和弧长计算，不包含随机余辉。静态笔触直接写完。':'原版沿用 0.69 的造型，没有书写轨道。选择 B 或 C 查看笔触。'
+ updateProgress(groups[group].shots[+slider.value])
+}
+function updateProgress(t){
+ const layers=groups[group].ids[selectedPen].pen.layers
+ layers.forEach((b,i)=>{
+  const row=$('#strokes').children[i],cell=row.cells[9],n=b.progressPermille[t]
+  const writing=n>=0&&t<b.end
+  row.dataset.writing=writing
+  cell.dataset.active=n>=0
+  cell.style.setProperty('--at',Math.max(0,n/10)+'%')
+  cell.textContent=n<0?(t<Math.max(b.first,b.start)?'未落笔':'已结束'):
+    writing?(n/10).toFixed(1)+'%':t>=b.expire-b.fade?'淡出':'写完'
+ })
+}
+function measurements(data,t){
+ $('#stage').textContent=labels[view]+' · '+t+' 刻'
+ const body=$('#geometry')
+ body.replaceChildren()
+ for(const item of data.ids){
+  const {pen,packets}=item
+  const row=tableRow(body,[item.title,pen.layers.length,pen.writing[t],pen.scheduled[t],packets[t],item.views[keys[view]].alive[t],''])
+  const peak=packets.indexOf(item.peak_sites)
+  row.cells[6].append(jumpTo(peak,peak+' 刻 · '+item.peak_sites+' 包'))
+ }
+ updateProgress(t)
+}
+function frame(){
+ matching()
+ allViews()
+ const data=groups[group],t=data.shots[+slider.value]
+ measurements(data,t)
+ $('output').textContent=t+' 刻'
+ const widths=$('#widths'),angle=keys[view]
+ widths.hidden=!Object.hasOwn(data.ids[0].views[angle].difference,t)
+ if(!widths.hidden){
+  const spans=data.ids.map((p,i)=>{
+   const {width}=p.views[angle].difference[t]
+   return 'ABC'[i]+' · '+(width===null?'样本不足':width+' px')
+  })
+  widths.textContent='变化区域横向跨度　'+spans.join('　/　')+'。与本机位本次第 1 刻相比，任一 RGB 通道变化超过 32 的像素取横坐标第 5 至第 95 百分位。包含背景变化与随机余辉。少于 20 个像素时不估计。'
+ }
+ const sample=$('#sampling')
+ sample.hidden=group!==1
+ if(group===1){
+  const [,b,c]=data.ids
+  const change=(n)=>n===0?'相同':(n>0?'多 ':'少 ')+Math.abs(n).toLocaleString()+' 包'
+  sample.textContent='B 展示笔触造型，C 增加动态书写。'+'第 '+t+' 刻，C 相比 B 的实收包数'+change(c.packets[t]-b.packets[t])+'，全程'+change(c.particle_commands-b.particle_commands)+'。'
+ }
+ highlight()
+ $('#centerOnInk').setAttribute('aria-pressed',focused)
+ grid.style.setProperty('--lockZoom',focused?'3':'4')
+ grid.classList.toggle('locked',locked)
+ $('#track').setAttribute('aria-pressed',locked&&!focused)
+ Array.from($('#zoom').children).forEach((b,i)=>b.setAttribute('aria-pressed',!locked&&zoom===i))
+ for(const b of $('#marks').children)b.setAttribute('aria-pressed',+b.dataset.t===t)
+ grid.querySelectorAll('img').forEach((img,i)=>{
+  img.src='frames/'+data.ids[i].id+'/'+keys[view]+'/'+String(t).padStart(4,'0')+'.png'
+  const [sent,alive]=data.ids[i].views[keys[view]].at[+slider.value]
+  img.closest('figure').querySelector('p').innerHTML='<span>实收 '+sent+' 包</span><span>存活 '+alive+' 颗</span><span>近重合 '+data.ids[i].nearPairs[t]+' 对</span>'
+  img.alt=data.ids[i].title+' '+labels[view]+' 第 '+t+' 刻'
+ })
+}
+// Both sides share the same camera, time, zoom and focal point.
+let pair=0
+const panes=[[],[0,1],[1,2],[0,2]]
+function compare(i){
+ pair=i
+ const split=i!==0, slider=$('#split')
+ grid.classList.toggle('split',split)
+ $('#divider').hidden=!split
+ grid.style.setProperty('--split',slider.value+'%')
+ Array.from(grid.children).forEach((figure,j)=>{
+  delete figure.dataset.side
+  if(split && j===panes[i][0])figure.dataset.side='left'
+  if(split && j===panes[i][1])figure.dataset.side='right'
+ })
+}
+$('#split').oninput=()=>compare(pair)
+function render(){
+ const {ids,focus:focusPoint}=groups[group],v=keys[view]
+ const center=focusPoint?.centers[v],centerOnInk=$('#centerOnInk')
+ centerOnInk.hidden=!center
+ if(focused && center)aim(...center)
+ centerOnInk.onclick=()=>{
+  if(!center)return
+  stop()
+  focused=!focused
+  locked=focused
+  if(focused){
+   slider.value=groups[group].shots.indexOf(focusPoint.tick)
+   aim(...center)
+  }else aim()
+  frame()
+ }
+ grid.style.setProperty('--count',ids.length)
+ grid.innerHTML=ids.map((p,i)=>'<figure style="--ink:'+colors[i]+'"><div class="line"><b>'+p.title+'</b><small>'+('ABC'[i])+'</small></div><div class="frame"><img draggable="false"></div><p></p></figure>').join('')
+ compare(pair)
+ grid.querySelectorAll('.frame').forEach(box=>{
+  function point(e){
+   if(locked)return
+   const r=box.getBoundingClientRect()
+   aim((e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height)
+  }
+  box.onpointermove=point
+  box.onclick=e=>{
+   point(e)
+   if(focused)centerOnInk.click()
+   else $('#track').click()
+  }
+ })
+ const [focus,events]=guide[group]
+ const marks=events.filter(([tick])=>groups[group].shots.includes(tick))
+ $('#focus').textContent=focus
+ buttons('#marks',marks.map(([tick,label])=>label+' · '+tick),-1,j=>{stop();slider.value=dataIndex(marks[j][0]);frame()})
+ function dataIndex(t){return groups[group].shots.indexOf(t)}
+ Array.from($('#marks').children).forEach((b,i)=>b.dataset.t=marks[i][0])
+ $('#angle').textContent=labels[view]+'　/　首轮实时'
+ const change=n=>(n>0?'+':'')+n.toLocaleString()
+ $('#budget').textContent='相对 '+ids[0].title+'　'+ids.slice(1).map((p,i)=>'BC'[i]+' · 单刻峰值 '+change(p.peak_sites-ids[0].peak_sites)+' 包，全程 '+change(p.particle_commands-ids[0].particle_commands)+' 条命令').join('　/　')
+ $('#load tbody').innerHTML=ids.map(p=>{
+  const a=p.views[v]
+  return '<tr>'+[p.title,p.particle_commands.toLocaleString(),p.peak_sites,a['live-1'].toLocaleString(),a.server,a.frame>50?'<em>'+a.frame+'</em>':a.frame,a.stalls?'<em>'+a.gap+'</em>':a.gap].map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ }).join('')
+ $('#server').innerHTML=ids.map(p=>{
+  const {probe,deployment}=p.views[v]
+  return '<tr>'+[p.title,probe.main.maxCpuMs,probe.main.maxParticleMs,probe.main.maxRunQueueMs??"—",probe.maxWriteMs,probe.maxHeartbeatMs,probe.maxLoopMs,probe.maxSafepointMs,probe.maxGcMs,probe.dropped,deployment.reloadMs??"沿用",deployment.sinceReloadMs??"—"].map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ }).join('')
+ const tests=repeats.filter(r=>r.view===v && ids.some(p=>p.id===r.id))
+ const entries=$('#outliers')
+ entries.replaceChildren()
+ if(!tests.length){
+  entries.textContent='本组当前机位未出现超过 100 ms 的刻间隔或超过 50 ms 的客户端帧。'
+ }else{
+  const caption=document.createElement('h3')
+  caption.textContent='当前机位的首测异常与复测记录'
+  entries.append(caption)
+  const panel=document.createElement('div')
+  panel.className='table'
+  const table=document.createElement('table')
+  const head=table.createTHead().insertRow()
+  for(const label of ['作品','轮次','最长标记间隔 ms','最长帧 ms','异常位置','同期证据']){
+   const cell=document.createElement('th')
+   cell.textContent=label;head.append(cell)
+  }
+  const body=table.createTBody()
+  for(const run of tests){
+   const name=ids.find(p=>p.id===run.id).title
+   const kind={profile:'首测',recheck:'复测',quiet:'静置复测',client:'客户端复测'}[run.test]||run.test
+   const frames=run.frames||[]
+   const causes=[...run.stalls,...frames.map(f=>'第 '+f.tick+' 刻 · 客户端长帧')]
+   if(!frames.length&&run.frame>50)causes.push('客户端长帧')
+   const evidence=[...run.evidence,...frames.map(f=>'客户端 '+f.ms+' ms · '+f.stage)]
+   const row=body.insertRow()
+   for(const value of [name,kind+' '+run.trial,run.gap,run.frame,causes.join('、')||'无超限',evidence.join(' · ')||'—']){
+    const cell=row.insertCell()
+    cell.textContent=value
+   }
+   if(run.stalls.length||run.frame>50||frames.length)row.style.color='#f6d598'
+  }
+  panel.append(table);entries.append(panel)
+ }
+ graph()
+ frame()
+}
+function change(i){
+ stop()
+ locked=focused=false
+ aim()
+ group=i
+ selected=0
+ buttons('#selected',groups[group].ids.map(item=>item.title),0,j=>{selected=j;allViews()})
+ pair=0
+ $('#split').value=50
+ buttons('#pairs',['并排','左右对照 A / B','B / C','A / C'].slice(0,groups[i].ids.length===2?2:4),0,compare)
+ const index=groups[i].shots.indexOf(groups[i].focus.tick)
+ slider.value=index>=0?index:13
+ view=group===1?1:0
+ const initialPen=group===1?2:0
+ buttons('#pens',groups[group].ids.map(item=>item.title),initialPen,strokeRows)
+ strokeRows(initialPen)
+ buttons('#views',labels,view,j=>{if(view!==j&&!focused){locked=false;aim()}view=j;render()})
+ const flagged=keys.filter(key=>repeats.some(r=>r.test==='profile'&&r.view===key&&groups[group].ids.some(item=>item.id===r.id)))
+ const link=$('#flags')
+ link.hidden=!flagged.length
+ link.textContent=flagged.length+' 个机位首测超限 · 查看记录 ↓'
+ for(const key of flagged){
+  const btn=$('#views').children[keys.indexOf(key)]
+  btn.dataset.warning='true'
+  btn.title='首测出现超过 100 ms 的标记间隔或超过 50 ms 的客户端帧'
+ }
+ link.onclick=()=>{
+  stop()
+  if(!flagged.includes(keys[view]))$('#views').children[keys.indexOf(flagged[0])].click()
+ }
+ render()
+}
+buttons('#group',['幽兰与一叶','点睛 · 三版','基础练习'],0,change)
+buttons('#measure',['实收包数','客户端存活','同款近重合','书写中','在场笔触','本刻调度'],metric,i=>{metric=i;graph()})
+buttons('#zoom',['原幅','2×','4×','8×'],0,i=>{if(locked)aim();locked=focused=false;zoom=i;grid.style.setProperty('--zoom',2**zoom);frame()})
+$('#track').onclick=()=>{stop();locked=focused||!locked;focused=false;frame()}
+$('#play').onclick=()=>{if(timer)stop();else{if(focused){locked=focused=false;aim();frame()}timer=setInterval(()=>move(1),440);$('#play').textContent='暂停采样'}}
+$('#prev').onclick=()=>{stop();move(-1)}
+$('#next').onclick=()=>{stop();move(1)}
+slider.oninput=()=>{stop();frame()}
+document.addEventListener('keydown',e=>{if(e.target.matches('input,video'))return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stop();move(e.key==='ArrowRight'?1:-1)}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+$('#totals').textContent='全部正式轮次　'+audit.trials.map(r=>r.title+' '+r.runs+' 轮，'+r.gaps+' 处标记间隔超限、'+r.frames+' 个长帧').join('　/　')
+if(audit.warnings?.length){
+ $('#history').hidden=false
+ $('#history strong').textContent='播放回归未通过 · 累计 '+audit.warnings.length+' 项告警'
+ $('#attempts').textContent=audit.trials.map(r=>r.title+' '+r.runs+' 轮，'+r.gaps+' 处间隔超限、'+r.frames+' 个长帧').join('　 /　')
+ for(const issue of audit.warnings){
+  const index=groups.findIndex(g=>g.ids.some(p=>p.id===issue.id))
+  const item=groups[index].ids.find(p=>p.id===issue.id)
+  const button=document.createElement('button')
+  button.textContent=item.title+' · '+issue.phase+' '+issue.runs+' 轮 ↓'
+  button.onclick=()=>{
+   $('#group').children[index].click()
+   $('#views').children[keys.indexOf(issue.view)].click()
+   $('#load').scrollIntoView()
+  }
+  $('#issues').append(button)
+ }
+}
+change(0)
+</script>
+</html>

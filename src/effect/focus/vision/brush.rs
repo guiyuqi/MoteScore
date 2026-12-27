@@ -283,12 +283,29 @@ pub(in crate::effect) fn signature(s: &Source) -> String {
     format!("{:x}", h.finalize())[..24].to_owned()
 }
 
+impl crate::effect::EmitterIR {
+    pub(super) fn arc_ids(&self) -> Vec<u32> {
+        let Some(stroke) = &self.geometry.stroke else {
+            return vec![];
+        };
+        (0..self.placement.copies())
+            .flat_map(|n| {
+                stroke
+                    .ids
+                    .iter()
+                    .map(move |id| n * crate::effect::stroke::STRIDE + id)
+            })
+            .collect()
+    }
+}
+
 impl Lane {
     pub(super) fn id(&self, index: u32) -> u32 {
         if self.binding.is_some() {
             index & 31
         } else {
-            index & !PROTECTED_INDEX
+            let i = index & !PROTECTED_INDEX;
+            self.arc_ids.get(i as usize).copied().unwrap_or(i)
         }
     }
     fn point(&self, index: u32, position: Vec3, color: Vec3, scale: f64) -> BrushPoint {
@@ -331,7 +348,7 @@ impl Effect {
         let sources: HashMap<_, _> = self
             .emitters
             .iter()
-            .map(|r| (r.id.as_str(), &r.brush_signature))
+            .map(|r| (r.id.as_str(), (&r.brush_signature, r.arc_ids())))
             .collect();
         Ok(self
             .frame(tick)?
@@ -345,9 +362,9 @@ impl Effect {
                 } else {
                     BrushPoint {
                         emitter: s.emitter.to_owned(),
-                        signature: sources[s.emitter].clone(),
+                        signature: sources[s.emitter].0.clone(),
                         index: s.index,
-                        id,
+                        id: sources[s.emitter].1.get(id as usize).copied().unwrap_or(id),
                         position: s.position,
                         color: s.dust.color,
                         scale: s.dust.scale,
@@ -500,7 +517,49 @@ impl Plan {
                     weights.insert(id, (s.weight, false));
                 }
             }
-            weights.extend(layer.weights.iter().map(|(&id, &w)| (id, (w, false))));
+            let lane = self.lanes.iter().find(|l| {
+                !l.arc_ids.is_empty() && layer.address(&l.emitter, &l.instance, l.binding, l.layer)
+            });
+            if let Some(lane) = lane {
+                // A particular arc coordinate can fall between two samples
+                // after reshaping or resampling. Rebind a dab only to a
+                // neighbor on the same contour and the same array copy.
+                let mut ids = lane.arc_ids.clone();
+                ids.sort_unstable();
+                weights.retain(|id, _| ids.binary_search(id).is_ok());
+                let domain = |id: u32| {
+                    let stride = crate::effect::stroke::STRIDE;
+                    (
+                        id / stride,
+                        match id % stride {
+                            0..=8191 => 0,
+                            8192..=16367 => 1,
+                            k => k,
+                        },
+                    )
+                };
+                let mut best = HashMap::<u32, (u32, f64)>::new();
+                for (&id, &w) in &layer.weights {
+                    let pos = ids.partition_point(|x| *x < id);
+                    let Some(&target) = [pos.wrapping_sub(1), pos]
+                        .into_iter()
+                        .filter_map(|k| ids.get(k))
+                        .filter(|&i| domain(*i) == domain(id))
+                        .min_by_key(|v| v.abs_diff(id))
+                    else {
+                        weights.insert(id, (w, false));
+                        continue;
+                    };
+                    let gap = target.abs_diff(id);
+                    let old = best.entry(target).or_insert((gap, w));
+                    if gap < old.0 || gap == old.0 && w > old.1 {
+                        *old = (gap, w)
+                    }
+                }
+                weights.extend(best.into_iter().map(|(id, (_, w))| (id, (w, false))));
+            } else {
+                weights.extend(layer.weights.iter().map(|(&id, &w)| (id, (w, false))));
+            }
             weights.retain(|_, (w, _)| *w > 0.);
             if weights.is_empty() {
                 continue;

@@ -1,0 +1,433 @@
+//! Construction steps shared by the ribbon and the blank-canvas exercises.
+//! Each step creates ordinary editable emitters. No sample files are read here.
+use super::{Node, Studio, assembly::button};
+use eframe::egui::Ui;
+use serde_json::{Value, json};
+
+type V = [f64; 3];
+const ROOT: V = [-0.52, 0.72, 0.04];
+const JADE: V = [0.14, 0.86, 0.68];
+const LIGHT: V = [0.69, 1., 0.87];
+const GOLD: V = [1., 0.64, 0.12];
+const PEARL: V = [0.98, 0.93, 1.];
+const PLUM: V = [0.84, 0.41, 0.66];
+
+fn line(id: &str, name: &str, points: &[V], count: u32, write: [u32; 3], colors: [V; 3]) -> Value {
+    let [start, duration, vanish] = write;
+    let end = vanish + 40;
+    json!({
+        "id":id,"label":name,
+        "schedule":{"type":"repeating","start_tick":start,"end_tick":end,"interval_ticks":2},
+        "transform":{},
+        "source":{"type":"generator","kind":"ink_stroke","settings":{
+            "points":points,"count":count,"smooth":0.92,"normal":[0,0,1],
+            "style":{"name":name,"width":[[0,0],[0.28,0.14],[0.68,0.08],[1,0]],
+                "grain":[[0,0.87],[0.28,1.18],[0.72,0.91],[1,0.48]],
+                "colors":[[0,colors[0]],[0.53,colors[1]],[1,colors[2]]],"feather":0.17,"scatter":0.009,"twist":18},
+            "write":{"start":start,"duration":duration,"hold":vanish-start-duration,"fade":40,"ease":0.66,"tip":1,"glow":0.58}
+        }},
+        "output":{"particle":"minecraft:dust","config":{"color":{"const":[1,1,1]},"scale":{"const":0.72}}}
+    })
+}
+
+fn breeze(layer: &mut Value, amount: f64, phase: f64) {
+    layer["source"]["settings"]["wind"] =
+        json!({"vector":[amount,0.044,0.56*amount],"period":96,"phase":phase});
+}
+
+fn leaf(single: bool) -> Value {
+    let (id, points, count, times) = if single {
+        (
+            "single_leaf",
+            vec![
+                [-2.84, 1.27, -0.67],
+                [-1.75, 1.58, -0.07],
+                [-0.72, 2.65, 0.55],
+                [0.83, 4.32, 0.81],
+                [2.13, 4.84, 0.38],
+                [3.44, 4.24, -0.78],
+            ],
+            18,
+            [6, 84, 274],
+        )
+    } else {
+        (
+            "reed_left",
+            vec![
+                ROOT,
+                [-0.73, 1.36, 0.28],
+                [-1.32, 2.77, 0.72],
+                [-2.48, 3.82, 0.68],
+                [-3.84, 3.99, 0.01],
+                [-4.78, 3.24, -0.74],
+            ],
+            20,
+            [30, 56, 262],
+        )
+    };
+    let mut a = line(
+        id,
+        "长叶",
+        &points,
+        count,
+        times,
+        [[0.09, 0.38, 0.53], JADE, LIGHT],
+    );
+    let s = &mut a["source"]["settings"];
+    s["style"]["width"] = json!([[0, 0.02], [0.22, 0.24], [0.45, 0.32], [0.76, 0.11], [1, 0]]);
+    s["style"]["twist"] = json!(123);
+    s["protect"] = json!([0.4, 0.81]);
+    a
+}
+
+fn orchid(step: &str, doc: &mut Value) -> (Vec<Value>, u32) {
+    match step {
+        "幽兰起势" => {
+            doc["timeline"]["duration_ticks"] = 320.into();
+            let mut drop = line(
+                "ink_drop",
+                "墨落",
+                &[[-0.94, 5.34, 0.14], [-0.58, 2.25, 0.08], ROOT],
+                9,
+                [0, 27, 29],
+                [LIGHT, JADE, [0.11, 0.34, 0.59]],
+            );
+            let s = &mut drop["source"]["settings"];
+            s["style"]["grain"] = json!([[0, 0.12], [0.85, 0.54], [1, 1.32]]);
+            s["write"]["tip"] = json!(2);
+            (vec![drop], 26)
+        }
+        "抽叶" => {
+            let mut left = leaf(false);
+            let mut right = line(
+                "reed_right",
+                "折叶",
+                &[
+                    ROOT,
+                    [0.35, 1.17, -0.07],
+                    [1.54, 2.15, -0.33],
+                    [2.89, 2.61, -0.82],
+                    [4.27, 2.26, -0.4],
+                    [4.81, 1.44, 0.13],
+                ],
+                20,
+                [43, 45, 268],
+                [[0.16, 0.43, 0.41], [0.33, 0.94, 0.56], [0.86, 1., 0.55]],
+            );
+            let mut back = line(
+                "reed_back",
+                "远叶",
+                &[
+                    ROOT,
+                    [-0.42, 1.66, -0.24],
+                    [-0.73, 3.57, -1.01],
+                    [-1.54, 4.97, -1.25],
+                    [-2.54, 5.38, -0.49],
+                ],
+                14,
+                [60, 42, 256],
+                [[0.09, 0.28, 0.45], [0.16, 0.64, 0.77], LIGHT],
+            );
+            for (l, amt, phase) in [
+                (&mut left, 0.23, 0.),
+                (&mut right, 0.28, 0.14),
+                (&mut back, 0.18, -0.12),
+            ] {
+                breeze(l, amt, phase);
+            }
+            (vec![left, right, back], 96)
+        }
+        "引茎" => {
+            let stem = line(
+                "stem",
+                "花梗",
+                &[
+                    ROOT,
+                    [-0.05, 2.08, 0.41],
+                    [0.21, 3.56, 0.36],
+                    [0.69, 4.31, 0.24],
+                    [1.33, 4.58, 0.02],
+                ],
+                10,
+                [90, 46, 278],
+                [[0.24, 0.66, 0.44], [0.68, 0.87, 0.39], [1., 0.91, 0.58]],
+            );
+            (vec![stem], 136)
+        }
+        "兰花五瓣" => {
+            let center = [1.33, 4.58, 0.02];
+            let tips = [
+                ([0.56, 6.52, 0.65], [0.38, 5.64, 0.31], [1.29, 5.77, 0.58]),
+                (
+                    [3.19, 5.92, -0.58],
+                    [2.19, 5.74, -0.15],
+                    [2.55, 4.77, -0.26],
+                ),
+                ([3.66, 4.01, 0.74], [2.71, 4.83, 0.53], [2.43, 3.85, 0.44]),
+                (
+                    [-0.25, 4.93, -0.92],
+                    [0.41, 5.36, -0.53],
+                    [0.52, 4.42, -0.45],
+                ),
+                ([1.09, 3.29, 1.13], [1.72, 3.76, 0.74], [0.65, 3.62, 0.92]),
+            ];
+            let mut layers = vec![];
+            for (i, (end, high, low)) in tips.into_iter().enumerate() {
+                let start = [135, 144, 153, 162, 173][i];
+                let mut stroke = line(
+                    &format!("petal_{i}"),
+                    ["上萼", "右瓣", "侧萼", "左瓣", "唇瓣"][i],
+                    &[center, high, end, low],
+                    if i % 2 == 0 { 10 } else { 8 },
+                    [start, 24, 264 + i as u32 * 3],
+                    [if i == 4 { GOLD } else { PLUM }, PEARL, [0.95, 0.65, 0.87]],
+                );
+                let s = &mut stroke["source"]["settings"];
+                s["closed"] = true.into();
+                s["protect"] = json!([0.5]);
+                s["write"]["tip"] = 0.into();
+                s["style"]["grain"] = json!([[0, 0.72], [0.4, 1.06], [1, 0.83]]);
+                breeze(&mut stroke, 0.084, 0.03 * i as f64);
+                layers.push(stroke);
+            }
+            (layers, 192)
+        }
+        "花心点金" => {
+            let mut a = line(
+                "stamen",
+                "花心",
+                &[[1.16, 4.51, 0.13], [1.42, 4.49, 0.56], [1.66, 4.72, 0.91]],
+                6,
+                [185, 15, 275],
+                [PLUM, GOLD, [1., 0.97, 0.41]],
+            );
+            a["source"]["settings"]["style"]["scatter"] = json!(0.087);
+            a["output"]["config"]["scale"]["const"] = json!(0.93);
+            (vec![a], 209)
+        }
+        _ => unreachable!(),
+    }
+}
+
+fn study(step: &str, doc: &mut Value) -> u32 {
+    match step {
+        "一叶起势" => {
+            doc["timeline"]["duration_ticks"] = 320.into();
+            doc["emitters"] = json!([leaf(true)]);
+            110
+        }
+        "清风拂叶" => {
+            breeze(&mut doc["emitters"][0], 0.36, -0.18);
+            132
+        }
+        "一笔起线" => {
+            doc["timeline"]["duration_ticks"] = 240.into();
+            let mut l = line(
+                "practice",
+                "一笔",
+                &[
+                    [-3.6, 2.1, 0.3],
+                    [-2.35, 3.61, -0.32],
+                    [-0.79, 3.56, -0.6],
+                    [0.91, 2.8, 0.28],
+                    [2.31, 2.89, 0.54],
+                    [3.55, 4.26, 0.12],
+                ],
+                24,
+                [4, 0, 200],
+                [LIGHT, LIGHT, LIGHT],
+            );
+            let s = &mut l["source"]["settings"];
+            s["style"] = json!({"name":"细线","colors":[[0,LIGHT]]});
+            s["write"]["tip"] = 0.into();
+            doc["emitters"] = json!([l]);
+            90
+        }
+        "提按收锋" => {
+            let s = &mut doc["emitters"][0]["source"]["settings"];
+            s["style"] = json!({"name":"提按","grain":[[0,0.35],[0.23,1.36],[0.49,0.61],[0.75,1.45],[1,0.21]],"width":[[0,0],[0.2,0.28],[0.49,0.04],[0.75,0.33],[1,0]],"colors":[[0,JADE],[0.5,LIGHT],[1,GOLD]]});
+            s["protect"] = json!([0.23, 0.49, 0.75]);
+            100
+        }
+        "笔尖流光" => {
+            doc["emitters"][0]["source"]["settings"]["write"] = json!({"start":4,"duration":134,"hold":56,"fade":40,"ease":0.74,"tip":2,"glow":1.0});
+            98
+        }
+        _ => unreachable!(),
+    }
+}
+
+// Trace the author's existing fish rather than maintaining a second motion path.
+fn trace_fish(doc: &mut Value) {
+    let body = doc["emitters"][1].clone();
+    let rig = &body["source"]["settings"];
+    let points = &rig["points"];
+    let mut fins = body.clone();
+    fins["source"]["settings"]["points"] = json!([
+        points[10], points[11], points[12], points[13], points[29], points[30], points[31],
+        points[32]
+    ]);
+    fins["label"] = "双眼与胸鳍".into();
+    doc["vision"]["brushes"] = json!([{"name":"眼 · 点睛","emitter":"silk","start":84,"fade_in":6,"weights":{"0":1.,"4":1.},"color":[1.,0.072,0.037],"grain":0.78,"glow":0.94,"locks":{"emission":true}}]);
+    let layers = doc["emitters"].as_array_mut().unwrap();
+    layers[1] = fins;
+    let blue = [0.34, 0.75, 0.95];
+    type Section = (&'static str, &'static str, &'static [usize], u32, [V; 3]);
+    let specs: [Section; 5] = [
+        (
+            "belly",
+            "鱼腹",
+            &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            10,
+            [PEARL, [0.75, 0.84, 1.], blue],
+        ),
+        (
+            "back",
+            "金背",
+            &[0, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+            10,
+            [[1., 0.95, 0.52], GOLD, [0.96, 0.46, 0.08]],
+        ),
+        (
+            "tail_high",
+            "上尾",
+            &[28, 33, 34, 35, 36, 37],
+            5,
+            [LIGHT, JADE, blue],
+        ),
+        (
+            "tail_low",
+            "下尾",
+            &[9, 14, 15, 16, 17, 18],
+            5,
+            [blue, JADE, LIGHT],
+        ),
+        (
+            "scale_line",
+            "鳞光",
+            &[39, 40, 41, 42],
+            4,
+            [GOLD, [1., 0.85, 0.42], LIGHT],
+        ),
+    ];
+    for (id, name, indices, count, colors) in specs {
+        let path: Vec<&Value> = indices.iter().map(|&i| &points[i]["at"]).collect();
+        let mut l = body.clone();
+        l["id"] = id.into();
+        l["label"] = name.into();
+        let wide = id == "back";
+        l["source"] = json!({"type":"generator","kind":"ink_stroke","settings":{
+            "points":path,"count":count,"smooth":0.82,"rig":rig,"protect":[0.,1.],
+            "style":{"name":name,"width":[[0,0],[0.32,0.08],[1,0]],
+              "grain":[[0,0.61],[0.4,if wide {1.04}else{0.82}],[1,0.48]],
+              "colors":[[0,colors[0]],[0.48,colors[1]],[1,colors[2]]]},
+            "write":{"start":43,"duration":0}
+        }});
+        layers.push(l);
+    }
+}
+
+fn animate_fish(doc: &mut Value) {
+    for (layer, (start, duration)) in doc["emitters"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .skip(2)
+        .zip([(43, 32), (49, 38), (81, 26), (89, 27), (110, 19)])
+    {
+        layer["source"]["settings"]["write"] =
+            json!({"start":start,"duration":duration,"ease":0.52,"glow":0.97});
+    }
+}
+
+fn offer(doc: &Value) -> &'static [&'static str] {
+    let Some(l) = doc["emitters"].as_array() else {
+        return &[];
+    };
+    let Some(first) = l.first() else { return &[] };
+    let s = &first["source"]["settings"];
+    match (first["id"].as_str().unwrap_or(""), l.len()) {
+        ("empty_canvas", 1) => &["一笔起线", "一叶起势", "幽兰起势"],
+        ("single_leaf", 1) if s.get("wind").is_none() => &["清风拂叶"],
+        ("practice", 1) if s["style"]["name"] == "细线" => &["提按收锋"],
+        ("practice", 1) if s["style"]["name"] == "提按" && s["write"]["tip"] == 0 => {
+            &["笔尖流光"]
+        }
+        ("ink_drop", 1) => &["抽叶"],
+        ("ink_drop", 4) => &["引茎"],
+        ("ink_drop", 5) => &["兰花五瓣"],
+        ("ink_drop", 10) => &["花心点金"],
+        ("pool", 2)
+            if l[1]["id"] == "silk"
+                && l[1]["source"]["settings"]["points"]
+                    .as_array()
+                    .is_some_and(|p| p.len() == 43)
+                && doc["vision"]["brushes"]
+                    .as_array()
+                    .is_some_and(|b| b.iter().any(|x| x["name"] == "眼 · 点睛")) =>
+        {
+            &["以笔写鲤"]
+        }
+        ("pool", 7)
+            if l[1]["id"] == "silk"
+                && l[2]["id"] == "belly"
+                && l[2]["source"]["settings"]["write"]["duration"] == 0
+                && l[2..].iter().all(|v| v["source"]["kind"] == "ink_stroke") =>
+        {
+            &["游笔成形"]
+        }
+        _ => &[],
+    }
+}
+
+impl Studio {
+    pub(super) fn pen_examples(&mut self, ui: &mut Ui) {
+        let choices = offer(&self.doc);
+        if choices.is_empty() {
+            ui.small("自由修线")
+                .on_hover_text("在空白造型中开始练习，或为「墨境 · 点睛」重绘笔触。");
+            return;
+        }
+        for &name in choices {
+            if !button(ui, name) {
+                continue;
+            }
+            let (tick, index) = match name {
+                "一笔起线" | "提按收锋" | "笔尖流光" | "一叶起势" | "清风拂叶" => {
+                    (study(name, &mut self.doc), 0)
+                }
+                "以笔写鲤" => {
+                    trace_fish(&mut self.doc);
+                    (141, 3)
+                }
+                "游笔成形" => {
+                    animate_fish(&mut self.doc);
+                    (95, 4)
+                }
+                _ => {
+                    let (add, t) = orchid(name, &mut self.doc);
+                    let layers = self.doc["emitters"].as_array_mut().unwrap();
+                    if name == "幽兰起势" {
+                        layers.clear();
+                    }
+                    let i = layers.len();
+                    layers.extend(add);
+                    (t, i)
+                }
+            };
+            if let Ok(Some(before)) = self.validate_edit() {
+                self.remember(before);
+                self.focus_node(Node::Layer(index));
+                self.open_pen();
+                self.jump(tick);
+                self.camera = self.mirror_camera();
+                let tip = if offer(&self.doc).is_empty() {
+                    "空格播放 · 在右侧调整笔形与书写"
+                } else {
+                    "继续点击「练习和作品」下的下一步"
+                };
+                self.message = format!("{name} · {tip} · Ctrl+Z 撤销");
+            }
+        }
+    }
+}

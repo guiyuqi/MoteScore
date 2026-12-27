@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from choreo_report import DIST, VIEWS, CHOREO, POSE, FALL, CONTACT, EAVES, BAMBOO, LOTUS, BLOSSOM, BINDI, LANTERNS, STREAMS, INK, BRUSH, pack_path, timing_report
+from choreo_report import DIST, VIEWS, CHOREO, POSE, FALL, CONTACT, EAVES, BAMBOO, LOTUS, BLOSSOM, BINDI, LANTERNS, STREAMS, INK, BRUSH, PEN, pack_path, timing_report
 import lab
 import sampling
 
@@ -20,6 +20,7 @@ def main():
     parser.add_argument('--stream67', action='store_true')
     parser.add_argument('--ink68', action='store_true')
     parser.add_argument('--brush69', action='store_true')
+    parser.add_argument('--pen70', action='store_true')
     parser.add_argument('--blossom', action='store_true')
     parser.add_argument('--lotus', action='store_true')
     parser.add_argument('--bamboo', action='store_true')
@@ -30,7 +31,7 @@ def main():
     parser.add_argument('--plume',action='store_true')
     parser.add_argument('--retarget',action='store_true')
     parser.add_argument('--pose',action='store_true')
-    parser.add_argument('group',choices=sorted({g[0] for g in CHOREO+POSE+FALL+CONTACT+EAVES+BAMBOO+LOTUS+BLOSSOM+BINDI+LANTERNS+STREAMS+INK+BRUSH}))
+    parser.add_argument('group',choices=sorted({g[0] for g in CHOREO+POSE+FALL+CONTACT+EAVES+BAMBOO+LOTUS+BLOSSOM+BINDI+LANTERNS+STREAMS+INK+BRUSH+PEN}))
     treatment = parser.add_mutually_exclusive_group()
     treatment.add_argument('--pressure', action='store_true', help='单独保存允许并行构建的压力对照，不计入正式结果')
     treatment.add_argument('--client',action='store_true',help='带客户端 GC 计数的独立复核')
@@ -53,7 +54,9 @@ def main():
         parser.error('--ink68 复测组为 fish、wake 或 practice')
     if args.brush69 and args.group not in dict(BRUSH):
         parser.error('--brush69 复测组为 stroke、koi、practice 或 moon')
-    studies = ("brush69", "ink68", "stream67", "lantern66", "twins65", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror",
+    if args.pen70 and args.group not in dict(PEN):
+        parser.error('--pen70 复测组为 orchid、carp 或 practice')
+    studies = ("pen70", "brush69", "ink68", "stream67", "lantern66", "twins65", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror",
                "wind", "fall", "feather", "plume", "retarget", "pose")
     if sum(getattr(args, name) for name in studies) > 1:
         parser.error("每次请选择一个系列复测")
@@ -68,7 +71,11 @@ def main():
     if (home/f'{result}.zip').exists():
         raise FileExistsError(f'{result} 已留档，请使用新目录')
     plan=json.loads((home/'plan.json').read_bytes())
-    if args.brush69 and tuple(p["id"] for p in plan["packs"]) != dict(BRUSH)[args.group]:
+    if args.pen70:
+        with ZipFile(home/'profile.zip') as first:
+            if plan != json.loads(first.read('plan.json')):
+                raise ValueError("复测设置与首测留档不一致")
+    if (args.brush69 or args.pen70) and tuple(p["id"] for p in plan["packs"]) != dict(PEN if args.pen70 else BRUSH)[args.group]:
         raise ValueError("复测作品顺序与组别不符")
     if len(set(args.views))!=len(args.views) or not set(args.views)<=set(plan['views']):
         raise ValueError('机位需要与首测一致')
@@ -84,7 +91,7 @@ def main():
             if info['sha256']!=p['sha256']:
                 raise ValueError(f'{name} 与首测不符')
             builds.append((dest,info))
-        if args.twins65 or args.lantern66 or args.stream67 or args.ink68 or args.brush69:
+        if args.twins65 or args.lantern66 or args.stream67 or args.ink68 or args.brush69 or args.pen70:
             from wings_film import timed_study
             capture = timed_study()
         else:

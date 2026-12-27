@@ -1,0 +1,178 @@
+{
+  "emitters": [
+    {
+      "id": "single_leaf",
+      "label": "长叶",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.72
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 314,
+        "interval_ticks": 2,
+        "start_tick": 6,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 18,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.84,
+              1.27,
+              -0.67
+            ],
+            [
+              -1.75,
+              1.58,
+              -0.07
+            ],
+            [
+              -0.72,
+              2.65,
+              0.55
+            ],
+            [
+              0.83,
+              4.32,
+              0.81
+            ],
+            [
+              2.13,
+              4.84,
+              0.38
+            ],
+            [
+              3.44,
+              4.24,
+              -0.78
+            ]
+          ],
+          "protect": [
+            0.4,
+            0.81
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.09,
+                  0.38,
+                  0.53
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                1,
+                [
+                  0.69,
+                  1.0,
+                  0.87
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.87
+              ],
+              [
+                0.28,
+                1.18
+              ],
+              [
+                0.72,
+                0.91
+              ],
+              [
+                1,
+                0.48
+              ]
+            ],
+            "name": "长叶",
+            "scatter": 0.009,
+            "twist": 123,
+            "width": [
+              [
+                0,
+                0.02
+              ],
+              [
+                0.22,
+                0.24
+              ],
+              [
+                0.45,
+                0.32
+              ],
+              [
+                0.76,
+                0.11
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "wind": {
+            "period": 96,
+            "phase": -0.18,
+            "vector": [
+              0.36,
+              0.044,
+              0.2016
+            ]
+          },
+          "write": {
+            "duration": 84,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 184,
+            "start": 6,
+            "tip": 1
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "ye70",
+  "label": "墨境 · 一叶",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

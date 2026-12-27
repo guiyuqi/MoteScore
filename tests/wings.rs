@@ -1232,12 +1232,16 @@ fn validate_release_study<const N: usize>(
             | "flow"
             | "fish"
             | "stroke"
+            | "orchid"
     );
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
+            "orchid" if env == "MCFX_PEN_STUDY" => 400,
+            "carp" if env == "MCFX_PEN_STUDY" => 380,
+            "practice" if env == "MCFX_PEN_STUDY" => 320,
             "stroke" | "koi" if env == "MCFX_BRUSH_STUDY" => 380,
             "practice" | "moon" if env == "MCFX_BRUSH_STUDY" => 320,
             "fish" if env == "MCFX_INK_STUDY" => 380,
@@ -1346,6 +1350,8 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_PEN_STUDY", "carp") => Some("dian_b"),
+            ("MCFX_PEN_STUDY", "practice") => Some("press70"),
             ("MCFX_BRUSH_STUDY", "practice") => Some("tri69"),
             ("MCFX_BRUSH_STUDY", "koi") => Some("koi_b"),
             ("MCFX_BRUSH_STUDY", "moon") => Some("flow_c"),
@@ -1405,12 +1411,13 @@ fn validate_release_study<const N: usize>(
             | "MCFX_STREAM_STUDY"
             | "MCFX_INK_STUDY"
             | "MCFX_BRUSH_STUDY"
+            | "MCFX_PEN_STUDY"
     ) {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
     }
     let passes = match (birds, env) {
-        (_, "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY") => 10,
+        (_, "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY" | "MCFX_PEN_STUDY") => 10,
         (true, _) => 8,
         (_, "MCFX_CHOREO_STUDY") => 9,
         _ => 6,
@@ -2275,6 +2282,54 @@ fn brush69_four_groups_reconcile_brushes_footprints_and_every_incident() -> Resu
             "stroke/legacy/dian69-1.21.8.zip"
         } else {
             "../../dian69-1.21.8.zip"
+        },
+    )
+}
+
+#[test]
+fn pen70_strokes_and_same_view_reference_match_original_inputs_and_every_tick() -> Result<()> {
+    let Some(folder) = std::env::var_os("MCFX_PEN_STUDY") else {
+        return Ok(());
+    };
+    let root = PathBuf::from(folder);
+    check_study_ledger(
+        &root,
+        &[("orchid", 16), ("carp", 24), ("practice", 24)],
+        "docs/playback-0700.json",
+    )?;
+    let reference: Value = serde_json::from_slice(&fs::read(root.join("dian69.json"))?)?;
+    assert_eq!(reference["reference"]["id"], "dian69");
+    assert_eq!(reference["remake"]["id"], "dian_a");
+    assert_eq!(reference["shots"].as_array().unwrap().len(), 27);
+    check_paired_images(&root, &reference, "frames/dian_a")?;
+    let records = reference["strokes"].as_object().unwrap();
+    assert_eq!(records.len(), 8);
+    for name in [
+        "lan70", "ye70", "dian_a", "dian_b", "dian_c", "line70", "press70", "light70",
+    ] {
+        let raw = fs::read(format!("examples/{name}.mcfx.json"))?;
+        let effect = Effect::parse(&raw)?;
+        let record = &records[name];
+        assert_eq!(record["sha256"], pack::hash(&raw));
+        assert_eq!(record["commands"], effect.counts.total);
+        assert_eq!(record["peak"], effect.counts.peak);
+        assert_eq!(record["layers"] == 0, name == "dian_a");
+        assert_eq!(
+            record["peakWriting"] != 0,
+            matches!(name, "lan70" | "ye70" | "dian_c" | "light70")
+        );
+    }
+    validate_release_study(
+        "MCFX_PEN_STUDY",
+        [
+            ("orchid", "ye70", "lan70"),
+            ("carp", "dian_a", "dian_c"),
+            ("practice", "line70", "light70"),
+        ],
+        if root.join("orchid/legacy/lan70-1.21.8.zip").is_file() {
+            "orchid/legacy/lan70-1.21.8.zip"
+        } else {
+            "../../lan70-1.21.8.zip"
         },
     )
 }

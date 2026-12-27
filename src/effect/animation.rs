@@ -151,7 +151,8 @@ pub(super) struct Sampling {
 }
 pub(super) struct Selection {
     pub total: usize,
-    available: usize,
+    pub available: usize,
+    pub material: Vec<usize>,
     original: usize,
     per_copy: usize,
 }
@@ -173,18 +174,24 @@ impl Sampling {
             total,
             available,
             original: len,
+            material: Vec::new(),
             per_copy,
         }
     }
 }
 impl Selection {
+    fn index(&self, i: usize) -> usize {
+        if !self.material.is_empty() {
+            return self.material[i];
+        }
+        let span = self.available.saturating_sub(1).max(1);
+        (i * (self.original - 1) + span / 2) / span
+    }
     /// Map a rank in the revealed subset back to its copy and original sample.
     pub fn slot(&self, rank: usize) -> (u32, usize) {
-        let span = self.available.saturating_sub(1).max(1);
-        let i = rank % self.per_copy;
         (
             (rank / self.per_copy) as u32,
-            (i * (self.original - 1) + span / 2) / span,
+            self.index(rank % self.per_copy),
         )
     }
     pub fn indices(&self, copy: usize) -> impl Iterator<Item = usize> + '_ {
@@ -192,9 +199,6 @@ impl Selection {
             .total
             .saturating_sub(copy * self.per_copy)
             .min(self.per_copy);
-        (0..n).map(|i| {
-            let span = self.available.saturating_sub(1).max(1);
-            (i * (self.original - 1) + span / 2) / span
-        })
+        (0..n).map(|i| self.index(i))
     }
 }

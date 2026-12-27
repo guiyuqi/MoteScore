@@ -83,6 +83,7 @@ enum Region {
 }
 
 pub(super) struct Geometry {
+    pub stroke: Option<Box<super::stroke::Baked>>,
     pub skeleton: Option<Box<super::skeleton::Baked>>,
     // Burst samples store a velocity in radial instead of a unit radius.
     pub surface: Option<Box<super::morph::Surface>>,
@@ -150,6 +151,7 @@ pub(super) fn bezier([a, b, c, d]: [Vec3; 4], n: u32) -> Result<Vec<Vec3>> {
 
 impl Source {
     pub(super) fn lower(self, seed: u64, duration: u32, replace: bool) -> Result<Geometry> {
+        let mut stroke = None;
         let mut skeleton = None;
         let mut gravity = None;
         let mut surface = None;
@@ -196,6 +198,12 @@ impl Source {
             Self::Generator { kind, settings } => {
                 ensure!(!replace, "point_color=replace requires points");
                 match kind.as_str() {
+                    "ink_stroke" => {
+                        let pen: super::stroke::Stroke = from_value(settings)?;
+                        let (plan, sites) = pen.bake(seed, duration)?;
+                        samples = sites;
+                        stroke = Some(Box::new(plan));
+                    }
                     "skeleton" => {
                         let rig: super::skeleton::Skeleton = from_value(settings)?;
                         rig.validate(duration)?;
@@ -385,6 +393,7 @@ impl Source {
             r.validate(duration, "radius", |v| v > 0. && v <= 1_000_000.)?;
         }
         Ok(Geometry {
+            stroke,
             skeleton,
             surface,
             gravity,

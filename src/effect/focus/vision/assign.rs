@@ -50,6 +50,7 @@ pub(super) fn event_lanes(e: &Effect, lanes: &mut Vec<Lane>) -> HashMap<u32, usi
                 emitter: String::new(),
                 binding: Some(inst.binding),
                 layer: layer.map(|_| i),
+                arc_ids: Vec::new(),
                 priority: layer.map_or(5, |l| l.priority),
                 locked,
                 keys,
@@ -68,11 +69,7 @@ impl Program {
     ) -> Result<Plan> {
         let mut lanes = vec![];
         let events = event_lanes(e, &mut lanes);
-        let signatures: HashMap<_, _> = e
-            .emitters
-            .iter()
-            .map(|r| (r.id.as_str(), &r.brush_signature))
-            .collect();
+        let signatures: HashMap<_, _> = e.emitters.iter().map(|r| (r.id.as_str(), r)).collect();
         let mut layers = HashMap::new();
         let mut seen = vec![false; self.rules.len()];
         let mut report = Report {
@@ -96,7 +93,8 @@ impl Program {
                 } else {
                     *layers.entry(d.layer).or_insert_with(|| {
                         lanes.push(Lane {
-                            signature: signatures[d.layer].clone(),
+                            signature: signatures[d.layer].brush_signature.clone(),
+                            arc_ids: signatures[d.layer].arc_ids(),
                             emitter: d.layer.to_owned(),
                             priority: 5,
                             ..Lane::default()

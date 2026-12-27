@@ -43,6 +43,8 @@ impl Studio {
             (ctx.content_rect().height() * 0.19).clamp(105., 180.)
         } else if motion && !self.tools.load {
             155.
+        } else if self.pen_open() && !self.tools.load {
+            (ctx.content_rect().height() * 0.16).clamp(82., 145.)
         } else if self.tools.load {
             163.
         } else if sheet {
@@ -111,6 +113,10 @@ impl Studio {
                     let tr = self.current_track();
                     if ui.available_width() > 105.0 {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if self.pen_open() && !self.tools.load {
+                                if ui.available_width()>218.{ui.colored_label(MINT,"拖动笔画改起点 · 拖笔尖改时长");}
+                                return;
+                            }
                             if plume{
                                 if self.selected_is_stream(){
                                     ui.colored_label(MINT,if ui.available_width()>235.{"点轨名展开 · Ctrl 多选实例"}else{"点轨名展开"}).on_hover_text("青色为完整发射，金色为降级，红色为未入场。展开后，蓝色表示蓄能，绿条表示飞行。");
@@ -184,6 +190,7 @@ impl Studio {
                         });
                     }
                 });
+                if self.pen_open() && !self.tools.load { self.pen_lane(ui,graph_height,duration); return; }
                 if plume{self.plume_lane(ui,graph_height,duration);return;}
                 if adapting{self.adapt_lane(ui,graph_height,duration);return;}
                 if posed{self.pose_lane(ui,graph_height,duration);return;}

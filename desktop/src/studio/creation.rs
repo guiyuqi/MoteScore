@@ -4,6 +4,8 @@
 mod contact60;
 #[path = "focus/tests.rs"]
 mod focus59;
+#[path = "pen/tests.rs"]
+mod writing70;
 use super::*;
 use anyhow::Context as _;
 use eframe::egui::{Context, Event, Pos2, Rect, vec2};
@@ -269,7 +271,11 @@ fn exercise(id: &str, title: &str, recipe: &[&str]) -> Result<()> {
     let bytes = fs::read(&src)
         .with_context(|| format!("GUI 未保存 {} {}", src.display(), run.app.message))?;
     ensure!(!run.app.dirty() && run.app.doc == serde_json::from_slice::<Value>(&bytes)?);
-    run.click("导出数据包");
+    run.click(if recipe.contains(&"书写笔") {
+        "独立导出"
+    } else {
+        "导出数据包"
+    });
     for _ in 0..3000 {
         if run.app.exporting.is_none() {
             break;
@@ -4914,5 +4920,92 @@ fn brush69_sources_reopen_and_undo_without_mutating_old_projects() -> Result<()>
             ensure!(source_bytes(&r.app.doc)? == changed);
         }
     }
+    Ok(())
+}
+
+const PEN_LESSONS: &[(&str, &str, &[&str])] = &[
+    (
+        "lan70",
+        "墨境 · 幽兰",
+        &["幽兰起势", "抽叶", "引茎", "兰花五瓣", "花心点金"],
+    ),
+    ("ye70", "墨境 · 一叶", &["一叶起势", "清风拂叶"]),
+    ("dian_a", "点睛 · 原版", &[]),
+    ("dian_b", "点睛 · 笔触造型", &["以笔写鲤"]),
+    ("dian_c", "点睛 · 动态书写", &["以笔写鲤", "游笔成形"]),
+    ("line70", "一笔成线", &["一笔起线"]),
+    ("press70", "提按有致", &["一笔起线", "提按收锋"]),
+    ("light70", "落笔生辉", &["一笔起线", "提按收锋", "笔尖流光"]),
+];
+#[test]
+fn gui_only_from_blank_pen70() -> Result<()> {
+    for &(id, label, steps) in PEN_LESSONS {
+        let mut recipe = vec![];
+        if id.starts_with("dian_") {
+            recipe.push("骨架");
+            recipe.extend_from_slice(BRUSH_STEPS[0].2);
+        }
+        if !steps.is_empty() {
+            recipe.extend(["形状", "书写笔"]);
+            recipe.extend_from_slice(steps);
+        }
+        exercise(id, label, &recipe)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn pen70_save_recall_and_replace_only_the_project_brush() -> Result<()> {
+    let dir = test_directory("ink-project")?;
+    fs::create_dir_all(dir.join("src/demo"))?;
+    fs::write(
+        dir.join("project.json"),
+        r#"{"id":"demo","namespace":"demo","datapack":"src/demo","minecraft_version":"1.21.8"}"#,
+    )?;
+    fs::write(
+        dir.join("src/demo/pack.mcmeta"),
+        r#"{"pack":{"pack_format":81}}"#,
+    )?;
+    let mut r = motion41_session(flow::builtin_bytes("press70")?)?;
+    r.app.connect(&dir)?;
+    r.app.workspace.visible = false;
+    r.app.open_pen();
+    r.click("书写笔画笔库");
+    r.type_text("画笔 ID", "sample");
+    r.click("另存新画笔");
+    let path = dir.join("content/mcfx-pens/sample.pen.json");
+    let saved = fs::read(&path)?;
+    assert!(!r.app.dirty());
+    let original = r.app.doc["emitters"][0]["source"]["settings"].clone();
+    let mut expected = original.clone();
+    expected["style"] = serde_json::from_slice::<Value>(&saved)?["style"].clone();
+    let preset = pen_assets::presets().remove(0).0;
+    r.click(&preset);
+    assert_ne!(
+        r.app.doc["emitters"][0]["source"]["settings"]["style"],
+        original["style"]
+    );
+    r.click("应用画笔 sample");
+    let recalled = &r.app.doc["emitters"][0]["source"]["settings"];
+    for key in ["write", "points", "count", "smooth"] {
+        assert_eq!(recalled[key], expected[key]);
+    }
+    let typed =
+        |v: &Value| serde_json::from_value::<mcfx::effect::stroke::Style>(v["style"].clone());
+    assert_eq!(typed(recalled)?, typed(&expected)?);
+    r.click(&preset);
+    r.click("更新画笔");
+    assert_eq!(fs::read(&path)?, saved);
+    let snapshot = source_bytes(&r.app.doc)?;
+    r.click("确认更新");
+    assert_ne!(fs::read(&path)?, saved);
+    assert!(source_bytes(&r.app.doc)? == snapshot);
+    assert!(
+        flow::builtin_bytes("press70")?
+            == fs::read(
+                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../examples/press70.mcfx.json")
+            )?
+    );
+    fs::remove_dir_all(dir)?;
     Ok(())
 }

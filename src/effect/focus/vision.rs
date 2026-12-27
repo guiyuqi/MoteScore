@@ -213,6 +213,7 @@ impl Stats {
 
 #[derive(Default)]
 struct Lane {
+    arc_ids: Vec<u32>,
     signature: String,
     emitter: String,
     instance: String,

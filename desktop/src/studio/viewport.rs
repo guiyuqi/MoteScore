@@ -701,6 +701,7 @@ impl Studio {
         self.editor.drag.is_some()
             || self.contact_dragging()
             || self.brush_dragging()
+            || self.pen_dragging()
             || self.dragging_bone()
             || self.motion_dragging()
             || self.mark_dragging()
@@ -991,7 +992,9 @@ impl Studio {
         {
             self.editor.rect = Some(rect);
         }
-        if self.contact_open() && self.sketch.is_none() {
+        if self.pen_open() {
+            self.pen_input(ui, &response);
+        } else if self.contact_open() && self.sketch.is_none() {
             self.contact_input(ui, &response);
         } else if self.focus_open() && self.sketch.is_none() {
             self.vision_navigate(&response);
@@ -1031,7 +1034,7 @@ impl Studio {
             ui,
             rect,
             Scene {
-                painting: self.brush_open(),
+                painting: self.brush_open() || self.pen_open(),
                 effect: &self.effect,
                 tick: self.tick,
                 trail: self.ghost,
@@ -1054,6 +1057,10 @@ impl Studio {
                 elapsed: self.elapsed,
             },
         )?;
+        if self.pen_open() {
+            self.pen_overlay(ui, &response);
+            return Ok(());
+        }
         if self.contact_open() && self.sketch.is_none() {
             self.contact_overlay(ui, rect, camera);
             return Ok(());

@@ -31,6 +31,7 @@ mod motion;
 pub use kinematics::MotionSample;
 pub mod rig;
 pub mod skeleton;
+pub mod stroke;
 pub mod trajectory;
 pub mod weave;
 use geometry::{Geometry, Source};
@@ -286,6 +287,9 @@ struct EmitterIR {
 }
 impl EmitterIR {
     fn selection(&self, tick: u32) -> Selection {
+        if let Some(stroke) = &self.geometry.stroke {
+            return stroke.selection(tick, &self.sampling, self.placement.copies() as usize);
+        }
         self.sampling.select(
             tick,
             self.geometry.samples.len(),
@@ -459,10 +463,10 @@ impl Emitter {
                     .is_none_or(|s| s.settings.paint.is_empty()),
             "该粒子不支持绘色，请切换到支持颜色的粒子"
         );
-        if geometry.skeleton.is_some() {
+        if geometry.skeleton.is_some() || geometry.stroke.is_some() {
             ensure!(
                 kind == Kind::Dust && dust.count == 1,
-                "骨架点线需要单点彩尘"
+                "骨架点线或笔触需要单点彩尘"
             );
         }
         if geometry.spray {
@@ -495,11 +499,16 @@ impl Emitter {
             f.validate()?;
         }
         let mut ir = EmitterIR {
-            brush_signature: format!(
-                "{brush_signature}.{}.{}",
-                geometry.samples.len(),
-                placement.copies()
-            ),
+            brush_signature: if geometry.stroke.is_some() {
+                // Preserve painted arc addresses across changes in point budget.
+                format!("arc.v1.{}", placement.copies())
+            } else {
+                format!(
+                    "{brush_signature}.{}.{}",
+                    geometry.samples.len(),
+                    placement.copies()
+                )
+            },
             accents: None,
             finish: self.finish,
             parent_surface,
@@ -571,13 +580,25 @@ impl Effect {
         let mut mounted = std::collections::HashMap::new();
         let mut rig_work = 80_000_000usize;
         let mut rig_samples = 1_000_000usize;
+        let mut stroke_work = 40_000_000usize;
         for layer in &doc.emitters {
             if let Source::Generator { kind, settings } = &layer.source
-                && kind == "skeleton"
+                && (kind == "skeleton" || kind == "ink_stroke")
             {
-                let rig: skeleton::Skeleton = serde_json::from_value(settings.clone())?;
-                rig.validate(duration)?;
-                let n = rig.count();
+                let (rig, n) = if kind == "ink_stroke" {
+                    let pen: stroke::Stroke = serde_json::from_value(settings.clone())?;
+                    pen.validate(duration)?;
+                    stroke_work = stroke_work
+                        .checked_sub(pen.count * duration as usize)
+                        .context("笔触计算量过大，请减少采样或时长")?;
+                    let Some(rig) = pen.rig else { continue };
+                    (*rig, pen.count)
+                } else {
+                    let rig: skeleton::Skeleton = serde_json::from_value(settings.clone())?;
+                    rig.validate(duration)?;
+                    let n = rig.count();
+                    (rig, n)
+                };
                 if let Some(p) = &rig.plume {
                     rig_work = rig_work
                         .checked_sub(p.work(n, duration))
@@ -1186,6 +1207,11 @@ impl Effect {
                             ..dust
                         },
                     };
+                    if let Some(stroke) = &r.geometry.stroke
+                        && stroke.appearance(tick, index, &mut site.dust)
+                    {
+                        site.index |= PROTECTED_INDEX;
+                    }
                     if keep(&mut site)? {
                         sites.push(site);
                     }

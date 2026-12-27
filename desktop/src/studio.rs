@@ -39,6 +39,9 @@ mod material;
 mod motion_ui;
 mod palette;
 mod particles;
+mod pen;
+mod pen_assets;
+mod pen_examples;
 mod project_ui;
 mod render;
 mod sculpt;
@@ -73,7 +76,22 @@ fn brush_preview(id: &str) -> Option<u32> {
     }
 }
 
+fn pen_preview(id: &str) -> Option<u32> {
+    match id {
+        "lan70" => Some(206),
+        "ye70" => Some(132),
+        "dian_a" | "dian_b" | "dian_c" => Some(141),
+        "line70" => Some(90),
+        "press70" => Some(100),
+        "light70" => Some(98),
+        _ => None,
+    }
+}
+
 fn mirror_preview(id: &str) -> Option<u32> {
+    if let Some(tick) = pen_preview(id) {
+        return Some(tick);
+    }
     if let Some(tick) = brush_preview(id) {
         return Some(tick);
     }
@@ -437,6 +455,7 @@ pub struct Studio {
     point: usize,
     camera: Camera,
     editor: viewport::Editor,
+    pen: pen::Panel,
     sketch: Option<sketch::Sketch>,
     import: import::Import,
     elapsed: u64,
@@ -542,6 +561,7 @@ impl Studio {
             point: 0,
             camera: Camera::default(),
             editor: Default::default(),
+            pen: pen::Panel::new(),
             sketch: None,
             import: Default::default(),
             elapsed: 0,
@@ -586,6 +606,7 @@ impl Studio {
         self.saved.clone_from(&self.snapshot);
         self.contact = Default::default();
         self.focus = Default::default();
+        self.pen = pen::Panel::new();
         self.drag_start = None;
         self.perf = Default::default();
         self.dynamics = Default::default();
@@ -838,6 +859,9 @@ impl Studio {
         self.selected = 0;
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
+        if self.preview_pen(pen_preview(&self.workspace.id)) {
+            return Ok(());
+        }
         if let Some(t) = brush_preview(&self.workspace.id) {
             self.open_brush();
             self.jump(t.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
@@ -1355,6 +1379,7 @@ impl Studio {
         };
         if let Some((doc, namespace, policy)) = src.pop() {
             self.sketch = None;
+            self.pen.reset_drag();
             self.arrange.multi.clear();
             self.tools.clear();
             self.effect = Effect::parse(&doc).unwrap();
@@ -1451,7 +1476,9 @@ impl Studio {
         if self.tab != Tab::Animate || !self.arrange.sheet {
             self.arrange.multi.clear();
         }
-        if self.contact_open() {
+        if self.pen_open() && !(self.tools.load && self.tools.layers) {
+            self.pen_inspect(ui, duration);
+        } else if self.contact_open() {
             self.contact_inspect(ui, duration);
         } else if self.focus_open() {
             self.focus_inspect(ui, duration);
@@ -1525,6 +1552,11 @@ impl Studio {
                     appearance(ui, r, &mut self.running);
                 }
                 layers::shape(ui, r, &mut self.point, self.tick);
+                if r["source"]["kind"] == "ink_stroke" && ui.button("编辑书写笔触").clicked()
+                {
+                    self.open_pen();
+                    return;
+                }
                 if path {
                     if self.tab == Tab::Draw && old_selection != self.selected {
                         self.editor.select_shape();
@@ -1829,7 +1861,9 @@ impl Studio {
             self.stream_shortcuts(ctx);
             self.design_shortcuts(ctx);
             self.glyph_shortcuts(ctx);
-            if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
+            if self.pen_open() {
+                self.pen_space(ctx, duration, looping);
+            } else if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
                 self.toggle(duration, looping);
             }
             if ctx.input(|i| i.key_pressed(egui::Key::ArrowLeft)) {
@@ -1838,7 +1872,8 @@ impl Studio {
             if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
                 self.jump((self.tick + 1).min(duration - 1));
             }
-            if self.sculpting()
+            if !self.pen_open()
+                && self.sculpting()
                 && ctx.input(|i| {
                     i.modifiers.is_none()
                         && (i.key_pressed(egui::Key::K) || i.key_pressed(egui::Key::Delete))
@@ -1988,7 +2023,9 @@ impl Studio {
                 if self.tab == Tab::Animate {
                     ui.spacing_mut().item_spacing.y = 5.;
                 }
-                if self.contact_open() {
+                if self.pen_open() && !(self.tools.load && self.tools.layers) {
+                    self.pen_header(ui);
+                } else if self.contact_open() {
                     self.contact_header(ui);
                 } else if self.focus_open() {
                     self.focus_header(ui);
@@ -2493,13 +2530,25 @@ mod tests {
             let tick = std::env::var("MCFX_TICK")
                 .ok()
                 .and_then(|v| v.parse().ok())
+                .or_else(|| pen_preview(&tab))
                 .or_else(|| focus::vision::preview_tick(&tab))
                 .unwrap_or(85);
             if mirror_preview(&tab).is_some() {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if matches!(mode.as_str(), "brush69" | "brush69-edit") {
+                    if matches!(mode.as_str(), "pen70" | "pen70-edit") {
+                        ensure!(app.preview_pen(Some(tick)), "未找到书写笔触");
+                        if mode == "pen70" {
+                            app.start_render(&ctx);
+                            ensure!(app.render.is_some(), "无法进入笔触渲染");
+                            app.running = false;
+                        } else {
+                            app.pen.preview(
+                                std::env::var("MCFX_PEN_PAGE").as_deref().unwrap_or("shape"),
+                            );
+                        }
+                    } else if matches!(mode.as_str(), "brush69" | "brush69-edit") {
                         app.open_brush();
                         app.jump(tick);
                         if mode == "brush69" {

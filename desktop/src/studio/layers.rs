@@ -25,6 +25,9 @@ const KINDS: [(&str, &str); 19] = [
 ];
 
 fn name(kind: &str) -> &'static str {
+    if kind == "ink_stroke" {
+        return "书写笔触";
+    }
     KINDS
         .iter()
         .find(|(k, _)| *k == kind)
@@ -394,7 +397,7 @@ pub(super) fn shape(ui: &mut Ui, layer: &mut Value, active: &mut usize, tick: u3
     });
     if matches!(
         kind(layer),
-        "skeleton" | "trajectory" | "surface" | "surface_stream"
+        "skeleton" | "trajectory" | "surface" | "surface_stream" | "ink_stroke"
     ) {
         return;
     }
@@ -665,6 +668,10 @@ pub(super) fn density(doc: &mut Value, finer: bool) {
             continue;
         }
         let layer = &mut doc["emitters"][i];
+        if kind(layer) == "ink_stroke" {
+            super::pen::density(layer, finer);
+            continue;
+        }
         if kind(layer) == "skeleton" {
             continue;
         }

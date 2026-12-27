@@ -9,6 +9,7 @@ mod behaviors;
 pub use actions::{ActionClip, PoseAsset};
 mod cache;
 mod patterns;
+mod pens;
 use crate::{
     effect::{Effect, valid_id},
     pack::{self, Artifact, GENERATOR, MANIFEST, hash},
@@ -46,6 +47,7 @@ pub struct Project {
     pub trials: Vec<String>,
     pub behaviors: Vec<String>,
     pub styles: Vec<String>,
+    pub pens: Vec<String>,
     pub items: Vec<String>,
     pub poses: Vec<String>,
     pub legacy: Vec<String>,
@@ -187,6 +189,7 @@ impl Project {
             skills: list(&root, "content/mcfx-skills", ".skill.json")?,
             behaviors: list(&root, "content/mcfx-behaviors", ".behavior.json")?,
             styles: list(&root, "content/mcfx-styles", ".style.json")?,
+            pens: list(&root, "content/mcfx-pens", ".pen.json")?,
             label: c.label.unwrap_or(c.id),
             namespace: c.namespace,
             root,

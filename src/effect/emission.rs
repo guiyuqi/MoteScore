@@ -312,6 +312,26 @@ impl EmitterIR {
                     f(group.len(), group[0].dust);
                 }
             }
+        } else if let Some(stroke) = &self.geometry.stroke
+            && self.show_source()
+            && self.schedule.hits(t)
+        {
+            let selection = self.selection(t);
+            let mut skip = self.relay.skip(t, selection.total);
+            let appearance = ParticleIR {
+                color: self.appearance.color.at(t),
+                scale: self.appearance.scale.at(t),
+                ..self.dust
+            };
+            for copy in 0..self.placement.copies() {
+                for i in selection.indices(copy as usize) {
+                    if !skip() {
+                        let mut dust = appearance;
+                        stroke.appearance(t, i, &mut dust);
+                        f(1, dust);
+                    }
+                }
+            }
         } else if self.show_source() && self.schedule.hits(t) {
             f(
                 self.selection(t).total - self.relay.given(t),
@@ -405,6 +425,9 @@ impl EmitterIR {
         }
     }
     pub(super) fn local_point(&self, tick: u32, index: usize) -> Vec3 {
+        if let Some(pen) = &self.geometry.stroke {
+            return pen.point(tick, index, &self.geometry.samples);
+        }
         if let Some(sk) = &self.geometry.skeleton {
             return sk.frames[tick as usize].dots[index];
         }

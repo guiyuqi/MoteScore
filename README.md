@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.69.1 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.70.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.69.1，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.70.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.70 · 在三维视口里写出一朵兰花
+
+打开「空白造型 → 形状 → 书写笔」，拖出第一条弧线。双击修线，拖动底部时间轴上的金点改变收笔时间。打开「墨境 · 幽兰」，先选第 206 刻的长叶，再试着把一片花瓣的起笔时间向前移。按 F6 查看整段运动。
+
+[书写笔与画笔库](docs/PEN.md) · [幽兰、一叶、点睛与三项练习](examples/PEN70.md) · [采样和笔触数据](docs/STROKE-ENGINE.md) · [0.69.1 系统 I/O 与呈现诊断](docs/IO.md)
+
+![幽兰的书写时间轴与叶片控制点](docs/images/pen70.png)
 
 ## 墨境 · 点睛与留白
 

@@ -44,6 +44,8 @@ impl Studio {
         {
             self.focus_node(Node::Layer(root));
         }
+        self.pen.open = false;
+        self.pen.reset_drag();
         self.focus.open = false;
         self.contact = Default::default();
         self.tab = tab;
@@ -228,12 +230,15 @@ impl Studio {
             self.export_tools(ui);
         });
     }
-    fn export_tools(&mut self, ui: &mut Ui) {
+    pub(super) fn export_tools(&mut self, ui: &mut Ui) {
         ui.add_enabled_ui(self.exporting.is_none(), |ui| {
-            if ui.button("保存副本").clicked() {
+            if assembly::button(ui, "保存副本") {
                 self.save_button(true);
             }
-            if accent(ui, "独立导出") {
+            if assembly::hit(
+                ui.add(Button::new(RichText::new("独立导出").color(INK).strong()).fill(MINT)),
+                "独立导出",
+            ) {
                 self.export();
             }
         });
@@ -441,8 +446,10 @@ impl Studio {
                             }
                             Tab::Bones=>self.rig_ribbon(ui),
                             Tab::Ink=>self.ink_ribbon(ui),
+                            Tab::Draw if self.pen_open()=>self.pen_ribbon(ui),
                             Tab::Draw => {
                                 group(ui, "空间造型", |ui| {
+                                    if assembly::button(ui, "书写笔"){ self.open_pen(); }
                                     if ui.button("组合造型").clicked(){self.assemble();}
                                     ui.menu_button("形变曲面",|ui|{
                                         for form in mcfx::effect::morph::Form::ALL {

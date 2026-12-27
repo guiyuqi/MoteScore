@@ -106,6 +106,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "lan70",
+        "墨境 · 幽兰",
+        include_bytes!("../../../examples/lan70.mcfx.json"),
+    ),
+    (
+        "ye70",
+        "墨境 · 一叶",
+        include_bytes!("../../../examples/ye70.mcfx.json"),
+    ),
+    (
+        "dian_a",
+        "点睛 · 原版",
+        include_bytes!("../../../examples/dian_a.mcfx.json"),
+    ),
+    (
+        "dian_b",
+        "点睛 · 笔触造型",
+        include_bytes!("../../../examples/dian_b.mcfx.json"),
+    ),
+    (
+        "dian_c",
+        "点睛 · 动态书写",
+        include_bytes!("../../../examples/dian_c.mcfx.json"),
+    ),
+    (
+        "line70",
+        "一笔成线",
+        include_bytes!("../../../examples/line70.mcfx.json"),
+    ),
+    (
+        "press70",
+        "提按有致",
+        include_bytes!("../../../examples/press70.mcfx.json"),
+    ),
+    (
+        "light70",
+        "落笔生辉",
+        include_bytes!("../../../examples/light70.mcfx.json"),
+    ),
+    (
         "dian69",
         "墨境 · 点睛",
         include_bytes!("../../../examples/dian69.mcfx.json"),

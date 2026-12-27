@@ -972,3 +972,19 @@ Java 1.21.8，默认 G1 服务端与客户端。每件作品从正面、侧面�
 同一批数据包按正序、逆序各跑一遍。点睛和留白正面共 4 轮，15,952 包，最长间隔 59.502 ms，最长帧 12.704 ms。三件练习在侧面及近景共 12 轮，18,120 包，最长间隔 67.462 ms，最长帧 14.066 ms。复测未再超限，保留首测三次告警，播放稳定性仍需跟踪。
 
 正式逐刻与实时共 104 轮、35,920 刻、601,112 包。视频另取 10 段近景逐刻实拍拼成 320 帧，不用视频推算实时流畅度。两个服务端进程分别核对时钟。排除两次机位终检超时和一次人工暂停的片段，原始记录仍保存在 server-clock。专用客户端与预览服已退出，控制包、灯光、选中项与原实验室 424 个文件均通过复核。独立重建的画廊与原画廊逐字节一致。Chromium 和 Windows Edge 验证了机位切换、导航、警告定位与视频播放。
+
+## 0.70　笔迹与书写时钟
+
+- 从空白造型通过 egui 事件生成「幽兰」「一叶」「点睛」A/B/C 和三个练习。保存和独立导出后，逐字节核对八份源文件。另测自由手绘、四个平面与曲面、修线、撤销、画笔库和时间轴。重开样例须落在有效画面，切页不得擅改源文件。
+- 点睛 A 要与原版仅差 ID 和名称。B/C 只改书写参数，对照起笔、笔尖、成形后的位置和颜色。叠加笔迹占用共享预算时，分开核对物理轨迹、事件、碰撞与视觉实例。
+- 每组在四机位采 27 刻，各做精确和实时两种播放。每轮包含 80 刻尾段。按原版点睛的同刻同机位保留 108 帧参照。精确模式逐刻核对收包，实时模式保留所有告警和复测。短片逐刻复核 320 帧，不将拼接速度作为客户端帧率。
+- 复用旧包时在相应组的 legacy 目录按摘要归档，持续核对旧版数据。先运行 Studio 和引擎的创作回归，再在已导入实机档案的工作区校验账本。
+
+```bash
+cargo test --locked --manifest-path desktop/Cargo.toml -- pen70 writing70
+cargo test --locked --test stroke70 --test art70 --test brush
+MCFX_PEN_STUDY="$PWD/dist/studies/pen70" MCFX_BRUSH_STUDY="$PWD/dist/studies/brush69" \
+  cargo test --locked --test wings -- pen70 brush69
+MCFX_IO_STUDY="$PWD/dist/studies/io691/summary.json" \
+  cargo test --locked --manifest-path desktop/Cargo.toml -- io_report_checks
+```
