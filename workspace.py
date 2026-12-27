@@ -129,6 +129,7 @@ def windows_guide(path):
                 "本工具包中，往期画廊链接打开实机短片，所有作品均可在 Studio 里编辑。\n\n" + text)
     for group in ("rig", "choreo", "retarget", "pose", "plume", "feather", "fall","wind","mirror","contact","eaves","bamboo","lotus","blossom","twins65"):
         text = text.replace(f"../dist/studies/{group}/gallery/", f"../observation/{group}/")
+    text = text.replace("../dist/studies/stability/", "../observation/stability/")
     text = text.replace("../dist/studies/memory/", "../observation/memory/").replace("../observer-adapter/DEPLOYMENT.md", "DEPLOYMENT.md")
     text = text.replace("../observer-adapter/MEMORY.md", "MEMORY.md")
     text = text.replace("](PUBLISH.md)", "](../PUBLISH.md)")
@@ -322,6 +323,11 @@ def windows_bundle(args):
         files[f"observation/mirror/{frame}"] = dist / "studies/mirror/gallery" / frame
     for name in ("index.html", "README.md", "summary.json"):
         files["observation/memory/" + name] = dist / "studies/memory" / name
+    for name in ("index.html","summary.json"):
+        files["observation/stability/" + name] = dist / "studies/stability" / name
+    for name in ("playback-0650.json", "playback-0651.json", "playback-0651-interrupted.json"):
+        files["docs/" + name] = ROOT / "docs" / name
+    files["docs/STABILITY.md"] = ROOT / "docs/STABILITY.md"
     gallery_dir = dist / "studies/twins65/gallery"
     for name in ("index.html", "twins65.mp4"):
         files["observation/twins65/" + name] = gallery_dir / name
@@ -584,7 +590,7 @@ def windows_bundle(args):
                             f'<p>工具包保留了往期实机短片。多机位原始记录保存在开发工作区 '
                             f'<code>dist/studies/{group}/gallery/</code>。</p></body></html>')
                     z.writestr(f"observation/{group}/index.html", page)
-                if name in ("docs/COMPACT.md","docs/GROUP-EDIT.md","docs/EVENT-GROUPS.md","examples/TWINS65.md","docs/EVENT-ANIMATION.md","docs/CLIP-EDIT.md","examples/BLOSSOM.md","docs/EVENT-PATTERN.md","examples/LOTUS.md","docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
+                if name in ("docs/STABILITY.md","docs/COMPACT.md","docs/GROUP-EDIT.md","docs/EVENT-GROUPS.md","examples/TWINS65.md","docs/EVENT-ANIMATION.md","docs/CLIP-EDIT.md","examples/BLOSSOM.md","docs/EVENT-PATTERN.md","examples/LOTUS.md","docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
                     z.writestr(name, windows_guide(path))
                 elif name == "docs/GAME-RUNTIME.md":
                     notes = path.read_text(encoding="utf-8")

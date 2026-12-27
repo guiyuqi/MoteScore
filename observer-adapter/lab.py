@@ -197,6 +197,7 @@ def wait_log(offset, pattern, timeout=180):
 # Opt-in experiment treatments. Never rewrite global Java options.
 JVM_PRESETS = {
     "default": ("-Xms512M", "-Xmx3072M"),
+    "defer": ("-Xms512M", "-Xmx3072M", "-XX:-ClassUnloadingWithConcurrentMark"),
     "warm": ("-Xms1536M", "-Xmx3072M"),
     "fixed": ("-Xms3072M", "-Xmx3072M"),
     "latency": ("-Xms512M", "-Xmx3072M", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=40"),

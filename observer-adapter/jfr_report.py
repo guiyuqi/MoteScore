@@ -7,6 +7,7 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
+import re
 import statistics
 import subprocess
 import sys
@@ -128,6 +129,37 @@ def audit(path, sources):
     output=path.with_suffix(".evidence.json")
     output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
     return output,report
+
+
+def server_stacks(path, begin, end):
+    """Inspect in-window sample *starts*. Retain a one-second shoulder on either side."""
+    reader=Path(__file__).with_name("probe")/"JfrWindows.java"
+    result=subprocess.run(["java","-Xmx256m",str(reader),str(path.resolve()),str(begin),str(end)],
+                          check=True,stdout=subprocess.PIPE,text=True,timeout=120)
+    return stack_windows(result.stdout.splitlines(),begin,end)
+
+
+def stack_windows(lines, begin, end):
+    groups={name:Counter() for name in ("before","within","after")}
+    samples=Counter()
+    earliest={}
+    for line in lines:
+        timestamp,kind,frames=line.split("\t")
+        t=int(timestamp)
+        if not begin-1_000_000_000<=t<end+1_000_000_000:
+            raise ValueError("JFR 栈采样超出诊断窗口")
+        segment="before" if t<begin else "after" if t>=end else "within"
+        if kind in ("jdk.ExecutionSample","jdk.NativeMethodSample"):
+            samples[segment]+=1
+        frames=re.sub(r"0x[0-9a-fA-F]{6,}", "hidden", frames)
+        label=(segment,kind,frames)
+        earliest[label]=min(earliest.get(label,t),t)
+        groups[segment][(kind,frames)]+=1
+    return {key:dict(samples=samples[key],events=sum(items.values()),
+                     examples=[dict(type=k[0],methods=k[1].split(" > ") if k[1] else [],count=count,
+                                    firstOffsetMs=round((earliest[(key,)+k]-begin)/1e6,3))
+                               for k,count in items.most_common(8)])
+            for key,items in groups.items()}
 
 
 if __name__=="__main__":

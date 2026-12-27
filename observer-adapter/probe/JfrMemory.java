@@ -39,6 +39,22 @@ final class JfrMemory {
                         label=e.getString("name");
                         id=e.getLong("gcId");
                     }
+                    case "jdk.ClassLoadingStatistics" -> {
+                        label="unloaded";
+                        value=e.getLong("unloadedClassCount");
+                    }
+                    case "jdk.MetaspaceSummary", "jdk.GCHeapSummary" -> {
+                        if (!"After GC".equals(e.getString("when"))) continue;
+                        id=e.getLong("gcId");
+                        if ("jdk.MetaspaceSummary".equals(name)) {
+                            label="metaspace";
+                            RecordedObject pool=e.getValue("metaspace");
+                            value=pool.getLong("used");
+                        } else {
+                            label="heap";
+                            value=e.getLong("heapUsed");
+                        }
+                    }
                     case "jdk.EvacuationInformation" -> {
                         label="copied";
                         id=e.getLong("gcId");

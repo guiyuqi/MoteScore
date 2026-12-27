@@ -31,10 +31,12 @@ def progress(msg):
 
 
 def plan_for(sources, preset, mode, minutes, view, aim, tail):
-    if preset not in lab.JVM_PRESETS or mode not in ("clean", "existing"):
+    if preset not in lab.JVM_PRESETS or mode not in ("clean", "existing", "reload"):
         raise ValueError("未知服务器环境")
-    if not 1 <= minutes <= 30 or not 1 <= len(sources) <= 3:
-        raise ValueError("内存对照需 1 至 3 个独立作品，目标时长 1 至 30 分钟")
+    if mode == "reload" and len(sources) != 1:
+        raise ValueError("逐轮重载实验需要恰好一个作品，与单包常驻对照")
+    if not 1 <= minutes <= 60 or not 1 <= len(sources) <= 3:
+        raise ValueError("内存对照需 1 至 3 个独立作品，目标时长 1 至 60 分钟")
     if view not in lab.VIEWS or not -64 <= aim <= 128:
         raise ValueError("无效机位或视角")
     packs = [lab.pack_info(p) for p in sources]
@@ -105,6 +107,51 @@ def monitor(pid, out):
         raise errors[0]
 
 
+def intact_jfr(path):
+    """Check complete on-disk JFR chunks before releasing the server copy."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    size=path.stat().st_size
+    with path.open("rb") as stream:
+        while stream.tell()<size:
+            header=stream.read(68)
+            chunk=int.from_bytes(header[8:16],"big")
+            if len(header)!=68 or header[:4]!=b"FLR\0" or chunk<68:
+                return False
+            stream.seek(chunk-68,1)
+        return size>0 and stream.tell()==size
+
+
+def archive_trial(base,out):
+    """Archive a stopped, private JVM. Never overwrite a capture or incomplete dump."""
+    if lab.running():
+        raise RuntimeError("专用服仍在运行，保留现场")
+    def preserve(src,dest):
+        if src.is_symlink() or not src.is_file():
+            raise ValueError("实验记录不是普通文件")
+        # Both directories are on the same filesystem. Atomic creation
+        # avoids destroying either copy on interruption or storage pressure.
+        os.link(src,dest)
+    for pattern in ("mcfx-clock.tsv","mcfx-gc.log*","mcfx-memory.log*","logs/latest.log",
+                    "mcfx-session.jfr","mcfx-exit.jfr"):
+        for file in base.glob(pattern):
+            preserve(file,out/file.name)
+    primary,backup=out/"mcfx-session.jfr",out/"mcfx-exit.jfr"
+    source=primary if intact_jfr(primary) else backup
+    if not intact_jfr(source):
+        raise RuntimeError("两份 JFR 均缺失或未写完，保留现场")
+    for name in ("mcfx-clock.tsv","mcfx-gc.log","mcfx-memory.log","host.jsonl","jvm.json"):
+        if not (out/name).is_file() or not (out/name).stat().st_size:
+            raise RuntimeError(f"缺少 {name}，保留现场")
+    vm=json.loads((out/"jvm.json").read_bytes())
+    with (out/"mcfx-clock.tsv").open() as log:
+        if log.readline().strip()!="clock 2" or log.readline().split()!=["proc",str(vm["pid"]),"main1"]:
+            raise RuntimeError("时钟记录与 JVM 不匹配，保留现场")
+    preserve(source,out/"lab.jfr")
+    checkpoint.save(out/"archive.json",dict(recording=source.name,sha256=checkpoint.sha(source)))
+    return source.name
+
+
 @contextmanager
 def sandbox(out, plan, seed):
     """Private disposable copy. Never use the original server as a rollback target."""
@@ -148,15 +195,26 @@ def sandbox(out, plan, seed):
                 lab.ensure_owner()
                 try:
                     if (base/"mcfx-clock.tsv").exists():
-                        snapshot = clocktrace.snapshot_jfr(base, "session")
-                        snapshot.replace(out/"lab.jfr")
+                        clocktrace.snapshot_jfr(base, "session")
+                except Exception as exc:
+                    progress(f"收尾快照失败，检查退出时的独立录制。{exc}")
                 finally:
                     lab.stop()
-            for pattern in ("mcfx-clock.tsv","mcfx-gc.log*","mcfx-memory.log*","logs/latest.log"):
-                for file in base.glob(pattern):
-                    file.replace(out/file.name)
-            if ok and not lab.running():
-                shutil.rmtree(base)
+            if ok or (out/"jvm.json").is_file():
+                try:
+                    recording=archive_trial(base,out)
+                    progress(f"已保存 {recording} 与服务端时钟、回收日志")
+                except Exception as exc:
+                    if ok:
+                        raise
+                    progress(f"中断后未能完整封存，保留现场。{exc}")
+                else:
+                    if ok:
+                        shutil.rmtree(base)
+                    else:
+                        count=len(list(out.glob("live-*/checked.json")))
+                        if 0<count<len(plan["sequence"]):
+                            checkpoint.save(out/"interrupted.json",dict(plays=count))
         finally:
             lab.ROOT,lab.PACK,lab.LOG = original
 
@@ -208,13 +266,16 @@ def collect(out, plan, builds, oracle=None):
                     or max(a for a,b in expected)!=info["costs"]["peak_sites"]):
                 raise ValueError("逐刻基准与作品命令总数、峰值或时长不符")
         checkpoint.save(out/"reference.json", oracle)
+        if plan["mode"] == "reload":
+            # Keep boot and exact calibration identical to single-pack clean.
+            deployment = residency.Deployment("reload", builds, out)
         time.sleep(2)
         for n,i in enumerate(plan["sequence"]):
             path,info = builds[i]
             dest = out/f"live-{n:03}"
             receipt = deployment.select(path,info)
-            if receipt["reloaded"]:
-                raise RuntimeError("常驻包在长测过程中意外重载")
+            if receipt["reloaded"] != (plan["mode"] == "reload") or receipt["changed"]:
+                raise RuntimeError("播放前的重载策略或包内容不符合实验条件")
             data = sampling.capture_pass(view, aim, info, [], plan["length"], dest, True)
             residency.annotate(data, receipt, dest)
             row = checked(data, plan, i, oracle[i])
@@ -235,7 +296,7 @@ def run(plan, sources, out, oracle=None):
         checkpoint.snapshot(source,target,info["sha256"])
         builds.append((target,info))
     checkpoint.require_space(out, len(plan["sequence"])*plan["length"]*16000)
-    values = dict(MCFX_TIMING="1", MCFX_MEMORY="1", MCFX_JFR="1",
+    values = dict(MCFX_TIMING="1", MCFX_MEMORY="1", MCFX_JFR="1", MCFX_MEMORY_EXIT_DUMP="1",
                   MCFX_AVOID_SAVE="1", MCFX_PROBE_BASIC="0")
     previous = {k:os.environ.get(k) for k in values}
     try:
@@ -274,7 +335,7 @@ def matrix_choices(text, preset, mode):
     selected=[]
     for cell in text.split(","):
         env,sep,jvm=cell.partition(":")
-        if not sep or env not in ("clean","existing") or jvm not in lab.JVM_PRESETS:
+        if not sep or env not in ("clean","existing","reload") or jvm not in lab.JVM_PRESETS:
             raise ValueError("无效的对照配置，格式如 existing:default,clean:latency")
         selected.append((env,jvm))
     if not 1<=len(selected)<=12:
@@ -327,15 +388,20 @@ def main(argv):
     import memory_report
     p=argparse.ArgumentParser(description="在隔离场地进行服务端内存和播放稳定性长测")
     p.add_argument("packs",type=Path,nargs="*",help="1–3 个可信的独立效果 ZIP")
-    p.add_argument("--minutes",type=int,default=5)
+    duration=p.add_mutually_exclusive_group()
+    duration.add_argument("--minutes",type=int,help="1–60 分钟，默认 5 分钟")
+    duration.add_argument("--level",choices=("quick","standard","long","hour"),
+                          help="快速 3 分钟、标准 15 分钟、长测 30 分钟、长测 60 分钟")
     p.add_argument("--jvm",choices=lab.JVM_PRESETS)
-    p.add_argument("--mode",choices=("clean","existing"))
+    p.add_argument("--mode",choices=("clean","existing","reload"))
     p.add_argument("--matrix",help="逐组重启实验服，如 existing:default,clean:default,clean:latency")
     p.add_argument("--resume",type=Path,help="继续中断的对照矩阵，未完成的 JVM 组将整体重测")
     p.add_argument("--view",choices=lab.VIEWS,default="side")
     p.add_argument("--aim",type=float,default=3.15)
     p.add_argument("--tail",type=int,default=80)
     args=p.parse_args(argv)
+    args.minutes = dict(quick=3,standard=15,long=30,hour=60).get(args.level,
+                   5 if args.minutes is None else args.minutes)
     if args.resume and not (len(argv)==2 and argv[0]=="--resume"):
         p.error("续测只接受 --resume 批次目录")
     if lab.ROOT!=lab.HOME_LAB:

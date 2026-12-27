@@ -1,4 +1,4 @@
-# MCFX Studio 0.65.0 · 快速上手
+# MCFX Studio 0.65.1 · 快速上手
 
 适用于 Windows x64 和 Minecraft Java 1.21.8。编辑器需要可用的图形驱动，游戏只需原版数据包。
 
@@ -20,6 +20,8 @@
 [编排与预算](docs/EVENT-GROUPS.md) · [视口操作](docs/GROUP-EDIT.md) · [从空白画布做起](examples/TWINS65.md) · [四机位对照](observation/twins65/index.html) · [并蒂短片](observation/twins65/twins65.mp4)
 
 ### 播放偶尔停顿时
+
+打开「预算」页，在「Observer · 服务端内存与播放告警」点「内置长期对照」。展开某组「追赶、内存与回收阶段」可区分播放前和播放期间的完整回收。相同作品的命令数量一致时，仍可能遇到客户端长帧。点开[长期报告](observation/stability/index.html)看发生在哪一轮。详见[如何排查一次停顿](docs/STABILITY.md)。
 
 先在「预算 → 加载成本与轻量导出」比较两种输出。需要排查实际播放时，选择「预算 → Observer · 服务端内存与播放告警」并点「读取内存实验」，查看本次对照记录。单击打开 [逐轮实测](observation/memory/index.html)，也可阅读 [轻量导出指南](docs/COMPACT.md) 和 [实验环境配置](docs/MEMORY.md)。
 

@@ -34,7 +34,12 @@ def jvm_options(root, jar):
     if os.getenv("MCFX_JFR") == "1":
         if os.getenv("MCFX_PROBE_BASIC") == "1":
             raise ValueError("JFR 需要主线程探针与时钟锚点")
-        window = "maxage=40m,maxsize=128m" if memory else "maxage=2m,maxsize=64m"
+        # Include startup, checks, per-round resets and reloads. Full JFR
+        # coverage is still verified for every measured round after shutdown.
+        window = "maxage=3h,maxsize=256m" if memory else "maxage=2m,maxsize=64m"
+        if memory and os.getenv("MCFX_MEMORY_EXIT_DUMP") == "1":
+            # Dedicated memory trials only, in their own fresh server cwd.
+            window += ",dumponexit=true,filename=mcfx-exit.jfr"
         options.append("-XX:StartFlightRecording=name=mcfx,settings=profile,disk=true," + window)
     return options
 
