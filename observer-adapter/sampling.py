@@ -355,14 +355,14 @@ def session(plan, tmp, *, persist=False):
                 lab.position(views[0], plan["aim"])
 
 
-def capture_pass(view, aim, info, shots, length, dest, live):
+def capture_pass(view, aim, info, shots, length, dest, live, *, treatment=None):
     inspector = review.connect(view, aim)
     for attempt in range(2):
         before = inspector.state()
         try:
             if not before["window"]["mouseWidth"]:
                 raise RuntimeError("观察窗口已最小化")
-            data = record(info, "live" if live else "exact", [] if live else shots, length, dest)
+            data = record(info, "live" if live else "exact", [] if live else shots, length, dest, **({"treatment": treatment} if treatment else {}))
             break
         except RuntimeError:
             if attempt or dest.exists() or inspector.state()["window"]["mouseWidth"]:

@@ -1,4 +1,4 @@
-# MCFX Studio 0.66.0 · 快速上手
+# MCFX Studio 0.66.1 · 快速上手
 
 适用于 Windows x64 和 Minecraft Java 1.21.8。编辑器需要可用的图形驱动，游戏只需原版数据包。
 
@@ -800,3 +800,7 @@
 ### 本版实机记录
 
 [逐轮播放摘要](docs/playback-0660.json)保留了 32 轮实时首测和 12 轮复测的实际数据。[长期对照](observation/stability/index.html)和[诊断指南](docs/STABILITY.md)用于分辨重载等待、收包超限和客户端长帧。
+
+## 查阅客户端播放记录
+
+在「预算」内展开「Observer · 客户端长帧与收包」，留空路径后点「读取客户端对照」。展开每一组，查看正常播放、空场、只收包和本地重放的差异。也可以打开[完整离线报告](observation/client67/index.html)或阅读[测试方法](docs/CLIENT-JVM.md)。这些数据只描述测试机上的历史录制。

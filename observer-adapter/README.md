@@ -30,3 +30,17 @@ do
 done
 python3 -m unittest discover -s ../servers/observer -p 'test_memory.py'
 ```
+
+## 0.66.1 客户端对照
+
+[客户端 JVM 对照](../docs/CLIENT-JVM.md)记录了专用端的启动方法和离线复算步骤。除本目录的服务端计时适配外，还需同步以下文件。客户端对照沿用完整工作区的 `review`、`stalls`、`frames` 和 Observer 采集模组。
+
+工作区入口对 `client-study` 使用 `os.execv`，让采集程序处理 Ctrl+C 并完成 JVM 归档。若外部工作区的旧入口仍用 `subprocess.run` 启动，长测请直接运行 `python3 ../servers/observer/main.py client-study`。另一个终端可加 `--status 批次编号` 查询进度。
+
+```sh
+for f in client.py client.ps1 client_jvm.py client_study.py client_report.py client-study.html safepoint.py probe/ClientFlight.java test_client_jvm.py test_client_study.py main.py sampling.py
+do
+    cmp "observer-adapter/$f" "../servers/observer/$f" || exit 1
+done
+python3 -m unittest discover -s ../servers/observer -p 'test_client*.py'
+```

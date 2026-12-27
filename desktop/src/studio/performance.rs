@@ -8,6 +8,7 @@ use mcfx::{
     quality::{Band, Mode, Quality, totals},
 };
 use serde_json::Value;
+mod client_jvm;
 mod memory;
 const ABYSS_PROFILE: &[u8] = include_bytes!("../../../examples/profiles/abyss.budget.json");
 const AMBER: Color32 = Color32::from_rgb(255, 193, 109);
@@ -27,6 +28,7 @@ pub(super) struct Controls {
     pub forecast: Option<Forecast>,
     pub error: Option<String>,
     memory: memory::Viewer,
+    client_jvm: client_jvm::Viewer,
     load: Option<Value>,
     pending_load: Option<std::sync::mpsc::Receiver<Result<Value>>>,
 }
@@ -42,6 +44,7 @@ impl Default for Controls {
             forecast: None,
             error: None,
             memory: memory::Viewer::default(),
+            client_jvm: client_jvm::Viewer::default(),
             load: None,
             pending_load: None,
         }
@@ -260,6 +263,9 @@ impl Studio {
             super::palette::breakdown(ui, data);
         }
         ui.collapsing("加载成本与轻量导出", |ui| self.load_comparison(ui));
+        ui.collapsing("Observer · 客户端长帧与收包", |ui| {
+            self.perf.client_jvm.show(ui)
+        });
         ui.collapsing("Observer · 服务端内存与播放告警", |ui| {
             self.perf.memory.show(ui)
         });

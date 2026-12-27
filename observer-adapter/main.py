@@ -10,12 +10,19 @@ import sys
 import zipfile
 
 import client
+import client_jvm
 import batch
 import lab
 import review
 
 
 def main():
+    if sys.argv[1:2] == ["client-report"]:
+        import client_report
+        return client_report.main(sys.argv[2:])
+    if sys.argv[1:2] == ["client-study"]:
+        import client_study
+        return client_study.main(sys.argv[2:])
     if sys.argv[1:2] == ["memory"]:
         import memory_lab
         return memory_lab.main(sys.argv[2:])
@@ -35,6 +42,8 @@ def main():
     parser.add_argument("--times", help="相对播放开始的秒数，逗号分隔")
     parser.add_argument("--ticks", help="profile 精确截图的零基 Tick，逗号分隔")
     parser.add_argument("--fresh", action="store_true", help="MCFX_PREVIEW=1 下用当前 ZIP 建立隔离场地，仅首次 start")
+    parser.add_argument("--client-jvm", choices=client_jvm.PRESETS,
+                        help="client 专用播放配置，只对本次新启动的观察者生效，不启用详细记录")
     parser.add_argument("--jvm", choices=lab.JVM_PRESETS, help="专用实验服初始堆和回收器配置，仅用于 start")
     parser.add_argument("--jfr", action="store_true", help="start --timing 时启用滚动 JFR")
     parser.add_argument("--deployment", choices=("auto", "reload", "resident"),
@@ -60,6 +69,8 @@ def main():
                         help="仅从专用 Observer 已打开的单人世界读取，不连接实验服")
     parser.add_argument("--middle", type=Path, help="profile 两个 ZIP 中间加入一个独立对照包，按 A/B/C 顺序采样")
     args = parser.parse_args()
+    if args.client_jvm and args.action != "client":
+        parser.error("--client-jvm 仅用于 client")
     if args.deployment and (args.action != "profile" or args.resume):
         parser.error("--deployment 只用于新 profile，续测沿用原始条件")
     if args.fresh and (args.action != "start" or not args.pack or lab.ROOT != lab.PREVIEW):
@@ -216,6 +227,9 @@ def main():
             import terrain
             return terrain.capture(args.region, args.local_world)
         if action == "client":
+            if args.client_jvm:
+                vm = client_jvm.launch(args.client_jvm, detailed=False, jfr=False, playback=True)
+                return dict(client=client.Inspector().state(), jvm=vm)
             return client.ensure().state()
         if action == "stop":
             return lab.stop()

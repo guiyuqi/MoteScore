@@ -115,7 +115,7 @@ struct Host {
     rss: f64,
 }
 
-fn builtin(folder: &str) -> Result<PathBuf> {
+pub(super) fn builtin(folder: &str) -> Result<PathBuf> {
     let name = format!("{folder}/summary.json");
     let packaged = std::env::current_exe()?
         .with_file_name("observation")

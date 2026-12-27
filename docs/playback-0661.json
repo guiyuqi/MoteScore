@@ -1,0 +1,5897 @@
+{
+  "version": "0.66.1",
+  "minecraft": "1.21.8",
+  "source": "deng66",
+  "warmupExcluded": true,
+  "frameMs": 50,
+  "intervalMs": 100,
+  "summarySha256": "eba23dba325faa7f796967479421ccfbc29f1e2356fa6bc6f6da83de3f7f7af7",
+  "pageSha256": "6ab684d2f3a498b11570869f34a1c99d29eb3433e2d1861a865d188863ccbf33",
+  "groups": [
+    {
+      "label": "default · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 0,
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "fingerprints": {
+        "raw": "df7ff6e82346b0236eec79c2bc8b7b935f36036bc78e6e807dadf0fcea3b2637",
+        "archive": "d608d7d55b882c573336b30f2cf5ff42053e7a670baf15d210e3118bb7ff0b50"
+      },
+      "gcMax": 15.196,
+      "gcCount": 10,
+      "gcKinds": {
+        "Mixed": 3,
+        "Young": 3,
+        "Remark": 2,
+        "Cleanup": 2
+      },
+      "gcOverlap": 0,
+      "gcParts": {
+        "classUnloadingMs": 13.029,
+        "fullCleanupMs": null,
+        "cleaningMs": 10.176,
+        "evacuationMs": 6.2,
+        "objectCopyMs": 5.9
+      },
+      "maxGap": 74.409,
+      "maxQueue": 27.004,
+      "peakHeapMiB": 485.4,
+      "stats": {
+        "count": 14989,
+        "seconds": 127.849,
+        "fps": 117.24,
+        "p95": 10.467,
+        "p99": 11.702,
+        "p999": 13.621,
+        "worst": 49.894,
+        "low": 77.41,
+        "over": [
+          0,
+          0,
+          0
+        ]
+      },
+      "warmup": {
+        "stats": {
+          "count": 1888,
+          "seconds": 15.955,
+          "fps": 118.33,
+          "p95": 10.013,
+          "p99": 10.697,
+          "p999": 11.631,
+          "worst": 11.886,
+          "low": 90.18,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": []
+      },
+      "modes": {
+        "blank": {
+          "count": 3776,
+          "seconds": 31.974,
+          "fps": 118.1,
+          "p95": 9.882,
+          "p99": 10.558,
+          "p999": 11.702,
+          "worst": 12.563,
+          "low": 91.24,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "receive": {
+          "count": 3755,
+          "seconds": 31.938,
+          "fps": 117.57,
+          "p95": 10.081,
+          "p99": 11.065,
+          "p999": 13.037,
+          "worst": 19.476,
+          "low": 84.04,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "record": {
+          "count": 1859,
+          "seconds": 15.956,
+          "fps": 116.51,
+          "p95": 11.075,
+          "p99": 12.152,
+          "p999": 13.514,
+          "worst": 13.665,
+          "low": 79.12,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "local": {
+          "count": 1888,
+          "seconds": 16.006,
+          "fps": 117.96,
+          "p95": 10.23,
+          "p99": 11.048,
+          "p999": 12.294,
+          "worst": 15.059,
+          "low": 85.73,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "play": {
+          "count": 3711,
+          "seconds": 31.975,
+          "fps": 116.06,
+          "p95": 11.112,
+          "p99": 12.645,
+          "p999": 15.72,
+          "worst": 49.894,
+          "low": 67.52,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runs": 8,
+      "incidents": [],
+      "gaps": [],
+      "profile": {
+        "preset": "default",
+        "detailed": true,
+        "jfr": true
+      },
+      "flight": {
+        "unloaded": 0,
+        "heap": {
+          "first": 263.0984,
+          "peak": 263.4371,
+          "last": 256.4482
+        },
+        "metaspace": {
+          "first": 128.6449,
+          "peak": 128.7765,
+          "last": 128.7765
+        },
+        "allocationMiB": 1282.43
+      }
+    },
+    {
+      "label": "warm · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 1,
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "fingerprints": {
+        "raw": "46ec0866eb665e86939549a66b61064f0ce0eec4a942cb2c6487b4998a500d55",
+        "archive": "1b6c091f81d668ee4d1bd8a5fc6cf1b2a642737492c41ec5ea8977cb9f7c98ca"
+      },
+      "gcMax": 127.155,
+      "gcCount": 5,
+      "gcKinds": {
+        "Young": 3,
+        "Remark": 1,
+        "Cleanup": 1
+      },
+      "gcOverlap": 1,
+      "gcParts": {
+        "classUnloadingMs": 125.772,
+        "fullCleanupMs": null,
+        "cleaningMs": 119.151,
+        "evacuationMs": 7.3,
+        "objectCopyMs": 5.9
+      },
+      "maxGap": 221.973,
+      "maxQueue": 9.695,
+      "peakHeapMiB": 860.4,
+      "stats": {
+        "count": 15100,
+        "seconds": 127.778,
+        "fps": 118.17,
+        "p95": 9.97,
+        "p99": 10.741,
+        "p999": 11.713,
+        "worst": 138.191,
+        "low": 82.64,
+        "over": [
+          1,
+          1,
+          0
+        ]
+      },
+      "warmup": {
+        "stats": {
+          "count": 1874,
+          "seconds": 15.974,
+          "fps": 117.31,
+          "p95": 11.091,
+          "p99": 12.557,
+          "p999": 14.367,
+          "worst": 14.412,
+          "low": 75.18,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": []
+      },
+      "modes": {
+        "blank": {
+          "count": 3778,
+          "seconds": 31.95,
+          "fps": 118.25,
+          "p95": 9.75,
+          "p99": 10.352,
+          "p999": 11.422,
+          "worst": 13.11,
+          "low": 92.22,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "receive": {
+          "count": 3776,
+          "seconds": 31.929,
+          "fps": 118.26,
+          "p95": 9.959,
+          "p99": 10.664,
+          "p999": 11.955,
+          "worst": 20.431,
+          "low": 87.77,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "record": {
+          "count": 1893,
+          "seconds": 15.983,
+          "fps": 118.44,
+          "p95": 10.031,
+          "p99": 10.788,
+          "p999": 11.356,
+          "worst": 11.372,
+          "low": 91.39,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "local": {
+          "count": 1896,
+          "seconds": 16.001,
+          "fps": 118.49,
+          "p95": 10.01,
+          "p99": 10.755,
+          "p999": 11.755,
+          "worst": 11.997,
+          "low": 90.36,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "play": {
+          "count": 3757,
+          "seconds": 31.914,
+          "fps": 117.72,
+          "p95": 10.12,
+          "p99": 10.95,
+          "p999": 12.624,
+          "worst": 138.191,
+          "low": 66.85,
+          "over": [
+            1,
+            1,
+            0
+          ]
+        }
+      },
+      "runs": 8,
+      "incidents": [
+        {
+          "run": 5,
+          "mode": "play",
+          "index": 643,
+          "tick": 108,
+          "ms": 138.191,
+          "phase": "播放",
+          "stage": "G1PauseRemark 重合 127.3 ms",
+          "hostMs": 0,
+          "gcMs": 127,
+          "watchdogMs": 131.61,
+          "cpuMs": 0.0,
+          "parts": {
+            "渲染": 0.613,
+            "窗口交换": 0.107,
+            "建粒": 0.0,
+            "粒子更新": 2.665
+          },
+          "arrivals": 0,
+          "elapsedMs": 5582.88,
+          "match": "GC Remark · JFR 同期",
+          "gc": {
+            "overlapMs": 127.155,
+            "ms": 127.155,
+            "name": "Remark 280M->256M(1024M)",
+            "gcId": 22,
+            "kind": "Remark",
+            "remarkStages": {
+              "Finalize Marking": 0.348,
+              "Reference Processing": 0.094,
+              "Weak Processing": 0.437,
+              "ClassLoaderData": 1.608,
+              "Trigger cleanups": 0.016,
+              "G1 Complete Cleaning": 119.151,
+              "Purge Unlinked NMethods": 2.001,
+              "Unregister NMethods": 1.196,
+              "Free Code Blobs": 0.169,
+              "Purge Class Loader Data": 1.373,
+              "Class Unloading": 125.772,
+              "Flush Task Caches": 0.048,
+              "Update Remembered Set Tracking Before Rebuild": 0.079,
+              "Reclaim Empty Regions": 0.176,
+              "Report Object Count": 0.001
+            },
+            "classUnloadingMs": 125.772,
+            "cleaningMs": 119.151
+          },
+          "safepoint": {
+            "overlapMs": 127.2632,
+            "ms": 127.2632,
+            "name": "G1PauseRemark",
+            "atMs": 127.2234,
+            "reachMs": 0.0103
+          },
+          "jfr": {
+            "overlapMs": 127.155,
+            "ms": 127.1551,
+            "name": "Pause Remark",
+            "gcId": 22
+          },
+          "phases": [
+            {
+              "name": "Class Unloading",
+              "level": 1,
+              "ms": 125.7715
+            },
+            {
+              "name": "G1 Complete Cleaning",
+              "level": 2,
+              "ms": 119.1515
+            },
+            {
+              "name": "Purge Unlinked NMethods",
+              "level": 2,
+              "ms": 2.0014
+            },
+            {
+              "name": "ClassLoaderData",
+              "level": 2,
+              "ms": 1.6079
+            },
+            {
+              "name": "Purge Class Loader Data",
+              "level": 2,
+              "ms": 1.3728
+            },
+            {
+              "name": "Unregister NMethods",
+              "level": 2,
+              "ms": 1.196
+            }
+          ],
+          "wait": null
+        }
+      ],
+      "gaps": [
+        {
+          "run": 5,
+          "mode": "play",
+          "tick": 109,
+          "phase": "播放",
+          "stage": "写包至网络回调（同刻长帧）",
+          "intervals": {
+            "serverMs": 49.956,
+            "enqueueMs": 50.087,
+            "writeMs": 50.083,
+            "networkMs": 166.611,
+            "elapsedMs": 174.442
+          },
+          "clientGcMs": 127,
+          "clientGcCount": 1,
+          "longestFrameMs": 138.191,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 6,
+          "completionGapMs": 49.877,
+          "serverPauseMs": 0,
+          "evidence": [],
+          "ticksInFrame": 3,
+          "main": {
+            "tickMs": 2.585418,
+            "beforeMarkerMs": 1.400951,
+            "markerMs": 0.202363,
+            "particleMs": 0.045538,
+            "commands": 77,
+            "beforeParticleMs": 0.560631,
+            "particleSpanMs": 0.378606,
+            "afterParticleMs": 0.461714,
+            "cpuMs": 2.580869,
+            "allocatedBytes": 121864,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 109,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 2.585418,
+              "beforeMarkerMs": 1.400951,
+              "markerMs": 0.202363,
+              "particleMs": 0.045538,
+              "commands": 77,
+              "beforeParticleMs": 0.560631,
+              "particleSpanMs": 0.378606,
+              "afterParticleMs": 0.461714,
+              "cpuMs": 2.580869,
+              "allocatedBytes": 121864,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 174.442,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 41.311
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "GC Remark · JFR 同期",
+          "gc": {
+            "overlapMs": 127.155,
+            "ms": 127.155,
+            "name": "Remark 280M->256M(1024M)",
+            "gcId": 22,
+            "kind": "Remark",
+            "remarkStages": {
+              "Finalize Marking": 0.348,
+              "Reference Processing": 0.094,
+              "Weak Processing": 0.437,
+              "ClassLoaderData": 1.608,
+              "Trigger cleanups": 0.016,
+              "G1 Complete Cleaning": 119.151,
+              "Purge Unlinked NMethods": 2.001,
+              "Unregister NMethods": 1.196,
+              "Free Code Blobs": 0.169,
+              "Purge Class Loader Data": 1.373,
+              "Class Unloading": 125.772,
+              "Flush Task Caches": 0.048,
+              "Update Remembered Set Tracking Before Rebuild": 0.079,
+              "Reclaim Empty Regions": 0.176,
+              "Report Object Count": 0.001
+            },
+            "classUnloadingMs": 125.772,
+            "cleaningMs": 119.151
+          },
+          "safepoint": {
+            "overlapMs": 127.2632,
+            "ms": 127.2632,
+            "name": "G1PauseRemark",
+            "atMs": 127.2234,
+            "reachMs": 0.0103
+          },
+          "jfr": {
+            "overlapMs": 127.155,
+            "ms": 127.1551,
+            "name": "Pause Remark",
+            "gcId": 22
+          },
+          "phases": [
+            {
+              "name": "Class Unloading",
+              "level": 1,
+              "ms": 125.7715
+            },
+            {
+              "name": "G1 Complete Cleaning",
+              "level": 2,
+              "ms": 119.1515
+            },
+            {
+              "name": "Purge Unlinked NMethods",
+              "level": 2,
+              "ms": 2.0014
+            },
+            {
+              "name": "ClassLoaderData",
+              "level": 2,
+              "ms": 1.6079
+            },
+            {
+              "name": "Purge Class Loader Data",
+              "level": 2,
+              "ms": 1.3728
+            },
+            {
+              "name": "Unregister NMethods",
+              "level": 2,
+              "ms": 1.196
+            }
+          ],
+          "wait": null
+        },
+        {
+          "run": 6,
+          "mode": "play",
+          "tick": 58,
+          "phase": "播放",
+          "stage": "写包至网络回调",
+          "intervals": {
+            "serverMs": 49.975,
+            "enqueueMs": 50.727,
+            "writeMs": 50.817,
+            "networkMs": 105.152,
+            "elapsedMs": 103.899
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.651,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 12,
+          "completionGapMs": 105.002,
+          "serverPauseMs": 52.123,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 52.123 ms",
+            "记录线程心跳间隔 58.192 ms",
+            "Netty 提交至完成回调超过 50 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 57.045344,
+            "beforeMarkerMs": 1.684988,
+            "markerMs": 0.298024,
+            "particleMs": 0.1374,
+            "commands": 49,
+            "beforeParticleMs": 0.484587,
+            "particleSpanMs": 0.34336,
+            "afterParticleMs": 0.857041,
+            "cpuMs": 4.684504,
+            "allocatedBytes": 113368,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 58,
+            "kind": [
+              "alert",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 57.045344,
+              "beforeMarkerMs": 1.684988,
+              "markerMs": 0.298024,
+              "particleMs": 0.1374,
+              "commands": 49,
+              "beforeParticleMs": 0.484587,
+              "particleSpanMs": 0.34336,
+              "afterParticleMs": 0.857041,
+              "cpuMs": 4.684504,
+              "allocatedBytes": 113368,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 103.899,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 47.716,
+                "jdk.GCPhasePause": 51.133
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.GCPhasePause": 51.133
+              },
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 6,
+          "mode": "play",
+          "tick": 67,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 221.783,
+            "enqueueMs": 222.116,
+            "writeMs": 222.695,
+            "networkMs": 222.632,
+            "elapsedMs": 221.973
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.85,
+          "autoSaveMs": 0.0,
+          "catchUp": 3,
+          "frames": 26,
+          "completionGapMs": 222.946,
+          "serverPauseMs": 205.135,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 205.135 ms",
+            "记录线程心跳间隔 220.379 ms"
+          ],
+          "ticksInFrame": 4,
+          "main": {
+            "tickMs": 2.465814,
+            "beforeMarkerMs": 0.807767,
+            "markerMs": 0.319364,
+            "particleMs": 0.05164,
+            "commands": 72,
+            "beforeParticleMs": 0.437346,
+            "particleSpanMs": 0.152739,
+            "afterParticleMs": 0.217682,
+            "cpuMs": 2.461757,
+            "allocatedBytes": 121320,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 67,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 2.465814,
+              "beforeMarkerMs": 0.807767,
+              "markerMs": 0.319364,
+              "particleMs": 0.05164,
+              "commands": 72,
+              "beforeParticleMs": 0.437346,
+              "particleSpanMs": 0.152739,
+              "afterParticleMs": 0.217682,
+              "cpuMs": 2.461757,
+              "allocatedBytes": 121320,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 221.973,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 219.611,
+                "jdk.GCPhasePause": 204.887
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        }
+      ],
+      "profile": {
+        "preset": "warm",
+        "detailed": true,
+        "jfr": true
+      },
+      "flight": {
+        "unloaded": 57,
+        "heap": {
+          "first": 276.8011,
+          "peak": 277.4922,
+          "last": 251.8396
+        },
+        "metaspace": {
+          "first": 128.7224,
+          "peak": 128.8412,
+          "last": 128.7508
+        },
+        "allocationMiB": 1280.81
+      }
+    },
+    {
+      "label": "fixed · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 2,
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "fingerprints": {
+        "raw": "5ffd7daa45992104723521a2e3b8e6346cd9fd62303b5ac7b4de6e7924151894",
+        "archive": "cd48daa288faedea34ff18803f245936b34a07b3f91b66226588f1412969656f"
+      },
+      "gcMax": 67.667,
+      "gcCount": 1,
+      "gcKinds": {
+        "Mixed": 1
+      },
+      "gcOverlap": 1,
+      "gcParts": {
+        "classUnloadingMs": null,
+        "fullCleanupMs": null,
+        "cleaningMs": null,
+        "evacuationMs": 61.6,
+        "objectCopyMs": 60.7
+      },
+      "maxGap": 113.114,
+      "maxQueue": 9.623,
+      "peakHeapMiB": 1707.4,
+      "stats": {
+        "count": 15095,
+        "seconds": 127.81,
+        "fps": 118.1,
+        "p95": 10.118,
+        "p99": 11.069,
+        "p999": 12.334,
+        "worst": 78.369,
+        "low": 83.08,
+        "over": [
+          1,
+          0,
+          0
+        ]
+      },
+      "warmup": {
+        "stats": {
+          "count": 1890,
+          "seconds": 15.988,
+          "fps": 118.21,
+          "p95": 10.184,
+          "p99": 11.085,
+          "p999": 12.067,
+          "worst": 12.752,
+          "low": 87.28,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": []
+      },
+      "modes": {
+        "blank": {
+          "count": 3781,
+          "seconds": 31.936,
+          "fps": 118.39,
+          "p95": 9.686,
+          "p99": 10.261,
+          "p999": 10.959,
+          "worst": 12.051,
+          "low": 94.02,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "receive": {
+          "count": 3767,
+          "seconds": 31.938,
+          "fps": 117.95,
+          "p95": 10.007,
+          "p99": 10.81,
+          "p999": 11.954,
+          "worst": 13.715,
+          "low": 88.06,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "record": {
+          "count": 1892,
+          "seconds": 15.993,
+          "fps": 118.3,
+          "p95": 10.429,
+          "p99": 11.218,
+          "p999": 12.357,
+          "worst": 13.349,
+          "low": 84.89,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "local": {
+          "count": 1896,
+          "seconds": 16.001,
+          "fps": 118.49,
+          "p95": 10.037,
+          "p99": 10.724,
+          "p999": 11.768,
+          "worst": 11.995,
+          "low": 90.36,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "play": {
+          "count": 3759,
+          "seconds": 31.942,
+          "fps": 117.68,
+          "p95": 10.548,
+          "p99": 11.556,
+          "p999": 12.893,
+          "worst": 78.369,
+          "low": 72.27,
+          "over": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "runs": 8,
+      "incidents": [
+        {
+          "run": 6,
+          "mode": "play",
+          "index": 782,
+          "tick": 131,
+          "ms": 78.369,
+          "phase": "播放",
+          "stage": "双心跳同期延迟",
+          "hostMs": 67,
+          "gcMs": 67,
+          "watchdogMs": 70.53,
+          "cpuMs": 0.0,
+          "parts": {
+            "渲染": 0.368,
+            "窗口交换": 0.054,
+            "建粒": 0.0,
+            "粒子更新": 69.094
+          },
+          "arrivals": 0,
+          "elapsedMs": 6682.55,
+          "match": "GC Mixed · JFR 同期",
+          "gc": {
+            "overlapMs": 67.667,
+            "ms": 67.667,
+            "name": "Young (Mixed) (G1 Evacuation Pause) 1707M->280M(2560M)",
+            "gcId": 17,
+            "kind": "Mixed",
+            "evacuationMs": 61.6,
+            "objectCopyMs": 60.7
+          },
+          "safepoint": {
+            "overlapMs": 67.979,
+            "ms": 67.9791,
+            "name": "G1CollectForAllocation",
+            "atMs": 67.8825,
+            "reachMs": 0.0094
+          },
+          "jfr": {
+            "overlapMs": 67.5552,
+            "ms": 67.5552,
+            "name": "GC Pause",
+            "gcId": 17
+          },
+          "phases": [
+            {
+              "name": "Notify Soft/WeakReferences",
+              "level": 1,
+              "ms": 0.5187
+            },
+            {
+              "name": "Notify PhantomReferences",
+              "level": 1,
+              "ms": 0.12
+            }
+          ],
+          "wait": null
+        }
+      ],
+      "gaps": [
+        {
+          "run": 6,
+          "mode": "play",
+          "tick": 132,
+          "phase": "播放",
+          "stage": "写包至网络回调",
+          "intervals": {
+            "serverMs": 49.982,
+            "enqueueMs": 49.817,
+            "writeMs": 49.943,
+            "networkMs": 117.765,
+            "elapsedMs": 113.114
+          },
+          "clientGcMs": 67,
+          "clientGcCount": 1,
+          "longestFrameMs": 78.369,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 6,
+          "completionGapMs": 81.068,
+          "serverPauseMs": 0,
+          "evidence": [],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 32.492345,
+            "beforeMarkerMs": 0.824761,
+            "markerMs": 0.115238,
+            "particleMs": 0.048002,
+            "commands": 57,
+            "beforeParticleMs": 0.371844,
+            "particleSpanMs": 0.129174,
+            "afterParticleMs": 0.323743,
+            "cpuMs": 32.496065,
+            "allocatedBytes": 114480,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 132,
+            "kind": [
+              "alert",
+              "longestGap",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 32.492345,
+              "beforeMarkerMs": 0.824761,
+              "markerMs": 0.115238,
+              "particleMs": 0.048002,
+              "commands": 57,
+              "beforeParticleMs": 0.371844,
+              "particleSpanMs": 0.129174,
+              "afterParticleMs": 0.323743,
+              "cpuMs": 32.496065,
+              "allocatedBytes": 114480,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 113.114,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 48.111
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "GC Mixed · JFR 同期",
+          "gc": {
+            "overlapMs": 67.667,
+            "ms": 67.667,
+            "name": "Young (Mixed) (G1 Evacuation Pause) 1707M->280M(2560M)",
+            "gcId": 17,
+            "kind": "Mixed",
+            "evacuationMs": 61.6,
+            "objectCopyMs": 60.7
+          },
+          "safepoint": {
+            "overlapMs": 67.979,
+            "ms": 67.9791,
+            "name": "G1CollectForAllocation",
+            "atMs": 67.8825,
+            "reachMs": 0.0094
+          },
+          "jfr": {
+            "overlapMs": 67.5552,
+            "ms": 67.5552,
+            "name": "GC Pause",
+            "gcId": 17
+          },
+          "phases": [
+            {
+              "name": "Notify Soft/WeakReferences",
+              "level": 1,
+              "ms": 0.5187
+            },
+            {
+              "name": "Notify PhantomReferences",
+              "level": 1,
+              "ms": 0.12
+            }
+          ],
+          "wait": null
+        }
+      ],
+      "profile": {
+        "preset": "fixed",
+        "detailed": true,
+        "jfr": true
+      },
+      "flight": {
+        "unloaded": 0,
+        "heap": {
+          "first": 280.9578,
+          "peak": 280.9578,
+          "last": 280.9578
+        },
+        "metaspace": {
+          "first": 128.5897,
+          "peak": 128.5897,
+          "last": 128.5897
+        },
+        "allocationMiB": 1266.03
+      }
+    },
+    {
+      "label": "latency · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 3,
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "fingerprints": {
+        "raw": "78d1627b572c2b9d2d13f1f1160ccd4d0c515be9d7d13e7f40c04e984a858932",
+        "archive": "26a96aa84f745082a5cb7c78f73ee9b8973f797b40ad7e829bf740b77e90d20c"
+      },
+      "gcMax": 10.569,
+      "gcCount": 11,
+      "gcKinds": {
+        "Mixed": 3,
+        "Young": 4,
+        "Remark": 2,
+        "Cleanup": 2
+      },
+      "gcOverlap": 0,
+      "gcParts": {
+        "classUnloadingMs": 9.49,
+        "fullCleanupMs": null,
+        "cleaningMs": 5.072,
+        "evacuationMs": 3.4,
+        "objectCopyMs": 2.7
+      },
+      "maxGap": 112.578,
+      "maxQueue": 9.28,
+      "peakHeapMiB": 483.0,
+      "stats": {
+        "count": 15114,
+        "seconds": 127.856,
+        "fps": 118.21,
+        "p95": 9.93,
+        "p99": 10.544,
+        "p999": 11.38,
+        "worst": 15.715,
+        "low": 90.61,
+        "over": [
+          0,
+          0,
+          0
+        ]
+      },
+      "warmup": {
+        "stats": {
+          "count": 1889,
+          "seconds": 15.996,
+          "fps": 118.09,
+          "p95": 10.217,
+          "p99": 10.886,
+          "p999": 11.539,
+          "worst": 11.934,
+          "low": 89.02,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": []
+      },
+      "modes": {
+        "blank": {
+          "count": 3780,
+          "seconds": 31.949,
+          "fps": 118.31,
+          "p95": 9.667,
+          "p99": 10.235,
+          "p999": 11.195,
+          "worst": 13.609,
+          "low": 93.96,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "receive": {
+          "count": 3777,
+          "seconds": 31.969,
+          "fps": 118.14,
+          "p95": 9.761,
+          "p99": 10.288,
+          "p999": 12.018,
+          "worst": 12.997,
+          "low": 92.47,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "record": {
+          "count": 1891,
+          "seconds": 15.976,
+          "fps": 118.36,
+          "p95": 10.081,
+          "p99": 10.576,
+          "p999": 11.314,
+          "worst": 11.348,
+          "low": 91.86,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "local": {
+          "count": 1895,
+          "seconds": 16.002,
+          "fps": 118.42,
+          "p95": 10.005,
+          "p99": 10.729,
+          "p999": 11.341,
+          "worst": 11.416,
+          "low": 90.43,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "play": {
+          "count": 3771,
+          "seconds": 31.959,
+          "fps": 117.99,
+          "p95": 10.124,
+          "p99": 10.864,
+          "p999": 11.91,
+          "worst": 15.715,
+          "low": 87.7,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runs": 8,
+      "incidents": [],
+      "gaps": [
+        {
+          "run": 6,
+          "mode": "play",
+          "tick": 4,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 112.934,
+            "enqueueMs": 113.286,
+            "writeMs": 113.392,
+            "networkMs": 114.149,
+            "elapsedMs": 112.578
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.864,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 13,
+          "completionGapMs": 114.244,
+          "serverPauseMs": 103.08,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 103.080 ms",
+            "记录线程心跳间隔 118.207 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 4.01966,
+            "beforeMarkerMs": 1.098809,
+            "markerMs": 0.154072,
+            "particleMs": 0.106558,
+            "commands": 46,
+            "beforeParticleMs": 0.548408,
+            "particleSpanMs": 0.227731,
+            "afterParticleMs": 0.32267,
+            "cpuMs": 3.452142,
+            "allocatedBytes": 111480,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 4,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 4.01966,
+              "beforeMarkerMs": 1.098809,
+              "markerMs": 0.154072,
+              "particleMs": 0.106558,
+              "commands": 46,
+              "beforeParticleMs": 0.548408,
+              "particleSpanMs": 0.227731,
+              "afterParticleMs": 0.32267,
+              "cpuMs": 3.452142,
+              "allocatedBytes": 111480,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 112.578,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 109.932,
+                "jdk.GCPhasePause": 102.918
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        }
+      ],
+      "profile": {
+        "preset": "latency",
+        "detailed": true,
+        "jfr": true
+      },
+      "flight": {
+        "unloaded": 0,
+        "heap": {
+          "first": 263.8747,
+          "peak": 264.6016,
+          "last": 257.7417
+        },
+        "metaspace": {
+          "first": 128.361,
+          "peak": 128.4885,
+          "last": 128.4885
+        },
+        "allocationMiB": 1287.74
+      }
+    },
+    {
+      "label": "defer · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 4,
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "fingerprints": {
+        "raw": "8389f09af91175dc84d73c8bf8879331d3cf772891d9a1315072a3f260d5c92f",
+        "archive": "7dce89d7d495c30d066a3f31d78f33d4e01322bc261a30e636f86f94bd0b53fd"
+      },
+      "gcMax": 5.125,
+      "gcCount": 4,
+      "gcKinds": {
+        "Young": 3,
+        "Mixed": 1
+      },
+      "gcOverlap": 0,
+      "gcParts": {
+        "classUnloadingMs": null,
+        "fullCleanupMs": null,
+        "cleaningMs": null,
+        "evacuationMs": 2.5,
+        "objectCopyMs": 2.2
+      },
+      "maxGap": 59.667,
+      "maxQueue": 9.55,
+      "peakHeapMiB": 569.5,
+      "stats": {
+        "count": 15116,
+        "seconds": 127.843,
+        "fps": 118.24,
+        "p95": 9.85,
+        "p99": 10.503,
+        "p999": 11.323,
+        "worst": 16.296,
+        "low": 91.72,
+        "over": [
+          0,
+          0,
+          0
+        ]
+      },
+      "warmup": {
+        "stats": {
+          "count": 1893,
+          "seconds": 16.003,
+          "fps": 118.29,
+          "p95": 9.956,
+          "p99": 10.703,
+          "p999": 11.614,
+          "worst": 11.794,
+          "low": 89.57,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": []
+      },
+      "modes": {
+        "blank": {
+          "count": 3773,
+          "seconds": 31.953,
+          "fps": 118.08,
+          "p95": 9.687,
+          "p99": 10.25,
+          "p999": 10.833,
+          "worst": 11.736,
+          "low": 94.62,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "receive": {
+          "count": 3777,
+          "seconds": 31.925,
+          "fps": 118.31,
+          "p95": 9.681,
+          "p99": 10.289,
+          "p999": 10.948,
+          "worst": 11.224,
+          "low": 94.28,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "record": {
+          "count": 1886,
+          "seconds": 15.978,
+          "fps": 118.04,
+          "p95": 10.107,
+          "p99": 10.818,
+          "p999": 11.722,
+          "worst": 12.265,
+          "low": 88.84,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "local": {
+          "count": 1895,
+          "seconds": 16.006,
+          "fps": 118.39,
+          "p95": 10.011,
+          "p99": 10.62,
+          "p999": 11.511,
+          "worst": 16.296,
+          "low": 89.47,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "play": {
+          "count": 3785,
+          "seconds": 31.98,
+          "fps": 118.36,
+          "p95": 9.92,
+          "p99": 10.605,
+          "p999": 11.423,
+          "worst": 12.758,
+          "low": 91.15,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runs": 8,
+      "incidents": [],
+      "gaps": [],
+      "profile": {
+        "preset": "defer",
+        "detailed": true,
+        "jfr": true
+      },
+      "flight": {
+        "unloaded": 0,
+        "heap": {
+          "first": 250.4258,
+          "peak": 250.892,
+          "last": 250.198
+        },
+        "metaspace": {
+          "first": 128.5389,
+          "peak": 128.6184,
+          "last": 128.6184
+        },
+        "allocationMiB": 1270.7
+      }
+    },
+    {
+      "label": "generational · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 5,
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "fingerprints": {
+        "raw": "b3ab40d806872e02aef5bb7a3f40698dcc540168579ecc5e0353c0c5c7231cec",
+        "archive": "0b4cec6aa7bf9e4e93b7511496ad7352be30927dd07e17bb5df365fbdf9eaf37"
+      },
+      "gcMax": 0.037,
+      "gcCount": 10,
+      "gcKinds": {
+        "Mark Start": 2,
+        "Mark End": 4,
+        "Relocate Start": 4
+      },
+      "gcOverlap": 0,
+      "gcParts": {
+        "classUnloadingMs": null,
+        "fullCleanupMs": null,
+        "cleaningMs": null,
+        "evacuationMs": null,
+        "objectCopyMs": null
+      },
+      "maxGap": 135.31,
+      "maxQueue": 10.514,
+      "peakHeapMiB": 1710.0,
+      "stats": {
+        "count": 15114,
+        "seconds": 127.891,
+        "fps": 118.18,
+        "p95": 10.029,
+        "p99": 10.72,
+        "p999": 11.636,
+        "worst": 12.535,
+        "low": 90.15,
+        "over": [
+          0,
+          0,
+          0
+        ]
+      },
+      "warmup": {
+        "stats": {
+          "count": 1886,
+          "seconds": 15.963,
+          "fps": 118.15,
+          "p95": 10.225,
+          "p99": 10.989,
+          "p999": 11.51,
+          "worst": 11.642,
+          "low": 89.29,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": []
+      },
+      "modes": {
+        "blank": {
+          "count": 3780,
+          "seconds": 31.969,
+          "fps": 118.24,
+          "p95": 9.74,
+          "p99": 10.321,
+          "p999": 10.995,
+          "worst": 11.371,
+          "low": 94.0,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "receive": {
+          "count": 3776,
+          "seconds": 31.983,
+          "fps": 118.06,
+          "p95": 9.804,
+          "p99": 10.415,
+          "p999": 11.014,
+          "worst": 11.732,
+          "low": 93.67,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "record": {
+          "count": 1888,
+          "seconds": 15.969,
+          "fps": 118.23,
+          "p95": 10.175,
+          "p99": 10.897,
+          "p999": 11.821,
+          "worst": 12.025,
+          "low": 88.85,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "local": {
+          "count": 1888,
+          "seconds": 16.0,
+          "fps": 118.0,
+          "p95": 10.323,
+          "p99": 11.016,
+          "p999": 11.984,
+          "worst": 12.35,
+          "low": 87.6,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "play": {
+          "count": 3782,
+          "seconds": 31.97,
+          "fps": 118.3,
+          "p95": 10.235,
+          "p99": 10.899,
+          "p999": 11.929,
+          "worst": 12.535,
+          "low": 88.6,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runs": 8,
+      "incidents": [],
+      "gaps": [
+        {
+          "run": 6,
+          "mode": "play",
+          "tick": 31,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 50.004,
+            "enqueueMs": 111.23,
+            "writeMs": 114.452,
+            "networkMs": 116.375,
+            "elapsedMs": 110.378
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.332,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 13,
+          "completionGapMs": 116.186,
+          "serverPauseMs": 58.143,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 58.143 ms",
+            "记录线程心跳间隔 59.661 ms"
+          ],
+          "ticksInFrame": 1,
+          "main": {
+            "tickMs": 66.434948,
+            "beforeMarkerMs": 60.688956,
+            "markerMs": 1.722861,
+            "particleMs": 0.080424,
+            "commands": 41,
+            "beforeParticleMs": 0.277335,
+            "particleSpanMs": 59.226669,
+            "afterParticleMs": 1.184952,
+            "cpuMs": 8.151449,
+            "allocatedBytes": 109392,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 31,
+            "kind": [
+              "alert",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 66.434948,
+              "beforeMarkerMs": 60.688956,
+              "markerMs": 1.722861,
+              "particleMs": 0.080424,
+              "commands": 41,
+              "beforeParticleMs": 0.277335,
+              "particleSpanMs": 59.226669,
+              "afterParticleMs": 1.184952,
+              "cpuMs": 8.151449,
+              "allocatedBytes": 109392,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 110.378,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.ExecutionSample": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 34.484,
+                "jdk.GCPhasePause": 55.68
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                },
+                {
+                  "event": "jdk.ExecutionSample",
+                  "method": "it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap.get",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.GCPhasePause": 55.68
+              },
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 6,
+          "mode": "play",
+          "tick": 42,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 134.979,
+            "enqueueMs": 135.438,
+            "writeMs": 136.77,
+            "networkMs": 137.264,
+            "elapsedMs": 135.31
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.767,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 16,
+          "completionGapMs": 136.485,
+          "serverPauseMs": 123.913,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 123.913 ms",
+            "记录线程心跳间隔 130.599 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 3.580234,
+            "beforeMarkerMs": 1.762345,
+            "markerMs": 0.292243,
+            "particleMs": 0.119064,
+            "commands": 49,
+            "beforeParticleMs": 0.467324,
+            "particleSpanMs": 0.422049,
+            "afterParticleMs": 0.872972,
+            "cpuMs": 3.411855,
+            "allocatedBytes": 113496,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 42,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 3.580234,
+              "beforeMarkerMs": 1.762345,
+              "markerMs": 0.292243,
+              "particleMs": 0.119064,
+              "commands": 49,
+              "beforeParticleMs": 0.467324,
+              "particleSpanMs": 0.422049,
+              "afterParticleMs": 0.872972,
+              "cpuMs": 3.411855,
+              "allocatedBytes": 113496,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 135.31,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 132.221,
+                "jdk.GCPhasePause": 122.061
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        }
+      ],
+      "profile": {
+        "preset": "generational",
+        "detailed": true,
+        "jfr": true
+      },
+      "flight": {
+        "unloaded": 77,
+        "heap": {
+          "first": 522.0,
+          "peak": 522.0,
+          "last": 472.0
+        },
+        "metaspace": {
+          "first": 128.5992,
+          "peak": 128.5992,
+          "last": 128.5921
+        },
+        "allocationMiB": 1535.58
+      }
+    },
+    {
+      "label": "default-light · 2 min",
+      "batch": "20261227-123659-968327",
+      "session": "session-000",
+      "index": 6,
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "fingerprints": {
+        "raw": "3cc9e71bf177f5ec97592aaeffea6408c2aed8842a203d480cc5517b34045de9",
+        "archive": "b7a558064a8e54af59a38c75f235e541e67d3c3800c48c59890ab3a461377693"
+      },
+      "gcMax": 10.04,
+      "gcCount": 10,
+      "gcKinds": {
+        "Young": 4,
+        "Remark": 2,
+        "Cleanup": 2,
+        "Mixed": 2
+      },
+      "gcOverlap": 0,
+      "gcParts": {
+        "classUnloadingMs": null,
+        "fullCleanupMs": null,
+        "cleaningMs": null,
+        "evacuationMs": null,
+        "objectCopyMs": null
+      },
+      "maxGap": 59.736,
+      "maxQueue": 9.412,
+      "peakHeapMiB": 481.5,
+      "stats": {
+        "count": 15101,
+        "seconds": 127.836,
+        "fps": 118.13,
+        "p95": 9.811,
+        "p99": 10.39,
+        "p999": 11.222,
+        "worst": 20.787,
+        "low": 92.22,
+        "over": [
+          0,
+          0,
+          0
+        ]
+      },
+      "warmup": {
+        "stats": {
+          "count": 1888,
+          "seconds": 15.981,
+          "fps": 118.14,
+          "p95": 10.089,
+          "p99": 10.585,
+          "p999": 11.962,
+          "worst": 15.507,
+          "low": 88.92,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": []
+      },
+      "modes": {
+        "blank": {
+          "count": 3772,
+          "seconds": 31.944,
+          "fps": 118.08,
+          "p95": 9.644,
+          "p99": 10.249,
+          "p999": 10.81,
+          "worst": 11.222,
+          "low": 95.47,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "receive": {
+          "count": 3775,
+          "seconds": 31.968,
+          "fps": 118.09,
+          "p95": 9.686,
+          "p99": 10.292,
+          "p999": 10.992,
+          "worst": 15.678,
+          "low": 92.73,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "record": {
+          "count": 1890,
+          "seconds": 15.976,
+          "fps": 118.31,
+          "p95": 9.918,
+          "p99": 10.555,
+          "p999": 11.347,
+          "worst": 11.433,
+          "low": 92.27,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "local": {
+          "count": 1891,
+          "seconds": 16.001,
+          "fps": 118.18,
+          "p95": 9.901,
+          "p99": 10.384,
+          "p999": 11.2,
+          "worst": 11.246,
+          "low": 93.99,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "play": {
+          "count": 3773,
+          "seconds": 31.948,
+          "fps": 118.1,
+          "p95": 9.914,
+          "p99": 10.578,
+          "p999": 11.7,
+          "worst": 20.787,
+          "low": 88.74,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runs": 8,
+      "incidents": [],
+      "gaps": [],
+      "profile": {
+        "preset": "default",
+        "detailed": false,
+        "jfr": false
+      }
+    },
+    {
+      "label": "generational · 30 min",
+      "batch": "20261227-131342-545564",
+      "session": "session-000",
+      "index": 0,
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "fingerprints": {
+        "raw": "7f8949e294ce984ce0c61b09b01f3750ed934e3978f8b405bc81abeebda4a2dc",
+        "archive": "7f48ec042a9ae7a66c0590c87cba225b9a45b71ddebcfdae100de5160c7ce6e4"
+      },
+      "gcMax": 0.13,
+      "gcCount": 278,
+      "gcKinds": {
+        "Mark Start": 49,
+        "Mark End": 128,
+        "Relocate Start": 101
+      },
+      "gcOverlap": 0,
+      "gcParts": {
+        "classUnloadingMs": null,
+        "fullCleanupMs": null,
+        "cleaningMs": null,
+        "evacuationMs": null,
+        "objectCopyMs": null
+      },
+      "maxGap": 288.325,
+      "maxQueue": 12.529,
+      "peakHeapMiB": 2272.0,
+      "stats": {
+        "count": 212957,
+        "seconds": 1805.128,
+        "fps": 117.97,
+        "p95": 9.802,
+        "p99": 10.476,
+        "p999": 11.27,
+        "worst": 31.401,
+        "low": 91.93,
+        "over": [
+          0,
+          0,
+          0
+        ]
+      },
+      "warmup": {
+        "stats": {
+          "count": 1868,
+          "seconds": 15.987,
+          "fps": 116.84,
+          "p95": 10.897,
+          "p99": 11.727,
+          "p999": 13.535,
+          "worst": 13.945,
+          "low": 81.46,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": [
+          {
+            "tick": 39,
+            "phase": "播放",
+            "stage": "发射与调度",
+            "intervals": {
+              "serverMs": 49.978,
+              "enqueueMs": 206.244,
+              "writeMs": 206.25,
+              "networkMs": 206.619,
+              "elapsedMs": 204.828
+            },
+            "clientGcMs": 0,
+            "clientGcCount": 0,
+            "longestFrameMs": 11.082,
+            "autoSaveMs": 0.0,
+            "catchUp": 3,
+            "frames": 24,
+            "completionGapMs": 206.506,
+            "serverPauseMs": 155.752,
+            "evidence": [
+              "服务端安全点 G1CollectForAllocation 重叠 155.752 ms",
+              "记录线程心跳间隔 162.047 ms"
+            ],
+            "ticksInFrame": 2,
+            "main": {
+              "tickMs": 159.060021,
+              "beforeMarkerMs": 157.316222,
+              "markerMs": 0.32766,
+              "particleMs": 0.080206,
+              "commands": 43,
+              "beforeParticleMs": 0.384167,
+              "particleSpanMs": 0.217411,
+              "afterParticleMs": 156.714644,
+              "cpuMs": 3.139464,
+              "allocatedBytes": 114304,
+              "blockedMs": 0,
+              "waitedMs": 0
+            }
+          }
+        ]
+      },
+      "modes": {
+        "play": {
+          "count": 212957,
+          "seconds": 1805.128,
+          "fps": 117.97,
+          "p95": 9.802,
+          "p99": 10.476,
+          "p999": 11.27,
+          "worst": 31.401,
+          "low": 91.93,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runs": 113,
+      "incidents": [],
+      "gaps": [
+        {
+          "run": 11,
+          "mode": "play",
+          "tick": 65,
+          "phase": "播放",
+          "stage": "写包至网络回调",
+          "intervals": {
+            "serverMs": 49.939,
+            "enqueueMs": 49.506,
+            "writeMs": 49.236,
+            "networkMs": 175.65,
+            "elapsedMs": 177.106
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.663,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 21,
+          "completionGapMs": 175.794,
+          "serverPauseMs": 124.319,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 124.319 ms",
+            "记录线程心跳间隔 130.273 ms",
+            "Netty 提交至完成回调超过 50 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 128.903193,
+            "beforeMarkerMs": 0.878272,
+            "markerMs": 0.191422,
+            "particleMs": 0.034304,
+            "commands": 21,
+            "beforeParticleMs": 0.298515,
+            "particleSpanMs": 0.079781,
+            "afterParticleMs": 0.499976,
+            "cpuMs": 4.791312,
+            "allocatedBytes": 103088,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 65,
+            "kind": [
+              "alert",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 128.903193,
+              "beforeMarkerMs": 0.878272,
+              "markerMs": 0.191422,
+              "particleMs": 0.034304,
+              "commands": 21,
+              "beforeParticleMs": 0.298515,
+              "particleSpanMs": 0.079781,
+              "afterParticleMs": 0.499976,
+              "cpuMs": 4.791312,
+              "allocatedBytes": 103088,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 177.106,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 24.271,
+                "jdk.GCPhasePause": 122.956
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.GCPhasePause": 122.956
+              },
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 11,
+          "mode": "play",
+          "tick": 74,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 286.364,
+            "enqueueMs": 285.693,
+            "writeMs": 286.101,
+            "networkMs": 285.815,
+            "elapsedMs": 288.325
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 11.068,
+          "autoSaveMs": 0.0,
+          "catchUp": 5,
+          "frames": 34,
+          "completionGapMs": 285.727,
+          "serverPauseMs": 240.538,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 240.538 ms",
+            "记录线程心跳间隔 254.496 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 2.618575,
+            "beforeMarkerMs": 1.11018,
+            "markerMs": 0.264831,
+            "particleMs": 0.079599,
+            "commands": 40,
+            "beforeParticleMs": 0.62906,
+            "particleSpanMs": 0.143772,
+            "afterParticleMs": 0.337348,
+            "cpuMs": 2.571625,
+            "allocatedBytes": 110576,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 74,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 2.618575,
+              "beforeMarkerMs": 1.11018,
+              "markerMs": 0.264831,
+              "particleMs": 0.079599,
+              "commands": 40,
+              "beforeParticleMs": 0.62906,
+              "particleSpanMs": 0.143772,
+              "afterParticleMs": 0.337348,
+              "cpuMs": 2.571625,
+              "allocatedBytes": 110576,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 288.325,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 262.266,
+                "jdk.GCPhasePause": 240.392
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 17,
+          "mode": "play",
+          "tick": 123,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 49.901,
+            "enqueueMs": 115.352,
+            "writeMs": 115.061,
+            "networkMs": 114.526,
+            "elapsedMs": 119.53
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.37,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 14,
+          "completionGapMs": 114.824,
+          "serverPauseMs": 65.221,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 65.221 ms",
+            "记录线程心跳间隔 67.162 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 68.199229,
+            "beforeMarkerMs": 67.046017,
+            "markerMs": 0.159161,
+            "particleMs": 0.217084,
+            "commands": 68,
+            "beforeParticleMs": 66.376921,
+            "particleSpanMs": 0.462144,
+            "afterParticleMs": 0.206952,
+            "cpuMs": 2.805125,
+            "allocatedBytes": 119696,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 123,
+            "kind": [
+              "alert",
+              "longestGap",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 68.199229,
+              "beforeMarkerMs": 67.046017,
+              "markerMs": 0.159161,
+              "particleMs": 0.217084,
+              "commands": 68,
+              "beforeParticleMs": 66.376921,
+              "particleSpanMs": 0.462144,
+              "afterParticleMs": 0.206952,
+              "cpuMs": 2.805125,
+              "allocatedBytes": 119696,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 119.53,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 23.734,
+                "jdk.GCPhasePause": 64.628
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.GCPhasePause": 64.628
+              },
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 25,
+          "mode": "play",
+          "tick": 133,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 50.054,
+            "enqueueMs": 120.669,
+            "writeMs": 120.722,
+            "networkMs": 120.854,
+            "elapsedMs": 118.62
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.14,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 14,
+          "completionGapMs": 120.752,
+          "serverPauseMs": 69.506,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 69.506 ms",
+            "记录线程心跳间隔 84.982 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 72.05962,
+            "beforeMarkerMs": 71.22924,
+            "markerMs": 0.141778,
+            "particleMs": 0.129745,
+            "commands": 81,
+            "beforeParticleMs": 0.548949,
+            "particleSpanMs": 0.376402,
+            "afterParticleMs": 70.303889,
+            "cpuMs": 2.349395,
+            "allocatedBytes": 121368,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 133,
+            "kind": [
+              "alert",
+              "longestGap",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 72.05962,
+              "beforeMarkerMs": 71.22924,
+              "markerMs": 0.141778,
+              "particleMs": 0.129745,
+              "commands": 81,
+              "beforeParticleMs": 0.548949,
+              "particleSpanMs": 0.376402,
+              "afterParticleMs": 70.303889,
+              "cpuMs": 2.349395,
+              "allocatedBytes": 121368,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 118.62,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 27.886,
+                "jdk.GCPhasePause": 68.726
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.GCPhasePause": 68.726
+              },
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 31,
+          "mode": "play",
+          "tick": 159,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 244.668,
+            "enqueueMs": 245.473,
+            "writeMs": 245.803,
+            "networkMs": 245.425,
+            "elapsedMs": 238.061
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.356,
+          "autoSaveMs": 0.0,
+          "catchUp": 4,
+          "frames": 28,
+          "completionGapMs": 245.905,
+          "serverPauseMs": 217.403,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 217.403 ms",
+            "记录线程心跳间隔 224.645 ms"
+          ],
+          "ticksInFrame": 1,
+          "main": {
+            "tickMs": 2.992251,
+            "beforeMarkerMs": 1.402344,
+            "markerMs": 0.273126,
+            "particleMs": 0.154266,
+            "commands": 48,
+            "beforeParticleMs": 0.831484,
+            "particleSpanMs": 0.254832,
+            "afterParticleMs": 0.316028,
+            "cpuMs": 2.988313,
+            "allocatedBytes": 111088,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 159,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 2.992251,
+              "beforeMarkerMs": 1.402344,
+              "markerMs": 0.273126,
+              "particleMs": 0.154266,
+              "commands": 48,
+              "beforeParticleMs": 0.831484,
+              "particleSpanMs": 0.254832,
+              "afterParticleMs": 0.316028,
+              "cpuMs": 2.988313,
+              "allocatedBytes": 111088,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 238.061,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 242.707,
+                "jdk.GCPhasePause": 217.209
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 39,
+          "mode": "play",
+          "tick": 134,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 121.272,
+            "enqueueMs": 120.787,
+            "writeMs": 120.851,
+            "networkMs": 120.564,
+            "elapsedMs": 128.127
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.369,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 15,
+          "completionGapMs": 120.536,
+          "serverPauseMs": 81.734,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 81.734 ms",
+            "记录线程心跳间隔 102.437 ms",
+            "Netty 任务排队 82.434 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 1.668938,
+            "beforeMarkerMs": 0.742044,
+            "markerMs": 0.098206,
+            "particleMs": 0.072145,
+            "commands": 38,
+            "beforeParticleMs": 0.388926,
+            "particleSpanMs": 0.128093,
+            "afterParticleMs": 0.225025,
+            "cpuMs": 1.667325,
+            "allocatedBytes": 107368,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 134,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 1.668938,
+              "beforeMarkerMs": 0.742044,
+              "markerMs": 0.098206,
+              "particleMs": 0.072145,
+              "commands": 38,
+              "beforeParticleMs": 0.388926,
+              "particleSpanMs": 0.128093,
+              "afterParticleMs": 0.225025,
+              "cpuMs": 1.667325,
+              "allocatedBytes": 107368,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 128.127,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 89.791,
+                "jdk.GCPhasePause": 80.911
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 53,
+          "mode": "play",
+          "tick": 116,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 49.986,
+            "enqueueMs": 100.128,
+            "writeMs": 101.495,
+            "networkMs": 102.517,
+            "elapsedMs": 108.59
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 9.654,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 13,
+          "completionGapMs": 102.717,
+          "serverPauseMs": 48.852,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 48.852 ms",
+            "记录线程心跳间隔 67.811 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 54.632808,
+            "beforeMarkerMs": 50.456658,
+            "markerMs": 0.654888,
+            "particleMs": 0.123465,
+            "commands": 79,
+            "beforeParticleMs": 0.521707,
+            "particleSpanMs": 0.265763,
+            "afterParticleMs": 49.669188,
+            "cpuMs": 5.548267,
+            "allocatedBytes": 120784,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 116,
+            "kind": [
+              "alert",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 54.632808,
+              "beforeMarkerMs": 50.456658,
+              "markerMs": 0.654888,
+              "particleMs": 0.123465,
+              "commands": 79,
+              "beforeParticleMs": 0.521707,
+              "particleSpanMs": 0.265763,
+              "afterParticleMs": 49.669188,
+              "cpuMs": 5.548267,
+              "allocatedBytes": 120784,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 108.59,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 28.533,
+                "jdk.GCPhasePause": 47.825
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 0.033,
+                "jdk.GCPhasePause": 47.825
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 53,
+          "mode": "play",
+          "tick": 124,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 140.985,
+            "enqueueMs": 139.888,
+            "writeMs": 139.914,
+            "networkMs": 139.878,
+            "elapsedMs": 136.361
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.754,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 16,
+          "completionGapMs": 139.623,
+          "serverPauseMs": 105.772,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 105.772 ms",
+            "记录线程心跳间隔 116.241 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 2.015343,
+            "beforeMarkerMs": 0.938505,
+            "markerMs": 0.163639,
+            "particleMs": 0.122927,
+            "commands": 73,
+            "beforeParticleMs": 0.474056,
+            "particleSpanMs": 0.248671,
+            "afterParticleMs": 0.215778,
+            "cpuMs": 2.011566,
+            "allocatedBytes": 119784,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 124,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 2.015343,
+              "beforeMarkerMs": 0.938505,
+              "markerMs": 0.163639,
+              "particleMs": 0.122927,
+              "commands": 73,
+              "beforeParticleMs": 0.474056,
+              "particleSpanMs": 0.248671,
+              "afterParticleMs": 0.215778,
+              "cpuMs": 2.011566,
+              "allocatedBytes": 119784,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 136.361,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 110.837,
+                "jdk.GCPhasePause": 105.621
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.ThreadPark": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 0.004
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 74,
+          "mode": "play",
+          "tick": 246,
+          "phase": "尾段",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 130.811,
+            "enqueueMs": 130.964,
+            "writeMs": 131.106,
+            "networkMs": 130.982,
+            "elapsedMs": 126.093
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.042,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 15,
+          "completionGapMs": 131.134,
+          "serverPauseMs": 102.029,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 102.029 ms",
+            "记录线程心跳间隔 111.131 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 0.917717,
+            "beforeMarkerMs": 0.067488,
+            "markerMs": 0.190781,
+            "particleMs": 0.0,
+            "commands": 0,
+            "cpuMs": 0.914039,
+            "allocatedBytes": 37528,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 246,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 0.917717,
+              "beforeMarkerMs": 0.067488,
+              "markerMs": 0.190781,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 0.914039,
+              "allocatedBytes": 37528,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 126.093,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 103.56,
+                "jdk.GCPhasePause": 100.859
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 96,
+          "mode": "play",
+          "tick": 7,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 171.821,
+            "enqueueMs": 172.783,
+            "writeMs": 173.177,
+            "networkMs": 173.449,
+            "elapsedMs": 170.189
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.045,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 20,
+          "completionGapMs": 173.627,
+          "serverPauseMs": 134.439,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 134.439 ms",
+            "记录线程心跳间隔 137.790 ms"
+          ],
+          "ticksInFrame": 1,
+          "main": {
+            "tickMs": 3.096539,
+            "beforeMarkerMs": 1.151369,
+            "markerMs": 0.236748,
+            "particleMs": 0.057358,
+            "commands": 31,
+            "beforeParticleMs": 0.576731,
+            "particleSpanMs": 0.178969,
+            "afterParticleMs": 0.395669,
+            "cpuMs": 3.087162,
+            "allocatedBytes": 105984,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 7,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 3.096539,
+              "beforeMarkerMs": 1.151369,
+              "markerMs": 0.236748,
+              "particleMs": 0.057358,
+              "commands": 31,
+              "beforeParticleMs": 0.576731,
+              "particleSpanMs": 0.178969,
+              "afterParticleMs": 0.395669,
+              "cpuMs": 3.087162,
+              "allocatedBytes": 105984,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 170.189,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 146.518,
+                "jdk.GCPhasePause": 134.096
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        }
+      ],
+      "profile": {
+        "preset": "generational",
+        "detailed": true,
+        "jfr": true
+      },
+      "flight": {
+        "unloaded": 369,
+        "heap": {
+          "first": 410.0,
+          "peak": 624.0,
+          "last": 584.0
+        },
+        "metaspace": {
+          "first": 128.6777,
+          "peak": 128.8261,
+          "last": 128.3944
+        },
+        "allocationMiB": 25413.4
+      }
+    },
+    {
+      "label": "default · 30 min",
+      "batch": "20261227-131342-545564",
+      "session": "session-001",
+      "index": 1,
+      "sha256": "954f32db4520900b4e47f00cdd9ffe6b505d36241d33a0a5c9be193f1436ddda",
+      "fingerprints": {
+        "raw": "0e35e4dbafe051611e3c7262d361e0be9093f07f9065cf22b77e860b80a63c64",
+        "archive": "f6bc996b2e856800097764a3590bdd903b99612ca9f1622265052c243e98c74f"
+      },
+      "gcMax": 23.325,
+      "gcCount": 167,
+      "gcKinds": {
+        "Mixed": 18,
+        "Young": 75,
+        "Remark": 37,
+        "Cleanup": 37
+      },
+      "gcOverlap": 0,
+      "gcParts": {
+        "classUnloadingMs": 20.747,
+        "fullCleanupMs": null,
+        "cleaningMs": 14.364,
+        "evacuationMs": 11.4,
+        "objectCopyMs": 9.7
+      },
+      "maxGap": 728.616,
+      "maxQueue": 18.235,
+      "peakHeapMiB": 493.3,
+      "stats": {
+        "count": 211684,
+        "seconds": 1805.417,
+        "fps": 117.25,
+        "p95": 10.159,
+        "p99": 11.727,
+        "p999": 15.804,
+        "worst": 36.297,
+        "low": 74.22,
+        "over": [
+          0,
+          0,
+          0
+        ]
+      },
+      "warmup": {
+        "stats": {
+          "count": 1885,
+          "seconds": 15.95,
+          "fps": 118.18,
+          "p95": 9.981,
+          "p99": 10.771,
+          "p999": 11.635,
+          "worst": 12.056,
+          "low": 90.46,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        },
+        "incidents": [],
+        "gaps": []
+      },
+      "modes": {
+        "play": {
+          "count": 211684,
+          "seconds": 1805.417,
+          "fps": 117.25,
+          "p95": 10.159,
+          "p99": 11.727,
+          "p999": 15.804,
+          "worst": 36.297,
+          "low": 74.22,
+          "over": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runs": 113,
+      "incidents": [],
+      "gaps": [
+        {
+          "run": 15,
+          "mode": "play",
+          "tick": 120,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 163.422,
+            "enqueueMs": 163.848,
+            "writeMs": 164.078,
+            "networkMs": 164.247,
+            "elapsedMs": 160.266
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 9.916,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 19,
+          "completionGapMs": 164.198,
+          "serverPauseMs": 161.984,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 161.984 ms",
+            "记录线程心跳间隔 162.674 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 2.062523,
+            "beforeMarkerMs": 0.774265,
+            "markerMs": 0.216058,
+            "particleMs": 0.073499,
+            "commands": 71,
+            "beforeParticleMs": 0.54993,
+            "particleSpanMs": 0.132521,
+            "afterParticleMs": 0.091814,
+            "cpuMs": 2.05614,
+            "allocatedBytes": 120120,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 120,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 2.062523,
+              "beforeMarkerMs": 0.774265,
+              "markerMs": 0.216058,
+              "particleMs": 0.073499,
+              "commands": 71,
+              "beforeParticleMs": 0.54993,
+              "particleSpanMs": 0.132521,
+              "afterParticleMs": 0.091814,
+              "cpuMs": 2.05614,
+              "allocatedBytes": 120120,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 160.266,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 161.951,
+                "jdk.GCPhasePause": 161.571
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 35,
+          "mode": "play",
+          "tick": 124,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 123.924,
+            "enqueueMs": 124.244,
+            "writeMs": 124.501,
+            "networkMs": 124.332,
+            "elapsedMs": 129.767
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 9.973,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 15,
+          "completionGapMs": 124.619,
+          "serverPauseMs": 80.066,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 80.066 ms",
+            "记录线程心跳间隔 83.175 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 1.378658,
+            "beforeMarkerMs": 0.492793,
+            "markerMs": 0.126249,
+            "particleMs": 0.054308,
+            "commands": 73,
+            "beforeParticleMs": 0.305388,
+            "particleSpanMs": 0.110539,
+            "afterParticleMs": 0.076866,
+            "cpuMs": 1.3742,
+            "allocatedBytes": 118928,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 124,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 1.378658,
+              "beforeMarkerMs": 0.492793,
+              "markerMs": 0.126249,
+              "particleMs": 0.054308,
+              "commands": 73,
+              "beforeParticleMs": 0.305388,
+              "particleSpanMs": 0.110539,
+              "afterParticleMs": 0.076866,
+              "cpuMs": 1.3742,
+              "allocatedBytes": 118928,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 129.767,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 123.006,
+                "jdk.GCPhasePause": 79.908
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 42,
+          "mode": "play",
+          "tick": 30,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 172.201,
+            "enqueueMs": 167.961,
+            "writeMs": 167.84,
+            "networkMs": 167.077,
+            "elapsedMs": 158.892
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 19.244,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 15,
+          "completionGapMs": 167.126,
+          "serverPauseMs": 0,
+          "evidence": [
+            "记录线程心跳间隔 138.663 ms"
+          ],
+          "ticksInFrame": 1,
+          "main": {
+            "tickMs": 3.609295,
+            "beforeMarkerMs": 1.763492,
+            "markerMs": 0.452466,
+            "particleMs": 0.102734,
+            "commands": 33,
+            "beforeParticleMs": 0.502661,
+            "particleSpanMs": 0.289788,
+            "afterParticleMs": 0.971043,
+            "cpuMs": 3.606769,
+            "allocatedBytes": 105304,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 30,
+            "kind": [
+              "alert"
+            ],
+            "main": {
+              "tickMs": 3.609295,
+              "beforeMarkerMs": 1.763492,
+              "markerMs": 0.452466,
+              "particleMs": 0.102734,
+              "commands": 33,
+              "beforeParticleMs": 0.502661,
+              "particleSpanMs": 0.289788,
+              "afterParticleMs": 0.971043,
+              "cpuMs": 3.606769,
+              "allocatedBytes": 105304,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 158.892,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 40.804
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 42,
+          "mode": "play",
+          "tick": 35,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 50.027,
+            "enqueueMs": 136.004,
+            "writeMs": 159.625,
+            "networkMs": 156.459,
+            "elapsedMs": 154.621
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 14.643,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 15,
+          "completionGapMs": 156.444,
+          "serverPauseMs": 0,
+          "evidence": [
+            "记录线程心跳间隔 55.427 ms"
+          ],
+          "ticksInFrame": 1,
+          "main": {
+            "tickMs": 92.507875,
+            "beforeMarkerMs": 89.704831,
+            "markerMs": 0.389808,
+            "particleMs": 0.129797,
+            "commands": 25,
+            "beforeParticleMs": 87.504227,
+            "particleSpanMs": 0.399396,
+            "afterParticleMs": 1.801208,
+            "cpuMs": 6.029097,
+            "allocatedBytes": 102744,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 35,
+            "kind": [
+              "alert"
+            ],
+            "main": {
+              "tickMs": 92.507875,
+              "beforeMarkerMs": 89.704831,
+              "markerMs": 0.389808,
+              "particleMs": 0.129797,
+              "commands": 25,
+              "beforeParticleMs": 87.504227,
+              "particleSpanMs": 0.399396,
+              "afterParticleMs": 1.801208,
+              "cpuMs": 6.029097,
+              "allocatedBytes": 102744,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 154.621,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 41.006
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 42,
+          "mode": "play",
+          "tick": 54,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 188.672,
+            "enqueueMs": 183.443,
+            "writeMs": 199.108,
+            "networkMs": 197.435,
+            "elapsedMs": 194.818
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 15.854,
+          "autoSaveMs": 0.0,
+          "catchUp": 3,
+          "frames": 21,
+          "completionGapMs": 197.687,
+          "serverPauseMs": 0,
+          "evidence": [
+            "记录线程心跳间隔 156.073 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 6.427923,
+            "beforeMarkerMs": 2.964014,
+            "markerMs": 0.74796,
+            "particleMs": 0.028025,
+            "commands": 41,
+            "beforeParticleMs": 0.596429,
+            "particleSpanMs": 0.0796,
+            "afterParticleMs": 2.287985,
+            "cpuMs": 5.321679,
+            "allocatedBytes": 111936,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 54,
+            "kind": [
+              "alert"
+            ],
+            "main": {
+              "tickMs": 6.427923,
+              "beforeMarkerMs": 2.964014,
+              "markerMs": 0.74796,
+              "particleMs": 0.028025,
+              "commands": 41,
+              "beforeParticleMs": 0.596429,
+              "particleSpanMs": 0.0796,
+              "afterParticleMs": 2.287985,
+              "cpuMs": 5.321679,
+              "allocatedBytes": 111936,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 194.818,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 38.453
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 42,
+          "mode": "play",
+          "tick": 207,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 50.415,
+            "enqueueMs": 435.0,
+            "writeMs": 435.077,
+            "networkMs": 435.719,
+            "elapsedMs": 438.996
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 17.039,
+          "autoSaveMs": 0.0,
+          "catchUp": 4,
+          "frames": 46,
+          "completionGapMs": 435.069,
+          "serverPauseMs": 383.043,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 383.043 ms",
+            "记录线程心跳间隔 385.525 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 391.028232,
+            "beforeMarkerMs": 387.201673,
+            "markerMs": 0.891857,
+            "particleMs": 0.345079,
+            "commands": 28,
+            "beforeParticleMs": 2.79291,
+            "particleSpanMs": 0.510165,
+            "afterParticleMs": 383.898598,
+            "cpuMs": 7.780064,
+            "allocatedBytes": 105416,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 207,
+            "kind": [
+              "alert",
+              "longestGap",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 391.028232,
+              "beforeMarkerMs": 387.201673,
+              "markerMs": 0.891857,
+              "particleMs": 0.345079,
+              "commands": 28,
+              "beforeParticleMs": 2.79291,
+              "particleSpanMs": 0.510165,
+              "afterParticleMs": 383.898598,
+              "cpuMs": 7.780064,
+              "allocatedBytes": 105416,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 438.996,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 43.678,
+                "jdk.GCPhasePause": 381.927
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.GCPhasePause": 381.927
+              },
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 47,
+          "mode": "play",
+          "tick": 177,
+          "phase": "播放",
+          "stage": "服务端写包",
+          "intervals": {
+            "serverMs": 50.046,
+            "enqueueMs": 48.901,
+            "writeMs": 98.257,
+            "networkMs": 96.242,
+            "elapsedMs": 101.609
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.32,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 12,
+          "completionGapMs": 97.139,
+          "serverPauseMs": 0,
+          "evidence": [
+            "记录线程心跳间隔 59.064 ms"
+          ],
+          "ticksInFrame": 1,
+          "main": {
+            "tickMs": 2.822905,
+            "beforeMarkerMs": 1.312413,
+            "markerMs": 0.268071,
+            "particleMs": 0.06536,
+            "commands": 34,
+            "beforeParticleMs": 0.88277,
+            "particleSpanMs": 0.188917,
+            "afterParticleMs": 0.240726,
+            "cpuMs": 2.824388,
+            "allocatedBytes": 106704,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 177,
+            "kind": [
+              "alert"
+            ],
+            "main": {
+              "tickMs": 2.822905,
+              "beforeMarkerMs": 1.312413,
+              "markerMs": 0.268071,
+              "particleMs": 0.06536,
+              "commands": 34,
+              "beforeParticleMs": 0.88277,
+              "particleSpanMs": 0.188917,
+              "afterParticleMs": 0.240726,
+              "cpuMs": 2.824388,
+              "allocatedBytes": 106704,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 101.609,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 46.903
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 47,
+          "mode": "play",
+          "tick": 292,
+          "phase": "尾段",
+          "stage": "写包至网络回调",
+          "intervals": {
+            "serverMs": 49.971,
+            "enqueueMs": 49.989,
+            "writeMs": 50.038,
+            "networkMs": 107.469,
+            "elapsedMs": 101.796
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.297,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 12,
+          "completionGapMs": 107.399,
+          "serverPauseMs": 0,
+          "evidence": [
+            "Netty 提交至完成回调超过 50 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 58.652389,
+            "beforeMarkerMs": 0.098035,
+            "markerMs": 0.202594,
+            "particleMs": 0.0,
+            "commands": 0,
+            "cpuMs": 1.961952,
+            "allocatedBytes": 37768,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 292,
+            "kind": [
+              "alert",
+              "longestGap",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 58.652389,
+              "beforeMarkerMs": 0.098035,
+              "markerMs": 0.202594,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 1.961952,
+              "allocatedBytes": 37768,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 101.796,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 42.664
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 50,
+          "mode": "play",
+          "tick": 6,
+          "phase": "播放",
+          "stage": "写包至网络回调",
+          "intervals": {
+            "serverMs": 51.22,
+            "enqueueMs": 52.687,
+            "writeMs": 53.101,
+            "networkMs": 108.689,
+            "elapsedMs": 111.663
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 11.252,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 12,
+          "completionGapMs": 108.513,
+          "serverPauseMs": 0,
+          "evidence": [
+            "Netty 提交至完成回调超过 50 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 59.989382,
+            "beforeMarkerMs": 2.511095,
+            "markerMs": 0.437262,
+            "particleMs": 0.144477,
+            "commands": 22,
+            "beforeParticleMs": 0.320015,
+            "particleSpanMs": 0.245836,
+            "afterParticleMs": 1.945244,
+            "cpuMs": 5.290779,
+            "allocatedBytes": 102080,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 6,
+            "kind": [
+              "alert",
+              "longestGap",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 59.989382,
+              "beforeMarkerMs": 2.511095,
+              "markerMs": 0.437262,
+              "particleMs": 0.144477,
+              "commands": 22,
+              "beforeParticleMs": 0.320015,
+              "particleSpanMs": 0.245836,
+              "afterParticleMs": 1.945244,
+              "cpuMs": 5.290779,
+              "allocatedBytes": 102080,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 111.663,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 48.173
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 52,
+          "mode": "play",
+          "tick": 94,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 49.871,
+            "enqueueMs": 107.008,
+            "writeMs": 106.976,
+            "networkMs": 116.63,
+            "elapsedMs": 119.079
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 13.727,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 14,
+          "completionGapMs": 116.395,
+          "serverPauseMs": 0,
+          "evidence": [],
+          "ticksInFrame": 1,
+          "main": {
+            "tickMs": 73.697118,
+            "beforeMarkerMs": 3.492689,
+            "markerMs": 58.877044,
+            "particleMs": 0.579169,
+            "commands": 62,
+            "beforeParticleMs": 1.690499,
+            "particleSpanMs": 0.913569,
+            "afterParticleMs": 0.888621,
+            "cpuMs": 7.797304,
+            "allocatedBytes": 116392,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 94,
+            "kind": [
+              "alert",
+              "longestGap",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 73.697118,
+              "beforeMarkerMs": 3.492689,
+              "markerMs": 58.877044,
+              "particleMs": 0.579169,
+              "commands": 62,
+              "beforeParticleMs": 1.690499,
+              "particleSpanMs": 0.913569,
+              "afterParticleMs": 0.888621,
+              "cpuMs": 7.797304,
+              "allocatedBytes": 116392,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 119.079,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.ExecutionSample": 2
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 41.032
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                },
+                {
+                  "event": "jdk.ExecutionSample",
+                  "method": "xo.a",
+                  "count": 1
+                },
+                {
+                  "event": "jdk.ExecutionSample",
+                  "method": "java.util.LinkedHashMap.get",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.ExecutionSample": 2
+              },
+              "maxOverlapMs": {},
+              "sites": [
+                {
+                  "event": "jdk.ExecutionSample",
+                  "method": "xo.a",
+                  "count": 1
+                },
+                {
+                  "event": "jdk.ExecutionSample",
+                  "method": "java.util.LinkedHashMap.get",
+                  "count": 1
+                }
+              ]
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 55,
+          "mode": "play",
+          "tick": 50,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 49.989,
+            "enqueueMs": 676.247,
+            "writeMs": 685.814,
+            "networkMs": 724.533,
+            "elapsedMs": 728.616
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 14.841,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 75,
+          "completionGapMs": 724.563,
+          "serverPauseMs": 622.295,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 622.295 ms",
+            "记录线程心跳间隔 624.984 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 651.253695,
+            "beforeMarkerMs": 627.132672,
+            "markerMs": 5.329914,
+            "particleMs": 0.068501,
+            "commands": 19,
+            "beforeParticleMs": 1.875984,
+            "particleSpanMs": 0.211961,
+            "afterParticleMs": 625.044727,
+            "cpuMs": 31.436579,
+            "allocatedBytes": 101456,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 50,
+            "kind": [
+              "alert",
+              "longestGap",
+              "longestTick"
+            ],
+            "main": {
+              "tickMs": 651.253695,
+              "beforeMarkerMs": 627.132672,
+              "markerMs": 5.329914,
+              "particleMs": 0.068501,
+              "commands": 19,
+              "beforeParticleMs": 1.875984,
+              "particleSpanMs": 0.211961,
+              "afterParticleMs": 625.044727,
+              "cpuMs": 31.436579,
+              "allocatedBytes": 101456,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 728.616,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1,
+                "jdk.ExecutionSample": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 41.148,
+                "jdk.GCPhasePause": 613.981
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                },
+                {
+                  "event": "jdk.ExecutionSample",
+                  "method": "eea$a.b",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.GCPhasePause": 613.981
+              },
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 55,
+          "mode": "play",
+          "tick": 86,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 322.017,
+            "enqueueMs": 321.879,
+            "writeMs": 321.475,
+            "networkMs": 321.803,
+            "elapsedMs": 322.532
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 10.354,
+          "autoSaveMs": 0.0,
+          "catchUp": 5,
+          "frames": 38,
+          "completionGapMs": 321.827,
+          "serverPauseMs": 287.596,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 287.596 ms",
+            "记录线程心跳间隔 293.750 ms"
+          ],
+          "ticksInFrame": 5,
+          "main": {
+            "tickMs": 1.545839,
+            "beforeMarkerMs": 0.519803,
+            "markerMs": 0.130266,
+            "particleMs": 0.041094,
+            "commands": 28,
+            "beforeParticleMs": 0.339883,
+            "particleSpanMs": 0.065944,
+            "afterParticleMs": 0.113976,
+            "cpuMs": 1.54098,
+            "allocatedBytes": 104464,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 86,
+            "kind": [
+              "alert"
+            ],
+            "main": {
+              "tickMs": 1.545839,
+              "beforeMarkerMs": 0.519803,
+              "markerMs": 0.130266,
+              "particleMs": 0.041094,
+              "commands": 28,
+              "beforeParticleMs": 0.339883,
+              "particleSpanMs": 0.065944,
+              "afterParticleMs": 0.113976,
+              "cpuMs": 1.54098,
+              "allocatedBytes": 104464,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 322.532,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 320.003,
+                "jdk.GCPhasePause": 287.371
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 76,
+          "mode": "play",
+          "tick": 3,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 159.97,
+            "enqueueMs": 159.742,
+            "writeMs": 159.648,
+            "networkMs": 159.055,
+            "elapsedMs": 161.217
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 9.619,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 19,
+          "completionGapMs": 159.094,
+          "serverPauseMs": 138.847,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 138.847 ms",
+            "记录线程心跳间隔 154.497 ms"
+          ],
+          "ticksInFrame": 3,
+          "main": {
+            "tickMs": 2.437823,
+            "beforeMarkerMs": 1.153187,
+            "markerMs": 0.22227,
+            "particleMs": 0.144376,
+            "commands": 34,
+            "beforeParticleMs": 0.248269,
+            "particleSpanMs": 0.248419,
+            "afterParticleMs": 0.656499,
+            "cpuMs": 2.433835,
+            "allocatedBytes": 107560,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 3,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 2.437823,
+              "beforeMarkerMs": 1.153187,
+              "markerMs": 0.22227,
+              "particleMs": 0.144376,
+              "commands": 34,
+              "beforeParticleMs": 0.248269,
+              "particleSpanMs": 0.248419,
+              "afterParticleMs": 0.656499,
+              "cpuMs": 2.433835,
+              "allocatedBytes": 107560,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 161.217,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 1,
+                "jdk.GCPhasePause": 1,
+                "jdk.ExecutionSample": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 156.125,
+                "jdk.GCPhasePause": 138.69
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 1
+                },
+                {
+                  "event": "jdk.ExecutionSample",
+                  "method": "net.minecraft.server.MinecraftServer.y",
+                  "count": 1
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        },
+        {
+          "run": 96,
+          "mode": "play",
+          "tick": 270,
+          "phase": "尾段",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 260.819,
+            "enqueueMs": 261.032,
+            "writeMs": 261.275,
+            "networkMs": 260.203,
+            "elapsedMs": 253.939
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 9.903,
+          "autoSaveMs": 0.0,
+          "catchUp": 4,
+          "frames": 30,
+          "completionGapMs": 260.136,
+          "serverPauseMs": 212.377,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 212.377 ms",
+            "记录线程心跳间隔 230.794 ms"
+          ],
+          "ticksInFrame": 1,
+          "main": {
+            "tickMs": 2.155398,
+            "beforeMarkerMs": 0.203034,
+            "markerMs": 0.315968,
+            "particleMs": 0.0,
+            "commands": 0,
+            "cpuMs": 2.148946,
+            "allocatedBytes": 36960,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "server": {
+            "tick": 270,
+            "kind": [
+              "alert",
+              "longestGap"
+            ],
+            "main": {
+              "tickMs": 2.155398,
+              "beforeMarkerMs": 0.203034,
+              "markerMs": 0.315968,
+              "particleMs": 0.0,
+              "commands": 0,
+              "cpuMs": 2.148946,
+              "allocatedBytes": 36960,
+              "blockedMs": 0,
+              "waitedMs": 0
+            },
+            "intervalMs": 253.939,
+            "completions": {
+              "counts": {
+                "jdk.ThreadPark": 2,
+                "jdk.GCPhasePause": 1
+              },
+              "maxOverlapMs": {
+                "jdk.ThreadPark": 215.343,
+                "jdk.GCPhasePause": 212.205
+              },
+              "sites": [
+                {
+                  "event": "jdk.ThreadPark",
+                  "method": "jdk.internal.misc.Unsafe.park",
+                  "count": 2
+                }
+              ]
+            },
+            "wholeTick": {
+              "counts": {},
+              "maxOverlapMs": {},
+              "sites": []
+            }
+          },
+          "match": "无主要 JVM 暂停重合",
+          "gc": null,
+          "safepoint": null,
+          "jfr": null,
+          "phases": [],
+          "wait": null
+        }
+      ],
+      "profile": {
+        "preset": "default",
+        "detailed": true,
+        "jfr": true
+      },
+      "flight": {
+        "unloaded": 0,
+        "heap": {
+          "first": 262.7848,
+          "peak": 263.131,
+          "last": 245.8187
+        },
+        "metaspace": {
+          "first": 128.2632,
+          "peak": 128.6035,
+          "last": 128.6035
+        },
+        "allocationMiB": 22784.74
+      }
+    }
+  ],
+  "interrupted": {
+    "batch": "20261227-131342-545564",
+    "session": "session-000",
+    "preset": {
+      "preset": "default",
+      "detailed": true,
+      "jfr": true
+    },
+    "completed": 97,
+    "planned": 113,
+    "excluded": true,
+    "reason": "用户主动暂停后，用新进程重新开始整组。此处仅保留旧进程的正式轮次，不参与九组汇总。",
+    "runs": [
+      {
+        "run": 1,
+        "frames": 1889,
+        "maxFrame": 11.941,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.661,
+        "gaps": [],
+        "sha256": "e0bc8cecdfa850b16d68569021e2507b5f659e0f7fda0b21f7b21472f2628370"
+      },
+      {
+        "run": 2,
+        "frames": 1884,
+        "maxFrame": 25.428,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.412,
+        "gaps": [],
+        "sha256": "f10a963c2a78f851272fc78209e94153997609a13152eeeb79f9a9fe7b9572b5"
+      },
+      {
+        "run": 3,
+        "frames": 1890,
+        "maxFrame": 13.466,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.516,
+        "gaps": [],
+        "sha256": "70ffa3640f846fa8a35e70de863b6d1fd52019a0cf4dcbde663dbe754d6935ac"
+      },
+      {
+        "run": 4,
+        "frames": 1887,
+        "maxFrame": 12.218,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 61.899,
+        "gaps": [],
+        "sha256": "95254f3c35fe31a58832e778df79207fa9f60bcd190c3d3bf324e4613b58d1fd"
+      },
+      {
+        "run": 5,
+        "frames": 1889,
+        "maxFrame": 13.936,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.138,
+        "gaps": [],
+        "sha256": "c679cf410998c79928ea8f7c2e19f83e17238a8d65c89a96e39a5e64dfc006a1"
+      },
+      {
+        "run": 6,
+        "frames": 1887,
+        "maxFrame": 11.307,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.109,
+        "gaps": [],
+        "sha256": "834ed75e544892448834a75c85ce4e21a71f201f05cfca2de142fb8b0bf2e345"
+      },
+      {
+        "run": 7,
+        "frames": 1887,
+        "maxFrame": 11.716,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 62.111,
+        "gaps": [],
+        "sha256": "b6b851ebe3c956ec499331ad64f4b11f45891fb1cb27623e6031d7a059c5d645"
+      },
+      {
+        "run": 8,
+        "frames": 1887,
+        "maxFrame": 11.961,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.362,
+        "gaps": [],
+        "sha256": "b3d34ec17e38a472af86b15be07f66412fa797f7ab63f3c3ac57f7d6a30f9ac3"
+      },
+      {
+        "run": 9,
+        "frames": 1884,
+        "maxFrame": 13.501,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.436,
+        "gaps": [],
+        "sha256": "c788452dc0402ee44bab168d856dc007f3e2ef168f395d23d1b04a1247341c8a"
+      },
+      {
+        "run": 10,
+        "frames": 1891,
+        "maxFrame": 11.18,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.404,
+        "gaps": [],
+        "sha256": "3ce1631e85a2314ca8d1427ceb22afecccd1491429952684c9a43ad479b17377"
+      },
+      {
+        "run": 11,
+        "frames": 1884,
+        "maxFrame": 16.433,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 52.817,
+        "gaps": [],
+        "sha256": "42b2481414dbc7e353a441d1d2fb60387aef9de5ad7d681f44599edc3c093f63"
+      },
+      {
+        "run": 12,
+        "frames": 1886,
+        "maxFrame": 11.162,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.518,
+        "gaps": [],
+        "sha256": "b1dfb8c7af4f0464e82308ab144c85e0d21296aac396e816c4dbef8fd6ddf27b"
+      },
+      {
+        "run": 13,
+        "frames": 1887,
+        "maxFrame": 14.271,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.201,
+        "gaps": [],
+        "sha256": "a60a4403671ec0a4ecc16b25c624cc965672683de5e232ecf46888d796c6c22b"
+      },
+      {
+        "run": 14,
+        "frames": 1886,
+        "maxFrame": 13.0,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.632,
+        "gaps": [],
+        "sha256": "e759123fb52d4b2464b38feb010859988b841f0878217da82ba47b9115fba833"
+      },
+      {
+        "run": 15,
+        "frames": 1886,
+        "maxFrame": 11.838,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 60.167,
+        "gaps": [],
+        "sha256": "c35b342319ba410f81a2fc14c346b16df5cee5b2ed9259860a60eec77012fd35"
+      },
+      {
+        "run": 16,
+        "frames": 1891,
+        "maxFrame": 11.716,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.228,
+        "gaps": [],
+        "sha256": "77e30e7946c2b381c2edfbcbaf4ea9408ed62c0a77eea0197cbaa08b92e8ff96"
+      },
+      {
+        "run": 17,
+        "frames": 1889,
+        "maxFrame": 12.602,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.446,
+        "gaps": [],
+        "sha256": "5bd5fd708ffb7c5266f0c61600c498d9a5d45548d7d407fccfb633354889397b"
+      },
+      {
+        "run": 18,
+        "frames": 1891,
+        "maxFrame": 10.981,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.758,
+        "gaps": [],
+        "sha256": "854d05eabd8ea3fb2297dd5b1573d88676b0e3ef4f65a89c40c4edac61d3a06f"
+      },
+      {
+        "run": 19,
+        "frames": 1888,
+        "maxFrame": 13.254,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.316,
+        "gaps": [],
+        "sha256": "8f7f3f952b656cad3eef70f5ea1586c437d5f7ec365dbcf861d9f64485ac0df3"
+      },
+      {
+        "run": 20,
+        "frames": 1890,
+        "maxFrame": 11.433,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.395,
+        "gaps": [],
+        "sha256": "fd6534320c415be65e37d61029df12d0e43c2ca0b8f5b84138a8e918d5084c61"
+      },
+      {
+        "run": 21,
+        "frames": 1887,
+        "maxFrame": 13.156,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.63,
+        "gaps": [],
+        "sha256": "95bbc4832e3a69ad44186b160c7715fa879fc048f441f88885c72241b367dde2"
+      },
+      {
+        "run": 22,
+        "frames": 1888,
+        "maxFrame": 13.626,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 100.283,
+        "gaps": [
+          {
+            "tick": 93,
+            "phase": "播放",
+            "stage": "服务端推进",
+            "intervals": {
+              "serverMs": 99.659,
+              "enqueueMs": 99.862,
+              "writeMs": 99.93,
+              "networkMs": 99.962,
+              "elapsedMs": 100.283
+            },
+            "clientGcMs": 0,
+            "clientGcCount": 0,
+            "longestFrameMs": 9.746,
+            "autoSaveMs": 0.0,
+            "catchUp": 1,
+            "frames": 12,
+            "completionGapMs": 100.159,
+            "serverPauseMs": 73.586,
+            "evidence": [
+              "服务端安全点 G1PauseRemark 重叠 73.586 ms",
+              "记录线程心跳间隔 93.864 ms"
+            ],
+            "ticksInFrame": 2,
+            "main": {
+              "tickMs": 2.309159,
+              "beforeMarkerMs": 0.915662,
+              "markerMs": 0.184128,
+              "particleMs": 0.071455,
+              "commands": 30,
+              "beforeParticleMs": 0.418952,
+              "particleSpanMs": 0.129836,
+              "afterParticleMs": 0.366874,
+              "cpuMs": 2.308939,
+              "allocatedBytes": 105048,
+              "blockedMs": 0,
+              "waitedMs": 0
+            }
+          }
+        ],
+        "sha256": "730be89cb2f5d50efd66a8b49c5da654a084d586ed413b16d2a15f3efb894a44"
+      },
+      {
+        "run": 23,
+        "frames": 1887,
+        "maxFrame": 11.333,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.732,
+        "gaps": [],
+        "sha256": "ae7d45336ddb164c5a3039302f8548ee3a14be9a64990d12156743e24367d954"
+      },
+      {
+        "run": 24,
+        "frames": 1892,
+        "maxFrame": 11.754,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 53.792,
+        "gaps": [],
+        "sha256": "870ae35b2287eb77dc2d67911889455d49a3ca2de37a5558177e770820eb5825"
+      },
+      {
+        "run": 25,
+        "frames": 1886,
+        "maxFrame": 13.541,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.919,
+        "gaps": [],
+        "sha256": "20c17f8b1e3d237a5ed14e79ebffedf9e880db68a738a4fed96dfb2e9bb5e749"
+      },
+      {
+        "run": 26,
+        "frames": 1886,
+        "maxFrame": 14.097,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.673,
+        "gaps": [],
+        "sha256": "c8e3fe6b3291bbd25dbb9eee474f647431b7f816e9f243d9d41245dda73a3ca3"
+      },
+      {
+        "run": 27,
+        "frames": 1888,
+        "maxFrame": 10.894,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.453,
+        "gaps": [],
+        "sha256": "9d16c380a52111a468fcc4a24f53bfa43c90ba9d16b3b691f05280372588090c"
+      },
+      {
+        "run": 28,
+        "frames": 1888,
+        "maxFrame": 11.216,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.587,
+        "gaps": [],
+        "sha256": "2e3bd4c54c2d59044c1d164c70b64051d1e790546856b906628dcda905db8533"
+      },
+      {
+        "run": 29,
+        "frames": 1888,
+        "maxFrame": 11.437,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.485,
+        "gaps": [],
+        "sha256": "c5d8f6dbdc4a5232d2a7f234bd28ade5388af56bf22607e67bf1210c2714ae7c"
+      },
+      {
+        "run": 30,
+        "frames": 1884,
+        "maxFrame": 12.487,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.243,
+        "gaps": [],
+        "sha256": "2f8e18e12380f2be9ddf65b85ec970aa3055f9f29dde23b69509de7d0e5212d1"
+      },
+      {
+        "run": 31,
+        "frames": 1886,
+        "maxFrame": 10.971,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.057,
+        "gaps": [],
+        "sha256": "9262a6d0ccc97c2bdb8f30e3b775520293f1780eb4842cd9639688f66beddcbb"
+      },
+      {
+        "run": 32,
+        "frames": 1885,
+        "maxFrame": 11.389,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 60.134,
+        "gaps": [],
+        "sha256": "ab30ca73735a994e6127d3f833efcc7fe1af5bc8b5ee6c179bf2631f4ad95e21"
+      },
+      {
+        "run": 33,
+        "frames": 1888,
+        "maxFrame": 18.781,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.843,
+        "gaps": [],
+        "sha256": "1013257e6866f478ca093328bf1ade910524a9810f2cf760dd489edc7a32563a"
+      },
+      {
+        "run": 34,
+        "frames": 1888,
+        "maxFrame": 13.838,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 61.896,
+        "gaps": [],
+        "sha256": "9dac995f1785c27941d96841ab36e811da21ea5faa2382bd48fdd59cfa37b468"
+      },
+      {
+        "run": 35,
+        "frames": 1887,
+        "maxFrame": 13.975,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.767,
+        "gaps": [],
+        "sha256": "f0f274852bd7a8811b8a69bc29fd7450d6a7a10dd9f2ec64696c858597440d40"
+      },
+      {
+        "run": 36,
+        "frames": 1884,
+        "maxFrame": 11.685,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.326,
+        "gaps": [],
+        "sha256": "986ffccad343533ed691f19ae44c09a526dfbff7278f2193323c81f6d4f5c7ce"
+      },
+      {
+        "run": 37,
+        "frames": 1889,
+        "maxFrame": 13.109,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.981,
+        "gaps": [],
+        "sha256": "2590a71d66d5795f105524ece8699590545e07e25508ff97463d74b80cd9dea8"
+      },
+      {
+        "run": 38,
+        "frames": 1887,
+        "maxFrame": 13.395,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.226,
+        "gaps": [],
+        "sha256": "a1fe5f5a30d269a03d21cbc0b7f1f7b86e45019db7574359dc2d1f38aedbfbbe"
+      },
+      {
+        "run": 39,
+        "frames": 1886,
+        "maxFrame": 10.971,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.449,
+        "gaps": [],
+        "sha256": "6b392c9a5cdad7208ecb1765ab5a80371cc56a5777851f56dedeaefe94c514c3"
+      },
+      {
+        "run": 40,
+        "frames": 1884,
+        "maxFrame": 11.607,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.076,
+        "gaps": [],
+        "sha256": "40380da49d5090df0b08f4c2bf1ea3b8bab6c55ad0e0cd05296486bc40bcd265"
+      },
+      {
+        "run": 41,
+        "frames": 1887,
+        "maxFrame": 11.636,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.367,
+        "gaps": [],
+        "sha256": "26f008d3565c97a26f78ca4a258a3b8cc97cd94cbc7d7ae362de172a34040502"
+      },
+      {
+        "run": 42,
+        "frames": 1889,
+        "maxFrame": 11.323,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.103,
+        "gaps": [],
+        "sha256": "5b37d093abf7b3a8c368d74ddec64ebc7df59d79f3f7e4b0cf5ec6b07c040939"
+      },
+      {
+        "run": 43,
+        "frames": 1888,
+        "maxFrame": 11.147,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.054,
+        "gaps": [],
+        "sha256": "dd1f8c0cb4525c86e0ec5f3280dbc9a46da6e7b0bd2d7f78b86a7e4dc960e34f"
+      },
+      {
+        "run": 44,
+        "frames": 1885,
+        "maxFrame": 11.28,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 228.046,
+        "gaps": [
+          {
+            "tick": 69,
+            "phase": "播放",
+            "stage": "服务端推进",
+            "intervals": {
+              "serverMs": 228.576,
+              "enqueueMs": 229.028,
+              "writeMs": 229.176,
+              "networkMs": 229.532,
+              "elapsedMs": 228.046
+            },
+            "clientGcMs": 0,
+            "clientGcCount": 0,
+            "longestFrameMs": 9.946,
+            "autoSaveMs": 0.0,
+            "catchUp": 3,
+            "frames": 27,
+            "completionGapMs": 229.513,
+            "serverPauseMs": 219.287,
+            "evidence": [
+              "服务端安全点 G1PauseRemark 重叠 219.287 ms",
+              "记录线程心跳间隔 229.132 ms"
+            ],
+            "ticksInFrame": 3,
+            "main": {
+              "tickMs": 2.078182,
+              "beforeMarkerMs": 0.736514,
+              "markerMs": 0.181503,
+              "particleMs": 0.06732,
+              "commands": 29,
+              "beforeParticleMs": 0.378677,
+              "particleSpanMs": 0.105079,
+              "afterParticleMs": 0.252758,
+              "cpuMs": 2.074325,
+              "allocatedBytes": 105264,
+              "blockedMs": 0,
+              "waitedMs": 0
+            }
+          }
+        ],
+        "sha256": "7adee7b0a464a6d2a66a6ce199f6e84bdca83941c9033fb0e42be1131245a8b5"
+      },
+      {
+        "run": 45,
+        "frames": 1886,
+        "maxFrame": 11.248,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.939,
+        "gaps": [],
+        "sha256": "04b38376f248a5e4829a3d2b3439aaab84943edd50677c906bd33dac509b1a97"
+      },
+      {
+        "run": 46,
+        "frames": 1885,
+        "maxFrame": 11.663,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.712,
+        "gaps": [],
+        "sha256": "31f7530812e5f5b43aca51f8a8a67022e745120fcd5d6a53cf18d0c10ee78a17"
+      },
+      {
+        "run": 47,
+        "frames": 1888,
+        "maxFrame": 14.276,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.342,
+        "gaps": [],
+        "sha256": "d0e7bd9eb5d7d6d87890237a5106c9dae69b91610eff51641f9fbb085c2be18c"
+      },
+      {
+        "run": 48,
+        "frames": 1887,
+        "maxFrame": 11.27,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.407,
+        "gaps": [],
+        "sha256": "3bc7dc7de861197c155450be47070fe02522a0b5dd7ef765448e5d2bbdd4d133"
+      },
+      {
+        "run": 49,
+        "frames": 1883,
+        "maxFrame": 11.166,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.92,
+        "gaps": [],
+        "sha256": "8e798141ed47dbbd2dc391755bcbb3ea8f9ab71c5a47f545e822becdb57e3517"
+      },
+      {
+        "run": 50,
+        "frames": 1885,
+        "maxFrame": 11.261,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.833,
+        "gaps": [],
+        "sha256": "f7ddbba11986e6e63092f3d3a5948d8895e9d9d279a33b3f135770b379dbc64b"
+      },
+      {
+        "run": 51,
+        "frames": 1888,
+        "maxFrame": 11.131,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.013,
+        "gaps": [],
+        "sha256": "f61578ec1a283a191bb1f94262d84a39b4aa765257c4799c9644cd2bc3d4e6fb"
+      },
+      {
+        "run": 52,
+        "frames": 1888,
+        "maxFrame": 10.877,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.782,
+        "gaps": [],
+        "sha256": "49e195025d388645cc2540047dcb22de9808c31eaef73a58a30f6896426b854a"
+      },
+      {
+        "run": 53,
+        "frames": 1886,
+        "maxFrame": 12.658,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 53.17,
+        "gaps": [],
+        "sha256": "caf1cac502b181c8c69d91e31efb2807fb3da7b4b8b703f9a54daacadaf39efb"
+      },
+      {
+        "run": 54,
+        "frames": 1889,
+        "maxFrame": 11.277,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.48,
+        "gaps": [],
+        "sha256": "d08d97eeeb6ae7d3ffd55b0ef62eed5707436dc849a5884b6456da178ce2590f"
+      },
+      {
+        "run": 55,
+        "frames": 1886,
+        "maxFrame": 10.831,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.021,
+        "gaps": [],
+        "sha256": "13df2bcaee9b17ce19362dde208f194233d886d0ce15cb6a728914932925a01c"
+      },
+      {
+        "run": 56,
+        "frames": 1888,
+        "maxFrame": 11.14,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.918,
+        "gaps": [],
+        "sha256": "83f4fbf302161aac9e6d44e19c2dbf154e58bc4f47d5fab670f430c01d49a2c6"
+      },
+      {
+        "run": 57,
+        "frames": 1888,
+        "maxFrame": 11.479,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.766,
+        "gaps": [],
+        "sha256": "f69659a547fd5ee0daebbee06801b06e3d9b791a2008382f245bb417d708464d"
+      },
+      {
+        "run": 58,
+        "frames": 1891,
+        "maxFrame": 11.023,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 53.513,
+        "gaps": [],
+        "sha256": "a5479f7467c31609413169668751e2b3de84313bc1b20e4b7b8cffbb5dcda35c"
+      },
+      {
+        "run": 59,
+        "frames": 1888,
+        "maxFrame": 11.666,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.31,
+        "gaps": [],
+        "sha256": "f25f1cc3621a96c23cb8bc4445f57d4f412984224c5bdc89d9d4f5a5d5607cb5"
+      },
+      {
+        "run": 60,
+        "frames": 1885,
+        "maxFrame": 11.517,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.914,
+        "gaps": [],
+        "sha256": "9583f32f3a0c0031d81abaf47a63a186e0cc6befd9866d9824652b198a89ab35"
+      },
+      {
+        "run": 61,
+        "frames": 1887,
+        "maxFrame": 11.0,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.401,
+        "gaps": [],
+        "sha256": "db289e09e114f78fec85e17d17ba38343d3a160dffd006940708078618401b74"
+      },
+      {
+        "run": 62,
+        "frames": 1885,
+        "maxFrame": 12.37,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.321,
+        "gaps": [],
+        "sha256": "96caf81fe1b835672d3f137cad0f50ac9752c199a60c1cb3cb6b3a568b92a6ce"
+      },
+      {
+        "run": 63,
+        "frames": 1888,
+        "maxFrame": 11.286,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.876,
+        "gaps": [],
+        "sha256": "9bad106a2e587818dad1e9dd28ff6bf43081561dff6bc98f4fe8159652bc7729"
+      },
+      {
+        "run": 64,
+        "frames": 1886,
+        "maxFrame": 10.877,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.351,
+        "gaps": [],
+        "sha256": "bf65fbd84d165d2dd91252975df06bb99880f1bbbb8146f09e14ca5bea4345d5"
+      },
+      {
+        "run": 65,
+        "frames": 1881,
+        "maxFrame": 31.663,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 260.894,
+        "gaps": [
+          {
+            "tick": 3,
+            "phase": "播放",
+            "stage": "服务端推进",
+            "intervals": {
+              "serverMs": 239.723,
+              "enqueueMs": 240.883,
+              "writeMs": 241.177,
+              "networkMs": 241.676,
+              "elapsedMs": 260.894
+            },
+            "clientGcMs": 0,
+            "clientGcCount": 0,
+            "longestFrameMs": 9.884,
+            "autoSaveMs": 0.0,
+            "catchUp": 4,
+            "frames": 28,
+            "completionGapMs": 241.664,
+            "serverPauseMs": 203.706,
+            "evidence": [
+              "服务端安全点 G1PauseRemark 重叠 203.706 ms",
+              "记录线程心跳间隔 215.617 ms"
+            ],
+            "ticksInFrame": 5,
+            "main": {
+              "tickMs": 3.606023,
+              "beforeMarkerMs": 1.730068,
+              "markerMs": 0.399005,
+              "particleMs": 0.088114,
+              "commands": 34,
+              "beforeParticleMs": 0.34324,
+              "particleSpanMs": 0.176473,
+              "afterParticleMs": 1.210355,
+              "cpuMs": 3.546095,
+              "allocatedBytes": 107672,
+              "blockedMs": 0,
+              "waitedMs": 0
+            }
+          }
+        ],
+        "sha256": "9b9a5e47cb10eb82bba54f9e322747ce62a8dc8e1a77925997d155d0d481b90e"
+      },
+      {
+        "run": 66,
+        "frames": 1887,
+        "maxFrame": 11.066,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.588,
+        "gaps": [],
+        "sha256": "b43de1bffb9f2f5c2b50e709a200e4e8fba578d7d2a6f80d49e2c1d98471a756"
+      },
+      {
+        "run": 67,
+        "frames": 1887,
+        "maxFrame": 11.518,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.209,
+        "gaps": [],
+        "sha256": "b8c5a33488852c9594048078e36a2513a5c7674a6b004bb2ecbc59ec1b26b164"
+      },
+      {
+        "run": 68,
+        "frames": 1885,
+        "maxFrame": 11.216,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.683,
+        "gaps": [],
+        "sha256": "9facd8eeadccd313f31fb6a40997df64c1156cc10a29450dd0514a8081d439cd"
+      },
+      {
+        "run": 69,
+        "frames": 1885,
+        "maxFrame": 11.1,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.553,
+        "gaps": [],
+        "sha256": "f2c399380dd051c6831807bb06213f5995e4b1ef7f0cc9723b8960d7e3846f54"
+      },
+      {
+        "run": 70,
+        "frames": 1888,
+        "maxFrame": 11.32,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.857,
+        "gaps": [],
+        "sha256": "ec0ab2b5014123241cbdb6018cc3c5c15f5651e3acbcb5602ca1e23e3ffd1765"
+      },
+      {
+        "run": 71,
+        "frames": 1884,
+        "maxFrame": 11.081,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.229,
+        "gaps": [],
+        "sha256": "cc0c879b5695e77a7e1296bc9cc4e3446f12ead594a0c72e3709da9acf497f24"
+      },
+      {
+        "run": 72,
+        "frames": 1888,
+        "maxFrame": 14.064,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 52.775,
+        "gaps": [],
+        "sha256": "466b1c8b63e403e2c65b16c66f143b831143f1d02db9fa78159f7cb67ae9abac"
+      },
+      {
+        "run": 73,
+        "frames": 1885,
+        "maxFrame": 13.825,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.704,
+        "gaps": [],
+        "sha256": "db0e12286d127d697572cb6f834bfda1bc50ca03b93efebfbabad34a741dd717"
+      },
+      {
+        "run": 74,
+        "frames": 1883,
+        "maxFrame": 11.369,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.497,
+        "gaps": [],
+        "sha256": "11e35652f34116f4ce4f7bd362162274e4b4075b8ca54c49b43ba8b115ff2544"
+      },
+      {
+        "run": 75,
+        "frames": 1883,
+        "maxFrame": 14.102,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 53.319,
+        "gaps": [],
+        "sha256": "e033d90ae3b3b84cd2276529eed028cc1ee6d13faae2b51c1fcbb1b790b07f56"
+      },
+      {
+        "run": 76,
+        "frames": 1889,
+        "maxFrame": 11.127,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 52.612,
+        "gaps": [],
+        "sha256": "81f182049bcd371a3d4285333c2b4ca66a3e2a62d1a4076500955ff8e72f46f1"
+      },
+      {
+        "run": 77,
+        "frames": 1884,
+        "maxFrame": 11.105,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.017,
+        "gaps": [],
+        "sha256": "285dc9b7b6666b5e1be36ddf3dd932f39888255f77c31c384367dd0c51d67eea"
+      },
+      {
+        "run": 78,
+        "frames": 1887,
+        "maxFrame": 10.894,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.418,
+        "gaps": [],
+        "sha256": "477e72931a90a94a70fea032a15e5c2a4a7c084ca1d31ed5bf8e481409dc49c2"
+      },
+      {
+        "run": 79,
+        "frames": 1886,
+        "maxFrame": 10.897,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.911,
+        "gaps": [],
+        "sha256": "cd631cf7bd97cab6513f3537fff1c6397c32b0ebddab1101ecb32297701c3b95"
+      },
+      {
+        "run": 80,
+        "frames": 1887,
+        "maxFrame": 13.417,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.019,
+        "gaps": [],
+        "sha256": "96ed16d7515a63328d30e78372e582da024078e02a719441bf38443e1565422e"
+      },
+      {
+        "run": 81,
+        "frames": 1888,
+        "maxFrame": 11.648,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.866,
+        "gaps": [],
+        "sha256": "8c515ccde04dbbfcac6e6eb7c380651f00f7b946c3d267d72fc05a28d811aa61"
+      },
+      {
+        "run": 82,
+        "frames": 1886,
+        "maxFrame": 13.982,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.734,
+        "gaps": [],
+        "sha256": "d520fd34d3577bd7bf37875e6e1c1a6b69b8eed8552f4b71227ca3256f4144e1"
+      },
+      {
+        "run": 83,
+        "frames": 1886,
+        "maxFrame": 11.511,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.95,
+        "gaps": [],
+        "sha256": "ac3e7d725108a473770e1bacf0585361a2ce015f508e8f5ae616ab47057bfbb5"
+      },
+      {
+        "run": 84,
+        "frames": 1888,
+        "maxFrame": 11.122,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.273,
+        "gaps": [],
+        "sha256": "40d52585e559eaec3a3c884932f62887253f522a3e7f727ec18e59535390e777"
+      },
+      {
+        "run": 85,
+        "frames": 1884,
+        "maxFrame": 11.043,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.247,
+        "gaps": [],
+        "sha256": "6dd02242123328ae09c3ad5b228000cf87bd0cbabe020bb727245713e4a56163"
+      },
+      {
+        "run": 86,
+        "frames": 1885,
+        "maxFrame": 13.31,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 75.883,
+        "gaps": [],
+        "sha256": "e2fc08b57192923b15750ed41338464928ea8ba4253772d1a61ab4a869f23dbe"
+      },
+      {
+        "run": 87,
+        "frames": 1884,
+        "maxFrame": 11.374,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.502,
+        "gaps": [],
+        "sha256": "db32dac40f8a83d1876ef895bda24c863028d466efae910a16260cd05044d032"
+      },
+      {
+        "run": 88,
+        "frames": 1889,
+        "maxFrame": 11.052,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.494,
+        "gaps": [],
+        "sha256": "31813022b109451a01379efd3b023c569a6b26cd22063144f756f9e8a3b5ee88"
+      },
+      {
+        "run": 89,
+        "frames": 1888,
+        "maxFrame": 10.822,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.655,
+        "gaps": [],
+        "sha256": "0610facb2b673d6d7dbb8b1e7d045053c6fb46108a486e0c73f91a0374f6b765"
+      },
+      {
+        "run": 90,
+        "frames": 1884,
+        "maxFrame": 11.008,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.76,
+        "gaps": [],
+        "sha256": "d59dd53fcc3b4166e86e34abb6b02be10daab3afb5872cd9534dabd2854663b0"
+      },
+      {
+        "run": 91,
+        "frames": 1882,
+        "maxFrame": 10.918,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.868,
+        "gaps": [],
+        "sha256": "2842e58de0d46e054d360c9b3398a41d5b18fb5037f12ac4ac2264ec556de108"
+      },
+      {
+        "run": 92,
+        "frames": 1889,
+        "maxFrame": 11.266,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.332,
+        "gaps": [],
+        "sha256": "b0527e990f9bcc1ef2907cacabd043accaff8d4e2364501a3a22f7f87863a3ba"
+      },
+      {
+        "run": 93,
+        "frames": 1884,
+        "maxFrame": 11.761,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 53.736,
+        "gaps": [],
+        "sha256": "5975b586d200e3d884845ef3ba6144bc462476e82f9afb7d49778113231fde70"
+      },
+      {
+        "run": 94,
+        "frames": 1886,
+        "maxFrame": 12.668,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.221,
+        "gaps": [],
+        "sha256": "6797f3c962622c239c9b8c8d4e514965495a1adad9bfa8560d91427ea1ffaad7"
+      },
+      {
+        "run": 95,
+        "frames": 1882,
+        "maxFrame": 13.957,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.794,
+        "gaps": [],
+        "sha256": "37f7df8685aec65ff18f24104c1ff16a9e90a803f4e224e96a1a48c2527521e4"
+      },
+      {
+        "run": 96,
+        "frames": 1883,
+        "maxFrame": 11.522,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 58.871,
+        "gaps": [],
+        "sha256": "fa5a56334e20667978e61ff76feaf33688efd316f43d8913f2c2273ba5971692"
+      },
+      {
+        "run": 97,
+        "frames": 1883,
+        "maxFrame": 11.757,
+        "over": [
+          0,
+          0,
+          0
+        ],
+        "gapMs": 59.029,
+        "gaps": [],
+        "sha256": "c84a0922f4ed7c5526d5d6c04eee398a14680e9ff8f9f2d378ee28548c54c088"
+      }
+    ]
+  }
+}

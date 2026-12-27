@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星尘谱 · 客户端播放诊断</title>
+<style>
+:root{color-scheme:dark;font:15px/1.65 system-ui,sans-serif;color:#dce8ed;background:#0b131e}
+body{max-width:1190px;margin:3em auto;padding:0 4vw}h1,h2,h3,p{margin:.45em 0}h1{font-size:clamp(25px,4vw,38px)}
+h2{font-size:21px}h3{font-size:16px;color:#90dcd2}header,p,small,summary{color:#a9bfcb}header{letter-spacing:.2em}
+.accent,button.active{color:#89e2ce}button,select{background:#192738;color:inherit;border-radius:6px;padding:.55em .9em;font:inherit;border:1px solid #2d465b;cursor:pointer}
+button:hover,button.active{border-color:#89e2ce}article,section{overflow-wrap:anywhere;margin-top:1.5em;padding:1.2em;background:#111e2d;border-radius:12px}
+.scroller{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}th,td{padding:.55em .5em;border-bottom:1px solid #233345}th{font-weight:500;color:#aac2ce}td:first-child,th:first-child{text-align:left}
+.warn{color:#ffca80}summary{cursor:pointer;padding:.48em 0}code,pre{overflow-wrap:anywhere;white-space:pre-wrap;color:#b0c8d9}#strip{display:flex;align-items:flex-end;overflow-x:auto;gap:min(.25vw,2px);height:115px;border-bottom:1px solid #405262;margin:.7em auto}#strip div{flex:1;background:#58beaf;max-width:80px;min-width:1px}#strip .hot{background:#ffbe71}
+</style>
+<header>MOTESCORE　 /　 OBSERVER　 0.66.1</header>
+<h1>客户端播放诊断</h1>
+<p id="meta"></p>
+<p>逐刻核验发射与接收。长帧指主线程相邻帧间隔超过 50 ms，收包告警指相邻刻标记到达间隔超过 100 ms。预热单列，本地重放不计入网络指标。</p>
+<section><h2>进程对照</h2><p>点击配置查看单组记录。light 关闭详细分段和 JFR。短时混合测试与长时间正常播放的负载不同。</p>
+<div id="matrix"></div></section>
+<article id="detail"></article>
+<p>GC 与安全点可能包含同一时段。表内「GC 重合帧」统计客户端单次 GC 覆盖至少半帧的长帧。收包详情单列服务端回收与相邻写包完成时段的最大交集。仍需结合收包、线程和宿主心跳判断。分阶段峰值不能相加。JFR 分配值来自加权抽样。没有证据的指标显示为「—」。</p>
+<script type="application/json" id="evidence">__STUDY__</script>
+<script>
+const $=id=>document.getElementById(id),data=JSON.parse($('evidence').textContent),groups=data.groups;
+function put(parent,tag,content,cls){const el=document.createElement(tag);if(content instanceof Node)el.append(content);else if(content!=null)el.textContent=content;if(cls)el.className=cls;parent.append(el);return el}
+const fmt=x=>x==null?'—':x.toFixed(2), mode={play:'播放',receive:'只收包',local:'本地重放',record:'录制',blank:'空场'};
+function table(box,heads,rows){const t=put(put(box,'div',null,'scroller'),'table'),head=put(t,'tr');for(const h of heads)put(head,'th',h);for(const r of rows){let tr=put(t,'tr');for(const x of r)put(tr,'td',x)}}
+const f=groups[0];$('meta').textContent=f.id+'　·　'+f.size.join(' × ')+'　·　'+f.jdk+'　·　'+groups.length+' 个独立进程';
+function draw(i){
+ const box=$('detail'),g=groups[i];box.replaceChildren();document.querySelectorAll('button').forEach((b,n)=>b.classList.toggle('active',i===n));
+ put(box,'h2',g.label+'　·　'+g.runs.length+' 轮');
+ put(box,'p','批次 '+g.batch+' / '+g.session+'　初始堆 '+g.flags.InitialHeapSize/1048576+' MiB　堆上限 '+g.flags.MaxHeapSize/1048576+' MiB　实测采样峰值 '+g.peakHeapMiB+' MiB');
+ const bar=put(box,'div');bar.id='strip';
+ g.runs.forEach(r=>{const b=put(bar,'div',null,r.worst>50?'hot':'');b.style.height=Math.max(1,r.worst*100/g.stats.worst)+'%';b.title='第 '+r.n+' 轮 '+mode[r.mode]+'　'+r.worst+' ms'});
+ put(box,'small','每轮最长帧（本组自适应纵轴）　橙色超过 50 ms　·　预热最长 '+fmt(g.warmup.stats.worst)+' ms，收包告警 '+g.warmup.gaps.length);
+ table(box,['模式','帧数','秒','FPS','P99 ms','P99.9 ms','最大 ms','>50 / 100 / 200 ms'],Object.entries(g.modes).map(([key,s])=>[mode[key],s.count,fmt(s.seconds),s.fps,s.p99,s.p999,s.worst,s.over.join(' / ')]));
+ put(box,'h3','停顿记录　·　收包最大 '+fmt(g.maxGap)+' ms　客户端排队最大 '+fmt(g.maxQueue)+' ms');
+ if(!g.incidents.length&&!g.gaps.length)put(box,'p','实测窗口内没有超过阈值的长帧或收包间隔。');
+ for(const evt of [...g.incidents,...g.gaps]){
+  const d=put(box,'details'),server=evt.server?.completions?.maxOverlapMs?.['jdk.GCPhasePause']
+  const duration=evt.intervals?'收包 '+fmt(evt.intervals.elapsedMs):'长帧 '+fmt(evt.ms)
+  const serverPause=server==null?'':'　服务端 GC 重合 '+fmt(server)+' ms'
+  put(d,'summary','第 '+evt.run+' 轮　'+mode[evt.mode]+'　T'+evt.tick+'　'+duration+' ms　客户端 '+evt.match+serverPause+'　'+evt.stage,'warn')
+  put(d,'pre',JSON.stringify(evt,null,2))
+ }
+ put(box,'h3','回收阶段　·　'+g.gcCount+' 次暂停　最大 '+fmt(g.gcMax)+' ms');
+ const parts=g.gcParts;put(box,'p','类卸载 '+fmt(parts.classUnloadingMs)+'　清理 '+fmt(parts.cleaningMs)+'　对象搬迁 '+fmt(parts.evacuationMs)+'　复制 '+fmt(parts.objectCopyMs)+' ms');
+ const j=g.flight;if(j){
+  put(box,'p','播放窗口卸载类 '+j.unloaded+'　回收后堆峰值 '+fmt(j.heap?.peak)+' MiB　元空间峰值 '+fmt(j.metaspace?.peak)+' MiB　分配抽样权重 '+fmt(j.allocationMiB)+' MiB');
+  table(box,['线程组','类型','位置','权重 MiB'],j.sites.map(s=>[s.thread,s.type,s.site,s.mib]));
+  const t=put(box,'details');put(t,'summary','完整录制的线程采样（含启动和预热）');put(t,'pre',JSON.stringify(j.threads,null,2))
+ }else put(box,'p','轻量对照没有开启 JFR。');
+ const d=put(box,'details');put(d,'summary','预热、实测参数与档案指纹');put(d,'pre',JSON.stringify({warmup:g.warmup,flags:g.flags,zip:g.sha256,hash:g.fingerprints},null,2));
+}
+table($('matrix'),['配置','实测秒','P99 ms','最长帧 ms','>50 / 100 / 200 ms','GC 重合帧','收包告警','最长 GC ms'],groups.map((g,i)=>{const b=document.createElement('button');b.textContent=g.label;b.onclick=()=>draw(i);return [b,fmt(g.stats.seconds),g.stats.p99,g.stats.worst,g.stats.over.join(' / '),g.gcOverlap,g.gaps.length,fmt(g.gcMax)]}));
+draw(0);
+</script></html>

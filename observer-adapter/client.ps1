@@ -1,0 +1,99 @@
+# Isolated Windows client. HMCL libraries and assets are read-only inputs.
+param([Parameter(Mandatory=$true)][string]$Source)
+$ErrorActionPreference = 'Stop'
+$spec = Get-Content -LiteralPath "$Source\launch.json" -Encoding UTF8 -Raw | ConvertFrom-Json
+$game = Join-Path $env:LOCALAPPDATA "MCFX-Observer\$($spec.version)"
+$java = (Get-Command javaw.exe).Source
+if ((Test-Path "$game\observer.pid") -and (Get-Process -Id ([int](Get-Content "$game\observer.pid")) -ErrorAction SilentlyContinue)) {
+    throw "Observer is already running. See $game\logs\latest.log"
+}
+New-Item -ItemType Directory -Force -Path "$game\mods","$game\config" | Out-Null
+foreach ($file in $spec.mods) {
+    $src = "$Source\mods\$($file.name)"
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $src).Hash -ne $file.hash) { throw "Bad hash: $src" }
+    Copy-Item -LiteralPath $src -Destination "$game\mods"
+}
+Copy-Item -LiteralPath "$Source\mcinspector.json" -Destination "$game\config"
+Copy-Item -LiteralPath "$Source\mcfx-observer.token" -Destination "$game\config"
+if (!(Test-Path "$game\options.txt")) { Copy-Item -LiteralPath "$Source\options.txt" -Destination $game }
+# Keep the dedicated observer at the same frame cap during unattended runs.
+$options = [IO.File]::ReadAllLines("$game\options.txt") | Where-Object { $_ -notmatch '^(inactivityFpsLimit|maxFps):' }
+[IO.File]::WriteAllLines("$game\options.txt", ($options + @('inactivityFpsLimit:"minimized"','maxFps:120')))
+$cp = $spec.classpath -join ';'
+# On this Windows JDK, AF_UNIX binds but fails to connect. Let PipeImpl
+# fall back to TCP loopback by using an absent socket directory.
+$floor = if ($spec.steady) { '-Xms1024M' } else { '-Xms512M' }
+$vm = @($floor,'-Xmx2560M','-Xlog:gc,safepoint:file=mcfx-gc.log:time,uptimenanos:filesize=4M,filecount=2')
+if ($spec.experiment) {
+    $trial = $spec.experiment
+    if ($trial.generation -cnotmatch '^[a-f0-9]{32}$') { throw 'Invalid client generation' }
+    $folder = "diagnostics/$($trial.generation)"
+    $gc = @('-XX:+UseG1GC')
+    $selectors = 'gc,safepoint'
+    $floor = '-Xms512M'
+    switch -CaseSensitive ($trial.preset) {
+        'default' {}
+        'warm' { $floor = '-Xms1024M' }
+        'fixed' { $floor = '-Xms2560M' }
+        'latency' { $gc += '-XX:MaxGCPauseMillis=40' }
+        'defer' { $gc += '-XX:-ClassUnloadingWithConcurrentMark' }
+        'generational' {
+            $floor = '-Xms1024M'
+            $gc = @('-XX:+UseZGC','-XX:+ZGenerational')
+            # ZGC writes stop-the-world intervals under gc+phases even
+            # when the separate, verbose stream is disabled.
+            if (!$trial.detailed) { $selectors += ',gc+phases=info' }
+        }
+        default { throw 'Invalid client preset' }
+    }
+    if ($trial.playback) {
+        if ($trial.jfr -or $trial.detailed) { throw 'Playback cannot start a diagnostic recording' }
+        # Use the bounded log already read by ordinary capture sessions.
+        $folder = '.'
+    } else {
+        New-Item -ItemType Directory -Path "$game\$folder" | Out-Null
+    }
+    $vm = @($floor,'-Xmx2560M',"-Dmcfx.observer.generation=$($trial.generation)",
+            "-Dmcfx.observer.preset=$($trial.preset)",
+            "-Xlog:${selectors}:file=$folder/mcfx-gc.log:time,uptimenanos:filesize=4M,filecount=4") + $gc
+    if ($trial.detailed) {
+        $vm += "-Xlog:gc*=info,gc+phases=debug:file=$folder/mcfx-detail.log:time,uptimenanos,tags:filesize=16M,filecount=4"
+    }
+    if ($trial.jfr) {
+        $vm += "-XX:StartFlightRecording=name=mcfx_client,settings=profile,disk=true,maxage=3h,maxsize=256m,dumponexit=true,filename=$folder/exit.jfr,jdk.ClassUnload#enabled=true,jdk.GCPhasePauseLevel3#enabled=true,jdk.GCPhasePauseLevel4#enabled=true"
+    }
+}
+$arguments = $vm + @('-Dfile.encoding=UTF-8','-Djava.net.preferIPv4Stack=true',
+    ('"-Djdk.net.unixdomain.tmpdir=' + $game + '\no-sockets"'),
+    '-cp',('"' + $cp + '"'),'net.fabricmc.loader.impl.launch.knot.KnotClient',
+    '--version',$spec.version,'--gameDir','.', '--assetsDir',('"' + $spec.assets + '"'),
+    '--assetIndex',$spec.index,'--username',$spec.player,'--uuid',$spec.uuid,
+    '--accessToken','0','--userType','legacy','--width','1280','--height','720')
+$p = Start-Process -FilePath $java -WorkingDirectory $game -ArgumentList $arguments -PassThru
+$p.Id | Set-Content "$game\observer.pid"
+Write-Output "MCFX Observer PID $($p.Id) in $game"
+# Independent monotonic heartbeat, restricted to the lifetime of this observer.
+# Record coverage once per second and intervals above 30 ms. Keep two bounded files.
+$monitor = @'
+$proc = Get-Process -Id OBSERVER_ID -ErrorAction Stop
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$prev = $last = 0L
+$file = Join-Path (Get-Location) 'observer-heartbeat.tsv'
+[IO.File]::WriteAllText($file,'')
+while (!$proc.HasExited) {
+    [Threading.Thread]::Sleep(10)
+    $now = $clock.ElapsedMilliseconds
+    $gap = $now - $prev
+    $prev = $now
+    if ($gap -gt 30 -or $now - $last -ge 1000) {
+        $epoch = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        $last = $now
+        try {
+            if ((Get-Item $file).Length -gt 1048576) { Move-Item -Force $file "$file.1" }
+            [IO.File]::AppendAllText($file,"$epoch $gap`n")
+        } catch {}
+    }
+}
+'@
+$watchArgs = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($monitor.Replace('OBSERVER_ID',[string]$p.Id)))
+Start-Process -FilePath powershell.exe -WorkingDirectory $game -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-EncodedCommand',$watchArgs)
