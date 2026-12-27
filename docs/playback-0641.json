@@ -1,0 +1,2026 @@
+{
+  "schema": 1,
+  "groups": [
+    {
+      "label": "原包启动 · 默认 G1 · 5 分钟",
+      "summary": {
+        "mode": "existing",
+        "preset": "default",
+        "version": "1.21.8",
+        "bootMs": 18837.152,
+        "reloadMs": 426.081,
+        "runs": 21,
+        "ticks": 6720,
+        "packets": 117957,
+        "nominalSeconds": 336.0,
+        "mainAllocatedBytes": 510144232,
+        "allocationSamples": 3570,
+        "loadAllocationWeightMiB": 7004.53,
+        "liveAllocationWeightMiB": 669.74,
+        "mainMiBPerSecond": 1.452,
+        "gcPauses": 4,
+        "worstGcMs": 352.619,
+        "g1PrepareMixed": 1,
+        "maxTickMs": 86.19,
+        "longestMs": 463.906,
+        "worstFrameMs": 470.868,
+        "gaps": 5,
+        "longFrames": 3,
+        "maxSaveMs": 0.0,
+        "serverGcIntersections": 3,
+        "host": {
+          "samples": 729,
+          "minorFaults": 14024,
+          "majorFaults": 0,
+          "cpuSeconds": 41.74,
+          "seconds": 364.515,
+          "pollGapMs": 515.798,
+          "peakRssMiB": 1949.26,
+          "peakSwapMiB": 0.0,
+          "minAvailableMiB": 5855.73,
+          "pressureMs": {
+            "cpu.some": 501.926,
+            "cpu.full": 0.0,
+            "memory.some": 9.625,
+            "memory.full": 9.594,
+            "io.some": 199.033,
+            "io.full": 195.135
+          }
+        }
+      },
+      "rows": [
+        {
+          "play": 0,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 60.888,
+          "maxFrameMs": 11.339,
+          "pauseMs": null,
+          "maxTickMs": 6.468
+        },
+        {
+          "play": 1,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 78.389,
+          "maxFrameMs": 51.182,
+          "pauseMs": null,
+          "maxTickMs": 5.974
+        },
+        {
+          "play": 2,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 463.906,
+          "maxFrameMs": 470.868,
+          "pauseMs": null,
+          "maxTickMs": 11.656
+        },
+        {
+          "play": 3,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 59.222,
+          "maxFrameMs": 14.37,
+          "pauseMs": null,
+          "maxTickMs": 7.587
+        },
+        {
+          "play": 4,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.629,
+          "maxFrameMs": 11.089,
+          "pauseMs": null,
+          "maxTickMs": 9.12
+        },
+        {
+          "play": 5,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.421,
+          "maxFrameMs": 12.652,
+          "pauseMs": null,
+          "maxTickMs": 3.205
+        },
+        {
+          "play": 6,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.707,
+          "maxFrameMs": 27.74,
+          "pauseMs": null,
+          "maxTickMs": 6.064
+        },
+        {
+          "play": 7,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 59.397,
+          "maxFrameMs": 11.559,
+          "pauseMs": null,
+          "maxTickMs": 17.594
+        },
+        {
+          "play": 8,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 60.322,
+          "maxFrameMs": 16.309,
+          "pauseMs": null,
+          "maxTickMs": 20.29
+        },
+        {
+          "play": 9,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 60.312,
+          "maxFrameMs": 11.882,
+          "pauseMs": null,
+          "maxTickMs": 3.737
+        },
+        {
+          "play": 10,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.966,
+          "maxFrameMs": 14.704,
+          "pauseMs": null,
+          "maxTickMs": 4.269
+        },
+        {
+          "play": 11,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 60.674,
+          "maxFrameMs": 10.901,
+          "pauseMs": null,
+          "maxTickMs": 9.153
+        },
+        {
+          "play": 12,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.641,
+          "maxFrameMs": 17.836,
+          "pauseMs": null,
+          "maxTickMs": 3.31
+        },
+        {
+          "play": 13,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 371.351,
+          "maxFrameMs": 11.384,
+          "pauseMs": 352.619,
+          "maxTickMs": 86.19
+        },
+        {
+          "play": 14,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 87.608,
+          "maxFrameMs": 46.821,
+          "pauseMs": null,
+          "maxTickMs": 3.389
+        },
+        {
+          "play": 15,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 60.364,
+          "maxFrameMs": 11.372,
+          "pauseMs": null,
+          "maxTickMs": 8.235
+        },
+        {
+          "play": 16,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.835,
+          "maxFrameMs": 11.1,
+          "pauseMs": null,
+          "maxTickMs": 2.993
+        },
+        {
+          "play": 17,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 77.122,
+          "maxFrameMs": 36.556,
+          "pauseMs": null,
+          "maxTickMs": 2.273
+        },
+        {
+          "play": 18,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.929,
+          "maxFrameMs": 11.179,
+          "pauseMs": null,
+          "maxTickMs": 2.5
+        },
+        {
+          "play": 19,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 59.388,
+          "maxFrameMs": 11.154,
+          "pauseMs": null,
+          "maxTickMs": 3.804
+        },
+        {
+          "play": 20,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.831,
+          "maxFrameMs": 11.029,
+          "pauseMs": null,
+          "maxTickMs": 5.123
+        }
+      ],
+      "gaps": [
+        {
+          "play": 2,
+          "art": "hua64",
+          "tick": 55,
+          "phase": "播放",
+          "stage": "写包至网络回调（同刻长帧）",
+          "intervals": {
+            "serverMs": 50.07,
+            "enqueueMs": 49.702,
+            "writeMs": 49.379,
+            "networkMs": 154.825,
+            "elapsedMs": 156.772
+          },
+          "completionGapMs": 48.577,
+          "serverPauseMs": 0,
+          "clientOverlap": {
+            "overlapMs": 137.782,
+            "frameTick": 54,
+            "frameMs": 137.782
+          },
+          "catchUp": 2,
+          "concurrent": null,
+          "jitEvents": 1,
+          "main": {
+            "tickMs": 3.604149,
+            "cpuMs": 3.602315,
+            "commands": 65
+          }
+        },
+        {
+          "play": 2,
+          "art": "hua64",
+          "tick": 158,
+          "phase": "播放",
+          "stage": "客户端排队",
+          "intervals": {
+            "serverMs": 49.993,
+            "enqueueMs": 50.317,
+            "writeMs": 50.154,
+            "networkMs": 49.752,
+            "elapsedMs": 463.906
+          },
+          "completionGapMs": 49.623,
+          "serverPauseMs": 0,
+          "clientOverlap": {
+            "overlapMs": 455.571,
+            "frameTick": 166,
+            "frameMs": 470.868
+          },
+          "catchUp": 8,
+          "concurrent": null,
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 2.930039,
+            "cpuMs": 2.873162,
+            "commands": 88
+          }
+        },
+        {
+          "play": 13,
+          "art": "pour_b",
+          "tick": 191,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 369.311,
+            "enqueueMs": 369.504,
+            "writeMs": 370.499,
+            "networkMs": 372.933,
+            "elapsedMs": 371.351
+          },
+          "completionGapMs": 372.859,
+          "serverPauseMs": 354.092,
+          "clientOverlap": {
+            "overlapMs": 10.724,
+            "frameTick": 190,
+            "frameMs": 10.724
+          },
+          "catchUp": 6,
+          "concurrent": {
+            "gcId": 31,
+            "phase": "Concurrent Scan Root Regions",
+            "overlapMs": 5.799
+          },
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 6.070566,
+            "cpuMs": 5.84213,
+            "commands": 24
+          }
+        },
+        {
+          "play": 13,
+          "art": "pour_b",
+          "tick": 206,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 212.752,
+            "enqueueMs": 212.83,
+            "writeMs": 213.079,
+            "networkMs": 213.136,
+            "elapsedMs": 212.783
+          },
+          "completionGapMs": 213.18,
+          "serverPauseMs": 171.353,
+          "clientOverlap": {
+            "overlapMs": 10.121,
+            "frameTick": 205,
+            "frameMs": 10.121
+          },
+          "catchUp": 3,
+          "concurrent": {
+            "gcId": 31,
+            "phase": "Concurrent Rebuild Remembered Sets and Scrub Regions",
+            "overlapMs": 2.629
+          },
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 2.628859,
+            "cpuMs": 2.361693,
+            "commands": 9
+          }
+        },
+        {
+          "play": 13,
+          "art": "pour_b",
+          "tick": 222,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 49.821,
+            "enqueueMs": 134.585,
+            "writeMs": 134.553,
+            "networkMs": 134.442,
+            "elapsedMs": 133.796
+          },
+          "completionGapMs": 134.401,
+          "serverPauseMs": 84.595,
+          "clientOverlap": {
+            "overlapMs": 9.8,
+            "frameTick": 221,
+            "frameMs": 9.8
+          },
+          "catchUp": 2,
+          "concurrent": null,
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 86.190082,
+            "cpuMs": 1.426134,
+            "commands": 12
+          }
+        }
+      ],
+      "frames": [
+        {
+          "play": 1,
+          "art": "pour_b",
+          "tick": 41,
+          "phase": "播放",
+          "ms": 51.182,
+          "stage": "窗口交换区间",
+          "arrivals": 1
+        },
+        {
+          "play": 2,
+          "art": "hua64",
+          "tick": 54,
+          "phase": "播放",
+          "ms": 137.782,
+          "stage": "G1PauseRemark 重合 126.4 ms",
+          "arrivals": 0
+        },
+        {
+          "play": 2,
+          "art": "hua64",
+          "tick": 166,
+          "phase": "播放",
+          "ms": 470.868,
+          "stage": "其他或混合",
+          "arrivals": 9
+        }
+      ],
+      "phases": {
+        "beforeParserMiB": 4627.85,
+        "liveParserMiB": 117.88
+      },
+      "packs": [
+        {
+          "id": "p0",
+          "sha256": "b1e3e22a0986d5cf12a41d7065941c99264c10aeeb16d6920b6330bb06201155"
+        },
+        {
+          "id": "pour_b",
+          "sha256": "e652ef74bf42e5b22156093b0738bbf5ed503bd4fa73fd193537db206441986f"
+        },
+        {
+          "id": "hua64",
+          "sha256": "b6d635fdf82fd20b0ac18a4695a197021fe90f9130f0df9f6ece32e7905522e7"
+        }
+      ]
+    },
+    {
+      "label": "纯净 · 默认 G1 · 5 分钟",
+      "summary": {
+        "mode": "clean",
+        "preset": "default",
+        "version": "1.21.8",
+        "bootMs": 9340.576,
+        "reloadMs": null,
+        "runs": 21,
+        "ticks": 6720,
+        "packets": 117957,
+        "nominalSeconds": 336.0,
+        "mainAllocatedBytes": 511253976,
+        "allocationSamples": 288,
+        "loadAllocationWeightMiB": 2203.84,
+        "liveAllocationWeightMiB": 558.97,
+        "mainMiBPerSecond": 1.456,
+        "gcPauses": 5,
+        "worstGcMs": 54.814,
+        "g1PrepareMixed": 1,
+        "maxTickMs": 20.382,
+        "longestMs": 100.245,
+        "worstFrameMs": 17.453,
+        "gaps": 1,
+        "longFrames": 0,
+        "maxSaveMs": 0.0,
+        "serverGcIntersections": 1,
+        "host": {
+          "samples": 736,
+          "minorFaults": 18753,
+          "majorFaults": 0,
+          "cpuSeconds": 29.4,
+          "seconds": 368.022,
+          "pollGapMs": 528.632,
+          "peakRssMiB": 832.53,
+          "peakSwapMiB": 0.0,
+          "minAvailableMiB": 7015.19,
+          "pressureMs": {
+            "cpu.some": 428.133,
+            "cpu.full": 0.0,
+            "memory.some": 3.522,
+            "memory.full": 3.518,
+            "io.some": 502.866,
+            "io.full": 497.217
+          }
+        }
+      },
+      "rows": [
+        {
+          "play": 0,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.494,
+          "maxFrameMs": 10.807,
+          "pauseMs": null,
+          "maxTickMs": 7.853
+        },
+        {
+          "play": 1,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 68.351,
+          "maxFrameMs": 17.453,
+          "pauseMs": 18.593,
+          "maxTickMs": 20.382
+        },
+        {
+          "play": 2,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 56.78,
+          "maxFrameMs": 13.169,
+          "pauseMs": null,
+          "maxTickMs": 2.47
+        },
+        {
+          "play": 3,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.944,
+          "maxFrameMs": 11.764,
+          "pauseMs": null,
+          "maxTickMs": 2.907
+        },
+        {
+          "play": 4,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.613,
+          "maxFrameMs": 10.945,
+          "pauseMs": null,
+          "maxTickMs": 3.089
+        },
+        {
+          "play": 5,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.992,
+          "maxFrameMs": 10.802,
+          "pauseMs": null,
+          "maxTickMs": 2.829
+        },
+        {
+          "play": 6,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 53.314,
+          "maxFrameMs": 11.126,
+          "pauseMs": null,
+          "maxTickMs": 1.44
+        },
+        {
+          "play": 7,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 59.129,
+          "maxFrameMs": 12.181,
+          "pauseMs": null,
+          "maxTickMs": 2.561
+        },
+        {
+          "play": 8,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.894,
+          "maxFrameMs": 11.056,
+          "pauseMs": null,
+          "maxTickMs": 2.137
+        },
+        {
+          "play": 9,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 100.245,
+          "maxFrameMs": 11.325,
+          "pauseMs": 54.814,
+          "maxTickMs": 2.934
+        },
+        {
+          "play": 10,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 52.693,
+          "maxFrameMs": 10.839,
+          "pauseMs": null,
+          "maxTickMs": 2.389
+        },
+        {
+          "play": 11,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 53.028,
+          "maxFrameMs": 10.968,
+          "pauseMs": null,
+          "maxTickMs": 1.817
+        },
+        {
+          "play": 12,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 53.273,
+          "maxFrameMs": 10.736,
+          "pauseMs": null,
+          "maxTickMs": 1.571
+        },
+        {
+          "play": 13,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.322,
+          "maxFrameMs": 16.366,
+          "pauseMs": null,
+          "maxTickMs": 2.279
+        },
+        {
+          "play": 14,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 59.348,
+          "maxFrameMs": 11.143,
+          "pauseMs": null,
+          "maxTickMs": 2.479
+        },
+        {
+          "play": 15,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.38,
+          "maxFrameMs": 10.984,
+          "pauseMs": null,
+          "maxTickMs": 2.727
+        },
+        {
+          "play": 16,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 68.145,
+          "maxFrameMs": 10.556,
+          "pauseMs": 9.957,
+          "maxTickMs": 12.59
+        },
+        {
+          "play": 17,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.407,
+          "maxFrameMs": 15.473,
+          "pauseMs": null,
+          "maxTickMs": 1.532
+        },
+        {
+          "play": 18,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 53.222,
+          "maxFrameMs": 10.764,
+          "pauseMs": null,
+          "maxTickMs": 1.872
+        },
+        {
+          "play": 19,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 59.313,
+          "maxFrameMs": 11.314,
+          "pauseMs": null,
+          "maxTickMs": 2.423
+        },
+        {
+          "play": 20,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 59.145,
+          "maxFrameMs": 10.949,
+          "pauseMs": null,
+          "maxTickMs": 4.808
+        }
+      ],
+      "gaps": [
+        {
+          "play": 9,
+          "art": "hua64",
+          "tick": 190,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 103.478,
+            "enqueueMs": 104.028,
+            "writeMs": 104.332,
+            "networkMs": 104.962,
+            "elapsedMs": 100.245
+          },
+          "completionGapMs": 104.969,
+          "serverPauseMs": 54.98,
+          "clientOverlap": {
+            "overlapMs": 9.95,
+            "frameTick": 189,
+            "frameMs": 9.95
+          },
+          "catchUp": 1,
+          "concurrent": {
+            "gcId": 18,
+            "phase": "Concurrent Rebuild Remembered Sets and Scrub Regions",
+            "overlapMs": 2.387
+          },
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 2.387467,
+            "cpuMs": 2.387297,
+            "commands": 52
+          }
+        }
+      ],
+      "frames": [],
+      "phases": {
+        "beforeParserMiB": 237.0,
+        "liveParserMiB": 119.17
+      },
+      "packs": [
+        {
+          "id": "p0",
+          "sha256": "b1e3e22a0986d5cf12a41d7065941c99264c10aeeb16d6920b6330bb06201155"
+        },
+        {
+          "id": "pour_b",
+          "sha256": "e652ef74bf42e5b22156093b0738bbf5ed503bd4fa73fd193537db206441986f"
+        },
+        {
+          "id": "hua64",
+          "sha256": "b6d635fdf82fd20b0ac18a4695a197021fe90f9130f0df9f6ece32e7905522e7"
+        }
+      ]
+    },
+    {
+      "label": "纯净 · G1 40 ms · 5 分钟",
+      "summary": {
+        "mode": "clean",
+        "preset": "latency",
+        "version": "1.21.8",
+        "bootMs": 9831.392,
+        "reloadMs": null,
+        "runs": 21,
+        "ticks": 6720,
+        "packets": 117957,
+        "nominalSeconds": 336.0,
+        "mainAllocatedBytes": 510429136,
+        "allocationSamples": 787,
+        "loadAllocationWeightMiB": 2212.32,
+        "liveAllocationWeightMiB": 536.63,
+        "mainMiBPerSecond": 1.453,
+        "gcPauses": 3,
+        "worstGcMs": 100.807,
+        "g1PrepareMixed": 0,
+        "maxTickMs": 9.058,
+        "longestMs": 134.053,
+        "worstFrameMs": 13.441,
+        "gaps": 1,
+        "longFrames": 0,
+        "maxSaveMs": 0.0,
+        "serverGcIntersections": 1,
+        "host": {
+          "samples": 737,
+          "minorFaults": 33245,
+          "majorFaults": 0,
+          "cpuSeconds": 31.04,
+          "seconds": 368.493,
+          "pollGapMs": 510.639,
+          "peakRssMiB": 1313.14,
+          "peakSwapMiB": 0.0,
+          "minAvailableMiB": 6473.62,
+          "pressureMs": {
+            "cpu.some": 420.305,
+            "cpu.full": 0.0,
+            "memory.some": 34.01,
+            "memory.full": 33.99,
+            "io.some": 187.159,
+            "io.full": 184.549
+          }
+        }
+      },
+      "rows": [
+        {
+          "play": 0,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 60.07,
+          "maxFrameMs": 10.841,
+          "pauseMs": null,
+          "maxTickMs": 9.058
+        },
+        {
+          "play": 1,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 60.231,
+          "maxFrameMs": 10.776,
+          "pauseMs": null,
+          "maxTickMs": 2.683
+        },
+        {
+          "play": 2,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.399,
+          "maxFrameMs": 13.441,
+          "pauseMs": 24.923,
+          "maxTickMs": 2.385
+        },
+        {
+          "play": 3,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 59.09,
+          "maxFrameMs": 11.047,
+          "pauseMs": null,
+          "maxTickMs": 2.353
+        },
+        {
+          "play": 4,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.578,
+          "maxFrameMs": 10.831,
+          "pauseMs": null,
+          "maxTickMs": 1.93
+        },
+        {
+          "play": 5,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.388,
+          "maxFrameMs": 10.693,
+          "pauseMs": null,
+          "maxTickMs": 1.927
+        },
+        {
+          "play": 6,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 53.449,
+          "maxFrameMs": 10.974,
+          "pauseMs": null,
+          "maxTickMs": 2.331
+        },
+        {
+          "play": 7,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.942,
+          "maxFrameMs": 11.092,
+          "pauseMs": null,
+          "maxTickMs": 2.07
+        },
+        {
+          "play": 8,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.326,
+          "maxFrameMs": 10.939,
+          "pauseMs": null,
+          "maxTickMs": 2.613
+        },
+        {
+          "play": 9,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.794,
+          "maxFrameMs": 11.404,
+          "pauseMs": null,
+          "maxTickMs": 2.025
+        },
+        {
+          "play": 10,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.752,
+          "maxFrameMs": 11.151,
+          "pauseMs": null,
+          "maxTickMs": 2.635
+        },
+        {
+          "play": 11,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.947,
+          "maxFrameMs": 10.82,
+          "pauseMs": null,
+          "maxTickMs": 2.047
+        },
+        {
+          "play": 12,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.767,
+          "maxFrameMs": 10.386,
+          "pauseMs": null,
+          "maxTickMs": 2.935
+        },
+        {
+          "play": 13,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.958,
+          "maxFrameMs": 10.899,
+          "pauseMs": null,
+          "maxTickMs": 2.602
+        },
+        {
+          "play": 14,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.773,
+          "maxFrameMs": 11.096,
+          "pauseMs": null,
+          "maxTickMs": 3.687
+        },
+        {
+          "play": 15,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.339,
+          "maxFrameMs": 11.488,
+          "pauseMs": null,
+          "maxTickMs": 2.961
+        },
+        {
+          "play": 16,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 134.053,
+          "maxFrameMs": 10.861,
+          "pauseMs": 100.807,
+          "maxTickMs": 3.108
+        },
+        {
+          "play": 17,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 54.689,
+          "maxFrameMs": 11.001,
+          "pauseMs": null,
+          "maxTickMs": 1.573
+        },
+        {
+          "play": 18,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.467,
+          "maxFrameMs": 10.869,
+          "pauseMs": null,
+          "maxTickMs": 1.865
+        },
+        {
+          "play": 19,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.6,
+          "maxFrameMs": 10.893,
+          "pauseMs": null,
+          "maxTickMs": 2.554
+        },
+        {
+          "play": 20,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.371,
+          "maxFrameMs": 11.07,
+          "pauseMs": null,
+          "maxTickMs": 1.964
+        }
+      ],
+      "gaps": [
+        {
+          "play": 16,
+          "art": "pour_b",
+          "tick": 5,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 128.335,
+            "enqueueMs": 128.58,
+            "writeMs": 128.843,
+            "networkMs": 129.936,
+            "elapsedMs": 134.053
+          },
+          "completionGapMs": 130.045,
+          "serverPauseMs": 100.97,
+          "clientOverlap": {
+            "overlapMs": 9.37,
+            "frameTick": 4,
+            "frameMs": 9.37
+          },
+          "catchUp": 2,
+          "concurrent": {
+            "gcId": 25,
+            "phase": "Concurrent Rebuild Remembered Sets and Scrub Regions",
+            "overlapMs": 2.916
+          },
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 3.10781,
+            "cpuMs": 3.115965,
+            "commands": 7
+          }
+        }
+      ],
+      "frames": [],
+      "phases": {
+        "beforeParserMiB": 276.89,
+        "liveParserMiB": 120.79
+      },
+      "packs": [
+        {
+          "id": "p0",
+          "sha256": "b1e3e22a0986d5cf12a41d7065941c99264c10aeeb16d6920b6330bb06201155"
+        },
+        {
+          "id": "pour_b",
+          "sha256": "e652ef74bf42e5b22156093b0738bbf5ed503bd4fa73fd193537db206441986f"
+        },
+        {
+          "id": "hua64",
+          "sha256": "b6d635fdf82fd20b0ac18a4695a197021fe90f9130f0df9f6ece32e7905522e7"
+        }
+      ]
+    },
+    {
+      "label": "纯净 · 分代 ZGC · 5 分钟",
+      "summary": {
+        "mode": "clean",
+        "preset": "generational",
+        "version": "1.21.8",
+        "bootMs": 10973.417,
+        "reloadMs": null,
+        "runs": 21,
+        "ticks": 6720,
+        "packets": 117957,
+        "nominalSeconds": 336.0,
+        "mainAllocatedBytes": 656042816,
+        "allocationSamples": 1652,
+        "loadAllocationWeightMiB": 2625.34,
+        "liveAllocationWeightMiB": 724.41,
+        "mainMiBPerSecond": 1.868,
+        "gcPauses": 28,
+        "worstGcMs": 0.304,
+        "g1PrepareMixed": 0,
+        "maxTickMs": 688.978,
+        "longestMs": 740.592,
+        "worstFrameMs": 181.812,
+        "gaps": 2,
+        "longFrames": 1,
+        "maxSaveMs": 0.0,
+        "serverGcIntersections": 1,
+        "host": {
+          "samples": 736,
+          "minorFaults": 92868,
+          "majorFaults": 0,
+          "cpuSeconds": 43.86,
+          "seconds": 367.995,
+          "pollGapMs": 503.987,
+          "peakRssMiB": 1981.24,
+          "peakSwapMiB": 0.0,
+          "minAvailableMiB": 5518.55,
+          "pressureMs": {
+            "cpu.some": 484.541,
+            "cpu.full": 0.0,
+            "memory.some": 349.229,
+            "memory.full": 348.232,
+            "io.some": 143.515,
+            "io.full": 138.554
+          }
+        }
+      },
+      "rows": [
+        {
+          "play": 0,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 60.441,
+          "maxFrameMs": 10.898,
+          "pauseMs": null,
+          "maxTickMs": 14.611
+        },
+        {
+          "play": 1,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 75.759,
+          "maxFrameMs": 11.018,
+          "pauseMs": null,
+          "maxTickMs": 30.302
+        },
+        {
+          "play": 2,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 86.185,
+          "maxFrameMs": 11.45,
+          "pauseMs": null,
+          "maxTickMs": 42.478
+        },
+        {
+          "play": 3,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 83.377,
+          "maxFrameMs": 11.171,
+          "pauseMs": null,
+          "maxTickMs": 37.56
+        },
+        {
+          "play": 4,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 84.608,
+          "maxFrameMs": 11.126,
+          "pauseMs": null,
+          "maxTickMs": 39.601
+        },
+        {
+          "play": 5,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 740.592,
+          "maxFrameMs": 10.767,
+          "pauseMs": 0.304,
+          "maxTickMs": 688.978
+        },
+        {
+          "play": 6,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 59.148,
+          "maxFrameMs": 10.84,
+          "pauseMs": null,
+          "maxTickMs": 2.193
+        },
+        {
+          "play": 7,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.717,
+          "maxFrameMs": 16.607,
+          "pauseMs": null,
+          "maxTickMs": 2.61
+        },
+        {
+          "play": 8,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.993,
+          "maxFrameMs": 10.913,
+          "pauseMs": null,
+          "maxTickMs": 3.184
+        },
+        {
+          "play": 9,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 59.506,
+          "maxFrameMs": 11.112,
+          "pauseMs": 0.019,
+          "maxTickMs": 6.375
+        },
+        {
+          "play": 10,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.729,
+          "maxFrameMs": 13.379,
+          "pauseMs": null,
+          "maxTickMs": 2.768
+        },
+        {
+          "play": 11,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 53.645,
+          "maxFrameMs": 11.058,
+          "pauseMs": null,
+          "maxTickMs": 1.821
+        },
+        {
+          "play": 12,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.777,
+          "maxFrameMs": 11.867,
+          "pauseMs": null,
+          "maxTickMs": 1.344
+        },
+        {
+          "play": 13,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 52.548,
+          "maxFrameMs": 10.795,
+          "pauseMs": 0.088,
+          "maxTickMs": 3.971
+        },
+        {
+          "play": 14,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 52.715,
+          "maxFrameMs": 11.406,
+          "pauseMs": null,
+          "maxTickMs": 2.987
+        },
+        {
+          "play": 15,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 52.521,
+          "maxFrameMs": 11.061,
+          "pauseMs": null,
+          "maxTickMs": 1.601
+        },
+        {
+          "play": 16,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 59.378,
+          "maxFrameMs": 10.953,
+          "pauseMs": null,
+          "maxTickMs": 3.413
+        },
+        {
+          "play": 17,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.533,
+          "maxFrameMs": 10.854,
+          "pauseMs": null,
+          "maxTickMs": 2.4
+        },
+        {
+          "play": 18,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.364,
+          "maxFrameMs": 10.664,
+          "pauseMs": null,
+          "maxTickMs": 2.757
+        },
+        {
+          "play": 19,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 59.053,
+          "maxFrameMs": 10.67,
+          "pauseMs": 0.013,
+          "maxTickMs": 4.654
+        },
+        {
+          "play": 20,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 197.921,
+          "maxFrameMs": 181.812,
+          "pauseMs": 0.016,
+          "maxTickMs": 2.514
+        }
+      ],
+      "gaps": [
+        {
+          "play": 5,
+          "art": "p0",
+          "tick": 146,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 50.256,
+            "enqueueMs": 734.463,
+            "writeMs": 735.169,
+            "networkMs": 737.871,
+            "elapsedMs": 740.592
+          },
+          "completionGapMs": 737.992,
+          "serverPauseMs": 0.219,
+          "clientOverlap": {
+            "overlapMs": 9.789,
+            "frameTick": 145,
+            "frameMs": 9.789
+          },
+          "catchUp": 14,
+          "concurrent": {
+            "gcId": 4,
+            "phase": "Y: Concurrent Relocate",
+            "overlapMs": 688.978
+          },
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 688.977765,
+            "cpuMs": 483.254866,
+            "commands": 0
+          }
+        },
+        {
+          "play": 20,
+          "art": "hua64",
+          "tick": 33,
+          "phase": "播放",
+          "stage": "写包至网络回调（同刻长帧）",
+          "intervals": {
+            "serverMs": 50.006,
+            "enqueueMs": 50.295,
+            "writeMs": 50.352,
+            "networkMs": 191.241,
+            "elapsedMs": 197.921
+          },
+          "completionGapMs": 50.481,
+          "serverPauseMs": 0,
+          "clientOverlap": {
+            "overlapMs": 181.812,
+            "frameTick": 32,
+            "frameMs": 181.812
+          },
+          "catchUp": 3,
+          "concurrent": null,
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 1.365825,
+            "cpuMs": 1.36364,
+            "commands": 53
+          }
+        }
+      ],
+      "frames": [
+        {
+          "play": 20,
+          "art": "hua64",
+          "tick": 32,
+          "phase": "播放",
+          "ms": 181.812,
+          "stage": "G1PauseRemark 重合 175.4 ms",
+          "arrivals": 0
+        }
+      ],
+      "phases": {
+        "beforeParserMiB": 267.97,
+        "liveParserMiB": 183.22,
+        "zStalls": 0,
+        "worstZStallMs": null
+      },
+      "packs": [
+        {
+          "id": "p0",
+          "sha256": "b1e3e22a0986d5cf12a41d7065941c99264c10aeeb16d6920b6330bb06201155"
+        },
+        {
+          "id": "pour_b",
+          "sha256": "e652ef74bf42e5b22156093b0738bbf5ed503bd4fa73fd193537db206441986f"
+        },
+        {
+          "id": "hua64",
+          "sha256": "b6d635fdf82fd20b0ac18a4695a197021fe90f9130f0df9f6ece32e7905522e7"
+        }
+      ]
+    },
+    {
+      "label": "纯净 · 默认 G1 · 15 分钟",
+      "summary": {
+        "mode": "clean",
+        "preset": "default",
+        "version": "1.21.8",
+        "bootMs": 9222.755,
+        "reloadMs": null,
+        "runs": 57,
+        "ticks": 18240,
+        "packets": 320169,
+        "nominalSeconds": 912.0,
+        "mainAllocatedBytes": 1394013200,
+        "allocationSamples": 706,
+        "loadAllocationWeightMiB": 2203.92,
+        "liveAllocationWeightMiB": 1443.88,
+        "mainMiBPerSecond": 1.462,
+        "gcPauses": 8,
+        "worstGcMs": 135.584,
+        "g1PrepareMixed": 1,
+        "maxTickMs": 42.352,
+        "longestMs": 159.172,
+        "worstFrameMs": 68.624,
+        "gaps": 2,
+        "longFrames": 1,
+        "maxSaveMs": 0.0,
+        "serverGcIntersections": 2,
+        "host": {
+          "samples": 2003,
+          "minorFaults": 37523,
+          "majorFaults": 0,
+          "cpuSeconds": 72.3,
+          "seconds": 1002.515,
+          "pollGapMs": 539.241,
+          "peakRssMiB": 866.88,
+          "peakSwapMiB": 0.0,
+          "minAvailableMiB": 6850.39,
+          "pressureMs": {
+            "cpu.some": 1019.093,
+            "cpu.full": 0.0,
+            "memory.some": 35.046,
+            "memory.full": 34.768,
+            "io.some": 433.551,
+            "io.full": 427.188
+          }
+        }
+      },
+      "rows": [
+        {
+          "play": 0,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.836,
+          "maxFrameMs": 11.035,
+          "pauseMs": null,
+          "maxTickMs": 8.312
+        },
+        {
+          "play": 1,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.617,
+          "maxFrameMs": 11.113,
+          "pauseMs": null,
+          "maxTickMs": 6.123
+        },
+        {
+          "play": 2,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 60.205,
+          "maxFrameMs": 12.308,
+          "pauseMs": null,
+          "maxTickMs": 3.051
+        },
+        {
+          "play": 3,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.342,
+          "maxFrameMs": 13.047,
+          "pauseMs": null,
+          "maxTickMs": 2.214
+        },
+        {
+          "play": 4,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.482,
+          "maxFrameMs": 11.234,
+          "pauseMs": null,
+          "maxTickMs": 2.618
+        },
+        {
+          "play": 5,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.462,
+          "maxFrameMs": 10.592,
+          "pauseMs": null,
+          "maxTickMs": 2.426
+        },
+        {
+          "play": 6,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.961,
+          "maxFrameMs": 10.784,
+          "pauseMs": null,
+          "maxTickMs": 2.418
+        },
+        {
+          "play": 7,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.84,
+          "maxFrameMs": 10.791,
+          "pauseMs": null,
+          "maxTickMs": 3.206
+        },
+        {
+          "play": 8,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 75.859,
+          "maxFrameMs": 11.311,
+          "pauseMs": 22.157,
+          "maxTickMs": 24.627
+        },
+        {
+          "play": 9,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.715,
+          "maxFrameMs": 11.099,
+          "pauseMs": null,
+          "maxTickMs": 2.609
+        },
+        {
+          "play": 10,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.619,
+          "maxFrameMs": 11.103,
+          "pauseMs": null,
+          "maxTickMs": 2.027
+        },
+        {
+          "play": 11,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 53.41,
+          "maxFrameMs": 10.758,
+          "pauseMs": null,
+          "maxTickMs": 2.301
+        },
+        {
+          "play": 12,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.789,
+          "maxFrameMs": 11.028,
+          "pauseMs": null,
+          "maxTickMs": 3.107
+        },
+        {
+          "play": 13,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 53.521,
+          "maxFrameMs": 11.289,
+          "pauseMs": null,
+          "maxTickMs": 2.783
+        },
+        {
+          "play": 14,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 99.911,
+          "maxFrameMs": 68.624,
+          "pauseMs": null,
+          "maxTickMs": 2.728
+        },
+        {
+          "play": 15,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 53.695,
+          "maxFrameMs": 11.448,
+          "pauseMs": null,
+          "maxTickMs": 2.646
+        },
+        {
+          "play": 16,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 159.172,
+          "maxFrameMs": 10.879,
+          "pauseMs": 135.584,
+          "maxTickMs": 3.317
+        },
+        {
+          "play": 17,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.71,
+          "maxFrameMs": 13.234,
+          "pauseMs": null,
+          "maxTickMs": 1.57
+        },
+        {
+          "play": 18,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.837,
+          "maxFrameMs": 10.655,
+          "pauseMs": null,
+          "maxTickMs": 1.798
+        },
+        {
+          "play": 19,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 59.619,
+          "maxFrameMs": 10.81,
+          "pauseMs": null,
+          "maxTickMs": 2.093
+        },
+        {
+          "play": 20,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.787,
+          "maxFrameMs": 11.629,
+          "pauseMs": null,
+          "maxTickMs": 3.177
+        },
+        {
+          "play": 21,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.378,
+          "maxFrameMs": 11.497,
+          "pauseMs": null,
+          "maxTickMs": 2.129
+        },
+        {
+          "play": 22,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.41,
+          "maxFrameMs": 11.078,
+          "pauseMs": null,
+          "maxTickMs": 2.215
+        },
+        {
+          "play": 23,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.417,
+          "maxFrameMs": 10.496,
+          "pauseMs": null,
+          "maxTickMs": 1.78
+        },
+        {
+          "play": 24,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.963,
+          "maxFrameMs": 10.882,
+          "pauseMs": null,
+          "maxTickMs": 2.5
+        },
+        {
+          "play": 25,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 61.351,
+          "maxFrameMs": 11.216,
+          "pauseMs": null,
+          "maxTickMs": 2.069
+        },
+        {
+          "play": 26,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.345,
+          "maxFrameMs": 11.294,
+          "pauseMs": null,
+          "maxTickMs": 3.17
+        },
+        {
+          "play": 27,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.984,
+          "maxFrameMs": 11.479,
+          "pauseMs": null,
+          "maxTickMs": 3.501
+        },
+        {
+          "play": 28,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 59.364,
+          "maxFrameMs": 11.006,
+          "pauseMs": null,
+          "maxTickMs": 2.869
+        },
+        {
+          "play": 29,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.443,
+          "maxFrameMs": 10.87,
+          "pauseMs": null,
+          "maxTickMs": 3.975
+        },
+        {
+          "play": 30,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 53.85,
+          "maxFrameMs": 11.232,
+          "pauseMs": null,
+          "maxTickMs": 1.335
+        },
+        {
+          "play": 31,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 53.035,
+          "maxFrameMs": 10.711,
+          "pauseMs": null,
+          "maxTickMs": 3.707
+        },
+        {
+          "play": 32,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 92.324,
+          "maxFrameMs": 10.943,
+          "pauseMs": 38.878,
+          "maxTickMs": 42.352
+        },
+        {
+          "play": 33,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.761,
+          "maxFrameMs": 11.367,
+          "pauseMs": null,
+          "maxTickMs": 2.858
+        },
+        {
+          "play": 34,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.339,
+          "maxFrameMs": 10.78,
+          "pauseMs": null,
+          "maxTickMs": 3.069
+        },
+        {
+          "play": 35,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 59.689,
+          "maxFrameMs": 10.678,
+          "pauseMs": null,
+          "maxTickMs": 2.961
+        },
+        {
+          "play": 36,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 59.834,
+          "maxFrameMs": 10.986,
+          "pauseMs": null,
+          "maxTickMs": 2.848
+        },
+        {
+          "play": 37,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 53.085,
+          "maxFrameMs": 10.927,
+          "pauseMs": null,
+          "maxTickMs": 2.833
+        },
+        {
+          "play": 38,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 101.885,
+          "maxFrameMs": 11.223,
+          "pauseMs": 77.175,
+          "maxTickMs": 20.851
+        },
+        {
+          "play": 39,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 52.624,
+          "maxFrameMs": 11.252,
+          "pauseMs": null,
+          "maxTickMs": 2.023
+        },
+        {
+          "play": 40,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.358,
+          "maxFrameMs": 11.175,
+          "pauseMs": null,
+          "maxTickMs": 2.502
+        },
+        {
+          "play": 41,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 53.353,
+          "maxFrameMs": 13.184,
+          "pauseMs": null,
+          "maxTickMs": 2.346
+        },
+        {
+          "play": 42,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.866,
+          "maxFrameMs": 10.87,
+          "pauseMs": null,
+          "maxTickMs": 1.851
+        },
+        {
+          "play": 43,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.851,
+          "maxFrameMs": 10.593,
+          "pauseMs": null,
+          "maxTickMs": 3.558
+        },
+        {
+          "play": 44,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.351,
+          "maxFrameMs": 11.174,
+          "pauseMs": null,
+          "maxTickMs": 3.187
+        },
+        {
+          "play": 45,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.604,
+          "maxFrameMs": 11.95,
+          "pauseMs": null,
+          "maxTickMs": 2.528
+        },
+        {
+          "play": 46,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 59.32,
+          "maxFrameMs": 10.901,
+          "pauseMs": null,
+          "maxTickMs": 2.292
+        },
+        {
+          "play": 47,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.74,
+          "maxFrameMs": 10.731,
+          "pauseMs": 13.78,
+          "maxTickMs": 15.985
+        },
+        {
+          "play": 48,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 55.291,
+          "maxFrameMs": 10.909,
+          "pauseMs": null,
+          "maxTickMs": 1.636
+        },
+        {
+          "play": 49,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 52.722,
+          "maxFrameMs": 10.551,
+          "pauseMs": null,
+          "maxTickMs": 2.195
+        },
+        {
+          "play": 50,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 58.727,
+          "maxFrameMs": 12.129,
+          "pauseMs": null,
+          "maxTickMs": 3.357
+        },
+        {
+          "play": 51,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 59.358,
+          "maxFrameMs": 10.854,
+          "pauseMs": null,
+          "maxTickMs": 2.324
+        },
+        {
+          "play": 52,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 53.416,
+          "maxFrameMs": 10.876,
+          "pauseMs": null,
+          "maxTickMs": 2.245
+        },
+        {
+          "play": 53,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 58.467,
+          "maxFrameMs": 10.686,
+          "pauseMs": null,
+          "maxTickMs": 1.603
+        },
+        {
+          "play": 54,
+          "id": "p0",
+          "packets": 0,
+          "longestMs": 52.655,
+          "maxFrameMs": 11.113,
+          "pauseMs": null,
+          "maxTickMs": 2.166
+        },
+        {
+          "play": 55,
+          "id": "pour_b",
+          "packets": 3055,
+          "longestMs": 58.624,
+          "maxFrameMs": 10.933,
+          "pauseMs": null,
+          "maxTickMs": 2.403
+        },
+        {
+          "play": 56,
+          "id": "hua64",
+          "packets": 13796,
+          "longestMs": 59.054,
+          "maxFrameMs": 36.899,
+          "pauseMs": null,
+          "maxTickMs": 3.013
+        }
+      ],
+      "gaps": [
+        {
+          "play": 16,
+          "art": "pour_b",
+          "tick": 1,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 162.643,
+            "enqueueMs": 161.251,
+            "writeMs": 160.96,
+            "networkMs": 160.752,
+            "elapsedMs": 159.172
+          },
+          "completionGapMs": 160.956,
+          "serverPauseMs": 135.774,
+          "clientOverlap": {
+            "overlapMs": 9.387,
+            "frameTick": 0,
+            "frameMs": 9.387
+          },
+          "catchUp": 2,
+          "concurrent": {
+            "gcId": 20,
+            "phase": "Concurrent Rebuild Remembered Sets and Scrub Regions",
+            "overlapMs": 1.723
+          },
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 1.72344,
+            "cpuMs": 1.725584,
+            "commands": 6
+          }
+        },
+        {
+          "play": 38,
+          "art": "hua64",
+          "tick": 206,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 101.308,
+            "enqueueMs": 101.562,
+            "writeMs": 101.69,
+            "networkMs": 101.741,
+            "elapsedMs": 101.885
+          },
+          "completionGapMs": 101.854,
+          "serverPauseMs": 77.347,
+          "clientOverlap": {
+            "overlapMs": 10.061,
+            "frameTick": 205,
+            "frameMs": 10.062
+          },
+          "catchUp": 1,
+          "concurrent": {
+            "gcId": 24,
+            "phase": "Concurrent Rebuild Remembered Sets and Scrub Regions",
+            "overlapMs": 0.862
+          },
+          "jitEvents": 0,
+          "main": {
+            "tickMs": 1.257297,
+            "cpuMs": 1.227421,
+            "commands": 52
+          }
+        }
+      ],
+      "frames": [
+        {
+          "play": 14,
+          "art": "hua64",
+          "tick": 139,
+          "phase": "播放",
+          "ms": 68.624,
+          "stage": "G1PauseRemark 重合 63.3 ms",
+          "arrivals": 0
+        }
+      ],
+      "phases": {
+        "beforeParserMiB": 222.96,
+        "liveParserMiB": 320.56
+      },
+      "packs": [
+        {
+          "id": "p0",
+          "sha256": "b1e3e22a0986d5cf12a41d7065941c99264c10aeeb16d6920b6330bb06201155"
+        },
+        {
+          "id": "pour_b",
+          "sha256": "e652ef74bf42e5b22156093b0738bbf5ed503bd4fa73fd193537db206441986f"
+        },
+        {
+          "id": "hua64",
+          "sha256": "b6d635fdf82fd20b0ac18a4695a197021fe90f9130f0df9f6ece32e7905522e7"
+        }
+      ]
+    }
+  ]
+}

@@ -128,6 +128,9 @@ def windows_guide(path):
                 "本工具包中，往期画廊链接打开实机短片，所有作品均可在 Studio 里编辑。\n\n" + text)
     for group in ("rig", "choreo", "retarget", "pose", "plume", "feather", "fall","wind","mirror","contact","eaves","bamboo","lotus","blossom"):
         text = text.replace(f"../dist/studies/{group}/gallery/", f"../observation/{group}/")
+    text = text.replace("../dist/studies/memory/", "../observation/memory/").replace("../observer-adapter/DEPLOYMENT.md", "DEPLOYMENT.md")
+    text = text.replace("../observer-adapter/MEMORY.md", "MEMORY.md")
+    text = text.replace("](PUBLISH.md)", "](../PUBLISH.md)")
     return text.replace("../dist/studies/frames/", "../observation/frames/")
 
 
@@ -351,6 +354,11 @@ def windows_bundle(args):
     for name in ("index.html","frames.csv","summary.json","steady/summary.json"):
         files["observation/frames/"+name] = dist / "studies/frames" / name
     files["examples/RIG.md"] = EXAMPLE.with_name("RIG.md")
+    for name in ("index.html", "README.md", "summary.json"):
+        files["observation/memory/" + name] = dist / "studies/memory" / name
+    for name in ("docs/COMPACT.md", "docs/playback-0631-0640.json"):
+        files[name] = ROOT / name
+    files["docs/MEMORY.md"] = ROOT.parent / "servers/observer/MEMORY.md"
     files["docs/CLOCK.md"] = ROOT / "docs/CLOCK.md"
     files["workflow/rig.png"] = ROOT / "docs/images/rig.png"
     files["docs/OBSERVER.md"] = ROOT.parent / "servers/observer/README.md"
@@ -576,7 +584,7 @@ def windows_bundle(args):
                             f'<p>工具包保留了往期实机短片。多机位原始记录保存在开发工作区 '
                             f'<code>dist/studies/{group}/gallery/</code>。</p></body></html>')
                     z.writestr(f"observation/{group}/index.html", page)
-                if name in ("docs/EVENT-ANIMATION.md","docs/CLIP-EDIT.md","examples/BLOSSOM.md","docs/EVENT-PATTERN.md","examples/LOTUS.md","docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
+                if name in ("docs/COMPACT.md","docs/EVENT-ANIMATION.md","docs/CLIP-EDIT.md","examples/BLOSSOM.md","docs/EVENT-PATTERN.md","examples/LOTUS.md","docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
                     z.writestr(name, windows_guide(path))
                 elif name == "docs/GAME-RUNTIME.md":
                     notes = path.read_text(encoding="utf-8")
@@ -591,6 +599,7 @@ def windows_bundle(args):
                     z.writestr(name, notes)
                 elif name == "docs/CLOCK.md":
                     notes = path.read_text(encoding="utf-8").replace("../../servers/observer/README.md","OBSERVER.md")
+                    notes = notes.replace("../dist/studies/memory/", "../observation/memory/").replace("../observer-adapter/MEMORY.md", "MEMORY.md")
                     notes = notes.replace("../dist/studies/clock/save/index.html","../observation/clock/save.html")
                     notes = notes.replace("../dist/studies/clock/","../observation/clock/")
                     z.writestr(name, notes.replace("../dist/studies/rig/gallery/index.html","../observation/rig/index.html"))

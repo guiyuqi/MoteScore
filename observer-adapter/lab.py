@@ -19,7 +19,9 @@ import zipfile
 
 from client import TOOLS, VERSION, ADDRESS, PLAYER, versions
 
-ROOT = TOOLS / ".research" / f"particle-lab-{VERSION}"
+HOME_LAB = TOOLS / ".research" / f"particle-lab-{VERSION}"
+PREVIEW = TOOLS / ".research" / f"particle-preview-{VERSION}"
+ROOT = PREVIEW if os.getenv("MCFX_PREVIEW") == "1" else HOME_LAB
 PACK = ROOT / "world/datapacks/mcfx.zip"
 LOG = ROOT / "console.log"
 DIST = TOOLS / "particle-engine/dist"
@@ -197,8 +199,48 @@ JVM_PRESETS = {
     "default": ("-Xms512M", "-Xmx3072M"),
     "warm": ("-Xms1536M", "-Xmx3072M"),
     "fixed": ("-Xms3072M", "-Xmx3072M"),
+    "latency": ("-Xms512M", "-Xmx3072M", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=40"),
+    "pretouch": ("-Xms3072M", "-Xmx3072M", "-XX:+UseG1GC", "-XX:+AlwaysPreTouch"),
+    "generational": ("-Xms512M", "-Xmx3072M", "-XX:+UseZGC", "-XX:+ZGenerational"),
     "zgc": ("-Xms3072M", "-Xmx3072M", "-XX:+UseZGC"),
 }
+
+
+def ensure_owner():
+    """Refuse to talk to another instance sharing these local ports."""
+    if running():
+        directory = subprocess.check_output(
+            [*TMUX, "display-message", "-p", "-t", "lab", "#{pane_current_path}"],
+            text=True, timeout=3).strip()
+        if not directory or Path(directory).resolve(strict=True) != ROOT:
+            raise RuntimeError("专用服在其他目录运行，请先用启动时的 MCFX_PREVIEW 设置查询或停止")
+
+
+def fresh_world(source, scene=None):
+    """Copy the stage once without exposing installed packs to the preview JVM."""
+    if ROOT == HOME_LAB or running() or ROOT.is_symlink():
+        raise RuntimeError("需要已停机的独立预览目录")
+    world = HOME_LAB / "world"
+    if not (world/"level.dat").is_file() or world.is_symlink():
+        raise RuntimeError("尚无可复制的本机实验场地")
+    if (ROOT/"world").exists() or (ROOT/"world").is_symlink():
+        raise RuntimeError("已有预览场地，请直接启动，不覆盖现有存档")
+    info = pack_info(source, scene)
+    if any(f.is_symlink() for f in world.rglob("*")):
+        raise ValueError("场地含符号链接，拒绝复制")
+    with tempfile.TemporaryDirectory(dir=ROOT) as td:
+        copy = Path(td)/"world"
+        shutil.copytree(world, copy, ignore=shutil.ignore_patterns("datapacks", "session.lock"))
+        (copy/"datapacks").mkdir()
+        pack = copy/"datapacks/mcfx.zip"
+        shutil.copyfile(source, pack)
+        if pack_info(pack, scene) != info:
+            raise ValueError("预览包在复制期间发生变化")
+        copy.rename(ROOT/"world")
+    if (HOME_LAB/"lighting").is_file():
+        (ROOT/"lighting").write_text((HOME_LAB/"lighting").read_text())
+    (ROOT/"selection.json").write_text(json.dumps(info))
+    return info
 
 
 def start(*, jvm=None):
@@ -215,6 +257,8 @@ def start(*, jvm=None):
     if VERSION != "1.21.8":
         raise ValueError("当前调试服和控制包仅支持 1.21.8")
     if not PACK.exists():
+        if ROOT == PREVIEW:
+            raise RuntimeError("尚未建立预览场地，请先在 MCFX_PREVIEW=1 下 start 作品.zip --fresh")
         seed = DIST / f"ring-{VERSION}.zip"
         pack_info(seed)
         PACK.parent.mkdir(exist_ok=True, parents=True)
@@ -250,6 +294,12 @@ def start(*, jvm=None):
         except OSError:
             time.sleep(.2)
     check_enabled()
+    # The immutable copy was installed before the server process existed.
+    # Its first control refresh can reuse the files if they still match.
+    if ROOT != HOME_LAB:
+        receipt = control_witness()
+        if receipt:
+            (ROOT/"loaded-controls.json").write_text(json.dumps(receipt))
     for cmd in ("gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
                 "gamerule doMobSpawning false", "gamerule sendCommandFeedback false",
                 "time set midnight" if stage(None) == "night" else "time set noon",

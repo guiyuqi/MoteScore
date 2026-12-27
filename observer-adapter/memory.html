@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星尘谱 · 内存与播放稳定性</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#82e6d9;--gold:#ffd388;--dim:#a7bfd2;--line:#294652}
+body{margin:auto;max-width:1300px;padding:30px 4% 72px;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;background:#08151e;color:#e8f0f7;font-variant-numeric:tabular-nums}
+header,nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+header b{letter-spacing:.18em;color:var(--mint)}
+h1{font-size:clamp(26px,3vw,38px);margin:22px 0 4px;letter-spacing:.05em;font-weight:600}
+h2{font-size:20px;font-weight:500;margin:25px 0 8px}
+p,small,summary{color:var(--dim)}p{margin:5px 0 12px}
+section{background:#102330;padding:18px;border:1px solid var(--line);border-radius:10px;margin:15px 0}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-weight:400;color:var(--dim)}
+tr.selected{background:#11343d}button{padding:6px 12px;background:#112b38;color:#d6e8ee;border:1px solid #315866;font:inherit;border-radius:6px;cursor:pointer}
+button[aria-pressed=true],button:hover{background:var(--mint);color:#071c27}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+summary{cursor:pointer}strong{color:var(--mint);font-weight:500}.alert{color:var(--gold)}
+#chart{display:flex;gap:3px;align-items:flex-end;height:165px;overflow-x:auto;border-bottom:1px solid var(--line)}
+#chart button{position:relative;flex:1;min-width:10px;border:0;padding:0;display:flex;height:100%;align-items:flex-end;justify-content:center;background:transparent;gap:1px;border-radius:0}
+#chart button:hover,#chart button[aria-pressed=true]{background:#224857}
+#chart i{flex:auto;max-width:15px;min-height:2px}
+.mint{background:var(--mint)}.gold{background:var(--gold)}.blue{background:#8eaaff}
+.legend{font-size:13px;display:flex;gap:10px;flex-wrap:wrap;color:var(--dim)}
+.legend i{display:inline-block;height:9px;width:9px;margin:0 5px 0 0}
+#detail h2{margin-top:4px}
+#position{accent-color:var(--mint);width:100%;cursor:pointer}
+#notice{font-size:14px}
+</style>
+<header><b>MOTESCORE　/　OBSERVER</b><small id="version"></small></header>
+<h1>内存与播放稳定性</h1>
+<p id="description"></p>
+<h2>01　选择运行环境</h2>
+<div class="scroll" id="cohorts"></div>
+<p id="notice">间隔、暂停和帧时单位均为毫秒。间隔超过 100 ms、帧时超过 50 ms 分别留档。每个配置使用独立进程。</p>
+<section>
+<nav><b id="title"></b><span class="legend"><span><i class="mint"></i>收包间隔</span><span><i class="gold"></i>回收暂停</span><span><i class="blue"></i>客户端帧</span></span></nav>
+<p id="context"></p>
+<p id="pressure"></p>
+<div id="chart"></div>
+<input type="range" id="position" aria-label="定位播放轮次" min="0" value="0">
+<div id="current" aria-live="polite"></div>
+</section>
+<h2>02　逐次告警</h2>
+<p>选择轮次定位到对应的播放记录。服务端写入与客户端回调使用各自时钟，比较相邻标记的间隔。重合时长只提供排查线索。</p>
+<div id="alerts" class="scroll"></div>
+<section id="detail"></section>
+<details>
+<summary>采样与读数说明</summary>
+<p>同组内按正逆序轮换播放，所有计数均与逐刻基准核对。图中仅绘制每轮各项最大值，各峰值可能发生在不同时间。间隔与长帧统计均包含作品尾段。</p>
+<p>「就绪」包含专用探针准备与服务器启动。「开始前」为 JFR 录制至首个实时窗口的对象分配采样权重，包括命令解析、场地准备、进服及可能的校准。采样值不代表存活堆大小。RSS 来自实验服 Linux 进程采样，跨收集器的虚拟内存映射差异会影响读数。</p>
+<p>GC 暂停采用 JFR 的暂停事件。未捕捉到暂停时显示横线，不能据此保证下次播放稳定。连续多组复测后再比较。服务器内存调整不会改变客户端参数。</p>
+<p>系统内存压力取 Linux PSI 的 memory.some 累计时长，涵盖首轮至末轮之间的整台 Linux 主机。分代和普通 ZGC 另列实时播放期间的 JFR 分配停顿。并发回收的总耗时不可视为停顿。</p>
+</details>
+<script id="data" type="application/json">__JSON__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),groups=JSON.parse($("data").textContent).groups;
+const num=x=>x==null?"—":x.toLocaleString("zh-CN",{maximumFractionDigits:3}),
+ fmt=x=>num(x)+" ms",
+ esc=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;"),
+ table=(cols,rows)=>'<table><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+
+ rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
+const sum=k=>groups.reduce((n,g)=>n+g.summary[k],0);
+let focus=0;
+$("version").textContent="Minecraft Java "+groups[0].summary.version+"　/　0.64.1";
+$("description").textContent=groups.length+" 个独立进程　·　"+num(sum("runs"))+" 轮实时播放　·　"+num(sum("ticks"))+" 刻　·　"+num(sum("packets"))+" 包";
+function select(index){
+ focus=index;
+ const g=groups[index],s=g.summary;
+ $("cohorts").innerHTML=table(["实验组","轮次","就绪 / 秒","开始前 / MiB","RSS / MiB","暂停次数","最长暂停","最长间隔","最长帧","间隔 / 长帧告警"],groups.map(({summary:r,label},i)=>[
+ '<button data-pick="'+i+'" aria-pressed="'+(i===index)+'">'+esc(label)+'</button>',r.runs,num(r.bootMs/1000),num(r.loadAllocationWeightMiB),num(r.host.peakRssMiB),r.gcPauses,num(r.worstGcMs),num(r.longestMs),num(r.worstFrameMs),r.gaps+" / "+r.longFrames]));
+ $("cohorts").querySelectorAll("button").forEach((el,i)=>el.onclick=()=>select(i));
+ $("title").textContent=g.label+"　·　每轮峰值";
+ const h=s.host,p=g.phases;
+ const gc=p.zStalls==null?"G1 预混合回收 "+s.g1PrepareMixed+" 次":
+   "ZGC 分配停顿 "+p.zStalls+" 次"+(p.zStalls?"，最长 "+fmt(p.worstZStallMs):"");
+ $("context").textContent="主线程每秒分配约 "+num(s.mainMiBPerSecond)+" MiB　·　开播前命令解析栈采样权重 "+num(p.beforeParserMiB)+" MiB　·　"+gc;
+ $("pressure").textContent="系统可用内存最低 "+num(h.minAvailableMiB)+" MiB　·　进程换出峰值 "+num(h.peakSwapMiB)+" MiB　·　全系统内存压力 "+fmt(h.pressureMs["memory.some"]);
+ const peak=Math.max(s.worstGcMs,s.worstFrameMs,s.longestMs,100);
+ $("chart").innerHTML=g.rows.map((r,i)=>'<button title="第 '+(i+1)+' 轮 · '+esc(r.id)+'" aria-label="第 '+(i+1)+' 轮">'+
+ [r.longestMs,r.pauseMs,r.maxFrameMs].map((v,j)=>v==null?"":'<i class="'+["mint","gold","blue"][j]+'" style="height:'+Math.max(1,v*100/peak)+'%"></i>').join("")+'</button>').join("");
+ $("chart").querySelectorAll("button").forEach((el,i)=>el.onclick=()=>point(i));
+ $("position").max=g.rows.length-1;
+ $("position").oninput=e=>point(+e.target.value);
+ const alerts=[...g.gaps.map(a=>[a.play,a.art,a.tick,"收包",a.intervals.elapsedMs,a.stage]),
+ ...g.frames.map(a=>[a.play,a.art,a.tick,"长帧",a.ms,a.stage])].sort((a,b)=>a[0]-b[0]||a[2]-b[2]);
+ $("alerts").innerHTML=alerts.length?table(["轮次","作品 ID","刻","类型","毫秒","发生区间"],alerts.map(([i,art,t,type,v,stage])=>['<button data-play="'+i+'">第 '+(i+1)+' 轮</button>',esc(art),t,type,'<span class="alert">'+num(v)+'</span>',esc(stage)])):"本组未记录到超限事件。";
+ $("alerts").querySelectorAll("button").forEach(el=>el.onclick=()=>point(+el.dataset.play));
+ point(g.rows.findIndex(r=>r.longestMs===s.longestMs));
+}
+function point(i){
+ const g=groups[focus],r=g.rows[i];
+ $("position").value=i;
+ const chart=$("chart");
+ chart.querySelectorAll("button").forEach((el,k)=>el.setAttribute("aria-pressed",String(i===k)));
+ const selected=chart.children[i], left=selected.getBoundingClientRect().left-chart.getBoundingClientRect().left;
+ if(left<0||left+selected.offsetWidth>chart.clientWidth)chart.scrollLeft+=left-chart.clientWidth/2;
+ $("current").textContent="第 "+(i+1)+" 轮　·　"+r.id+"　·　"+num(r.packets)+" 包　·　最长间隔 "+fmt(r.longestMs)+"　·　最长帧 "+fmt(r.maxFrameMs)+"　·　回收暂停 "+(r.pauseMs==null?"未记录":fmt(r.pauseMs));
+ $("alerts").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",String(+el.dataset.play===i)));
+ let lines=g.gaps.filter(a=>a.play===i).map(a=>'<p><strong>第 '+a.tick+' 刻</strong>　服务端写入完成相隔 '+fmt(a.completionGapMs)+'，网络回调相隔 '+fmt(a.intervals.networkMs)+'，客户端处理相隔 '+fmt(a.intervals.elapsedMs)+'。服务端安全点重合 '+fmt(a.serverPauseMs)+'。'+(a.clientOverlap?'同一时间窗内，客户端最长重合帧耗时 '+fmt(a.clientOverlap.frameMs)+'，重合 '+fmt(a.clientOverlap.overlapMs)+'。':'')+'随后追赶 '+a.catchUp+' 刻。</p>');
+ for(const a of g.gaps.filter(a=>a.play===i&&a.main)){
+  const m=a.main,c=a.concurrent;
+  lines.push('<p>服务端第 '+a.tick+' 刻共执行 '+num(m.commands)+' 条粒子指令，整刻 '+fmt(m.tickMs)+'，主线程 CPU 用时 '+fmt(m.cpuMs)+'。'+
+    (a.jitEvents==null?'':'JFR 记录到 '+a.jitEvents+' 次与本刻重合的即时编译。')+
+    (c?'并发回收阶段 '+esc(c.phase)+' 与本刻重合约 '+fmt(c.overlapMs)+'。此值不能算作暂停时间。':'')+'</p>');
+ }
+ lines.push(...g.frames.filter(a=>a.play===i).map(a=>'<p><strong>第 '+a.tick+' 刻</strong>　客户端帧耗时 '+fmt(a.ms)+'，'+esc(a.stage)+'。帧内收到 '+a.arrivals+' 个标记。</p>'));
+ $("detail").innerHTML='<h2>第 '+(i+1)+' 轮　'+esc(r.id)+'</h2>'+(lines.join("")||"该轮未超限。");
+}
+select(0);
+</script></html>

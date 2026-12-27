@@ -8,6 +8,7 @@ use mcfx::{
     quality::{Band, Mode, Quality, totals},
 };
 use serde_json::Value;
+mod memory;
 const ABYSS_PROFILE: &[u8] = include_bytes!("../../../examples/profiles/abyss.budget.json");
 const AMBER: Color32 = Color32::from_rgb(255, 193, 109);
 pub(super) struct Forecast {
@@ -25,6 +26,7 @@ pub(super) struct Controls {
     pub spacing: u32,
     pub forecast: Option<Forecast>,
     pub error: Option<String>,
+    memory: memory::Viewer,
     load: Option<Value>,
     pending_load: Option<std::sync::mpsc::Receiver<Result<Value>>>,
 }
@@ -39,6 +41,7 @@ impl Default for Controls {
             spacing: 0,
             forecast: None,
             error: None,
+            memory: memory::Viewer::default(),
             load: None,
             pending_load: None,
         }
@@ -257,6 +260,9 @@ impl Studio {
             super::palette::breakdown(ui, data);
         }
         ui.collapsing("加载成本与轻量导出", |ui| self.load_comparison(ui));
+        ui.collapsing("Observer · 服务端内存与播放告警", |ui| {
+            self.perf.memory.show(ui)
+        });
         let old = (self.perf.instances, self.perf.spacing, self.perf.band());
         ui.spacing_mut().item_spacing.y = 6.;
         ui.horizontal(|ui| {

@@ -23,12 +23,19 @@ def jvm_options(root, jar):
     options = ["-javaagent:"+str(cache/"clock.jar"), "-Xlog:gc,safepoint:file=mcfx-gc.log:uptimenanos:filesize=4M,filecount=2"]
 
 
+    memory = os.getenv("MCFX_MEMORY") == "1"
+    if memory:
+        # Keep the terse fence log parseable. The detailed stream also covers
+        # loading, warmup and teardown, outside the measured capture windows.
+        options.append("-Xlog:gc*=info,gc+phases=debug,gc+alloc=debug,gc+ergo+cset=debug:"
+                       "file=mcfx-memory.log:uptimenanos,tags:filesize=32M,filecount=2")
     if os.getenv("MCFX_PROBE_BASIC") == "1":
         options.append("-Dmcfx.basic=true")
     if os.getenv("MCFX_JFR") == "1":
         if os.getenv("MCFX_PROBE_BASIC") == "1":
             raise ValueError("JFR 需要主线程探针与时钟锚点")
-        options.append("-XX:StartFlightRecording=name=mcfx,settings=profile,disk=true,maxage=2m,maxsize=64m")
+        window = "maxage=40m,maxsize=128m" if memory else "maxage=2m,maxsize=64m"
+        options.append("-XX:StartFlightRecording=name=mcfx,settings=profile,disk=true," + window)
     return options
 
 

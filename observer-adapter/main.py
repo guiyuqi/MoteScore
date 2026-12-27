@@ -16,7 +16,10 @@ import review
 
 
 def main():
-    parser = argparse.ArgumentParser(description="MCFX 本地粒子调试服和 Windows 观察者")
+    if sys.argv[1:2] == ["memory"]:
+        import memory_lab
+        return memory_lab.main(sys.argv[2:])
+    parser = argparse.ArgumentParser(description="MCFX 本地粒子调试服和 Windows 观察者。内存长测使用 memory --help")
     parser.add_argument("action", choices=["terrain","start", "status", "stop", "clear", "deploy", "play",
                                            "client", "join", "shot", "review", "compare", "report",
                                            "build-mod", "profile", "profile-status", "profile-report", "optimize"])
@@ -31,6 +34,7 @@ def main():
     parser.add_argument("--lighting", choices=["studio", "day", "night"])
     parser.add_argument("--times", help="相对播放开始的秒数，逗号分隔")
     parser.add_argument("--ticks", help="profile 精确截图的零基 Tick，逗号分隔")
+    parser.add_argument("--fresh", action="store_true", help="MCFX_PREVIEW=1 下用当前 ZIP 建立隔离场地，仅首次 start")
     parser.add_argument("--jvm", choices=lab.JVM_PRESETS, help="专用实验服初始堆和回收器配置，仅用于 start")
     parser.add_argument("--jfr", action="store_true", help="start --timing 时启用滚动 JFR")
     parser.add_argument("--deployment", choices=("auto", "reload", "resident"),
@@ -58,8 +62,10 @@ def main():
     args = parser.parse_args()
     if args.deployment and (args.action != "profile" or args.resume):
         parser.error("--deployment 只用于新 profile，续测沿用原始条件")
+    if args.fresh and (args.action != "start" or not args.pack or lab.ROOT != lab.PREVIEW):
+        parser.error("--fresh 需要 MCFX_PREVIEW=1 和 start 作品.zip")
     if args.jvm or args.jfr:
-        if args.action != "start" or args.pack or args.project:
+        if args.action != "start" or (args.pack and not args.fresh) or args.project:
             parser.error("--jvm 和 --jfr 只用于单独启动实验服")
         if args.jfr:
             if not args.timing:
@@ -176,8 +182,8 @@ def main():
         import sampling
         status = sampling.run(args)
         status["labBusy"] = False
-        if (lab.ROOT / "lock").is_file():
-            with (lab.ROOT / "lock").open("rb") as lock:
+        if (lab.HOME_LAB / "lock").is_file():
+            with (lab.HOME_LAB / "lock").open("rb") as lock:
                 try:
                     fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
                 except BlockingIOError:
@@ -186,8 +192,13 @@ def main():
             status["needsRollback"] = None  # Active rollback guard, not a crash diagnosis.
         return status
     lab.ROOT.mkdir(parents=True, exist_ok=True)
-    with (lab.ROOT / "lock").open("w") as lock:
+    lab.HOME_LAB.mkdir(parents=True, exist_ok=True)
+    with (lab.HOME_LAB / "lock").open("a+b") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lab.ensure_owner()
+        if args.fresh:
+            lab.fresh_world(args.pack, args.scene)
+            args.pack = None
         if action in ("optimize", "profile"):
             def interrupted(signum, frame):
                 signal.signal(signum, signal.SIG_DFL)
