@@ -16,8 +16,9 @@ macro_rules! choices {
 }
 mod event;
 pub use event::{
-    Accent, Attach, Binding, Clip, ClipLayer, CurveEase, Direction, EventGroup, EventPose, Glyph,
-    GroupMotion, Instance, InstanceEdit, LayerStats, PoseKey, Score, Tier, cluster,
+    Accent, Attach, Binding, Clip, ClipLayer, CurveEase, Direction, EventGroup, EventPose, Facing,
+    Glyph, GroupMotion, Instance, InstanceEdit, LayerStats, PoseKey, Score, SpatialFrame,
+    SpatialKey, SpatialShape, SpatialSuggestion, Tier, cluster,
 };
 choices!(Material, Stone, Water, Ice, Metal, Mud, Leaf, Shield);
 choices!(Kind, Rain, Spark, Feather, Light);

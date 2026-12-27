@@ -429,7 +429,14 @@ impl Effect {
         let inst = self.event_instance(track, event, binding)?;
         let age = tick.saturating_sub(inst.start).min(b.life - 1);
         Some(compose(
-            b.pose_at(self, p, tr, inst, tick, attach),
+            b.pose_at(
+                self,
+                p,
+                tr,
+                inst,
+                tick,
+                (attach, inst.layout.shared & (1 << layer) != 0),
+            ),
             &l.pose(age),
             inst,
             layer,
@@ -437,12 +444,85 @@ impl Effect {
         ))
     }
 }
+impl Layout {
+    fn group_ticks(&self, b: &Binding, start: u32, i: usize) -> Vec<u32> {
+        let (Some(slot), Some(group)) = (self.slot, self.group) else {
+            return vec![];
+        };
+        if self.shared & (1 << i) != 0 {
+            return vec![];
+        }
+        b.score.groups[group]
+            .keys
+            .iter()
+            .filter_map(|k| (slot.start + k.tick).checked_sub(start))
+            .collect()
+    }
+}
+impl LayerStats {
+    pub(super) fn check_keys(
+        &mut self,
+        l: &ClipLayer,
+        b: &Binding,
+        layout: &Layout,
+        start: u32,
+        i: usize,
+    ) {
+        self.missed = l
+            .keys
+            .iter()
+            .filter(|k| k.reveal > 0.)
+            .map(|k| k.tick)
+            .chain(
+                layout
+                    .group_ticks(b, start, i)
+                    .into_iter()
+                    .filter(|&t| l.pose(t).reveal > 0.),
+            )
+            .filter(|t| l.span(b.life).contains(t) && self.ticks.binary_search(t).is_err())
+            .collect();
+        self.missed.sort_unstable();
+        self.missed.dedup();
+    }
+}
 pub(super) struct Schedule(Vec<(usize, Vec<u32>)>);
 impl Schedule {
-    pub(super) fn moving(c: &Clip, b: &Binding) -> Self {
+    pub(super) fn moving(c: &Clip, b: &Binding, inst: &Instance) -> Self {
         let mut schedule = Self::new(c, b);
         for (i, ticks) in &mut schedule.0 {
-            *ticks = c.layers[*i].sample_times(b.life, c.smart, true);
+            let l = &c.layers[*i];
+            if inst
+                .group
+                .is_some_and(|g| b.score.groups[g].keys.len() != 1)
+            {
+                *ticks = l.sample_times(b.life, c.smart, true);
+            }
+            if c.smart {
+                let span = l.span(b.life);
+                let authored = inst.layout.group_ticks(b, inst.start, *i);
+                for &t in &authored {
+                    if !span.contains(&t) || ticks.contains(&t) || l.pose(t).reveal == 0. {
+                        continue;
+                    }
+                    // Move a nearby sample to the key rather than doubling up.
+                    if let Some(slot) = ticks
+                        .iter_mut()
+                        .filter(|s| {
+                            **s != span.start
+                                && **s != span.end - 1
+                                && s.abs_diff(t) * 2 <= l.interval
+                                && !authored.contains(s)
+                                && !l.keys.iter().any(|k| k.tick == **s)
+                        })
+                        .min_by_key(|s| s.abs_diff(t))
+                    {
+                        *slot = t;
+                    } else {
+                        ticks.push(t);
+                    }
+                }
+                ticks.sort_unstable();
+            }
         }
         schedule
     }
@@ -494,6 +574,7 @@ impl Plan<'_> {
                 *work <= 1_000_000,
                 "动画片段采样与关键帧检查超过百万，请减少事件或缩短片段"
             );
+            let group_keys = inst.layout.group_ticks(b, inst.start, *i);
             for &age in ticks {
                 let k = l.pose(age);
                 let count = l.point_count(&k);
@@ -533,7 +614,14 @@ impl Plan<'_> {
                 inst.layers[*i].emitted += n;
                 inst.layers[*i].ticks.push(age);
                 let pose = compose(
-                    b.pose_at(self.e, self.p, self.tr, inst, tick, attach),
+                    b.pose_at(
+                        self.e,
+                        self.p,
+                        self.tr,
+                        inst,
+                        tick,
+                        (attach, inst.layout.shared & (1 << *i) != 0),
+                    ),
                     &k,
                     inst,
                     *i,
@@ -587,7 +675,7 @@ impl Plan<'_> {
                             dot,
                         },
                         l,
-                        l.keys.iter().any(|key| key.tick == age),
+                        l.keys.iter().any(|key| key.tick == age) || group_keys.contains(&age),
                         n,
                     );
                 }
@@ -595,17 +683,7 @@ impl Plan<'_> {
             if inst.layout.hidden(*i) {
                 continue;
             }
-            let stats = &mut inst.layers[*i];
-            stats.missed = l
-                .keys
-                .iter()
-                .filter(|k| {
-                    k.reveal > 0.
-                        && l.span(b.life).contains(&k.tick)
-                        && stats.ticks.binary_search(&k.tick).is_err()
-                })
-                .map(|k| k.tick)
-                .collect();
+            inst.layers[*i].check_keys(l, b, &inst.layout, inst.start, *i);
         }
         inst.end = inst.end.min(self.e.duration - 1).max(inst.start);
         inst.tier = if inst.emitted < requested {

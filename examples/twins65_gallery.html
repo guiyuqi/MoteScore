@@ -94,6 +94,11 @@ footer{margin-top:28px;font-size:13px}
 #history button{background:transparent;color:#ffe0a3;border-color:#80633a;padding:2px 9px;font-size:13px}
 #history button:hover{border-color:#ffe0a3}
 #history .line{gap:8px;margin-bottom:5px}
+#angles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;margin-top:1rem}
+#angles button{min-width:0;white-space:normal;overflow:hidden;padding:5px}
+#angles img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+#angles button[aria-current=true]{border-color:#89e3ce}
+@media(max-width:820px){#angles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <main>
 <header><div><div class="brand">MOTESCORE　/　OBSERVER　　0.65</div><h1>水镜 · 并蒂</h1><p>Java 1.21.8　·　四机位实机对照　·　864 张采样画面</p></div><div id="group" class="buttons"></div></header>
@@ -106,6 +111,10 @@ footer{margin-top:28px;font-size:13px}
 <p class="note" id="sampling" hidden></p>
 <p class="note" id="widths" hidden></p>
 <p class="note" id="guide">单击画面同步放大各版本的同一位置，再次单击解除。方向键逐张浏览，采样间距不等。下方短片可查看完整动作。</p>
+<details id="multi" hidden><summary>同一刻看四个角度</summary>
+<div id="selected" class="buttons" role="group" aria-label="四机位联看作品"></div>
+<div id="angles"></div><p class="note">点击任一机位，在上方同步比较不同版本。各视角来自同一数据包的独立实拍，余辉可能不同。</p>
+</details>
 <section id="plot">
 <div class="line"><h2>逐刻对照</h2><div id="legend"></div><div id="measure" class="buttons"></div></div>
 <svg id="chart" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="当前机位的逐刻粒子数量"></svg>
@@ -131,7 +140,12 @@ const audit=/*HISTORY*/{}, groups=/*ART*/[], repeats=/*REPEATS*/[], $=s=>documen
 const keys=['front','detail','side','top'], labels=['正面','近景','侧面','俯视']
 const colors=['#89e3ce','#ffd28d','#efaabf']
 let group=0,view=0,zoom=0,metric=0,timer,locked=false,focused=false
-const guide=[
+const lanterns=/*LANTERNS*/false
+const guide=lanterns?[
+ ['第 174 刻起，五盏莲灯陆续沿河亮起。切到俯视看圆环如何打开，再到侧面观察双灯交叉时的高度差。',[[131,'第一滴'],[174,'亮灯'],[187,'河道'],[199,'双灯'],[205,'聚环'],[211,'转向'],[219,'交错'],[221,'弯月'],[231,'远去']]],
+ ['A 与 0.65《并蒂》的粒子输出逐刻一致。先看侧面，再检查近景和正面。点击「聚焦双花」可以固定同一放大区域。',[[131,'初落'],[199,'双滴'],[204,'错层'],[207,'第三滴'],[211,'双花'],[219,'收拢']]],
+ ['沿河排灯保留一条弯曲水道。聚散成环为它续上两个环形关键帧。前后错落用双生的白花练习纵深。',[[174,'亮灯'],[187,'河道'],[199,'双花'],[205,'聚环'],[211,'错落'],[219,'余辉']]]
+]:[
  ['两滴水在第 199 刻落到几乎同一个位置。点「聚焦双花」，用方向键向前回看两朵花从哪里分开，再切到俯视看花瓣之间的空隙。',[[131,'初落'],[138,'第三滴'],[151,'第一簇'],[174,'下一滴'],[199,'双滴'],[204,'共环'],[207,'新落点'],[211,'并蒂'],[219,'余蕊']]],
  ['A 与 0.64《花时》逐刻发射相同。用 A / B 看修改实例后的空间变化，再用 B / C 看联合预算如何分配粒子。',[[131,'初落'],[143,'第一簇'],[199,'双滴'],[204,'青环'],[207,'第三滴'],[211,'双花'],[219,'余蕊']]],
  ['A 的第二滴在 135 刻入水，143 刻才开花。B 的两滴水共用一圈水纹。对照 B 和 C，观察重合的花瓣如何让位。',[[131,'初落'],[135,'碰撞'],[143,'晚开'],[151,'错拍'],[199,'双滴'],[204,'共环'],[207,'第三滴'],[211,'让位'],[219,'余蕊']]]
@@ -149,7 +163,7 @@ function graph(){
  $('#last').textContent=last+' 刻'
  $('#end').style.left=(100*stop/last)+'%'
  $('#end').textContent=stop+' 刻起观察余辉'
- $('#explain').textContent='当前指标峰值 '+peak+unit[metric]+'。点击或拖动曲线跳转到最近的采样画面。粉色区间为双花的 199–219 刻，灰色区间为停发后的 80 刻。'
+ $('#explain').textContent='当前指标峰值 '+peak+unit[metric]+'。点击或拖动曲线跳转到最近的采样画面。粉色区间为 199–219 刻，灰色区间为停发后的 80 刻。'
  $('#chart').innerHTML='<rect x="'+X(stop)+'" width="'+(1000-X(stop))+'" height="100" fill="#365154" opacity=".5"/>'+
   '<rect x="'+X(199)+'" width="'+(X(220)-X(199))+'" height="100" fill="#efaabf" opacity=".13"/>'+
   data.map((values,i)=>{
@@ -193,7 +207,30 @@ function buttons(id,names,active,fn){
 }
 function stop(){clearInterval(timer);timer=null;$('#play').textContent='播放采样'}
 function move(delta){slider.value=(+slider.value+delta+27)%27;frame()}
+let selected=0
+function allViews(){
+ if(!lanterns || !$('#multi').open)return
+ const groupData=groups[group],item=groupData.ids[selected],t=groupData.shots[+slider.value]
+ for(const [i,btn] of Array.from($('#angles').children).entries()){
+  const img=btn.querySelector('img')
+  img.alt=item.title+' '+labels[i]+' 第 '+t+' 刻'
+  img.src='frames/'+item.id+'/'+keys[i]+'/'+String(t).padStart(4,'0')+'.png'
+  btn.setAttribute('aria-current',view===i)
+  btn.querySelector('span').textContent=labels[i]+' · '+t+' 刻'
+ }
+}
+if(lanterns){
+ $('#multi').hidden=false
+ $('#multi').ontoggle=allViews
+ for(const [i,label] of labels.entries()){
+  const btn=document.createElement('button')
+  btn.innerHTML='<img alt=""><span></span>'
+  btn.onclick=()=>{stop();$('#views').children[i].click();$('#views').scrollIntoView({block:'start'})}
+  $('#angles').append(btn)
+ }
+}
 function frame(){
+ allViews()
  const data=groups[group],t=data.shots[+slider.value]
  $('output').textContent=t+' 刻'
  const widths=$('#widths'),angle=keys[view]
@@ -210,7 +247,7 @@ function frame(){
  if(group===1){
   const [,b,c]=data.ids
   const change=(n)=>n===0?'相同':(n>0?'多 ':'少 ')+Math.abs(n).toLocaleString()+' 包'
-  sample.textContent='B 和 C 仅切换联合预算。第 '+t+' 刻，C 相比 B 的实收包数'+change(c.packets[t]-b.packets[t])+'，全程'+change(c.particle_commands-b.particle_commands)+'。'
+  sample.textContent=(lanterns?'C 在 B 的基础上使用多视角建议与连续轮廓保护。':'B 和 C 仅切换联合预算。')+'第 '+t+' 刻，C 相比 B 的实收包数'+change(c.packets[t]-b.packets[t])+'，全程'+change(c.particle_commands-b.particle_commands)+'。'
  }
  highlight()
  $('#petal').setAttribute('aria-pressed',focused)
@@ -331,6 +368,8 @@ function change(i){
  locked=focused=false
  aim()
  group=i
+ selected=0
+ if(lanterns)buttons('#selected',groups[group].ids.map(item=>item.title),0,j=>{selected=j;allViews()})
  pair=0
  $('#split').value=50
  buttons('#pairs',['并排','左右对照 A / B','B / C','A / C'].slice(0,groups[i].ids.length===2?2:4),0,compare)
@@ -353,7 +392,7 @@ function change(i){
  }
  render()
 }
-buttons('#group',['并蒂与双生','花时 · 三版','基础练习'],0,change)
+buttons('#group',lanterns?['流灯与双灯','并蒂 · 三版','基础练习']:['并蒂与双生','花时 · 三版','基础练习'],0,change)
 buttons('#measure',['实收包数','客户端存活','同款近重合'],metric,i=>{metric=i;graph()})
 buttons('#zoom',['原幅','2×','4×','8×'],0,i=>{if(locked)aim();locked=focused=false;zoom=i;grid.style.setProperty('--zoom',2**zoom);frame()})
 $('#track').onclick=()=>{stop();locked=focused||!locked;focused=false;frame()}

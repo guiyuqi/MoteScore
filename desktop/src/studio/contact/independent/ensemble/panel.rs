@@ -120,6 +120,10 @@ fn arrange(ui: &mut Ui, b: &mut Binding, g: usize, key: &str) {
         }
     });
     use GroupMotion::*;
+    if !group.keys.is_empty() {
+        ui.colored_label(MINT, format!("空间造型 · {} 键", group.keys.len()));
+        ui.small("空间键控制位置。下方动画只保留错拍；清空空间键可恢复原来的展开。");
+    }
     menu(
         ui,
         "群体动画",
@@ -136,7 +140,7 @@ fn arrange(ui: &mut Ui, b: &mut Binding, g: usize, key: &str) {
     if matches!(group.motion, Sequence | Wave | Relay) {
         control(ui, "错开间隔", &mut group.stagger, 0, 64);
     }
-    if matches!(group.motion, Mirror | Orbit | Relay) {
+    if group.keys.is_empty() && matches!(group.motion, Mirror | Orbit | Relay) {
         ui.horizontal_wrapped(|ui| {
             float(ui, "间距", &mut group.spread, 0., 16.);
             float(ui, "方位", &mut group.turn, -360., 360.);
@@ -371,6 +375,15 @@ impl<'a> Rule<'a> {
             control(ui, "联合点数上限", &mut s.cap, 0, 16384);
             ui.small("0 采用作品额度。多条参与规则取非零上限的最小值。");
         }
+        if let Some(g) = s.group(&self.current().key) {
+            ui.add_enabled_ui(s.smart, |ui| {
+                hit(
+                    ui.checkbox(&mut s.groups[g].stable, "连续轮廓保护")
+                        .on_hover_text("仅本簇，优先保留上次采到的轮廓点。仍受每刻点数限制。"),
+                    "连续轮廓保护",
+                );
+            });
+        }
         field(ui, "近点距离", &mut s.avoid, 0., 1.);
         let (mut near, mut saved, mut shared) = (0, 0, 0);
         let mut first = None;
@@ -414,11 +427,12 @@ impl Inspector {
     pub(in crate::studio::contact::independent) fn ensemble_panel(
         &mut self,
         ui: &mut Ui,
-        r: &SimulationReport,
+        effect: &mcfx::effect::Effect,
         b: &mut Binding,
         tick: u32,
         message: &mut String,
     ) -> Option<u32> {
+        let r = effect.simulation_report()?;
         // Keep member rows a single line so the virtual scroll height stays
         // accurate. Leave room for the outer scrollbar on a small screen.
         ui.spacing_mut().button_padding = egui::vec2(5., 3.);
@@ -435,6 +449,7 @@ impl Inspector {
             s.slot = Some(slot);
             s.marked.clear();
             s.retime = None;
+            s.spatial = Default::default();
         }
         let missing = if r.orphans > 0 {
             let valid = items.iter().map(|(_, x)| x.key.clone()).collect::<Vec<_>>();
@@ -520,9 +535,13 @@ impl Inspector {
             for (page, label) in [
                 (Page::Design, "编排"),
                 (Page::Members, "成员"),
+                (Page::Spatial, "空间"),
+                (Page::Views, "机位"),
                 (Page::Budget, "联合预算"),
             ] {
-                hit(ui.selectable_value(&mut s.page, page, label), label);
+                if s.grouped() || !matches!(page, Page::Spatial | Page::Views) {
+                    hit(ui.selectable_value(&mut s.page, page, label), label);
+                }
             }
         });
         if !missing.is_empty() && s.page != Page::Budget {
@@ -534,6 +553,64 @@ impl Inspector {
         ui.push_id(
             ("ensemble", slot, (s.page == Page::Design).then_some(&x.key)),
             |ui| match s.page {
+                Page::Spatial | Page::Views => {
+                    if !b.score.groups.is_empty() {
+                        let current = b.score.group(&x.key);
+                        let title = current.map_or_else(
+                            || "切换到已有簇".into(),
+                            |i| format!("{} · {}", i + 1, b.score.groups[i].name),
+                        );
+                        let combo = egui::ComboBox::from_id_salt("spatial_group")
+                            .width(185.)
+                            .truncate()
+                            .selected_text(title)
+                            .show_ui(ui, |ui| {
+                                for (i, g) in b.score.groups.iter().enumerate() {
+                                    let first = rule
+                                        .items
+                                        .iter()
+                                        .filter(|(_, x)| x.group == Some(i))
+                                        .min_by_key(|(_, x)| (x.emitted == 0, x.start));
+                                    if hit(
+                                        ui.add_enabled(
+                                            first.is_some(),
+                                            egui::Button::selectable(
+                                                current == Some(i),
+                                                format!(
+                                                    "{} · {}  / {} 键",
+                                                    i + 1,
+                                                    g.name,
+                                                    g.keys.len()
+                                                ),
+                                            ),
+                                        ),
+                                        &format!("空间簇{i}"),
+                                    ) && let Some((_, lead)) = first
+                                    {
+                                        selected = Some(*lead);
+                                        s.spatial = Default::default();
+                                    }
+                                }
+                            });
+                        hit(combo.response, "切换空间簇");
+                    }
+                    if let Some(group) = b.score.group(&x.key) {
+                        let view = spatial::InspectorView {
+                            effect,
+                            slot,
+                            group,
+                            tick,
+                        };
+                        jump = view
+                            .panel(ui, &mut s.spatial, b, s.page == Page::Views, message)
+                            .or(jump);
+                    } else {
+                        ui.small("先在「成员」页勾选至少两次触发，点「编为一簇」。");
+                        if button(ui, "选择成员编组") {
+                            s.page = Page::Members;
+                        }
+                    }
+                }
                 Page::Budget => {
                     selected = rule.budget(ui, b).or(selected);
                     orphans(ui, &mut b.score, &missing);

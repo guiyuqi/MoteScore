@@ -745,6 +745,10 @@ impl Studio {
                                     }
                                     if assembly::hit(ui.selectable_label(self.contact_open() && !self.independent_open(), "空间交互").on_hover_text("编辑接触面、关联响应和触发时刻"),"空间交互"){self.toggle_contact();}
                                     if assembly::hit(ui.selectable_label(self.independent_open() && !self.design_active(), "粒子物理").on_hover_text("编辑本体和拖尾，在碰撞、脱离等事件上放置图案"), "粒子物理"){self.toggle_independent();}
+                                    if self.can_open_spatial()
+                                        && assembly::hit(ui.button("空间编排").on_hover_text("定位当前刻附近的一簇事件，在视口编辑群体造型与路径"),"空间编排") {
+                                        self.spatial_preview();
+                                    }
                                     if assembly::hit(ui.selectable_label(self.design_active(), "交互造型").on_hover_text("绘制交互面、绑定图层与编辑转动动画"),"交互造型"){self.toggle_design();}
                                 });
                                 group(ui, "镜头", |ui| {

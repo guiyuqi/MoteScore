@@ -154,6 +154,29 @@
         "hidden":{"$ref":"#/$defs/eventLayerMask"}
       }
     },
+    "eventSpatialKey":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "tick":{"type":"integer","minimum":0,"maximum":4095},
+        "ease":{"enum":["linear","step","smooth","ease_in","ease_out"]},
+        "shape":{"enum":["origin","line","arc","ring","rings","helix","sphere","grid","surface","path","free"]},
+        "center":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-32,"maximum":32}},
+        "radius":{"type":"number","minimum":0.01,"maximum":16},
+        "turn":{"type":"number","minimum":-1080,"maximum":1080},
+        "height":{"type":"number","minimum":-16,"maximum":16},
+        "sweep":{"type":"number","minimum":-1440,"maximum":1440},
+        "scale":{"type":"number","minimum":0.01,"maximum":8},
+        "density":{"type":"number","minimum":0.25,"maximum":4},
+        "jitter":{"type":"number","minimum":0,"maximum":2},
+        "facing":{"enum":["fixed","tangent","target"]},
+        "target":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-32,"maximum":32}},
+        "points":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/vec3","items":{"type":"number","minimum":-32,"maximum":32}}}
+      },
+      "allOf":[
+        {"if":{"required":["shape"],"properties":{"shape":{"const":"path"}}},"then":{"required":["points"],"properties":{"points":{"minItems":2}}}},
+        {"if":{"required":["shape"],"properties":{"shape":{"const":"free"}}},"then":{"required":["points"],"properties":{"points":{"minItems":1}}}}
+      ]
+    },
     "eventGroup":{
       "type":"object","additionalProperties":false,"required":["members"],
       "properties":{
@@ -165,7 +188,9 @@
         "spread":{"type":"number","minimum":0,"maximum":16},
         "turn":{"type":"number","minimum":-360,"maximum":360},
         "unfold":{"type":"integer","minimum":0,"maximum":256},
-        "shared":{"$ref":"#/$defs/eventLayerMask"}
+        "shared":{"$ref":"#/$defs/eventLayerMask"},
+        "keys":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/eventSpatialKey"}},
+        "stable":{"type":"boolean"}
       }
     },
     "eventScore":{

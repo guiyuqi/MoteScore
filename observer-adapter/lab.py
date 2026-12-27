@@ -129,8 +129,14 @@ def pack_info(path, scene=None):
 def running():
     # start() prepares files before creating a session. An inaccessible socket
     # must not be interpreted as permission to reinitialize a running lab.
-    result = subprocess.run([*TMUX, "has-session", "-t", "=lab"],
-                            capture_output=True, text=True, env=dict(os.environ, LC_ALL="C"))
+    # The last session can exit between connecting and reading has-session.
+    # Require a fresh, conclusive response before considering the lab stopped.
+    for attempt in range(2):
+        result = subprocess.run([*TMUX, "has-session", "-t", "=lab"],
+                                capture_output=True, text=True, env=dict(os.environ, LC_ALL="C"))
+        if attempt or result.returncode == 0 or result.stderr.strip() != "server exited unexpectedly":
+            break
+        time.sleep(.2)
     if result.returncode == 0:
         return True
     error = result.stderr.strip()

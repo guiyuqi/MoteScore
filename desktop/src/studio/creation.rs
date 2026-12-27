@@ -4599,3 +4599,82 @@ fn bindi65_reopens_without_changing_instance_keys_or_physics() -> Result<()> {
     }
     Ok(())
 }
+
+const LANTERNS: &[(&str, &str, &[&str])] = &[
+    (
+        "deng66",
+        "水镜 · 流灯",
+        &["五灯入水", "五灯成环", "月弧远去"],
+    ),
+    ("dual66", "水镜 · 双灯", &["两灯交错"]),
+    ("bin_a", "并蒂 · 原版", &[]),
+    ("bin_b", "并蒂 · 空间构图", &["前后错层"]),
+    ("bin_c", "并蒂 · 智能构图", &["前后错层", "机位择优"]),
+    ("bank66", "沿河排灯", &["五灯入水"]),
+    ("ring66", "聚散成环", &["五灯入水", "五灯成环"]),
+    ("depth66", "前后错落", &["前后错层"]),
+];
+
+#[test]
+fn gui_only_from_blank_lantern66() -> Result<()> {
+    let base = &[
+        "骨架",
+        "竹下支架",
+        "疏竹映月",
+        "承雨倾竹",
+        "水过石阶",
+        "银珠青尾",
+        "竹影错峰",
+        "筒口贴金",
+        "挂上银丝",
+        "池上生莲",
+        "青环托花",
+        "五瓣低开",
+        "迟开的三瓣",
+        "三蕊升空",
+        "两滴共环",
+    ][..];
+    for &(id, title, steps) in LANTERNS {
+        let petals = if id == "depth66" {
+            &["素白双花"][..]
+        } else {
+            &["错落成簇", "联合留白", "收瓣衔金"][..]
+        };
+        exercise(id, title, &[base, petals, steps].concat())?;
+    }
+    Ok(())
+}
+
+#[test]
+fn lantern66_reopens_and_edits_without_replacing_old_art() -> Result<()> {
+    for &(id, _, _) in LANTERNS {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        assert_eq!(r.app.tick, mirror_preview(id).unwrap());
+        assert!(!r.app.dirty());
+        assert!(source_bytes(&r.app.doc)? == src);
+        r.click("视图");
+        r.click("空间编排");
+        r.draw(vec![]);
+        assert!(r.app.instance_lane_open());
+        assert!(source_bytes(&r.app.doc)? == src);
+        r.click("粒子物理");
+        r.click("骨架");
+        r.draw(vec![]);
+        if id == "bin_b" || id == "ring66" {
+            let (step, target) = if id == "bin_b" {
+                ("机位择优", "bin_c")
+            } else {
+                ("月弧远去", "deng66")
+            };
+            let other: Value = serde_json::from_slice(flow::builtin_bytes(target)?)?;
+            r.click(step);
+            assert_eq!(r.app.doc["contacts"], other["contacts"]);
+            r.app.history(true);
+            assert!(source_bytes(&r.app.doc)? == src);
+            r.app.history(false);
+            assert_eq!(r.app.doc["contacts"], other["contacts"]);
+        }
+    }
+    Ok(())
+}

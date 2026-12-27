@@ -7,6 +7,7 @@ use mcfx::effect::contact::independent::{
 use std::collections::HashSet;
 mod lane;
 mod panel;
+pub(in crate::studio::contact) mod spatial;
 
 #[derive(Default, PartialEq, Eq, Clone, Copy)]
 enum Scope {
@@ -22,6 +23,8 @@ enum Page {
     Design,
     Members,
     Budget,
+    Spatial,
+    Views,
 }
 
 pub(in crate::studio::contact) struct Editing {
@@ -33,6 +36,7 @@ pub(in crate::studio::contact) struct Editing {
     window: u32,
     pub marquee: Option<(egui::Pos2, egui::Pos2)>,
     retime: Option<lane::Retime>,
+    pub spatial: spatial::Desk,
 }
 impl Default for Editing {
     fn default() -> Self {
@@ -45,12 +49,16 @@ impl Default for Editing {
             window: 8,
             marquee: None,
             retime: None,
+            spatial: Default::default(),
         }
     }
 }
 impl Editing {
     pub(in crate::studio::contact) fn dragging(&self) -> bool {
-        self.marquee.is_some() || self.retime.is_some()
+        self.marquee.is_some() || self.retime.is_some() || self.spatial.dragging()
+    }
+    pub(in crate::studio::contact) fn space(&self) -> bool {
+        self.grouped() && matches!(self.page, Page::Spatial | Page::Views)
     }
     pub(super) fn rule(&self) -> bool {
         self.scope == Scope::Rule
@@ -220,7 +228,6 @@ impl Studio {
     pub(in crate::studio) fn instance_lane_open(&self) -> bool {
         self.glyph_open() && !self.event_clip_open() && !self.contact.physics.art.ensemble.rule()
     }
-    #[cfg(test)]
     pub(in crate::studio) fn group_preview(&mut self) {
         self.event_preview();
         let Some(r) = self.effect.simulation_report() else {
@@ -255,6 +262,16 @@ impl Studio {
     pub(super) fn ensemble_shortcuts(&mut self, ctx: &egui::Context) {
         use egui::{Key, Modifiers};
         let group = ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::G));
+        if !group && self.contact.physics.art.ensemble.space() {
+            if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::K)) {
+                self.edit_spatial_key(false);
+                return;
+            }
+            if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Delete)) {
+                self.edit_spatial_key(true);
+                return;
+            }
+        }
         let clear = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Delete));
         let mute = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::M));
         let lock = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::L));

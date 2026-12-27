@@ -6,6 +6,7 @@ mod bamboo;
 mod bindi;
 mod blossom;
 mod eaves;
+mod lantern;
 mod lotus;
 mod water;
 const GOLD: V = [1., 0.72, 0.31];
@@ -413,7 +414,8 @@ impl Studio {
         if self.parent.is_some() || self.rig.page == 11 {
             return false;
         }
-        if self.bindi_guide(ui)
+        if self.lantern_guide(ui)
+            || self.bindi_guide(ui)
             || self.blossom_guide(ui)
             || self.lotus_guide(ui)
             || self.bamboo_guide(ui)

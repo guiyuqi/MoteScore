@@ -667,7 +667,7 @@ impl Studio {
             } else {
                 if p == Program::default() {
                     self.doc.as_object_mut().unwrap().remove("contacts");
-                } else {
+                } else if !self.patch_spatial_panel(&p) {
                     self.doc["contacts"] = json!(p);
                 }
                 self.running = false;

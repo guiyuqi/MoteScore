@@ -124,6 +124,88 @@ impl Grid {
     }
 }
 
+// One small projection grid per camera. A cell is a prior emission hint,
+// not a depth buffer. It only breaks ties when an authored cap is binding.
+#[derive(Default)]
+struct Continuity {
+    cells: HashMap<(usize, i32, i32), (usize, usize)>,
+    sites: HashMap<u32, usize>,
+    served: HashMap<usize, usize>,
+}
+impl Continuity {
+    fn cells<'a>(
+        views: &'a [crate::effect::focus::View],
+        c: &Choice,
+    ) -> impl Iterator<Item = (usize, i32, i32)> + 'a {
+        // The solver and event poses are in world coordinates. Only the
+        // final paint pass subtracts the path offset for local frame storage.
+        let pos = c.dot.position;
+        views.iter().enumerate().filter_map(move |(i, v)| {
+            let ([x, y], _) = v.project(pos)?;
+            (x.abs() <= 1. && y.abs() <= 1.).then(|| {
+                (
+                    i,
+                    (x * v.aspect * 180.).round() as i32,
+                    (y * 180.).round() as i32,
+                )
+            })
+        })
+    }
+    fn order(
+        &self,
+        views: &[crate::effect::focus::View],
+        t: usize,
+        frame: &mut [Choice],
+        stable: &[bool],
+    ) {
+        // No random tie breaking. Within a priority tier, rotate a scarce
+        // first sample between members, then prefer less occluded outlines
+        // and keep their point identities from one sample to the next.
+        frame.sort_by_cached_key(|c| {
+            let (band, unlocked, ordinary, priority, point, id) = c.rank;
+            let turn = if band == 0 {
+                self.served.get(&id).copied().unwrap_or(0)
+            } else {
+                0
+            };
+            let covered = if stable[id] && band > 0 {
+                Self::cells(views, c)
+                    .filter(|cell| {
+                        self.cells
+                            .get(cell)
+                            .is_some_and(|&(time, other)| other != id && time + 4 >= t)
+                    })
+                    .count()
+            } else {
+                0
+            };
+            let fresh = stable[id]
+                && band > 0
+                && self
+                    .sites
+                    .get(&c.dot.index)
+                    .is_none_or(|&time| time + 4 < t);
+            (
+                band, unlocked, ordinary, priority, turn, covered, fresh, point, id,
+            )
+        });
+    }
+    fn expire(&mut self, t: usize) {
+        // Bound the history even for unusually dense or long scenes.
+        if t.is_multiple_of(4) || self.cells.len() > 131072 {
+            self.cells.retain(|_, (time, _)| *time + 4 >= t);
+            self.sites.retain(|_, time| *time + 4 >= t);
+        }
+    }
+    fn record(&mut self, views: &[crate::effect::focus::View], t: usize, c: &Choice) {
+        self.served.insert(c.instance, t + 1);
+        self.sites.insert(c.dot.index, t);
+        for cell in Self::cells(views, c) {
+            self.cells.insert(cell, (t, c.instance));
+        }
+    }
+}
+
 impl Joint {
     pub fn new(duration: u32) -> Self {
         Self {
@@ -149,6 +231,7 @@ impl Joint {
     }
     pub fn finish(
         mut self,
+        e: &Effect,
         sim: &Simulation,
         r: &mut Report,
         pending: &mut [Vec<paint::Candidate>],
@@ -157,6 +240,22 @@ impl Joint {
         let smart = (0..r.instances.len())
             .map(|id| !r.instances[id].layers.is_empty() && binding(sim, r, id).score.smart)
             .collect::<Vec<_>>();
+        let stable = r
+            .instances
+            .iter()
+            .enumerate()
+            .map(|(id, x)| {
+                smart[id]
+                    && x.group
+                        .is_some_and(|g| binding(sim, r, id).score.groups[g].stable)
+            })
+            .collect::<Vec<_>>();
+        let views = if stable.contains(&true) {
+            e.spatial_views()
+        } else {
+            vec![]
+        };
+        let mut continuity = Continuity::default();
         for (i, inst) in r.instances.iter_mut().enumerate() {
             if smart[i] {
                 inst.emitted = 0;
@@ -190,7 +289,14 @@ impl Joint {
                     r.instances[id].contested += 1;
                 }
             }
-            frame.sort_by_key(|x| x.rank);
+            if !views.is_empty() {
+                continuity.expire(t);
+            }
+            if free < frame.len() && frame.iter().any(|c| stable[c.instance]) {
+                continuity.order(&views, t, frame, &stable);
+            } else {
+                frame.sort_by_key(|x| x.rank);
+            }
             let mut seen = HashSet::new();
             for c in frame.iter_mut() {
                 if free == 0 {
@@ -198,7 +304,7 @@ impl Joint {
                 }
                 let id = c.instance;
                 let radius = binding(sim, r, id).score.avoid;
-                let feedback = c.rank.0 == 0 && t == r.instances[id].start as usize;
+                let feedback = c.rank.0 == 0 && (stable[id] || t == r.instances[id].start as usize);
                 c.near = grid.duplicate(id, c.dot, radius, size, feedback);
                 let inst = &mut r.instances[id];
                 if c.near {
@@ -207,6 +313,9 @@ impl Joint {
                         inst.saved += 1;
                         continue;
                     }
+                }
+                if !views.is_empty() {
+                    continuity.record(&views, t, c);
                 }
                 free -= 1;
                 let layer = &mut inst.layers[c.layer()];
@@ -245,16 +354,7 @@ impl Joint {
                 {
                     continue;
                 }
-                stats.missed = l
-                    .keys
-                    .iter()
-                    .filter(|k| {
-                        k.reveal > 0.
-                            && l.span(b.life).contains(&k.tick)
-                            && stats.ticks.binary_search(&k.tick).is_err()
-                    })
-                    .map(|k| k.tick)
-                    .collect();
+                stats.check_keys(l, b, &inst.layout, inst.start, j);
             }
             let dropped = requested.saturating_sub(inst.emitted);
             r.budget_dropped += dropped;

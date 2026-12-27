@@ -241,6 +241,9 @@ impl SiteCounts {
 pub struct Effect {
     contacts: Option<contact::Plan>,
     focus: Option<focus::Plan>,
+    // Focus filtering runs after contact baking. Copy the lens definitions
+    // so the earlier, optional multi-view sampler sees the same cameras.
+    spatial_lenses: Vec<focus::View>,
     pub parameters: crate::automation::Definitions,
     pub(crate) output: Option<crate::quality::Output>,
     types: std::sync::OnceLock<serde_json::Value>,
@@ -716,6 +719,11 @@ impl Effect {
         let mut effect = Self {
             contacts: None,
             focus: None,
+            spatial_lenses: doc
+                .focus
+                .as_ref()
+                .map(|p| p.views.iter().take(8).cloned().collect())
+                .unwrap_or_default(),
             counts,
             output: None,
             types: Default::default(),

@@ -30,6 +30,18 @@ class LabTests(unittest.TestCase):
         self.assertEqual(command.call_count, 3)
 
     @patch('lab.subprocess.run')
+    @patch('lab.time.sleep')
+    def test_tmux_last_session_exit_needs_a_confirmed_status(self, sleep, command):
+        race = Mock(returncode=1, stderr="server exited unexpectedly\n")
+        missing = Mock(returncode=1, stderr="can't find session: =lab")
+        command.side_effect = [race, missing, race, Mock(returncode=0), race, race]
+        self.assertFalse(lab.running())
+        self.assertTrue(lab.running())
+        with self.assertRaisesRegex(RuntimeError, "tmux"):
+            lab.running()
+        self.assertEqual(sleep.call_count, 3)
+
+    @patch('lab.subprocess.run')
     def test_tmux_distinguishes_missing_and_active_lab(self, command):
         command.return_value = Mock(returncode=1)
         for message in ("no server running on /tmp/tmux-1000/mcfx-lab", "can't find session: =lab",

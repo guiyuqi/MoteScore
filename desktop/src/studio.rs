@@ -62,6 +62,10 @@ use std::{
 
 fn mirror_preview(id: &str) -> Option<u32> {
     match id {
+        "deng66" | "ring66" => Some(207),
+        "dual66" => Some(219),
+        "bank66" => Some(187),
+        "bin_a" | "bin_b" | "bin_c" | "depth66" => Some(211),
         "bin65" | "duo65" => Some(214),
         "hua_a" | "hua_b" | "hua_c" => Some(211),
         "pair65" => Some(209),
@@ -1068,7 +1072,8 @@ impl Studio {
             Some("mark63" | "star64") => (0.88, 0.27, 0.98),
             Some("ring63" | "ripple6" | "petal64") => (0.28, 0.65, 1.02),
             Some(
-                "bin65" | "duo65" | "hua_a" | "hua_b" | "hua_c" | "late65" | "pair65" | "space65"
+                "deng66" | "dual66" | "bank66" | "ring66" | "bin_a" | "bin_b" | "bin_c" | "depth66"
+                | "bin65" | "duo65" | "hua_a" | "hua_b" | "hua_c" | "late65" | "pair65" | "space65"
                 | "hua64" | "chu64" | "lot_a" | "lot_b" | "lot_c",
             ) => (0.21, 0.42, 0.91),
             Some("slian" | "yiban" | "pour_a" | "pour_b" | "pour_c" | "silk63") => {
@@ -2461,6 +2466,12 @@ mod tests {
                     } else if mode == "surface62" {
                         app.choose_tab(Tab::View);
                         app.surface_preview();
+                    } else if mode == "spatial66" {
+                        app.choose_tab(Tab::View);
+                        app.spatial_preview();
+                    } else if mode == "views66" {
+                        app.choose_tab(Tab::View);
+                        app.spatial_views_preview();
                     } else if mode == "group65" {
                         app.choose_tab(Tab::View);
                         app.group_preview();

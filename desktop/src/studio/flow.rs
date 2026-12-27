@@ -106,6 +106,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "deng66",
+        "水镜 · 流灯",
+        include_bytes!("../../../examples/deng66.mcfx.json"),
+    ),
+    (
+        "dual66",
+        "水镜 · 双灯",
+        include_bytes!("../../../examples/dual66.mcfx.json"),
+    ),
+    (
+        "bin_a",
+        "并蒂 · 原版",
+        include_bytes!("../../../examples/bin_a.mcfx.json"),
+    ),
+    (
+        "bin_b",
+        "并蒂 · 空间构图",
+        include_bytes!("../../../examples/bin_b.mcfx.json"),
+    ),
+    (
+        "bin_c",
+        "并蒂 · 智能构图",
+        include_bytes!("../../../examples/bin_c.mcfx.json"),
+    ),
+    (
+        "bank66",
+        "沿河排灯",
+        include_bytes!("../../../examples/bank66.mcfx.json"),
+    ),
+    (
+        "ring66",
+        "聚散成环",
+        include_bytes!("../../../examples/ring66.mcfx.json"),
+    ),
+    (
+        "depth66",
+        "前后错落",
+        include_bytes!("../../../examples/depth66.mcfx.json"),
+    ),
+    (
         "bin65",
         "水镜 · 并蒂",
         include_bytes!("../../../examples/bin65.mcfx.json"),

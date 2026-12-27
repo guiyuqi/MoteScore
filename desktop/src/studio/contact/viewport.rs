@@ -211,6 +211,7 @@ impl Studio {
             self.contact.physics.drag = None;
             self.contact.physics.art.drag = None;
             self.contact.physics.art.ensemble.marquee = None;
+            self.contact.physics.art.ensemble.spatial.cancel();
             self.contact.cancelled = down;
             return;
         }

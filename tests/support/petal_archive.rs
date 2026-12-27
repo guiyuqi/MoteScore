@@ -29,6 +29,8 @@ pub fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
             assert_eq!(
                 x["compiler_version"],
                 match name_of_pack.split('-').next().unwrap() {
+                    "bin65" | "duo65" | "hua_a" | "hua_b" | "hua_c" | "late65" | "pair65"
+                    | "space65" => "0.65.0",
                     "hua64" | "chu64" | "lot_a" | "lot_b" | "lot_c" | "ripple6" | "star64"
                     | "petal64" => "0.64.0",
                     "slian" | "yiban" | "pour_a" | "pour_b" | "pour_c" | "ring63" | "mark63"

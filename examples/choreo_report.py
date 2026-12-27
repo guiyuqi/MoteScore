@@ -90,6 +90,14 @@ BINDI_TITLES = dict(bin65='并蒂', duo65='双生', hua_a='花时 · 原版',
                     late65='单朵晚开', pair65='双滴共环', space65='群花让位')
 
 
+LANTERNS = [('lamps', ('deng66', 'dual66')),
+            ('depth', ('bin_a', 'bin_b', 'bin_c')),
+            ('practice', ('bank66', 'ring66', 'depth66'))]
+LANTERN_TITLES = dict(deng66='流灯', dual66='双灯', bin_a='并蒂 · 原版',
+                      bin_b='并蒂 · 空间构图', bin_c='并蒂 · 智能构图',
+                      bank66='沿河排灯', ring66='聚散成环', depth66='前后错落')
+
+
 def contact_resume(directory, archive):
     """Verify the paused camera pass against the final archive, including images."""
     def read(file):
@@ -209,7 +217,7 @@ def contact_samples(archive, group, *, timeline=False, probe=False):
                     raw = json.loads(z.read(f"{key}/{view}/{phase}/raw.json"))
                     if probe:
                         lotus_probe(raw)
-                    if probe in {"blossom", "twins65"}:
+                    if probe in {"blossom", "twins65", "lantern66"}:
                         blossom_probe(raw, pack)
                     if (raw["width"], raw["height"], raw["maxFps"]) != (1280, 720, 120):
                         raise ValueError("实机画面尺寸或帧率设置不符")
@@ -240,7 +248,7 @@ def emission_track(archive, run, *, probe=False):
     raw = json.loads(archive.read(f"{run}/raw.json"))
     if probe:
         lotus_probe(raw)
-    if probe in {"blossom", "twins65"}:
+    if probe in {"blossom", "twins65", "lantern66"}:
         key = "ABC".index(run.split("/", 1)[0])
         blossom_probe(raw, json.loads(archive.read("plan.json"))["packs"][key])
     samples = raw["samples"]
@@ -339,7 +347,7 @@ def baseline_reference(reference, current, variants, *, source_id, remade_id,
             if hashlib.sha256(original.read_bytes()).hexdigest() != asset["sha256"]:
                 raise ValueError(f"{title}数据包与原始拍摄记录不符")
         summary = dict(reference=before, remake=after, shots=common, passes=[])
-        if source_id == "hua64":
+        if source_id in ("hua64","bin65"):
             cameras = {}
             for view in VIEWS:
                 def camera(z, key, phase):
@@ -350,7 +358,7 @@ def baseline_reference(reference, current, variants, *, source_id, remade_id,
                 for phase in ("exact", "live-1"):
                     if (camera(old, slot, phase) != cameras[view] or
                             any(camera(new, key, phase) != cameras[view] for key in "ABC")):
-                        raise ValueError(f"花时三版与 0.64 的 {view} 实录机位不同")
+                        raise ValueError(f"{title}三版与 {version} 的 {view} 实录机位不同")
             summary["cameras"] = cameras
         for view in VIEWS:
             for phase in ("exact", "live-1"):
@@ -497,6 +505,27 @@ def bindi_reference(folder, groups, source):
     print("第 199 至 219 刻近重合发射对数", counts)
 
 
+def lantern_reference(folder, groups):
+    variants = groups[1]["ids"]
+    reference, remake = baseline_reference(
+        DIST/"studies/twins65/duel/profile.zip", folder/"depth/profile.zip", variants,
+        source_id="bin65", remade_id="bin_a", slot="A", title="并蒂", version="0.65", same_shots=27)
+    counts = {}
+    for (group, _), study in zip(LANTERNS, groups, strict=True):
+        if not {199,207,211,219}.issubset(study["shots"]):
+            raise ValueError(f"{group} 缺少构图对照画面")
+        for item in study["ids"]:
+            rows = remake if item is variants[0] else scheduled_particles(folder/group, item)
+            pairs = near_pairs(rows, len(item["packets"]))
+            item["nearPairs"] = pairs
+            counts[item["id"]] = sum(pairs[199:220])
+            if item["peak_sites"] > reference["reference"]["costs"]["peak_sites"]:
+                raise ValueError(f"{item['id']} 超过并蒂的逐刻预算")
+    reference["nearPairs"] = dict(start=199,end=219,exclusiveDistance="0.01",counts=counts)
+    reference["pinkPixels"] = petal_spans(folder/"gallery", variants)
+    (folder/"bin65.json").write_text(json.dumps(reference,indent=2,ensure_ascii=False))
+
+
 def verify_static_binding(folder, variants):
     """Binding may reorder layers. Each tick must still emit identical particles."""
     source, bound = (scheduled_particles(folder, item) for item in variants[:2])
@@ -521,6 +550,7 @@ def main():
     parser.add_argument('--contact', action='store_true')
     parser.add_argument('--eaves', action='store_true')
     parser.add_argument('--twins65', action='store_true')
+    parser.add_argument('--lantern66', action='store_true')
     parser.add_argument('--hua64', type=Path, help='指定 0.64 主作品组的 profile.zip，逐刻核对花时')
     parser.add_argument('--blossom', action='store_true')
     parser.add_argument('--slian', type=Path, help='指定 0.63 主作品组的 profile.zip，逐刻核对生莲')
@@ -580,7 +610,10 @@ def main():
     if args.twins65:
         version, kind, durations, passes = "0.65.0", "twins65", [240, 240, 240], 8
         GROUPS, TITLES = BINDI, BINDI_TITLES
-    main_study = kind in {"blossom", "twins65"}
+    if args.lantern66:
+        version, kind, durations, passes = "0.66.0", "lantern66", [240,240,240], 8
+        GROUPS, TITLES = LANTERNS, LANTERN_TITLES
+    main_study = kind in {"blossom", "twins65", "lantern66"}
     probe_study = main_study or kind == "lotus"
     contact_study = probe_study or kind in {"contact", "eaves", "bamboo"}
     timeline_study = probe_study or kind in {"eaves", "bamboo"}
@@ -633,6 +666,11 @@ def main():
         for variant in variants[1:]:
             scheduled_particles(HERE/"petals", variant)
         (HERE/"slian.json").write_text(json.dumps(reference, indent=2, ensure_ascii=False))
+    if args.lantern66:
+        petal_focus(GALLERY, groups[1], 0, 211)
+        if set(groups[1].get("petals",{}).get("centers",{})) != set(VIEWS):
+            raise ValueError("并蒂原版缺少四机位双花焦点")
+        lantern_reference(HERE, groups)
     if args.twins65:
         # Use one fixed crop for all eight works. Centering each pair separately
         # would obscure the deliberately different spatial placements.
@@ -699,7 +737,7 @@ def main():
     if probe_study:
         if any(r["serverProbe"]["dropped"] for r in rows):
             raise ValueError("服务端计时记录有丢弃")
-        archives.append(HERE/{"twins65": "hua64.json", "blossom": "slian.json", "lotus": "yiqing.json"}[kind])
+        archives.append(HERE/{"lantern66": "bin65.json", "twins65": "hua64.json", "blossom": "slian.json", "lotus": "yiqing.json"}[kind])
         for label, _ in GROUPS:
             extra = HERE/label/"pressure/conditions.json"
             if extra.is_file() and (HERE/label/"pressure.zip").is_file():
@@ -717,14 +755,18 @@ def main():
                 if probe_study:
                     notes[-1].update(probe=r["serverProbe"],
                         evidence=[message for h in r["stalls"] for message in h["evidence"]])
-                if args.twins65:
+                if args.twins65 or args.lantern66:
                     notes[-1]["frames"] = [
                         dict(tick=f["tick"], ms=f["ms"], stage=f["stage"])
                         for f in r["clientFrames"]["incidents"]
                     ]
                 continue
             notes.append(f"{TITLES[r['id']]} · {r['view']} · {r['test']} #{r['trial']}　最长标记间隔 {r['longest']['elapsedMs']} ms　最长帧 {r['maxFrame']} ms")
-    template=Path(__file__).with_name(kind+"_gallery.html").read_text()
+    template_name = "twins65" if args.lantern66 else kind
+    template = Path(__file__).with_name(template_name + "_gallery.html").read_text()
+    if args.lantern66:
+        template = (template.replace("水镜 · 并蒂", "水镜 · 流灯").replace("twins65.mp4", "lantern66.mp4")
+                    .replace("OBSERVER　　0.65","OBSERVER　　0.66").replace("/*LANTERNS*/false","true"))
     if args.bamboo or probe_study:
         trials = []
         for test, title in (("profile", "首测"), ("recheck", "正逆序复测"),
@@ -829,7 +871,7 @@ def main():
                 guide=guide.replace("../dist/studies/frames/","frames/")
                 guide=guide.replace("../../servers/observer/README.md","OBSERVER.md")
                 if contact_study:
-                    tool = {"contact": "CONTACT", "eaves": "INDEPENDENT", "bamboo": "SURFACE", "lotus": "EVENT-PATTERN", "blossom": "EVENT-ANIMATION", "twins65": "EVENT-GROUPS"}[kind]
+                    tool = {"contact": "CONTACT", "eaves": "INDEPENDENT", "bamboo": "SURFACE", "lotus": "EVENT-PATTERN", "blossom": "EVENT-ANIMATION", "twins65": "EVENT-GROUPS", "lantern66":"SPATIAL"}[kind]
                     handbook = f"{kind.upper()}-TOOLS.md"
                     guide = guide.replace(f"../docs/{tool}.md", handbook)
                     manual = (ROOT / f"docs/{tool}.md").read_text(encoding="utf-8")

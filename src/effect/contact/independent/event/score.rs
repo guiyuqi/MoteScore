@@ -56,6 +56,10 @@ pub struct EventGroup {
     pub turn: f64,
     pub unfold: u32,
     pub shared: Vec<usize>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<SpatialKey>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stable: bool,
 }
 impl Default for EventGroup {
     fn default() -> Self {
@@ -69,6 +73,8 @@ impl Default for EventGroup {
             turn: 0.,
             unfold: 6,
             shared: vec![],
+            keys: vec![],
+            stable: false,
         }
     }
 }
@@ -159,6 +165,7 @@ impl Score {
         );
         ids.clear();
         for g in &self.groups {
+            spatial::validate(&g.keys)?;
             ensure!(
                 !g.name.trim().is_empty()
                     && g.name.chars().count() <= 48
@@ -211,6 +218,7 @@ pub(super) struct Layout {
     pub group: Option<usize>,
     pub hidden: u8,
     pub shared: u8,
+    pub slot: Option<spatial::Slot>,
     drift: Vec3,
     unfold: u32,
 }
@@ -230,7 +238,7 @@ impl Layout {
         )
     }
     pub fn moving(&self) -> bool {
-        self.unfold > 0 && self.drift != [0.; 3]
+        self.slot.is_some_and(|s| s.keyed) || (self.unfold > 0 && self.drift != [0.; 3])
     }
     fn compose(&mut self, edit: &Accent) {
         let t = &mut self.transform;
@@ -296,7 +304,9 @@ pub(super) fn arrange(
             order.sort_by(|a, b| distance(*a).total_cmp(&distance(*b)));
         }
         let count = order.len();
-        for (rank, i) in order.into_iter().enumerate() {
+        let anchor = pos(order[0]);
+        let mut start = u32::MAX;
+        for (rank, &i) in order.iter().enumerate() {
             let l = &mut queue[i].layout;
             l.compose(&g.transform);
             if rank == 0 {
@@ -331,6 +341,22 @@ pub(super) fn arrange(
             ) {
                 l.transform.delay += (g.stagger * rank as u32) as i32;
             }
+            let delay = l.transform.delay;
+            let q = &queue[i];
+            start = start.min(
+                q.start
+                    .saturating_add_signed(delay)
+                    .max(report.tracks[q.track].events[q.event].tick),
+            );
+        }
+        for (rank, i) in order.into_iter().enumerate() {
+            queue[i].layout.slot = Some(spatial::Slot {
+                rank,
+                count,
+                start,
+                anchor,
+                keyed: !g.keys.is_empty(),
+            });
         }
     }
     report.orphans += missing.len();

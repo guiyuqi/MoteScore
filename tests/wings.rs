@@ -349,6 +349,10 @@ fn check_alternating_replay(
     let issues = replay_outliers(folder, report, packs, views, "recheck.zip")?;
     // Preserve each anomalous pass and require a separate capture for its camera.
     let follow: &[&str] = match packs[0].0 {
+        "bank66" => {
+            assert_eq!(issues, [json!(["ring66", "top", 1, 249, "frame", 69717])]);
+            &["top"]
+        }
         "edge62" => {
             assert_eq!(
                 issues,
@@ -410,9 +414,8 @@ fn replay_outliers(
                 )?;
                 match packs[0].0 {
                     "slian" | "pour_a" | "ring63" => check_lotus_probe(&data),
-                    "hua64" | "lot_a" | "ripple6" | "bin65" | "hua_a" | "late65" => {
-                        steady::main_thread(&data)
-                    }
+                    "hua64" | "lot_a" | "ripple6" | "bin65" | "hua_a" | "late65" | "deng66"
+                    | "bank66" | "bin_a" => steady::main_thread(&data),
                     _ => {}
                 }
                 check_fences(
@@ -500,6 +503,19 @@ fn check_environment_timing(
             .all(|w| w.contains("刻标记间隔超过") || w.contains("帧超过 50 ms"))
     );
     match packs[0].0 {
+        // Require paired replay for every actual incident. The ledger below
+        // verifies the complete initial evidence, including quiet cameras.
+        "deng66" | "bin_a" => {
+            assert!(gaps.is_empty() && frames.is_empty() && report.warnings.is_empty());
+        }
+        "bank66" => {
+            assert!(gaps.is_empty());
+            assert_eq!(
+                frames,
+                [("depth66", "top", 60, 55.312, "G1PauseRemark 重合 46.5 ms")]
+            );
+            assert_eq!(report.warnings.len(), 1);
+        }
         "hua_a" => {
             assert_eq!(gaps, [("hua_c", "top", 29, "发射与调度")]);
             assert!(frames.is_empty());
@@ -724,6 +740,9 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
             | "bin65"
             | "hua_a"
             | "late65"
+            | "deng66"
+            | "bank66"
+            | "bin_a"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -783,9 +802,8 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
                 check_fences(&data, expected, report.plan.length, id, view, &phase)?;
                 match packs[0].0 {
                     "slian" | "pour_a" | "ring63" => check_lotus_probe(&data),
-                    "hua64" | "lot_a" | "ripple6" | "bin65" | "hua_a" | "late65" => {
-                        steady::main_thread(&data)
-                    }
+                    "hua64" | "lot_a" | "ripple6" | "bin65" | "hua_a" | "late65" | "deng66"
+                    | "bank66" | "bin_a" => steady::main_thread(&data),
                     _ => {}
                 }
             }
@@ -1084,14 +1102,14 @@ fn validate_release_study<const N: usize>(
     // always keeps the filmed source in the last slot of the first pair.
     let birds = matches!(
         pairs[0].0,
-        "birds" | "water" | "roof" | "reed" | "bloom" | "time" | "duel"
+        "birds" | "water" | "roof" | "reed" | "bloom" | "time" | "duel" | "lamps"
     );
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
-            _ if env == "MCFX_BINDI_STUDY" => 320,
+            _ if matches!(env, "MCFX_BINDI_STUDY" | "MCFX_LANTERN_STUDY") => 320,
             "water" | "swallow" | "roof" | "reed" | "bloom" | "drop" | "time" | "petals" => 320,
             "practice" if matches!(env, "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY") => 264,
             "ramp" | "practice" if env == "MCFX_BAMBOO_STUDY" => 264,
@@ -1104,6 +1122,14 @@ fn validate_release_study<const N: usize>(
         };
         assert_eq!(plan.length, expected_length);
         assert_eq!(plan.shots.len(), 27);
+        if env == "MCFX_LANTERN_STUDY" {
+            let marks: &[usize] = if name == "depth" {
+                &[131, 199, 204, 207, 211, 219]
+            } else {
+                &[174, 187, 199, 205, 207, 211, 219, 221, 231]
+            };
+            assert!(marks.iter().all(|t| plan.shots.contains(t)));
+        }
         if env == "MCFX_BINDI_STUDY" {
             assert!(
                 [
@@ -1170,6 +1196,8 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_LANTERN_STUDY", "practice") => Some("ring66"),
+            ("MCFX_LANTERN_STUDY", "depth") => Some("bin_b"),
             ("MCFX_BINDI_STUDY", "practice") => Some("pair65"),
             ("MCFX_BINDI_STUDY", "timing") => Some("hua_b"),
             ("MCFX_BLOSSOM_STUDY", "practice") => Some("star64"),
@@ -1213,7 +1241,7 @@ fn validate_release_study<const N: usize>(
     );
     if matches!(
         env,
-        "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY" | "MCFX_BINDI_STUDY"
+        "MCFX_LOTUS_STUDY" | "MCFX_BLOSSOM_STUDY" | "MCFX_BINDI_STUDY" | "MCFX_LANTERN_STUDY"
     ) {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
@@ -1674,6 +1702,68 @@ fn bindi65_four_views_scores_and_movie_match_every_tick() -> Result<()> {
             ("timing", "hua_a", "hua_c"),
             ("practice", "late65", "space65"),
         ],
-        "../../bin65-1.21.8.zip",
+        "duel/legacy/bin65-1.21.8.zip",
+    )
+}
+
+#[test]
+fn lantern66_all_cameras_preserve_the_original_and_all_warnings() -> Result<()> {
+    let Some(folder) = std::env::var_os("MCFX_LANTERN_STUDY") else {
+        return Ok(());
+    };
+    let root = PathBuf::from(folder);
+    let read =
+        |name: &str| -> Result<Value> { Ok(serde_json::from_slice(&fs::read(root.join(name))?)?) };
+    let mut rows = read("diagnosis.json")?.as_array().unwrap().clone();
+    assert_eq!(rows.len(), 32);
+    for (folder, count) in [("lamps", 16), ("depth", 24), ("practice", 24)] {
+        let status = read(&format!("{folder}/verified.json"))?;
+        assert_eq!(status["verified"], count);
+        assert_eq!(status["pending"], json!([]));
+        assert_eq!(status["needsRollback"], false);
+        for stage in ["recheck", "quiet", "client"] {
+            let item = format!("{folder}/{stage}/diagnosis.json");
+            if root.join(&item).exists() {
+                rows.extend_from_slice(read(&item)?.as_array().unwrap());
+            }
+        }
+    }
+    assert_eq!(rows.len(), 44);
+    assert_eq!(
+        rows.iter()
+            .map(|r| r["packets"].as_u64().unwrap())
+            .sum::<u64>(),
+        495_640
+    );
+    assert!(rows.iter().all(|r| r["stalls"] == json!([])));
+    let ledger = read("gaps.json")?;
+    assert_eq!(ledger["runs"].as_array().unwrap(), &rows);
+    assert_eq!(
+        ledger["blocked"],
+        !ledger["repeated"].as_array().unwrap().is_empty()
+    );
+    for row in rows {
+        assert_eq!(row["serverProbe"]["dropped"], 0);
+        assert_eq!(
+            row["clientFrames"]["over"][0],
+            row["clientFrames"]["incidents"].as_array().unwrap().len()
+        );
+    }
+    let before = read("bin65.json")?;
+    assert_eq!(before["shots"].as_array().unwrap().len(), 27);
+    assert_eq!(before["commands"], 13771);
+    assert_eq!(before["pinkPixels"].as_array().unwrap().len(), 48);
+    assert_eq!(
+        read("film.json")?["mp4Sha256"],
+        pack::hash(&fs::read(root.join("gallery/lantern66.mp4"))?)
+    );
+    validate_release_study(
+        "MCFX_LANTERN_STUDY",
+        [
+            ("lamps", "dual66", "deng66"),
+            ("depth", "bin_a", "bin_c"),
+            ("practice", "bank66", "depth66"),
+        ],
+        "../../deng66-1.21.8.zip",
     )
 }

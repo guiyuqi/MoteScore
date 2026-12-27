@@ -2,6 +2,7 @@
 //! captures that basis, so rotation and scale never accumulate projection error.
 use super::super::independent::{clip, ensemble::Target};
 mod picking;
+pub(in crate::studio::contact) mod space;
 use super::*;
 use egui::vec2;
 use mcfx::effect::contact::independent::{Event, EventPose, Glyph};
@@ -56,7 +57,7 @@ fn round(x: f64) -> f64 {
 
 // Inverse projection to the glyph plane. If the plane is edge-on, refuse
 // the stroke instead of creating a point far beyond the visible artwork.
-fn on_plane(camera: Camera, r: Rect, pos: Pos2, p: &EventPose, h: f64) -> Option<V> {
+fn on_plane_raw(camera: Camera, r: Rect, pos: Pos2, p: &EventPose, h: f64) -> Option<V> {
     if p.scale < 1e-6 {
         return None;
     }
@@ -82,7 +83,10 @@ fn on_plane(camera: Camera, r: Rect, pos: Pos2, p: &EventPose, h: f64) -> Option
     let at = add(eye, mul(dir, t));
     let mut v = mul(rotate(local(p, sub(at, p.center)), -p.angle), 1. / p.scale);
     v[1] = h;
-    Some(v.map(round))
+    Some(v)
+}
+fn on_plane(camera: Camera, r: Rect, pos: Pos2, p: &EventPose, h: f64) -> Option<V> {
+    on_plane_raw(camera, r, pos, p, h).map(|v| v.map(round))
 }
 impl Drag {
     fn update(&mut self, camera: Camera, r: Rect, pos: Pos2, snap: bool) {
@@ -280,6 +284,19 @@ impl Studio {
         if self.instance_lane_open() && self.marquee(ui, r) {
             return;
         }
+        if self.space_input(ui, r) {
+            return;
+        }
+        if self.instance_lane_open() && self.contact.physics.art.ensemble.space() {
+            self.camera.navigate(r, self.invert_x);
+            if !self.contact.physics.art.hidden
+                && r.clicked()
+                && let Some(p) = pos
+            {
+                self.pick_member(r, p, false);
+            }
+            return;
+        }
         if pressed
             && !self.contact.physics.art.hidden
             && let Some(start) = start.filter(|p| rect.contains(*p))
@@ -418,6 +435,21 @@ impl Studio {
         let center = ed.selected_glyph(report);
         if self.instance_lane_open() && !ed.art.hidden {
             self.members_overlay(p, r, camera);
+            if self.space_overlay(p, r, camera) || ed.art.ensemble.space() {
+                if self.glyph_solo()
+                    && let Some((id, _)) = center
+                {
+                    for (world, rgb, size) in self.effect.event_samples(id, self.tick) {
+                        let [red, green, blue] = rgb.map(|v| (v * 255.) as u8);
+                        p.circle_filled(
+                            at(world),
+                            (5. * size as f32).clamp(2., 12.),
+                            Color32::from_rgb(red, green, blue),
+                        );
+                    }
+                }
+                return;
+            }
         }
         if !ed.art.hidden && !self.instance_lane_open() {
             let mut path = Vec::new();

@@ -19,9 +19,11 @@ use std::f64::consts::TAU;
 mod clip;
 mod joint;
 mod score;
+mod spatial;
 pub use clip::{Clip, ClipLayer, CurveEase, LayerStats, PoseKey};
 use score::Layout;
 pub use score::{Accent, EventGroup, GroupMotion, InstanceEdit, Score, cluster};
+pub use spatial::{Facing, SpatialFrame, SpatialKey, SpatialShape, SpatialSuggestion};
 choices!(Attach, World, Surface, Particle);
 choices!(Direction, Normal, Velocity, Up);
 choices!(Glyph, Ring, Lotus, Thread, Star, Draw, Pattern);
@@ -213,7 +215,7 @@ impl Binding {
         tr: &Track,
         inst: &Instance,
         tick: u32,
-        attach: Attach,
+        (attach, shared): (Attach, bool),
     ) -> EventPose {
         let h = &tr.events[inst.event];
         let start = inst.start;
@@ -227,6 +229,11 @@ impl Binding {
         let (u, v) = basis(n);
         let mut axes = [u, n, v];
         let mut origin = h.position;
+        let mut spatial = if shared {
+            None
+        } else {
+            inst.layout.placement(self, e, p, h, t)
+        };
         let mut ratio = 1.;
         match attach {
             Attach::Surface => {
@@ -236,6 +243,9 @@ impl Binding {
                     let now = s.pose(e, t);
                     origin = now.point(at.local(origin));
                     ratio = now.scale / at.scale;
+                    if let Some((xyz, _, _)) = &mut spatial {
+                        *xyz = now.vector(mul(at.inverse_direction(*xyz), 1. / at.scale));
+                    }
                     axes = axes.map(|a| now.direction(at.inverse_direction(a)));
                 }
             }
@@ -249,14 +259,21 @@ impl Binding {
         origin = add(origin, mul(h.velocity, self.inherit_velocity * age));
         let [u, n, v] = axes;
         let mut center = origin;
-        for (axis, d) in axes
-            .into_iter()
-            .zip(add(self.offset, inst.layout.at(t - start)))
-        {
+        let mut angle = self.angle + self.spin * age + inst.layout.transform.angle;
+        let mut size = inst.layout.transform.scale;
+        let offset = if let Some((xyz, yaw, scale)) = spatial {
+            center = add(center, xyz);
+            angle += yaw;
+            size *= scale;
+            inst.layout.transform.offset
+        } else {
+            inst.layout.at(t - start)
+        };
+        for (axis, d) in axes.into_iter().zip(add(self.offset, offset)) {
             center = add(center, mul(axis, d * ratio));
         }
         let scale = self.scale
-            * inst.layout.transform.scale
+            * size
             * ratio
             * (1. + (self.grow - 1.) * age / self.life.saturating_sub(1).max(1) as f64)
             * (1. + norm(h.velocity) * self.speed_gain);
@@ -268,7 +285,7 @@ impl Binding {
             n,
             v,
             scale,
-            angle: self.angle + self.spin * age + inst.layout.transform.angle,
+            angle,
         }
     }
 }
@@ -308,7 +325,7 @@ impl Effect {
             .get(binding)?;
         let inst = self.event_instance(track, event, binding)?;
         b.matches(p, h)
-            .then(|| b.pose_at(self, p, tr, inst, tick, b.attach))
+            .then(|| b.pose_at(self, p, tr, inst, tick, (b.attach, false)))
     }
     fn event_instance(&self, track: usize, event: usize, binding: usize) -> Option<&Instance> {
         self.simulation_report()?
@@ -618,7 +635,7 @@ pub(super) fn reserve(
                 shade: paint::inherited(cfg, tr, h, p),
             };
             let schedule = if inst.layout.moving() {
-                &clip::Schedule::moving(c, b)
+                &clip::Schedule::moving(c, b, &inst)
             } else {
                 &schedules[&key]
             };
@@ -672,7 +689,7 @@ pub(super) fn reserve(
                 let index = inst.base;
                 let (shade, grain) = paint::inherited(cfg, tr, h, p);
                 for (t, width) in frames {
-                    let pose = b.pose_at(e, p, tr, &inst, t, b.attach);
+                    let pose = b.pose_at(e, p, tr, &inst, t, (b.attach, false));
                     if inst.emitted == 0 {
                         inst.position = pose.center;
                     }
@@ -741,7 +758,7 @@ pub(super) fn reserve(
         }
         r.instances.push(inst);
     }
-    joint.finish(sim, r, pending, &mut budget)
+    joint.finish(e, sim, r, pending, &mut budget)
 }
 pub(super) struct Capacity {
     pub total: u32,

@@ -666,7 +666,7 @@ impl Studio {
         let b = &mut e.events[ed.art.binding];
         if !rule {
             ed.art.points = false;
-            let target = ed.ensemble_panel(ui, r, b, self.tick, &mut self.message);
+            let target = ed.ensemble_panel(ui, &self.effect, b, self.tick, &mut self.message);
             if let Some(t) = target.or(jump) {
                 self.jump(
                     t.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),

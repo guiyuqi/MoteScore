@@ -70,6 +70,7 @@ impl Studio {
         if rect.width() < 10. {
             return;
         }
+        let (rect, spatial_input) = self.spatial_lane(ui, rect, response);
         let Some(r) = self.effect.simulation_report() else {
             return;
         };
@@ -94,7 +95,7 @@ impl Studio {
         let over = pos.and_then(|p| bars.iter().find(|bar| bar.rect.contains(p)));
         let mut jump = None;
         let mut commit = None;
-        if cancel || self.contact.cancelled {
+        if cancel || self.contact.cancelled || spatial_input {
             ed.art.ensemble.retime = None;
         } else if pressed
             && response.is_pointer_button_down_on()
@@ -113,7 +114,7 @@ impl Studio {
             self.running = false;
         }
         let mut drag = ed.art.ensemble.retime.take();
-        if !cancel && !self.contact.cancelled {
+        if !cancel && !self.contact.cancelled && !spatial_input {
             if let Some(d) = &mut drag
                 && let Some(x) = r.instances.get(d.index)
                 && ed.local_target(x).as_ref() == Some(&d.target)
