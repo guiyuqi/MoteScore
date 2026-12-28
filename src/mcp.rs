@@ -210,6 +210,10 @@ fn call(
     Ok(match name {
         "cadence_compare" => trials.compare(&p, args)?,
         "cadence_preview" => trials.preview(&p, args)?,
+        "selection_read" | "viewport_capture" | "contour_analyze" | "stroke_repair"
+        | "candidate_compare" | "candidate_render" | "experiment_history" | "observer_review" => {
+            trials.workflow(&p, name, args)?
+        }
         "cadence_apply" | "cadence_undo" if write => trials.commit(&mut p, name, args)?,
         "project_list" => {
             json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"behaviors":p.behaviors,"writable":write})
@@ -568,7 +572,7 @@ impl Session {
                 };
                 json!({"protocolVersion":protocol,"capabilities":{"tools":{"listChanged":false}},
                        "serverInfo":{"name":"mcfx-studio","version":env!("CARGO_PKG_VERSION")},
-                       "instructions":"Read project_list first. Use cadence_compare to audition pattern changes, cadence_preview to inspect a proposal, and scene_plan for draft scenes. Proposal and undo tokens expire when this process closes. Reopen changed documents in Studio."})
+                       "instructions":"Read project_list first. Use selection_read on a copied Studio draft, stroke_repair or cadence_compare for offline trials, candidate_compare and candidate_render to inspect results, then cadence_preview before requesting approval. Observer evidence must be supplied separately. Proposal and undo tokens expire when this process closes. Reopen changed documents in Studio."})
             }
             _ if !self.ready => return Some(error(id, -32002, "Initialize the session first")),
             "tools/list" => json!({"tools":tools(self.write)}),
@@ -581,8 +585,19 @@ impl Session {
                 };
                 let args = params.get("arguments").cloned().unwrap_or(json!({}));
                 match call(&self.project, self.write, &mut self.trials, &t, &args) {
-                    Ok(value) => {
-                        json!({"isError":false,"content":[{"type":"text","text":value.to_string()}],"structuredContent":value})
+                    Ok(mut value) => {
+                        let image = match t["name"].as_str() {
+                            Some("viewport_capture" | "candidate_render") => {
+                                value.as_object_mut().and_then(|v| v.remove("image_png"))
+                            }
+                            _ => None,
+                        };
+                        let mut content = vec![json!({"type":"text","text":value.to_string()})];
+                        if let Some(data) = image {
+                            content
+                                .push(json!({"type":"image","mimeType":"image/png","data":data}));
+                        }
+                        json!({"isError":false,"content":content,"structuredContent":value})
                     }
                     Err(e) => {
                         json!({"isError":true,"content":[{"type":"text","text":format!("{e:#}")}]})

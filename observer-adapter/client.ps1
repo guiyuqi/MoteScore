@@ -101,6 +101,15 @@ Write-Output "MCFX Observer PID $($p.Id) in $game"
 # Record coverage once per second and intervals above 30 ms. Keep two bounded files.
 $monitor = @'
 $proc = Get-Process -Id OBSERVER_ID -ErrorAction Stop
+$samplePower = 'SAMPLE_POWER' -eq 'True'
+if ($samplePower) {
+    try {
+        Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
+        $powerFile = Join-Path (Get-Location) 'observer-power.tsv'
+        [IO.File]::WriteAllText($powerFile,'')
+        $powerLast = -1000L
+    } catch { $samplePower = $false }
+}
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $prev = $last = 0L
 $file = Join-Path (Get-Location) 'observer-heartbeat.tsv'
@@ -110,6 +119,15 @@ while (!$proc.HasExited) {
     $now = $clock.ElapsedMilliseconds
     $gap = $now - $prev
     $prev = $now
+    if ($samplePower -and ($now - $powerLast -ge 1000)) {
+        $powerLast = $now
+        try {
+            $epoch = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+            $ac = [int][Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus
+            if ((Get-Item $powerFile).Length -gt 92160) { Move-Item -Force $powerFile "$powerFile.1" }
+            [IO.File]::AppendAllText($powerFile,"$epoch $ac`n")
+        } catch { $samplePower = $false }
+    }
     if ($gap -gt 30 -or $now - $last -ge 1000) {
         $epoch = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
         $last = $now
@@ -120,5 +138,5 @@ while (!$proc.HasExited) {
     }
 }
 '@
-$watchArgs = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($monitor.Replace('OBSERVER_ID',[string]$p.Id)))
+$watchArgs = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($monitor.Replace('OBSERVER_ID',[string]$p.Id).Replace('SAMPLE_POWER',[string]([bool]$spec.transport))))
 Start-Process -FilePath powershell.exe -WorkingDirectory $game -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-EncodedCommand',$watchArgs)

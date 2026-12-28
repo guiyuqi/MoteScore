@@ -1,6 +1,7 @@
 //! Bounded, process-local alternatives. Only a revision-checked apply or undo
 //! may save a pattern. Never replace a linked snapshot with its resolved form.
 mod metrics;
+mod workflow;
 
 use super::{V, definition, revision};
 use anyhow::{Context, Result, ensure};
@@ -50,10 +51,11 @@ pub(super) fn definitions(write: bool) -> Vec<V> {
             false,
         ),
     ];
+    defs.extend(workflow::definitions(&defs[0]["inputSchema"]["properties"]));
     if write {
         defs.push(definition("cadence_apply",
-            "Apply one eligible proposal based on a saved pattern. Checks the raw source, resolved dependencies, budget and revision. Returns undo and revision. No build.",
-            json!({"proposal":token,"revision":rev}),&["proposal","revision"],true));
+            "Apply one eligible proposal based on a saved pattern. Screen trials require cadence_preview and approve=true after explicit approval. Checks the raw source, resolved dependencies, budget and revision. Returns undo and revision. No build.",
+            json!({"proposal":token,"revision":rev,"approve":{"type":"boolean","description":"Only after the user approves this screen proposal"}}),&["proposal","revision"],true));
         defs.push(definition("cadence_undo",
             "Restore the exact pre-apply source bytes using the undo token and revision returned by cadence_apply. Refuses concurrent changes. No build.",
             json!({"undo":token,"revision":rev}),&["undo","revision"],true));
@@ -69,6 +71,7 @@ struct Stamp {
     resolved: String,
     policy: Option<String>,
 }
+#[derive(Clone)]
 struct Source {
     id: String,
     bytes: Vec<u8>,
@@ -165,11 +168,26 @@ struct Variant {
 
 struct Candidate {
     source: Source,
-    // None means Studio draft. Inline documents have no authority to overwrite a saved pattern.
+    // Both clipboard and inline documents lack authority to overwrite a saved pattern.
     origin: Option<Stamp>,
     limits: metrics::Limits,
     emitters: Vec<String>,
+    touched: Vec<String>,
     eligible: bool,
+    summary: V,
+    parent: Option<String>,
+    feedback: Option<V>,
+    root: String,
+    requires_preview: bool,
+    previewed: bool,
+}
+
+struct Input {
+    base: Source,
+    origin: Option<Stamp>,
+    limits: metrics::Limits,
+    root: String,
+    requires_preview: bool,
 }
 struct Undo {
     source: Source,
@@ -195,7 +213,7 @@ impl Trials {
             .context("unknown or expired proposal, repeat cadence_compare")
     }
 
-    pub(super) fn compare(&mut self, p: &Project, args: &V) -> Result<V> {
+    fn input(&self, p: &Project, args: &V) -> Result<Input> {
         ensure!(
             ["id", "proposal", "document", "draft"]
                 .iter()
@@ -204,17 +222,6 @@ impl Trials {
                 == 1,
             "provide exactly one of id, proposal, document or draft"
         );
-        let emitters: Vec<String> = serde_json::from_value(args["emitters"].clone())?;
-        ensure!(
-            (1..=LAYERS).contains(&emitters.len())
-                && emitters.iter().collect::<BTreeSet<_>>().len() == emitters.len(),
-            "select 1–{LAYERS} distinct emitters"
-        );
-        let variants = args["variants"].as_array().context("expected variants")?;
-        ensure!(
-            (1..=VARIANTS).contains(&variants.len()),
-            "provide 1–{VARIANTS} variants"
-        );
         let limits = args
             .get("limits")
             .cloned()
@@ -222,32 +229,35 @@ impl Trials {
             .transpose()?
             .unwrap_or_default();
 
-        let saved;
-        let (base, origin, mut limits) = if let Some(id) = args["id"].as_str() {
-            saved = Source::saved(p, id)?;
-            (&saved, Some(saved.stamp.clone()), limits)
+        let (base, origin, limits) = if let Some(id) = args["id"].as_str() {
+            let saved = Source::saved(p, id)?;
+            let stamp = saved.stamp.clone();
+            (saved, Some(stamp), limits)
         } else if args.get("proposal").is_some() {
             let parent = self.get(&args["proposal"])?;
             if let Some(stamp) = &parent.origin {
                 check_current(p, &parent.source.id, stamp)?;
             }
             (
-                &parent.source,
+                parent.source.clone(),
                 parent.origin.clone(),
                 parent.limits.tighten(limits),
             )
         } else if let Some(draft) = args.get("draft") {
-            saved = Source::studio(serde_json::from_value(draft.clone())?)?;
-            (&saved, None, limits)
+            (
+                Source::studio(serde_json::from_value(draft.clone())?)?,
+                None,
+                limits,
+            )
         } else {
             let draft = &args["document"];
-            saved = Source::new(
+            let saved = Source::new(
                 p,
                 draft["id"].as_str().context("draft id required")?,
                 serde_json::to_vec(draft)?,
                 None,
             )?;
-            (&saved, None, limits)
+            (saved, None, limits)
         };
         let current = origin.as_ref().map(|stamp| &stamp.resolved);
         if let Some(rev) = args.get("revision") {
@@ -256,6 +266,63 @@ impl Trials {
                 "revision conflict, reload the saved document"
             );
         }
+        let parent = args.get("proposal").map(|key| self.get(key)).transpose()?;
+        let root = if let Some(parent) = parent {
+            parent.root.clone()
+        } else if let Some(draft) = &base.studio {
+            revision(&serde_json::to_vec(draft.as_ref())?)
+        } else {
+            revision(&serde_json::to_vec(&(
+                origin.is_some(),
+                &base.stamp.raw,
+                &base.stamp.resolved,
+                &base.stamp.policy,
+            ))?)
+        };
+        Ok(Input {
+            base,
+            origin,
+            limits,
+            root,
+            requires_preview: parent.is_some_and(|t| t.requires_preview),
+        })
+    }
+
+    pub(super) fn compare(&mut self, p: &Project, args: &V) -> Result<V> {
+        let input = self.input(p, args)?;
+        self.audition(p, args, input)
+    }
+
+    fn audition(&mut self, p: &Project, args: &V, input: Input) -> Result<V> {
+        let Input {
+            base,
+            origin,
+            mut limits,
+            root,
+            requires_preview,
+        } = input;
+        let current = origin.as_ref().map(|stamp| &stamp.resolved);
+        let emitters = workflow::emitters(&args["emitters"])?;
+        let mut touched = args
+            .get("proposal")
+            .map(|key| self.get(key))
+            .transpose()?
+            .map(|t| t.touched.clone())
+            .unwrap_or_default();
+        for id in &emitters {
+            if !touched.contains(id) {
+                touched.push(id.clone());
+            }
+        }
+        ensure!(
+            touched.len() <= LAYERS,
+            "a branch may edit at most {LAYERS} distinct layers"
+        );
+        let variants = args["variants"].as_array().context("expected variants")?;
+        ensure!(
+            (1..=VARIANTS).contains(&variants.len()),
+            "provide 1–{VARIANTS} variants"
+        );
         let base_doc: V = serde_json::from_slice(&base.bytes)?;
         let layers = base_doc["emitters"]
             .as_array()
@@ -269,7 +336,7 @@ impl Trials {
                     .with_context(|| format!("unknown emitter {id}"))
             })
             .collect::<Result<Vec<_>>>()?;
-        let baseline = metrics::measure(p, base, &emitters, None)?;
+        let baseline = metrics::measure(p, &base, &emitters, None)?;
         if args.get("proposal").is_none() {
             limits = limits.tighten(metrics::Limits::from_baseline(&baseline));
         }
@@ -294,21 +361,58 @@ impl Trials {
                     if target.is_null() {
                         *target = json!({});
                     }
-                    target
-                        .as_object_mut()
-                        .context("invalid cadence settings")?
-                        .extend(edit.settings.clone());
+                    if let Some(selection) = args.get("selection") {
+                        workflow::append_rule(target, selection, &edit.settings)?;
+                    } else {
+                        let fields = target.as_object_mut().context("invalid cadence settings")?;
+                        for (key, value) in &edit.settings {
+                            if key == "screen"
+                                && let Some(fields) =
+                                    fields.get_mut("screen").and_then(V::as_object_mut)
+                                && let Some(patch) = value.as_object()
+                            {
+                                fields.extend(patch.clone());
+                            } else {
+                                fields.insert(key.clone(), value.clone());
+                            }
+                        }
+                    }
                 }
                 let source = base.changed(p, &doc)?;
                 let report = metrics::measure(p, &source, &emitters, None)?;
                 let mut blocked = limits.check(&report);
+                for (&i, row) in positions.iter().zip(
+                    report["layers"]
+                        .as_array()
+                        .context("missing layer report")?,
+                ) {
+                    if doc["emitters"][i]["cadence"]["screen"].is_object() {
+                        ensure!(
+                            row["screen"]["active_ticks"]
+                                .as_u64()
+                                .is_some_and(|n| n > 0),
+                            "{} has no active screen analysis: {} {}",
+                            row["id"],
+                            row["note"],
+                            row["screen"]["warning"]
+                        );
+                    }
+                }
                 if origin.is_none() {
                     blocked.push("inline_document");
                 }
                 if doc == base_doc {
                     blocked.push("unchanged");
                 }
-                let row = json!({"index":index,"name":edit.name,"metrics":report,"eligible":blocked.is_empty(),"blocked":blocked});
+                let requires_preview = requires_preview
+                    || positions.iter().any(|&i| {
+                        [&base_doc, &doc]
+                            .iter()
+                            .any(|d| d["emitters"][i]["cadence"]["screen"].is_object())
+                    });
+                let summary = workflow::summary(&doc, &emitters, &report, &edit.name, &blocked)?;
+                let row = json!({"index":index,"name":edit.name,"metrics":report,"eligible":blocked.is_empty(),"blocked":blocked,
+                    "requires_preview":requires_preview,"summary":summary});
                 Ok((
                     row,
                     Candidate {
@@ -316,7 +420,14 @@ impl Trials {
                         origin: origin.clone(),
                         limits,
                         emitters: emitters.clone(),
+                        touched: touched.clone(),
                         eligible: blocked.is_empty(),
+                        root: root.clone(),
+                        parent: args["proposal"].as_str().map(str::to_owned),
+                        feedback: None,
+                        summary,
+                        requires_preview,
+                        previewed: false,
                     },
                 ))
             })();
@@ -341,7 +452,7 @@ impl Trials {
         Ok(out)
     }
 
-    pub(super) fn preview(&self, p: &Project, args: &V) -> Result<V> {
+    pub(super) fn preview(&mut self, p: &Project, args: &V) -> Result<V> {
         let trial = self.get(&args["proposal"])?;
         let src = &trial.source;
         if let Some(stamp) = &trial.origin {
@@ -353,7 +464,18 @@ impl Trials {
             .transpose()?;
         let mut out = json!({"id":src.id,"eligible":trial.eligible,
             "revision":trial.origin.as_ref().map(|s|&s.resolved),
-            "metrics":metrics::measure(p,src,&trial.emitters,tick)?});
+            "metrics":metrics::measure(p,src,&trial.touched,tick)?});
+        if trial.requires_preview {
+            let document: V = serde_json::from_slice(&src.bytes)?;
+            let edits: Vec<_> = document["emitters"]
+                .as_array()
+                .context("expected emitters")?
+                .iter()
+                .filter(|row| trial.touched.iter().any(|id| row["id"] == *id))
+                .map(|row| json!({"id":row["id"],"cadence":row["cadence"]}))
+                .collect();
+            out["review_layers"] = json!(edits);
+        }
         if let Some(draft) = &src.studio {
             let blocked = trial.limits.check(&out["metrics"]);
             if blocked.is_empty() {
@@ -368,6 +490,14 @@ impl Trials {
         if args["include_document"] == true {
             out["document"] = serde_json::from_slice(&src.bytes)?;
         }
+        out["requires_approval"] = json!(trial.requires_preview && trial.eligible);
+        if let Some((_, entry)) = self
+            .proposals
+            .iter_mut()
+            .find(|(id, _)| args["proposal"] == *id)
+        {
+            entry.previewed = true;
+        }
         Ok(out)
     }
 
@@ -378,6 +508,10 @@ impl Trials {
             ensure!(
                 trial.eligible,
                 "draft, unchanged or over budget; inspect blocked and repeat cadence_compare"
+            );
+            ensure!(
+                !trial.requires_preview || (trial.previewed && args["approve"] == true),
+                "screen candidates require cadence_preview and explicit approval (approve=true)"
             );
             (
                 &trial.source,

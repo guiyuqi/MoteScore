@@ -77,7 +77,7 @@ pub(in crate::effect) struct Change {
     pub output: usize,
     source: usize,
     pub delta: Vec3,
-    color: Option<Vec3>,
+    pub color: Option<Vec3>,
     gain: f64,
 }
 
@@ -375,7 +375,10 @@ impl<'a> Sampler<'a> {
 }
 
 impl Effect {
-    pub(in crate::effect) fn prepare_temporal(&mut self) -> Result<()> {
+    pub(in crate::effect) fn prepare_temporal(
+        &mut self,
+        frozen: Option<&crate::effect::cadence::Frozen>,
+    ) -> Result<()> {
         let vision = self.focus.as_ref().and_then(|p| p.vision.as_ref());
         let mut layers = HashMap::new();
         let mut active = vec![false; self.duration as usize];
@@ -444,7 +447,16 @@ impl Effect {
                     }
                 };
                 let center = add(site.position, offset);
-                let (arc, delta) = layer.choose(t, slot, cell, site, map, center);
+                // Moving births changes the phase counter for a material slot.
+                // Preserve the reference phase on protected arcs and after
+                // the work range, even when its output ordinal has changed.
+                let fixed = frozen
+                    .and_then(|p| p.get(site.emitter))
+                    .and_then(|layer| layer.get(&(t, i)));
+                let (arc, mut delta) = layer.choose(t, slot, cell, site, map, center);
+                if let Some((exact, _)) = fixed {
+                    delta = *exact;
+                }
                 let position = add(center, delta);
                 admitted.push((
                     site.emitter,
@@ -457,7 +469,7 @@ impl Effect {
                         arc,
                     },
                 ));
-                if arc == pen.samples[i].s {
+                if fixed.is_none() && arc == pen.samples[i].s {
                     continue;
                 }
                 ensure!(
@@ -467,14 +479,15 @@ impl Effect {
                         .all(|(v, d)| v.abs() <= 30_000_000. && (v - d).abs() <= 30_000_000.),
                     "时域采样位置超出世界坐标范围"
                 );
-                let color =
-                    if !pen.temporal.stable_color && !painted && !pen.style.colors.is_empty() {
-                        let mut dust = site.dust;
-                        pen.paint(t, i, arc, &mut dust);
-                        Some(layer.emitter.finish.map_or(dust, |f| f.paint(dust)).color)
-                    } else {
-                        None
-                    };
+                let color = if let Some((_, color)) = fixed {
+                    *color
+                } else if !pen.temporal.stable_color && !painted && !pen.style.colors.is_empty() {
+                    let mut dust = site.dust;
+                    pen.paint(t, i, arc, &mut dust);
+                    Some(layer.emitter.finish.map_or(dust, |f| f.paint(dust)).color)
+                } else {
+                    None
+                };
                 plan.rows[t as usize].push(Change {
                     output,
                     source,

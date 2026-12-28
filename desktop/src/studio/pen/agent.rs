@@ -3,7 +3,7 @@ use super::{Camera, DIM, GOLD, MINT, Studio, Ui, button, egui, hit};
 use anyhow::{Context, Result, ensure};
 use mcfx::{
     effect::Effect,
-    exchange::{Candidate, Draft, PATCH_BYTES},
+    exchange::{Candidate, Draft, PATCH_BYTES, Selection},
     quality::{Band, totals},
 };
 use std::path::PathBuf;
@@ -53,8 +53,16 @@ impl Ticket {
 
 impl Exchange {
     fn copy(&mut self, app: &Studio) -> Result<String> {
+        let mut draft = Draft::copy(&app.doc, &app.perf.policy)?;
+        draft.selection = app.doc["emitters"][app.selected]["id"]
+            .as_str()
+            .map(|id| Selection {
+                emitter: id.to_owned(),
+                tick: app.tick,
+            });
+        draft.validate()?;
         let ticket = Ticket {
-            draft: Draft::copy(&app.doc, &app.perf.policy)?,
+            draft,
             project: app.workspace.project.as_ref().map(|p| p.root.clone()),
             id: app.workspace.id.clone(),
         };
@@ -96,7 +104,7 @@ impl Exchange {
             .position(|(a, b)| a.commands != b.commands)
             .map(|i| i as u32);
         let summary = format!(
-            "全程 {} → {}　峰值 {} → {}",
+            "全程 {} 至 {}　峰值 {} 至 {}",
             a["particle_commands"], b["particle_commands"], a["peak_sites"], b["peak_sites"]
         );
         self.preview = Some(Box::new(Preview {
@@ -129,7 +137,8 @@ impl Exchange {
     }
 
     fn show(&mut self, app: &mut Studio, ui: &mut Ui) -> Result<()> {
-        ui.small("复制当前作品和预算，交给 Agent 用 cadence_compare 的 draft 试算。只在你采纳时修改节奏。");
+        ui.small("复制作品、预算、选中层和当前刻。Agent 可用 selection_read 检查选区、stroke_repair 试补笔，回传候选由你预览和采纳。");
+        ui.small("补笔页待试算的内容需要先点「应用」，才会随作品一起复制。");
         if button(ui, "复制本次草稿") {
             ui.ctx().copy_text(self.copy(app)?);
             self.problem.clear();
@@ -138,6 +147,12 @@ impl Exchange {
         let Some(ticket) = &self.ticket else {
             return Ok(());
         };
+        if let Some(selected) = &ticket.draft.selection {
+            ui.small(format!(
+                "复制时选中 {} · 第 {} 刻　屏幕估算需在实机复核",
+                selected.emitter, selected.tick
+            ));
+        }
         if !ticket.current(app) {
             self.preview = None;
             ui.colored_label(GOLD, "当前作品或预算已变化，请重新复制草稿。");
@@ -197,6 +212,28 @@ impl Exchange {
                             "{id}   调配 {} 条 · 空刻 {}",
                             l.borrowed, l.empty_after
                         ));
+                        if let Some(screen) = &l.screen {
+                            if let Some(frame) =
+                                screen.frames.get(app.tick as usize).filter(|f| f.active)
+                            {
+                                ui.small(format!(
+                                    "本刻预计缺口 {:.1}% 至 {:.1}% · 最长 {:.1} px",
+                                    frame.before * 100.,
+                                    frame.after * 100.,
+                                    frame.longest_px
+                                ))
+                                .on_hover_text(
+                                    "同一候选进入屏幕调配前后的差异。机位与覆盖参数会影响估算。",
+                                );
+                            }
+                            ui.small(format!(
+                                "补点 {} · 收到 {} · 出借 {}",
+                                screen.interpolated, screen.received, screen.donated
+                            ));
+                            if !screen.warning.is_empty() {
+                                ui.colored_label(GOLD, &screen.warning);
+                            }
+                        }
                         if !l.note.is_empty() {
                             ui.colored_label(GOLD, &l.note);
                         }
@@ -246,7 +283,7 @@ impl Preview {
             for key in fields {
                 if a[key] != b[key] {
                     ui.small(format!(
-                        "{key}  {} → {}",
+                        "{key}  {} 至 {}",
                         display(&a[key]),
                         display(&b[key])
                     ));
@@ -323,6 +360,9 @@ mod tests {
         app.load(include_bytes!("../../../../examples/flick72.mcfx.json"))?;
         let mut exchange = Exchange::default();
         let draft: Draft = serde_json::from_str(&exchange.copy(&app)?)?;
+        let selected = draft.selection.as_ref().unwrap();
+        assert_eq!(selected.tick, app.tick);
+        assert_eq!(app.doc["emitters"][app.selected]["id"], selected.emitter);
         let previous = app.snapshot.clone();
         let history = app.undo.len();
         let mut candidate = app.doc.clone();

@@ -4,13 +4,29 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.73.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.74.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.73.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.74.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.74 · 屏幕空间保真与智能补笔
+
+打开「墨境 · 跃鲤」，将播放头停在第 164 刻，选中「金线长尾」。在「形状 → 书写笔 → 编辑已有 → 补笔」的「检查」里点「看这一段」。换到近景，在断线区域框选一段，点「试算」。先看尾鳍是否连起来，再看让出粒子的笔触。点「应用」后仍可用 Ctrl+Z 一次撤销。
+
+第一次尝试可以从「断线重连」开始，接着用「疾笔留形」试时间范围，用「主次分明」练习跨层借点。完整版和简约版都能从空白造型重做。三版「点睛」保持单刻峰值 42 和全程 4,546 条粒子命令。想交给 Agent 试几个方案时，复制当前草稿，要求返回相同镜头、相同时刻和相同预算的候选。
+
+[屏幕补笔操作](docs/SCREEN.md) · [八件作品制作步骤](examples/LEAP74.md) · [计算方法与限制](docs/SCREEN-ENGINE.md) · [MCP 协作流程](docs/MCP.md) · [实机记录](docs/playback-0740.json)
+
+![跃鲤的屏幕补笔工作台](docs/images/leap74.png)
+
+## 0.73.1 · 网络传输与客户端收包
+
+在「性能预算 → Observer · 网络传输与收包」查看旧版告警，放大第 133 刻附近的记录。可在同一客户端上分别连接 WSL 和 Windows 预览服，核对每一刻的粒子数量、服务端写入、网络回调和游戏线程处理间隔。六轮新对照未复现旧停顿。
+
+[读数与边界](docs/TRANSPORT.md) · [双端收据和旧告警](docs/playback-0731.json)
 
 ## 0.73 · 轮廓保真与时空联合采样
 

@@ -1,0 +1,228 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "contour": 0.33,
+        "minimum": 3,
+        "mode": "contour",
+        "screen": {
+          "gap_px": 12,
+          "profile": "repair"
+        },
+        "sensitivity": 0.86,
+        "window": 20
+      },
+      "id": "practice",
+      "label": "断线重连",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.88
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 12,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -3.86,
+              -0.36,
+              1.18
+            ],
+            [
+              -3.12,
+              0.52,
+              1.43
+            ],
+            [
+              -1.54,
+              0.75,
+              0.8
+            ],
+            [
+              -0.53,
+              0.0,
+              0.02
+            ],
+            [
+              1.08,
+              -0.79,
+              -0.76
+            ],
+            [
+              2.8,
+              -0.33,
+              -1.64
+            ],
+            [
+              3.89,
+              0.68,
+              -2.1
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.07,
+                  0.78,
+                  0.81
+                ]
+              ],
+              [
+                0.53,
+                [
+                  1.0,
+                  0.95,
+                  0.78
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.64,
+                  0.12
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.8
+              ],
+              [
+                0.31,
+                1.14
+              ],
+              [
+                0.64,
+                0.82
+              ],
+              [
+                1,
+                0.65
+              ]
+            ],
+            "name": "断线重连",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.36,
+                0.06
+              ],
+              [
+                0.85,
+                0.03
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.94,
+            "continuity": 0.9,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 4,
+              "value": [
+                0.0,
+                -40.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 74,
+              "value": [
+                2.0,
+                -16.0,
+                -12.0
+              ]
+            },
+            {
+              "tick": 115,
+              "value": [
+                0.0,
+                21.0,
+                15.0
+              ]
+            },
+            {
+              "tick": 228,
+              "value": [
+                0.0,
+                42.0,
+                5.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            0.0,
+            3.2,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "line74",
+  "label": "断线重连",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

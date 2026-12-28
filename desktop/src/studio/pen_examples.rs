@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 mod cloud;
 mod edge;
+mod leap;
 mod swift;
 
 type V = [f64; 3];
@@ -355,9 +356,11 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     let s = &first["source"]["settings"];
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
+            "跃鲤起笔",
+            "一跃起笔",
+            "一笔起线",
             "回锋起笔",
             "一划起笔",
-            "一笔起线",
             "燕回起笔",
             "一掠起笔",
             "行云起势",
@@ -365,6 +368,23 @@ fn offer(doc: &Value) -> &'static [&'static str] {
             "一叶起势",
             "幽兰起势",
         ],
+        ("amber_back", n)
+            if n >= 3
+                && first["group"] == "carp"
+                && doc["groups"][0]["id"] == "carp"
+                && l[1]["id"] == "pearl_belly"
+                && l[2]["id"] == "cinnabar" =>
+        {
+            let light = first["schedule"]["interval_ticks"] == 3;
+            let motion = &doc["groups"][0]["transform"]["translation"];
+            match (light, n, motion.get("const").is_some()) {
+                (false, 3, true) => &["金尾双鳍"],
+                (false, 9, true) | (true, 3, true) => &["鱼跃成弧"],
+                (false, 9, false) => &["入水生波"],
+                (true, 3, false) => &["落水余波"],
+                _ => &[],
+            }
+        }
         ("silk_spine" | "flying_ink", n)
             if first["group"] == "scroll"
                 && doc["groups"][0]["id"] == "scroll"
@@ -419,12 +439,24 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         {
             &["四点保底", "鱼尾衡锋"]
         }
+        ("pool", 7)
+            if l[4]["id"] == "tail_high"
+                && l[5]["id"] == "tail_low"
+                && l[4..=5].iter().all(|line| {
+                    line["cadence"]["mode"] == "contour" && line["cadence"].get("screen").is_none()
+                }) =>
+        {
+            &["屏幕描尾", "鱼尾补笔"]
+        }
         ("single_leaf", 1) if s.get("wind").is_none() => &["清风拂叶"],
         ("silk_sky", 1) if s["count"] == 30 => &["卷云头"],
         ("silk_sky", 3) => &["舒云尾"],
         ("silk_sky", 5) => &["描金"],
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
+            "断线重连",
+            "疾笔留形",
+            "主次分明",
             "疏而不断",
             "急转留锋",
             "借墨还形",
@@ -489,6 +521,15 @@ fn writing72_presets_never_replace_one_edited_tail() {
     assert!(!offer(&smart).contains(&"四点保底"));
 }
 
+#[test]
+fn leap74_presets_never_replace_an_edited_tail() {
+    let mut fish: Value =
+        serde_json::from_slice(include_bytes!("../../../examples/edge_c.mcfx.json")).unwrap();
+    assert_eq!(offer(&fish), &["屏幕描尾", "鱼尾补笔"]);
+    fish["emitters"][5]["cadence"]["screen"] = json!({"profile":"screen"});
+    assert!(offer(&fish).is_empty());
+}
+
 fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static str> {
     // The ribbon scrolls horizontally, so its layout width can grow without
     // bound. Reserve space for the camera and export tools using window width.
@@ -506,6 +547,13 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
     };
     let (inline, overflow) = choices.split_at(visible);
     let mut step = None;
+    if inline.len() > 9 {
+        // Keep the export controls in the window even in the twelve-item
+        // practice row. A smaller window uses the overflow menu below.
+        ui.spacing_mut().item_spacing.x = 2.;
+        ui.spacing_mut().button_padding.x = 2.;
+        ui.style_mut().override_font_id = Some(eframe::egui::FontId::proportional(11.5));
+    }
     for &name in inline {
         if button(ui, name) {
             step = Some(name);
@@ -540,7 +588,8 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let (tick, index) = edge::apply(name, &mut self.doc)
+            let (tick, index) = leap::apply(name, &mut self.doc)
+                .or_else(|| edge::apply(name, &mut self.doc))
                 .or_else(|| swift::apply(name, &mut self.doc))
                 .or_else(|| cloud::apply(name, &mut self.doc))
                 .unwrap_or_else(|| match name {
@@ -571,7 +620,9 @@ impl Studio {
                 self.focus_node(Node::Layer(index));
                 self.open_pen();
                 self.jump(tick);
-                if self.doc["emitters"][index].get("cadence").is_some() {
+                if self.doc["emitters"][index]["cadence"]["screen"].is_object() {
+                    self.pen.screen();
+                } else if self.doc["emitters"][index].get("cadence").is_some() {
                     self.pen.rhythm();
                 }
                 self.camera = self.mirror_camera();

@@ -993,6 +993,9 @@ impl Studio {
             self.editor.rect = Some(rect);
         }
         if self.pen_open() {
+            if self.screen_viewport(ui, &response)? {
+                return Ok(());
+            }
             self.pen_input(ui, &response);
         } else if self.contact_open() && self.sketch.is_none() {
             self.contact_input(ui, &response);

@@ -8,6 +8,7 @@ use std::{collections::BTreeMap, sync::Arc};
 mod contour;
 mod motion;
 mod schedule;
+pub mod screen;
 pub use contour::{Contour, ContourFrame, Coverage, Transfer};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +69,8 @@ pub struct Settings {
     pub view: View,
     #[serde(skip_serializing_if = "four")]
     pub forecast: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub screen: Option<Box<screen::Settings>>,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -88,6 +91,7 @@ impl Default for Settings {
             balance: 0.5,
             view: View::Balanced,
             forecast: 4,
+            screen: None,
         }
     }
 }
@@ -120,6 +124,10 @@ impl Settings {
             (0.0..=1.).contains(&self.balance) && (1..=12).contains(&self.forecast),
             "轮廓平衡范围为 0–1，前瞻长度为 1–12 刻"
         );
+        if let Some(p) = &self.screen {
+            ensure!(self.mode == Mode::Contour, "屏幕补笔需要轮廓模式");
+            p.validate(duration)?;
+        }
         Ok(())
     }
     fn until(&self, duration: u32) -> u32 {
@@ -153,6 +161,8 @@ pub struct Layer {
     pub borrowed: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub contour: Option<Contour>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub screen: Option<screen::Stats>,
     pub note: String,
 }
 #[derive(Debug, Clone, Copy, Default, Serialize)]
@@ -196,7 +206,15 @@ impl Report {
 }
 
 pub(super) type Pulses = Arc<BTreeMap<u32, Vec<usize>>>;
-pub(super) type Plan = BTreeMap<String, Pulses>;
+pub(super) type Repairs = Arc<BTreeMap<(u32, usize), f64>>;
+pub(super) type Frozen =
+    BTreeMap<String, BTreeMap<(u32, usize), (super::Vec3, Option<super::Vec3>)>>;
+#[derive(Default)]
+pub(super) struct Plan {
+    pub(super) frozen: Arc<Frozen>,
+    rows: BTreeMap<String, Pulses>,
+    repairs: BTreeMap<String, Repairs>,
+}
 struct Block {
     id: String,
     start: u32,
@@ -249,7 +267,8 @@ impl Effect {
 
     pub(super) fn install_cadence(&mut self, plan: &Plan, loads: &mut [usize]) {
         for e in &mut self.emitters {
-            if let Some(rows) = plan.get(&e.id) {
+            e.repairs = plan.repairs.get(&e.id).cloned();
+            if let Some(rows) = plan.rows.get(&e.id) {
                 for (&t, v) in rows.iter() {
                     if e.schedule.hits(t) {
                         loads[t as usize] -= e.selection(t).total;
@@ -405,9 +424,9 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
         if blocks.is_empty() {
             break;
         }
-        let mut plan = Plan::new();
+        let mut plan = Plan::default();
         for b in &blocks {
-            Arc::make_mut(plan.entry(b.id.clone()).or_default()).extend(b.rows.clone());
+            Arc::make_mut(plan.rows.entry(b.id.clone()).or_default()).extend(b.rows.clone());
         }
         // A candidate can cross a subsystem limit (e.g. temporal sampling)
         // before we can inspect its final costs. Keep the validated source.
@@ -488,8 +507,15 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
         });
     }
     drop(admitted);
-    let changed = accepted.is_some();
+    let mut changed = accepted.is_some();
     let mut result = accepted.unwrap_or(original);
+    if let Some(trial) = screen::refine(bytes, &result, &analysis, &mut report, cap)? {
+        changed = true;
+        result = trial;
+        for model in models.values_mut() {
+            model.replay(&result)?;
+        }
+    }
     let admitted = admissions(&result)?;
     for (l, samples) in report.layers.iter_mut().zip(analysis) {
         if samples.is_empty() {

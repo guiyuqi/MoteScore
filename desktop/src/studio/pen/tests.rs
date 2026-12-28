@@ -806,3 +806,169 @@ fn writing73_contour_chart_jumps_both_ways_and_tracks_the_same_48_ticks() -> Res
     assert_eq!(before, r.app.snapshot);
     Ok(())
 }
+
+fn screen74_cursor(r: &Session, u: f64) -> Pos2 {
+    let rect = field(r, "补笔画面");
+    let row = &r.app.doc["emitters"][r.app.selected];
+    let s = settings(r, r.app.selected);
+    let path = s.centerline_at(r.app.tick, 257);
+    let map = r
+        .app
+        .effect
+        .layer_map(row["id"].as_str().unwrap(), r.app.tick)
+        .unwrap();
+    let lens = mcfx::effect::cadence::screen::Camera::default();
+    let point = map.point(path[(u * 256.) as usize]);
+    let [x, y, _] = lens.project(point, r.app.tick, 240).unwrap();
+    rect.center() + vec2((x - 639.5) as f32, (y - 359.5) as f32) * (rect.width() / 1280.)
+}
+
+#[test]
+fn screen74_draw_cancel_compare_and_single_undo() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("thin73")?)?;
+    r.click("书写笔补笔");
+    r.click("框选保护");
+    r.click("补笔仅本刻");
+    let before = r.app.snapshot.clone();
+    let full = field(&r, "补笔画面");
+    let pos = screen74_cursor(&r, 0.5);
+    assert!(full.contains(pos));
+    let a = pos - vec2(16., 14.);
+    let b = pos + vec2(16., 14.);
+    motion41_drag(&mut r, a, b, true);
+    assert!(!r.app.pen_dragging());
+    motion41_drag(&mut r, a, b, false);
+    let selected = r.app.tick;
+    r.click("试算补笔");
+    r.draw(vec![]);
+    assert_eq!(r.app.snapshot, before);
+    assert!(field(&r, "补笔画面").width() < full.width());
+    r.click("补笔检查");
+    r.click("最长缺口");
+    assert_eq!(r.app.snapshot, before);
+    r.click("应用补笔");
+    let s = &r.app.doc["emitters"][0]["cadence"]["screen"];
+    assert_eq!(s["profile"], "repair", "{}", r.app.message);
+    let rules = s["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0]["action"], "protect");
+    assert_eq!(rules[0]["start"], selected);
+    assert_eq!(rules[0]["end"], selected + 1);
+    assert!(
+        rules[0]["arc"][0].as_f64().unwrap() < 0.5 && rules[0]["arc"][1].as_f64().unwrap() > 0.5
+    );
+    let changed = r.app.snapshot.clone();
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, before);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, changed);
+    Ok(())
+}
+
+#[test]
+fn screen74_camera_draft_ignores_view_changes_and_invalidates_on_edit() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("line74")?)?;
+    let old = r.app.snapshot.clone();
+    r.click("补笔镜头");
+    r.click("复制机位");
+    r.click("补笔运镜");
+    r.click("试算补笔");
+    r.click("补笔热区");
+    r.click("补笔机位");
+    r.click("补笔机位1");
+    r.click("应用补笔");
+    let list = r.app.doc["emitters"][0]["cadence"]["screen"]["cameras"]
+        .as_array()
+        .unwrap();
+    assert_eq!(list.len(), 5);
+    assert_eq!(list[4]["eye"], list[4]["end_eye"]);
+    assert_eq!(list[4]["target"], list[4]["end_target"]);
+    let applied = r.app.snapshot.clone();
+    r.click("补笔镜头");
+    r.click("标准四机位");
+    r.click("试算补笔");
+    r.click("复制机位");
+    r.click("应用补笔");
+    assert_eq!(r.app.snapshot, applied);
+    r.click("还原补笔");
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, old);
+    Ok(())
+}
+
+#[test]
+fn screen74_explicit_step_change_and_disable_preserve_cadence() -> Result<()> {
+    let mut r = write_session()?;
+    trace(&mut r);
+    r.click("笔触修线");
+    r.click("书写笔补笔");
+    let old = r.app.snapshot.clone();
+    r.click("试算补笔");
+    r.click("应用补笔");
+    assert_eq!(r.app.snapshot, old);
+    r.click("补笔隔刻");
+    r.click("试算补笔");
+    assert_eq!(r.app.snapshot, old);
+    r.click("应用补笔");
+    let row = &r.app.doc["emitters"][0];
+    assert_eq!(row["schedule"]["interval_ticks"], 2, "{}", r.app.message);
+    assert_eq!(row["cadence"]["screen"]["profile"], "screen");
+    let enabled = r.app.snapshot.clone();
+    r.click("关闭补笔");
+    r.click("试算补笔");
+    r.click("应用补笔");
+    let row = &r.app.doc["emitters"][0];
+    assert_eq!(row["cadence"]["mode"], "contour");
+    assert!(row["cadence"].get("screen").is_none());
+    assert_eq!(row["schedule"]["interval_ticks"], 2);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, enabled);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, old);
+    Ok(())
+}
+
+#[test]
+fn screen74_orbit_escape_and_budget_change_require_new_preview() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("line74")?)?;
+    let old = r.app.snapshot.clone();
+    r.click("补笔镜头");
+    let turn = |r: &mut Session, cancel: bool| {
+        let from = field(r, "补笔画面").center();
+        let to = from + vec2(54., 26.);
+        let secondary = |pos, pressed| Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Secondary,
+            pressed,
+            modifiers: Modifiers::default(),
+        };
+        r.draw(vec![Event::PointerMoved(from)]);
+        r.draw(vec![secondary(from, true)]);
+        assert!(r.app.pen_dragging());
+        r.draw(vec![Event::PointerMoved(to)]);
+        if cancel {
+            key(r, Key::Escape, Modifiers::default());
+        }
+        r.draw(vec![secondary(to, false)]);
+        r.draw(vec![]);
+        assert!(!r.app.pen_dragging());
+    };
+    turn(&mut r, true);
+    r.click("试算补笔");
+    r.click("应用补笔");
+    assert_eq!(r.app.snapshot, old);
+    turn(&mut r, false);
+    r.click("试算补笔");
+    r.app.perf.policy.commands += 1;
+    r.app.refresh_output();
+    r.click("应用补笔");
+    assert_eq!(r.app.snapshot, old);
+    r.click("试算补笔");
+    r.click("应用补笔");
+    let camera = &r.app.doc["emitters"][0]["cadence"]["screen"]["cameras"][0];
+    assert_ne!(camera["eye"], json!([0., 3.22, 8.]));
+    assert_eq!(camera["target"], json!([0., 3.15, 0.]));
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, old);
+    Ok(())
+}

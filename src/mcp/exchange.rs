@@ -17,6 +17,13 @@ pub const DOC_BYTES: usize = 4_000_000;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Selection {
+    pub emitter: String,
+    pub tick: u32,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Draft {
     format: String,
     session: String,
@@ -24,6 +31,10 @@ pub struct Draft {
     // A string preserves floating-point and integer representations when the
     // envelope passes through a JavaScript client.
     pub document: String,
+    // Part of the ticket digest. Older envelopes without an editor selection
+    // must keep their exact previous digest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<Selection>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -65,6 +76,7 @@ impl Draft {
             ),
             policy: policy.clone(),
             document: serde_json::to_string(document)?,
+            selection: None,
         };
         draft.validate()?;
         Ok(draft)
@@ -79,6 +91,18 @@ impl Draft {
             self.document.len() <= DOC_BYTES && serde_json::to_vec(self)?.len() <= 7 * 1024 * 1024,
             "草稿过大，请缩小作品后重试"
         );
+        if let Some(selection) = &self.selection {
+            let doc: Value = serde_json::from_str(&self.document)?;
+            ensure!(
+                doc["emitters"]
+                    .as_array()
+                    .is_some_and(|layers| layers.iter().any(|r| r["id"] == selection.emitter))
+                    && doc["timeline"]["duration_ticks"]
+                        .as_u64()
+                        .is_some_and(|n| u64::from(selection.tick) < n),
+                "复制的图层或播放头已超出作品范围"
+            );
+        }
         self.policy.validate()
     }
 

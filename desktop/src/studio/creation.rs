@@ -5,6 +5,7 @@ mod contact60;
 mod edge73;
 #[path = "focus/tests.rs"]
 mod focus59;
+mod leap74;
 #[path = "pen/tests.rs"]
 mod writing70;
 use super::*;

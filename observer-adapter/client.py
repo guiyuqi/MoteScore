@@ -125,6 +125,8 @@ def launch(*, experiment=None):
                 uuid=str(uuid.UUID(bytes=hashlib.md5(f"OfflinePlayer:{PLAYER}".encode()).digest(), version=3)),
                 assets=winroot + r"\assets", index=meta["assetIndex"]["id"],
                 classpath=[winroot + "\\" + str(p.relative_to(root)).replace("/", "\\") for p in classpath])
+    if os.getenv("MCFX_TRANSPORT") == "1":
+        spec["transport"] = True
     if use_shaders:
         spec['shaders'] = shaders.prepare(CACHE, VERSION)
     if experiment is not None:

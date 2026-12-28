@@ -75,6 +75,52 @@ fn layer_summary(layer: &Layer, tick: Option<usize>) -> V {
     if let Some(t) = tick {
         row["frame"] = json!(layer.frames.get(t));
     }
+    if let Some(screen) = &layer.screen {
+        let active = screen.frames.iter().enumerate().filter(|(_, f)| f.active);
+        let n = active.clone().count();
+        let mut summary = json!({
+            "active_ticks":n,
+            "activity_sha256":super::revision(&screen.frames.iter().map(|f|u8::from(f.active)).collect::<Vec<_>>()),
+            "interpolated":screen.interpolated,
+            "received":screen.received,"donated":screen.donated,"warning":screen.warning,
+            "transfers":screen.moves.len(),
+        });
+        if let Some((t, worst)) = active
+            .clone()
+            .max_by(|(_, a), (_, b)| a.longest_px.total_cmp(&b.longest_px))
+        {
+            let mut change = 0.0;
+            let mut transitions = 0;
+            let mut before = 0.0;
+            let mut after = 0.0;
+            for (i, frame) in active {
+                before += frame.before;
+                after += frame.after;
+                if i > 0 && screen.frames[i - 1].active {
+                    change += (frame.after - screen.frames[i - 1].after).abs();
+                    transitions += 1;
+                }
+            }
+            summary["gap_before"] = json!(before / n as f64);
+            summary["gap"] = json!(after / n as f64);
+            summary["variation"] =
+                json!((transitions > 0).then(|| change / f64::from(transitions)));
+            summary["longest_px"] = json!(worst.longest_px);
+            summary["worst_tick"] = json!(t);
+            summary["arc"] = json!(worst.arc);
+            summary["camera"] = json!(worst.camera);
+        }
+        if let Some(t) = tick {
+            let at = screen.moves.iter().filter(|m| {
+                (m.source as usize == t && m.from == layer.id)
+                    || (m.target as usize == t && m.to == layer.id)
+            });
+            summary["frame"] = json!(screen.frames.get(t));
+            summary["moves"] = json!(at.clone().take(16).collect::<Vec<_>>());
+            summary["truncated"] = json!(at.count() > 16);
+        }
+        row["screen"] = summary;
+    }
     let Some(c) = &layer.contour else {
         return row;
     };
@@ -133,7 +179,8 @@ pub(super) fn measure(p: &Project, src: &Source, ids: &[String], tick: Option<us
                 .unwrap_or_else(|| json!({"id":id,"mode":"fixed"}))
         })
         .collect();
-    let mut result = json!({"source":totals(&fx.predict_source(1,0)?),
+    let mut result = json!({"evidence":"offline_estimate","input_sha256":src.stamp.resolved,
+        "source":totals(&fx.predict_source(1,0)?),
         "lifetime":fx.lifetime_range(), "layers":layers,
         "warning":report.map(|r|r.warning.as_str()).unwrap_or_default()});
     fx.set_output(&src.policy, Band::Near)?;

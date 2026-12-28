@@ -79,6 +79,9 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "yue74" | "yi74" => Some(164),
+        "line74" | "dash74" | "share74" => Some(96),
+        "fish_a" | "fish_b" | "fish_c" => Some(254),
         "hui73" | "hua73" => Some(232),
         "thin73" => Some(96),
         "tip73" => Some(122),
@@ -485,7 +488,8 @@ pub struct Studio {
     invert_x: bool,
     guide: bool,
     path_view: u8,
-    perf: performance::Controls,
+    // Keep the diagnostic viewers off the stack during nested project open and return.
+    perf: Box<performance::Controls>,
     export_policy: Policy,
     undo: Vec<(Vec<u8>, String, Policy)>,
     redo: Vec<(Vec<u8>, String, Policy)>,
@@ -623,7 +627,7 @@ impl Studio {
         self.focus = Default::default();
         self.pen = pen::Panel::new();
         self.drag_start = None;
-        self.perf = Default::default();
+        *self.perf = Default::default();
         self.dynamics = Default::default();
         self.anim = Default::default();
         self.arrange = Default::default();
@@ -875,7 +879,9 @@ impl Studio {
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
         if self.preview_pen(pen_preview(&self.workspace.id)) {
-            if self.effect.cadence_report().is_some() {
+            if self.doc["emitters"][self.selected]["cadence"]["screen"].is_object() {
+                self.pen.screen();
+            } else if self.effect.cadence_report().is_some() {
                 self.pen.rhythm();
             } else if let Some(layer) = self.doc["emitters"].get(self.selected)
                 && layer["source"]["settings"]["temporal"].is_object()

@@ -1,0 +1,234 @@
+//! Reference polylines stay in world space. At each exposure we project both
+//! the line and previous grains through *that tick's* camera.
+use super::{Metrics, Settings, camera::Projection, survival};
+use crate::effect::{
+    Effect, EmitterIR, PROTECTED_INDEX, Vec3, cadence::motion::Sample, kinematics,
+};
+use anyhow::Result;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct Dot {
+    pub position: Vec3,
+    pub scale: f64,
+}
+pub(super) type Births = Vec<BTreeMap<usize, Dot>>;
+pub(super) fn births(fx: &Effect, layers: &BTreeMap<&str, usize>) -> Result<Vec<Births>> {
+    let mut result = vec![vec![BTreeMap::new(); fx.duration as usize]; layers.len()];
+    for t in 0..fx.duration {
+        let (mut sites, slots) = fx.material_frame(t)?;
+        if fx.contacts.is_none() {
+            fx.temporal.apply(t, &mut sites, false);
+        }
+        let offset = fx.offset(t);
+        for (out, site) in sites.iter().enumerate() {
+            let Some(&layer) = layers.get(site.emitter) else {
+                continue;
+            };
+            if slots
+                .binary_search_by_key(&fx.focus_origin(t, out), |s| s.ordinal)
+                .is_err()
+            {
+                continue;
+            }
+            result[layer][t as usize].insert(
+                (site.index & !PROTECTED_INDEX) as usize,
+                Dot {
+                    position: std::array::from_fn(|i| site.position[i] + offset[i]),
+                    scale: site.dust.scale,
+                },
+            );
+        }
+    }
+    Ok(result)
+}
+
+struct Probe {
+    p: Vec3,
+    arc: [f64; 2],
+    length: f64,
+    hits: u32,
+}
+struct View {
+    camera: usize,
+    map: Projection,
+    weight: f64,
+    probes: Vec<Probe>,
+}
+#[derive(Default)]
+pub(super) struct Row {
+    views: Vec<View>,
+    total: f64,
+}
+pub(super) fn index(e: &EmitterIR, slot: usize) -> usize {
+    e.geometry.order.get(slot).copied().unwrap_or(slot)
+}
+impl Row {
+    pub fn build(
+        fx: &Effect,
+        e: &EmitterIR,
+        sample: &Sample,
+        marks: &[(f64, bool, usize)],
+        t: u32,
+        c: &Settings,
+    ) -> Self {
+        let pen = e.geometry.stroke.as_ref().unwrap();
+        let map = kinematics::world(e, &fx.parents, &fx.offsets, 0, t).0;
+        let mut nodes: Vec<_> = sample
+            .order
+            .iter()
+            .map(|&slot| index(e, slot))
+            .filter(|&i| pen.ids[i] < 8192)
+            .map(|i| (marks[i].0, map.point(e.local_point(t, i))))
+            .collect();
+        nodes.sort_by(|a, b| a.0.total_cmp(&b.0));
+        if nodes.len() >= 3
+            && pen.cadence_closed(
+                t,
+                e.sampling.reveal.at(t),
+                nodes[0].0,
+                nodes.last().unwrap().0,
+            )
+        {
+            nodes.push((1., nodes[0].1))
+        }
+        let edges: Vec<_> = nodes
+            .windows(2)
+            .filter(|pair| pen.connects(pair[0].0, pair[1].0))
+            .collect();
+        let mut row = Self::default();
+        for (camera, cam) in c.cameras.iter().enumerate().filter(|(_, c)| c.weight > 0.) {
+            let map = cam.at(t, fx.duration);
+            let mut probes = vec![];
+            for pair in &edges {
+                let (a, x) = pair[0];
+                let (b, y) = pair[1];
+                let (Some(p), Some(q)) = (map.project(x), map.project(y)) else {
+                    continue;
+                };
+                let length = (p[0] - q[0]).hypot(p[1] - q[1]);
+                if length < c.min_px {
+                    continue;
+                }
+                // Bounded quadrature; use perspective-correct arc coordinates.
+                let n = ((length / (c.spacing_px * 0.4)).ceil() as usize)
+                    .clamp(1, (96 / edges.len()).max(2));
+                let arc = |h: f64| a + (b - a) * h * p[2] / ((1. - h) * q[2] + h * p[2]);
+                for j in 0..n {
+                    let u = (j as f64 + 0.5) / n as f64;
+                    let xy = std::array::from_fn(|k| p[k] + u * (q[k] - p[k]));
+                    if !(0.0..1280.).contains(&xy[0]) || !(0.0..720.).contains(&xy[1]) {
+                        continue;
+                    }
+                    let len = length / n as f64;
+                    probes.push(Probe {
+                        p: xy,
+                        arc: [arc(j as f64 / n as f64), arc((j + 1) as f64 / n as f64)],
+                        length: len,
+                        hits: 0,
+                    });
+                    row.total += len * cam.weight;
+                }
+            }
+            if !probes.is_empty() {
+                row.views.push(View {
+                    camera,
+                    map,
+                    weight: cam.weight,
+                    probes,
+                });
+            }
+        }
+        row
+    }
+    fn cover(&mut self, mut dot: Dot, c: &Settings, age: u32, life: f64, change: i32) -> f64 {
+        if life <= 0. {
+            return 0.;
+        }
+        dot.position[1] += 0.003 * age as f64;
+        let mut gain = 0.;
+        for view in &mut self.views {
+            let Some([x, y, z]) = view.map.project(dot.position) else {
+                continue;
+            };
+            let grain = dot.scale * 0.05 * view.map.focal / z;
+            if grain < c.min_px {
+                continue;
+            }
+            let radius2 = ((c.radius_px.max(grain) + c.spacing_px * 0.25) * life.sqrt()).powi(2);
+            for p in &mut view.probes {
+                if (p.p[0] - x).powi(2) + (p.p[1] - y).powi(2) > radius2 {
+                    continue;
+                }
+                if p.hits == u32::from(change < 0) {
+                    gain += p.length * view.weight;
+                }
+                if change.abs() == 1 {
+                    p.hits = p.hits.saturating_add_signed(change);
+                }
+            }
+        }
+        gain
+    }
+    pub fn metrics(&self) -> Metrics {
+        if self.total <= 0. {
+            return Metrics::default();
+        }
+        let mut m = Metrics {
+            active: true,
+            ..Metrics::default()
+        };
+        for v in &self.views {
+            let (mut start, mut end, mut size) = (0., -1., 0.);
+            for p in &v.probes {
+                if p.hits > 0 {
+                    size = 0.;
+                    continue;
+                }
+                if size == 0. || f64::abs(p.arc[0] - end) > 1e-7 {
+                    start = p.arc[0];
+                    size = 0.;
+                }
+                end = p.arc[1];
+                size += p.length;
+                m.after += p.length * v.weight;
+                if size > m.longest_px {
+                    m.camera = v.camera;
+                    m.arc = [start, end];
+                    m.longest_px = size;
+                }
+            }
+        }
+        m.after = (m.after / self.total).min(1.);
+        m.before = m.after;
+        m
+    }
+    pub fn clear(&mut self) {
+        for v in &mut self.views {
+            for p in &mut v.probes {
+                p.hits = 0;
+            }
+        }
+    }
+}
+// ±1 commits/removes a projected footprint, ±2 measures marginal gain/loss.
+pub(super) fn footprint(
+    fx: &Effect,
+    rows: &mut [Row],
+    c: &Settings,
+    forecast: u32,
+    t: usize,
+    dot: Dot,
+    change: i32,
+) -> f64 {
+    let mut gain = 0.;
+    for age in 0..=forecast.min(fx.duration - 1) {
+        let time = t + age as usize;
+        if !fx.looping && time >= rows.len() {
+            break;
+        }
+        let life = survival(fx, dot.scale, age);
+        gain += rows[time % rows.len()].cover(dot, c, age, life, change) / (1. + f64::from(age));
+    }
+    gain
+}

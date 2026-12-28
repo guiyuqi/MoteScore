@@ -1,6 +1,96 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.73.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.74.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.74 让 Agent 从鱼尾的缺口开始补笔
+
+在 Studio 的「书写笔 → 补笔」里选一条尾线，拖动播放头到想检查的刻。局部调整要先点「应用」才会进入作品。展开「Agent 协作」，点「复制本次草稿」。这份草稿包含已应用到画布的作品、预算、选中层和播放头。它不包含还在试算的调整。可以这样请 Agent 工作。
+
+> 保留原图，检查这条尾线快速翻转时的断口。只在第 245 到 258 刻试两种补法，不加命令。比较正面和侧面，再检查被借走的点。告诉我哪一版值得看，返回原图与候选的预览，以及我可以粘贴的 studio_patch。不要保存或发布。
+
+用默认只读连接即可完成这次交接。回传和撤销步骤见[直接试画手头的草稿](#直接试画手头的草稿)。下文用星图工坊中已保存的 `fish_c` 演示。若使用剪贴板，将首次调用的 `id` 换成 `draft` 对象，保留每一个字段和 `document` 字符串原文。省略 `emitters` 和 `tick` 就会沿用复制时的选择。候选默认沿用上轮编辑的图层。没有选区的作品只有一条笔触时可以省略图层名。
+
+### 看清缺口
+
+```json
+{"name":"selection_read","arguments":{"id":"fish_c","emitters":["tail_high"],"tick":254}}
+```
+
+```json
+{"name":"viewport_capture","arguments":{"id":"fish_c","emitters":["tail_high"],"tick":254,"camera":0,"history_ticks":3}}
+```
+
+```json
+{"name":"contour_analyze","arguments":{"id":"fish_c","emitters":["tail_high"],"tick":254}}
+```
+
+`selection_read` 返回机位、图层、节奏参数和预算。每次调用都指定作品或候选，服务不会移动 Studio 的播放头。`contour_analyze` 中的 `metrics.layers[].screen.frame` 记录当前刻的预计缺口。整段最坏处在 `worst_tick`、`camera`、`arc` 与 `longest_px`。有可见缺口时，`suggestions` 会给出可用于下一步的单刻弧段。先检查它是否属于作者有意留下的空白。
+
+两种取图工具都以第一条所选笔触的参考机位投影所有选中层，默认机位索引 0。每格 640 × 360，机位参数来自 1280 × 720 的参考画幅。`history_ticks` 为额外回看的刻数，取 0 至 12，默认只画本刻。历史彩尘按寿命和轻微上浮估算，单刻最多取 16,384 个点，优先显示新发射点。返回值 `content` 中有 PNG 图片，`structuredContent.panels` 给出格子边界、机位、刻数和是否截断。图片是近景档的离线投影，游戏材质、地形遮挡、光影与实际余辉需在 Observer 核对。
+
+### 试补一段，保留前面的工作
+
+```json
+{
+  "name":"stroke_repair",
+  "arguments":{
+    "id":"fish_c",
+    "emitters":["tail_high"],
+    "selection":{"start":245,"end":259,"arc":[0.52,0.76]},
+    "limits":{"peak":42,"total":4546},
+    "variants":[
+      {"name":"加密末段","action":"density","strength":0.7},
+      {"name":"照顾急转","action":"retime"}
+    ]
+  }
+}
+```
+
+此处的弧段仅作操作示范。实际可根据预计缺口缩小范围。`end` 为不包含的结束刻，弧段按笔触全长归一化。每个分支独立追加一条规则，并在所选图层启用轮廓模式和智能补笔。已有保护段、局部规则、机位与共享组保留。调配可能影响同层其他时刻或共享组，需检查出借处。逐刻发射、没有可见参考线或不支持屏幕调配的图层会报告原因。
+
+- `auto`、`density`、`retime` 分别提高补笔、局部密度和快速运动的优先级。`thin` 降低此段优先级，`protect` 保护现有点。强度在 0 至 1 之间，默认 1，0 会停用这条规则。
+- 不填 `variants` 会分别尝试自动、加密和调时。继续修改时，在下一次请求中用上轮 `proposal` 替换 `id`。每次可试 1 至 6 个方案，一条分支累计最多涉及 16 层。
+- 用 `cadence_compare` 可以进一步修改机位、前瞻等。它会合并 `settings.screen` 中指定的字段。显式传入 `cameras`、`rules` 等数组会整组替换。仅想添加局部规则时优先用 `stroke_repair`。
+
+### 并排看候选
+
+```json
+{"name":"candidate_compare","arguments":{"proposals":["加密末段的 proposal","照顾急转的 proposal"]}}
+```
+
+```json
+{"name":"candidate_render","arguments":{"proposal":"加密末段的 proposal","ticks":[250,251,254,258],"cameras":[0,1],"history_ticks":3}}
+```
+
+```json
+{"name":"experiment_history","arguments":{"proposal":"加密末段的 proposal"}}
+```
+
+`candidate_compare` 要求候选出自同一原稿和预算文件，剪贴板候选还需来自同一次复制。命令、预计在场和压力变化都相对于列表第一项。`gap` 按有可见轮廓的图层和时刻取平均，`longest_px` 是其中最长的屏幕缺口。机位、活动时段、覆盖参数或分析图层不一致时，`screen_comparable` 为假，不计算屏幕差值。看每项的 `blocked` 和 `warning`，避免把超限或回退方案误当成功。
+
+`candidate_render` 最多返回八格，按刻数再按机位排列。每个分支用相同的刻数和机位各取一张。只有取得原稿时使用的参考机位相同，画面才便于直接比较。
+
+`experiment_history` 按从新到旧返回最近 12 个候选及其父候选、预览记录、预算与回执摘要。传入 `proposal` 只看同一份原稿的分支。历史中的 `eligible_at_trial` 是试算时的状态。采纳前仍需检查最新原稿。
+
+### 核对变更和实机记录
+
+在同一个会话调用 `cadence_preview`，查看 `review_layers` 里的全部相关图层和 `metrics`，再让作者确认。剪贴板草稿请交回 Studio。对已保存的工程，只有已授权写入的连接能采纳。凡是涉及屏幕调配的候选，每个新分支都需单独预览。作者明确同意该分支后才可调用以下工具。
+
+```json
+{"name":"cadence_apply","arguments":{"proposal":"已预览并获作者确认的 proposal","revision":"原稿 revision","approve":true}}
+```
+
+可用下文的 `cadence_undo` 恢复上次写入。原稿随保存而变更，此时再核对该作品的实机记录应使用新的 `id` 与 `revision`。
+
+已有 Observer 记录时，可将以下三份数据连同 `id` 或尚有效的 `proposal` 一起传给 `observer_review`。
+
+| 参数 | 从哪里取 |
+|---|---|
+| `manifest` | 该次构建 ZIP 根目录中的 `mcfx-manifest.json` 对象 |
+| `pack` | 本次 Observer 的 `plan.json` 中相应的 `packs` 条目 |
+| `runs` | 同一作品、同一 ZIP 的 1 至 64 行播放记录，例如 `docs/playback-0740.json` 的 `runs` 中筛选出的原测和复测 |
+
+工具按当前编译器、Minecraft 版本、图案 ID、输入摘要、部署策略、时长和近景负载核对单次非循环播放，再检查每行的包摘要和重复记录。可查看 `packet_differences`、`stalls`、`client_incidents` 与 `warnings`。远距剔除也会改变收包量。传入 `proposal` 后，该候选的历史会显示最近一次成功核对的摘要。服务全程使用传入的字段，不读取本地日志或 ZIP，不启动游戏。结果标记为 `supplied_receipts` 和 `archive_verified=false`。请保留原始档案，另行验证 ZIP 与实拍画面。
 
 ## 0.73 让 Agent 试画几种鱼尾
 
@@ -242,12 +332,20 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 读取 `scene_get` 后，编辑 `cues` 和各片段 `link` 时同时更新 `start`。它必须等于事件的 `tick` 加相对 `offset`，关联片段不能再设独立的 `window`。片段 `quality_keys` 按单次片段内的 `tick` 严格递增，`quality: null` 恢复基础画质。用 `scene_plan` 校验草稿，再用 `scene_frame` 比较节点前后。`resonance` 的地阵和星翼分别在片段内 35 t 和 22 t 切换，对应同一全局时刻。实机采样在 Studio 或本机 CLI 显式启动，MCP 不执行外部命令。
 
-## 二十个只读工具
+## 二十八个只读工具
 
 | 默认工具 | 输入与返回 |
 |---|---|
 | `project_list` | 空对象。返回工程、命名空间、版本、Pattern、场景、飞行和战斗 ID 列表、写权限 |
 | `schema_get` | `kind` 取 `pattern`、`scene`、`battle`、`flight`、`skill`、`style` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
+| `selection_read` | 查看草稿选中层、复制时刻、机位和可编辑参数 |
+| `viewport_capture` | 获取指定刻的近景投影 PNG 和可见点数 |
+| `contour_analyze` | 查看运动与屏幕缺口，建议需要复核的时间和弧段 |
+| `stroke_repair` | 在选定时段与弧段追加一条规则，生成多组候选 |
+| `candidate_compare` | 比较同源候选的预算和有相同测量条件的屏幕指标 |
+| `candidate_render` | 多刻多机位投影，最多八格 |
+| `experiment_history` | 查看当前进程保留的分支、指标和最近一次回执摘要 |
+| `observer_review` | 核对外部提供的单次非循环播放记录，保留告警 |
 | `cadence_compare` | 在原稿、候选或草稿上试算多组节奏参数，返回候选和逐层指标 |
 | `cadence_preview` | 按候选检查单刻和调配明细，可选返回可编辑文档 |
 | `particle_catalog` | 按 `query` 搜索粒子，可用 `writable_only` 过滤 |

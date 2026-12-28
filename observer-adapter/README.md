@@ -76,6 +76,40 @@ done
 python3 -B -m unittest discover -s ../servers/observer -p test_io_report.py
 ```
 
+## 0.73.1　从写包到客户端画帧
+
+已有原始记录可以直接离线复核。命令从 Minecraft 工作区根目录运行。报告会保留旧告警和各次复测，重复传入同一轮编号会报错。
+
+```sh
+python3 mc-tools/mc.py server lab transport-report mc-tools/.research/network-review \
+    mc-tools/particle-engine/dist/studies/edge73/practice/profile.zip \
+    mc-tools/particle-engine/dist/studies/edge73/practice/recheck.zip
+```
+
+打开结果目录的 `index.html`，或把 `transport.json` 交给 Studio。也能一次传入多组 ZIP 与单独的 `live-N/raw.json`。归档会逐轮检查收包、请求和精确回放序列。输出只保留逐轮统计与异常前后各三刻的定位窗口，原始收据不改动。
+
+### 现场取证
+
+使用带 `--timing` 的专用实验服、离线构建环境与单个 Windows Observer。以下步骤从已关闭的专用客户端开始。游戏端模组必须重新构建并重启一次。未关闭的客户端仍使用旧版模组。
+
+```sh
+python3 mc-tools/mc.py server lab build-mod
+MCFX_TRANSPORT=1 python3 mc-tools/mc.py server lab client --client-jvm default
+MCFX_TRANSPORT=1 python3 mc-tools/mc.py server lab profile \
+    mc-tools/particle-engine/dist/thin73-1.21.8.zip \
+    --timing --views side --aim 3.15 --tail 80 --runs 2 --avoid-save --quiet-builds --compact
+```
+
+- 客户端启动时的开关令 Windows 独立心跳进程每秒读取一次供电状态。运行采样时的开关只对实时联网播放启用 Netty 探针。续测必须沿用原开关。普通出片无需启用，精确模式继续使用原始流程。
+- 每 25 毫秒在本客户端已有连接的事件循环中执行一次短任务，记录相对时刻、线程 CPU 增量和待执行任务数。退让后从当前时刻重排，不集中补跑。每轮最多保留 8,192 行内存样本，结束后写入该轮 `raw.json`。观察期内不读取网络内容、不写任务日志。Windows 电源日志最多保留两段，单段约 90 KiB。
+- 供电状态取值为交流电、电池、期间切换和未知。数据缺失、事件循环换线程或丢样时，相关指标会标成缺测，不能据此排除停顿。接入后可能改变调度，精确评估开销时请另录关闭探针的同条件对照。
+
+### 判读
+
+每列只对同一时钟的相邻标记作差。跨列比较反映等待时间的变化。服务端包括推进、入队、写入与完成回调，客户端包括网络回调、游戏线程处理与呈现。排队毫秒数单独表示当前标记从网络回调到游戏线程的时间。回调发生时的待处理标记数包含刚到的一枚，和 Netty 待执行任务数代表不同的队列。两者都不能说明 TCP 等待字节数。
+
+游戏线程相邻间隔超过 100 ms 或画帧超过 50 ms 会保留异常窗口。同一刻内的多次长帧合并展示，计数仍按帧累计。检查客户端网络回调时应同时看事件循环心跳、独立 Windows 心跳、JVM 心跳和 GC。完成回调与客户端网络回调之间仍包含系统调度与传输，不能由相邻间隔推出单向时延、丢包或某个特定进程阻塞。事件循环任务本身也可能唤醒空闲线程。
+
 ## 0.73　同一作品的无光影与光影对照
 
 默认保留无光影客户端。需要第二套画面时，在 WSL 命令前加 `MCFX_SHADER=complementary`，客户端固定使用 Complementary Reimagined r5.10.1、Iris 1.9.6 和 Sodium 0.7.2。只支持 1.21.8 Fabric。每条接触光影客户端的命令都要带上这个变量，包括启动、进服、采集和续测。留空或取消变量即可选回原配置。

@@ -282,9 +282,34 @@ impl Baked {
         selection
     }
     pub fn point(&self, t: u32, index: usize, base: &[Sample]) -> Vec3 {
-        let s = self.arc(t, index);
+        self.evaluate(t, index, base, self.arc(t, index), index < self.body())
+    }
+    pub(in crate::effect) fn point_at(
+        &self,
+        t: u32,
+        index: usize,
+        base: &[Sample],
+        s: f64,
+    ) -> Vec3 {
+        self.evaluate(t, index, base, s, false)
+    }
+    // Exclude authored gaps even when an entire hole falls between sampled dots.
+    pub(in crate::effect) fn connects(&self, a: f64, b: f64) -> bool {
+        !self.temporal.gaps.iter().any(|&[lo, hi]| a < hi && b > lo)
+            && !self
+                .style
+                .density
+                .iter()
+                .any(|&(s, d)| s > a && s < b && d == 0.)
+            && !(self.temporal.preserve_gaps
+                && self.samples[..self.body()]
+                    .iter()
+                    .zip(&self.ids)
+                    .any(|(m, &id)| id < 8192 && m.s > a && m.s < b && !m.enabled))
+    }
+    fn evaluate(&self, t: u32, index: usize, base: &[Sample], s: f64, material: bool) -> Vec3 {
         let frame = self.frames.get(t as usize);
-        let at = if index < self.body() {
+        let at = if material {
             frame.map_or(base[index].base, |r| r.dots[index])
         } else {
             let mut p = add(self.path.at(s), self.samples[index].offset);
@@ -318,8 +343,17 @@ impl Baked {
         self.wind.apply(at, s, t, self.closed)
     }
     pub fn appearance(&self, t: u32, index: usize, dust: &mut ParticleIR) -> bool {
+        self.appearance_at(t, index, dust, None)
+    }
+    pub(in crate::effect) fn appearance_at(
+        &self,
+        t: u32,
+        index: usize,
+        dust: &mut ParticleIR,
+        arc: Option<f64>,
+    ) -> bool {
         let m = &self.samples[index];
-        let s = self.arc(t, index);
+        let s = arc.unwrap_or_else(|| self.arc(t, index));
         self.paint(t, index, s, dust);
         m.pin
     }

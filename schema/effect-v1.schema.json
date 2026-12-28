@@ -1088,7 +1088,44 @@
         "density": {"$ref": "#/$defs/value", "default": {"const": 1}},
         "reveal": {"$ref": "#/$defs/value", "default": {"const": 1}},
         "reveal_mode": {"enum": ["together", "sequential"], "default": "together"},
-        "cadence": {"$ref":"#/$defs/cadence"},
+        "screenCamera": {
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "name":{"type":"string","minLength":1,"maxLength":48},
+        "eye":{"$ref":"#/$defs/screenPoint"},"target":{"$ref":"#/$defs/screenPoint"},
+        "end_eye":{"$ref":"#/$defs/screenPoint"},"end_target":{"$ref":"#/$defs/screenPoint"},
+        "fov":{"type":"number","minimum":20,"maximum":120,"default":77},
+        "weight":{"type":"number","minimum":0,"maximum":10,"default":1}
+      }
+    },
+    "screenPoint":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-30000000,"maximum":30000000}},
+    "screenRule":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "action":{"enum":["auto","protect","density","thin","retime"]},
+        "arc":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/visionWeight"}},
+        "start":{"type":"integer","minimum":0,"maximum":71999},
+        "end":{"type":"integer","minimum":0,"maximum":72000},
+        "strength":{"$ref":"#/$defs/visionWeight"}
+      }
+    },
+    "screenStroke":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "profile":{"enum":["screen","repair"],"default":"screen"},
+        "spacing_px":{"type":"number","minimum":1,"maximum":128,"default":10},
+        "gap_px":{"type":"number","minimum":1,"maximum":160,"default":18},
+        "radius_px":{"type":"number","minimum":0,"maximum":32,"default":6},
+        "min_px":{"type":"number","minimum":0,"maximum":8,"default":0.5},
+        "priority":{"type":"integer","minimum":1,"maximum":100,"default":50},
+        "group":{"type":"string","maxLength":48,"pattern":"^[a-z0-9_]*$"},
+        "lend":{"$ref":"#/$defs/visionWeight","default":0.3},
+        "cameras":{"type":"array","minItems":1,"maxItems":6,"items":{"$ref":"#/$defs/screenCamera"}},
+        "rules":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/screenRule"}}
+      }
+    },
+    "cadence": {
+      "dependentSchemas":{"screen":{"required":["mode"],"properties":{"mode":{"const":"contour"}}}},"$ref":"#/$defs/cadence"},
         "source": {"$ref": "#/$defs/source"},
         "schedule": {"$ref": "#/$defs/schedule"},
         "transform": {"$ref": "#/$defs/transform"},
@@ -1613,13 +1650,51 @@
         "twist":{"type":"number","minimum":-3600,"maximum":3600}
       }
     },
+    "screenCamera": {
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "name":{"type":"string","minLength":1,"maxLength":48},
+        "eye":{"$ref":"#/$defs/screenPoint"},"target":{"$ref":"#/$defs/screenPoint"},
+        "end_eye":{"$ref":"#/$defs/screenPoint"},"end_target":{"$ref":"#/$defs/screenPoint"},
+        "fov":{"type":"number","minimum":20,"maximum":120,"default":77},
+        "weight":{"type":"number","minimum":0,"maximum":10,"default":1}
+      }
+    },
+    "screenPoint":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-30000000,"maximum":30000000}},
+    "screenRule":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "action":{"enum":["auto","protect","density","thin","retime"]},
+        "arc":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/visionWeight"}},
+        "start":{"type":"integer","minimum":0,"maximum":71999},
+        "end":{"type":"integer","minimum":0,"maximum":72000},
+        "strength":{"$ref":"#/$defs/visionWeight"}
+      }
+    },
+    "screenStroke":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "profile":{"enum":["screen","repair"],"default":"screen"},
+        "spacing_px":{"type":"number","minimum":1,"maximum":128,"default":10},
+        "gap_px":{"type":"number","minimum":1,"maximum":160,"default":18},
+        "radius_px":{"type":"number","minimum":0,"maximum":32,"default":6},
+        "min_px":{"type":"number","minimum":0,"maximum":8,"default":0.5},
+        "priority":{"type":"integer","minimum":1,"maximum":100,"default":50},
+        "group":{"type":"string","maxLength":48,"pattern":"^[a-z0-9_]*$"},
+        "lend":{"$ref":"#/$defs/visionWeight","default":0.3},
+        "cameras":{"type":"array","minItems":1,"maxItems":6,"items":{"$ref":"#/$defs/screenCamera"}},
+        "rules":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/screenRule"}}
+      }
+    },
     "cadence": {
+      "dependentSchemas":{"screen":{"required":["mode"],"properties":{"mode":{"const":"contour"}}}},
       "type":"object","additionalProperties":false,
       "properties":{
         "mode":{"enum":["fixed","uniform","motion","smart","contour"],"default":"fixed"},
         "view":{"enum":["balanced","front","side","top","worst"],"default":"balanced"},
         "balance":{"$ref":"#/$defs/visionWeight","default":0.5},
         "forecast":{"type":"integer","minimum":1,"maximum":12,"default":4},
+        "screen":{"$ref":"#/$defs/screenStroke"},
         "start":{"type":"integer","minimum":0,"maximum":71999,"default":0},
         "end":{"type":"integer","minimum":0,"maximum":72000,"default":0},
         "window":{"type":"integer","minimum":2,"maximum":256,"default":32},

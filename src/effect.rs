@@ -273,6 +273,7 @@ pub struct Effect {
 struct EmitterIR {
     cadence: Option<Box<cadence::Settings>>,
     pulses: Option<cadence::Pulses>,
+    repairs: Option<cadence::Repairs>,
     brush_signature: String,
     accents: Option<skeleton::plume::Plan>,
     finish: Option<finish::Layer>,
@@ -533,6 +534,7 @@ impl Emitter {
         let mut ir = EmitterIR {
             cadence: self.cadence,
             pulses: None,
+            repairs: None,
             brush_signature: if geometry.stroke.is_some() {
                 // Preserve painted arc addresses across changes in point budget.
                 format!("arc.v1.{}", placement.copies())
@@ -828,7 +830,7 @@ impl Effect {
         if doc.focus.is_some() || doc.vision.is_some() {
             effect.prepare_focus(doc.focus, doc.vision)?;
         }
-        effect.prepare_temporal()?;
+        effect.prepare_temporal(plan.map(|p| p.frozen.as_ref()))?;
         Ok(effect)
     }
     /// Maximum possible lifetime for a birth at each tick. Rendering can skip
@@ -1248,7 +1250,16 @@ impl Effect {
                         dust.delta = rotation.point(p.radial);
                         dust.speed = 1.;
                     }
-                    let local = r.local_point(tick, index);
+                    let repair = r
+                        .repairs
+                        .as_ref()
+                        .and_then(|m| m.get(&(tick, index)))
+                        .copied();
+                    let local = if let (Some(s), Some(pen)) = (repair, &r.geometry.stroke) {
+                        pen.point_at(tick, index, &r.geometry.samples, s)
+                    } else {
+                        r.local_point(tick, index)
+                    };
                     let position = map.point(local);
                     ensure!(
                         position
@@ -1282,7 +1293,7 @@ impl Effect {
                         },
                     };
                     if let Some(stroke) = &r.geometry.stroke
-                        && stroke.appearance(tick, index, &mut site.dust)
+                        && stroke.appearance_at(tick, index, &mut site.dust, repair)
                     {
                         site.index |= PROTECTED_INDEX;
                     }
@@ -1301,7 +1312,7 @@ impl Effect {
                     {
                         ids.push(MaterialSlot {
                             ordinal: sites.len(),
-                            edited: edit.is_some(),
+                            edited: edit.is_some() || repair.is_some(),
                         });
                     }
                     sites.push(site);

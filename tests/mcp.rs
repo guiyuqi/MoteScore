@@ -87,7 +87,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 26 } else { 20 }
+            if write { 34 } else { 28 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -96,6 +96,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             assert_eq!(v["result"]["isError"], false, "{v}");
             v["result"]["structuredContent"].clone()
         };
+        screen_workflow(dir, write, &mut call)?;
         let project = result(call("project_list", json!({}))?);
         assert_eq!(project["writable"], write);
         assert_eq!(project["styles"], json!(["ivory"]));
@@ -352,4 +353,221 @@ fn stdio_roundtrip_across_agent_and_studio_project() -> Result<()> {
     });
     fs::remove_dir_all(tmp)?;
     result
+}
+
+// The projection, repair, feedback and confirmation paths use the same live
+// stdio session as the legacy tools. The receipt below is synthetic test data.
+fn screen_workflow(
+    dir: &Path,
+    write: bool,
+    call: &mut impl FnMut(&str, Value) -> Result<Value>,
+) -> Result<()> {
+    let ok = |answer: Value| {
+        assert_eq!(answer["result"]["isError"], false, "{answer}");
+        answer["result"]["structuredContent"].clone()
+    };
+    let original = include_bytes!("../examples/line74.mcfx.json");
+    let path = dir.join("content/mcfx/line74.mcfx.json");
+    fs::create_dir_all(path.parent().unwrap())?;
+    fs::write(&path, original)?;
+    let doc: Value = serde_json::from_slice(original)?;
+    let layer = &doc["emitters"][0];
+    let emitter = &layer["id"];
+    let mut draft = mcfx::exchange::Draft::copy(&doc, &Default::default())?;
+    draft.selection = Some(mcfx::exchange::Selection {
+        emitter: emitter.as_str().unwrap().to_owned(),
+        tick: 96,
+    });
+    let read = ok(call("selection_read", json!({"draft":draft}))?);
+    assert_eq!(read["emitters"], json!([emitter]));
+    assert_eq!(read["tick"], 96);
+    assert!(read["layers"][0]["cameras"].as_array().unwrap().len() >= 2);
+
+    let selection = json!({"start":91,"end":102,"arc":[0.52,0.76]});
+    let analysis = ok(call("contour_analyze", json!({"draft":draft}))?);
+    assert_eq!(analysis["metrics"]["evidence"], "offline_estimate");
+    assert_eq!(
+        analysis["metrics"]["layers"][0]["screen"]["frame"]["active"], true,
+        "{analysis}"
+    );
+    let preview = call("viewport_capture", json!({"draft":draft,"history_ticks":3}))?;
+    let png = &preview["result"]["content"][1];
+    assert_eq!(png["mimeType"], "image/png");
+    assert!(png["data"].as_str().unwrap().starts_with("iVBORw0KGgo"));
+    let preview = ok(preview);
+    assert!(preview.get("image_png").is_none());
+    assert_eq!(preview["panels"][0]["tick"], 96);
+
+    let trial = ok(call(
+        "stroke_repair",
+        json!({"draft":draft,"selection":selection,
+            "variants":[{"name":"补弧","action":"density","strength":0.7},{"name":"保留","action":"protect"}]}),
+    )?);
+    let a = &trial["variants"][0]["proposal"];
+    let b = &trial["variants"][1]["proposal"];
+    assert!(a.is_string() && b.is_string(), "{trial}");
+    let compare = ok(call("candidate_compare", json!({"proposals":[a,b]}))?);
+    assert_eq!(compare["screen_comparable"], true);
+    assert_eq!(compare["trials"][1]["delta_vs_first"]["commands"], 0.0);
+    let contact = ok(call(
+        "candidate_render",
+        json!({"proposal":a,"ticks":[95,96],"cameras":[0,1]}),
+    )?);
+    assert_eq!(contact["panels"].as_array().unwrap().len(), 4);
+    assert_eq!(contact["panels"][2]["tick"], 96);
+    assert_eq!(contact["panels"][2]["camera"], 0);
+
+    let second = ok(call(
+        "cadence_compare",
+        json!({"proposal":a,"emitters":[emitter],
+        "variants":[{"name":"镜头","settings":{"screen":{"cameras":[{"name":"正面","eye":[1,3,10]}]}}}]}),
+    )?);
+    let sibling = &second["variants"][0]["proposal"];
+    assert!(sibling.is_string(), "{second}");
+    let compare = ok(call("candidate_compare", json!({"proposals":[a,sibling]}))?);
+    assert_eq!(compare["screen_comparable"], false);
+    assert!(compare["trials"][1]["delta_vs_first"].get("gap").is_none());
+    let view = ok(call(
+        "cadence_preview",
+        json!({"proposal":sibling,"tick":96}),
+    )?);
+    let patched = draft.preview(&view["studio_patch"].to_string())?;
+    let screen = &patched.document["emitters"][0]["cadence"]["screen"];
+    let original_screen = &layer["cadence"]["screen"];
+    assert_eq!(screen["gap_px"], original_screen["gap_px"]);
+    let rules = screen["rules"].as_array().unwrap();
+    assert_eq!(
+        rules.len(),
+        1 + original_screen["rules"].as_array().map_or(0, Vec::len)
+    );
+    assert_eq!(rules.last().unwrap()["action"], "density");
+    assert_eq!(rules.last().unwrap()["strength"], 0.7);
+    assert_eq!(rules.last().unwrap()["arc"], selection["arc"]);
+    draft.selection.as_mut().unwrap().tick = 97;
+    assert!(draft.preview(&view["studio_patch"].to_string()).is_err());
+    let history = ok(call("experiment_history", json!({"proposal":a}))?);
+    assert_eq!(history["trials"].as_array().unwrap().len(), 3);
+    assert_eq!(history["trials"][0]["parent"], *a);
+    assert_eq!(history["trials"][0]["previewed"], true);
+    assert_eq!(fs::read(&path)?, original);
+
+    for (tool, bad) in [
+        ("selection_read", json!({"draft":draft,"tick":240})),
+        (
+            "selection_read",
+            json!({"draft":draft,"emitters":["absent"]}),
+        ),
+        ("candidate_render", json!({"proposal":a,"ticks":[7,7]})),
+        (
+            "candidate_render",
+            json!({"proposal":a,"ticks":[1,2,3,4,5],"cameras":[0,1]}),
+        ),
+        (
+            "candidate_render",
+            json!({"proposal":a,"ticks":[5],"history_ticks":13}),
+        ),
+        ("candidate_compare", json!({"proposals":[a,a]})),
+        (
+            "stroke_repair",
+            json!({"draft":draft,"selection":{"start":2,"end":3,"arc":[0.4,1.1]}}),
+        ),
+        (
+            "stroke_repair",
+            json!({"draft":draft,"selection":{"start":90,"end":90,"arc":[0.4,0.5]}}),
+        ),
+        (
+            "stroke_repair",
+            json!({"draft":draft,"selection":selection,"variants":[{"name":"非法","action":"protect","settings":{"screen":null}}]}),
+        ),
+    ] {
+        assert_eq!(call(tool, bad)?["result"]["isError"], true, "{tool}");
+    }
+    if write {
+        let plan = ok(call(
+            "stroke_repair",
+            json!({"id":"line74","emitters":[emitter],"selection":selection,
+            "variants":[{"name":"保护","action":"protect"}]}),
+        )?);
+        let proposal = &plan["variants"][0]["proposal"];
+        assert_eq!(plan["variants"][0]["eligible"], true, "{plan}");
+        let revision = &plan["revision"];
+        let apply = json!({"proposal":proposal,"revision":revision,"approve":true});
+        assert_eq!(
+            call("candidate_compare", json!({"proposals":[proposal,a]}))?["result"]["isError"],
+            true
+        );
+        assert_eq!(
+            call("cadence_apply", apply.clone())?["result"]["isError"],
+            true
+        );
+        let reviewed = ok(call(
+            "cadence_preview",
+            json!({"proposal":proposal,"tick":96,"include_document":true}),
+        )?);
+        assert_eq!(reviewed["requires_approval"], true);
+        assert_eq!(reviewed["review_layers"][0]["id"], *emitter);
+        assert_eq!(
+            call(
+                "cadence_apply",
+                json!({"proposal":proposal,"revision":revision})
+            )?["result"]["isError"],
+            true
+        );
+        assert_eq!(
+            call(
+                "cadence_apply",
+                json!({"proposal":sibling,"revision":revision,"approve":true})
+            )?["result"]["isError"],
+            true
+        );
+
+        let built = mcfx::pack::compile(
+            &serde_json::to_vec_pretty(&reviewed["document"])?,
+            "fxline74",
+        )?;
+        let sha = built.zip_sha256()?;
+        let artifact = serde_json::to_value(&built)?;
+        let manifest: Value =
+            serde_json::from_str(artifact["files"]["mcfx-manifest.json"].as_str().unwrap())?;
+        let costs = &manifest["stats"];
+        let pack = json!({"id":"line74","sha256":sha,"costs":costs,"duration":240,"loop":false});
+        let run = json!({"id":"line74","sha256":sha,"group":"practice","test":"profile","view":"front","trial":1,"maxFrame":25.,"intervalMs":123.,"packets":1,"stalls":[{"tick":96}],"clientIncidents":[]});
+        let request = json!({"proposal":proposal,"runs":[run],"manifest":manifest,"pack":pack});
+        let review = ok(call("observer_review", request.clone())?);
+        assert_eq!(review["evidence"], "supplied_receipts");
+        assert_eq!(review["archive_verified"], false);
+        assert_eq!(review["stalls"], 1);
+        assert_eq!(review["packet_differences"], 1);
+        for (k, v) in [
+            ("/manifest/input_sha256", json!("wrong")),
+            ("/runs/0/sha256", json!("wrong")),
+            ("/runs", json!([run, run])),
+        ] {
+            let mut bad = request.clone();
+            *bad.pointer_mut(k).unwrap() = v;
+            assert_eq!(call("observer_review", bad)?["result"]["isError"], true);
+        }
+        let history = ok(call("experiment_history", json!({"proposal":proposal}))?);
+        assert_eq!(history["trials"][0]["observer"], review);
+        assert_eq!(fs::read(&path)?, original);
+        let save = ok(call("cadence_apply", apply)?);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&fs::read(&path)?)?,
+            reviewed["document"]
+        );
+        assert_eq!(
+            call(
+                "candidate_render",
+                json!({"proposal":proposal,"ticks":[100]})
+            )?["result"]["isError"],
+            true
+        );
+        ok(call(
+            "cadence_undo",
+            json!({"undo":save["undo"],"revision":save["revision"]}),
+        )?);
+    }
+    assert_eq!(fs::read(&path)?, original);
+    fs::remove_file(path)?;
+    Ok(())
 }

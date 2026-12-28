@@ -20,6 +20,7 @@ pub(super) mod cadence;
 mod inspector;
 mod lane;
 mod pointer;
+mod screen;
 mod temporal;
 
 const GOLD: Color32 = Color32::from_rgb(252, 199, 108);
@@ -49,21 +50,24 @@ enum Page {
     Write,
     Temporal,
     Cadence,
+    Screen,
     Asset,
 }
 
-const PAGES: [(Page, &str); 6] = [
+const PAGES: [(Page, &str); 7] = [
     (Page::Shape, "造型"),
     (Page::Style, "笔形"),
     (Page::Write, "书写"),
     (Page::Temporal, "采样"),
     (Page::Cadence, "节奏"),
+    (Page::Screen, "补笔"),
     (Page::Asset, "画笔库"),
 ];
 
 #[derive(Default)]
 pub(super) struct Panel {
     agent: agent::Exchange,
+    screen: screen::Desk,
     pub open: bool,
     mode: Mode,
     page: Page,
@@ -214,6 +218,11 @@ impl Panel {
     pub(super) fn rhythm(&mut self) {
         self.page = Page::Cadence;
     }
+    pub(super) fn screen(&mut self) {
+        self.mode = Mode::Edit;
+        self.page = Page::Screen;
+        self.reset_drag();
+    }
     fn marking(&self) -> bool {
         self.mode == Mode::Edit && matches!(self.page, Page::Temporal | Page::Cadence)
     }
@@ -224,11 +233,17 @@ impl Panel {
             "write" => Page::Write,
             "temporal" => Page::Temporal,
             "cadence" => Page::Cadence,
+            "screen" => Page::Screen,
+            "screen-report" => {
+                self.screen.inspect_report();
+                Page::Screen
+            }
             "asset" => Page::Asset,
             _ => Page::Shape,
         };
     }
     pub(super) fn reset_drag(&mut self) {
+        self.screen.cancel_drag();
         self.gesture = None;
         self.timing = None;
         self.space_tap = false;
@@ -257,7 +272,10 @@ impl Studio {
             && !self.focus_open()
     }
     pub(super) fn pen_dragging(&self) -> bool {
-        self.pen_open() && (self.pen.gesture.is_some() || self.pen.timing.is_some())
+        self.pen_open()
+            && (self.pen.gesture.is_some()
+                || self.pen.timing.is_some()
+                || (self.pen.page == Page::Screen && self.pen.screen.dragging()))
     }
     // Pick a stroke that actually emits at this tick. Adjacent strokes can
     // use different cadences, or already have faded by the opening frame.
@@ -320,6 +338,7 @@ impl Studio {
                     row.active.then_some((
                         (
                             row.after > 0,
+                            k.screen.is_some(),
                             k.empty_before.saturating_sub(k.empty_after),
                             std::cmp::Reverse(i),
                         ),
@@ -383,16 +402,28 @@ impl Studio {
             self.pen_examples(ui);
         });
         group(ui, "笔触属性", |ui| {
+            // Keep the export group reachable alongside the camera controls.
+            ui.spacing_mut().item_spacing.x = 3.;
+            ui.spacing_mut().button_padding.x = 3.;
             for (page, title) in PAGES {
                 if hit(
                     ui.selectable_value(&mut self.pen.page, page, title),
                     &format!("笔触{title}"),
                 ) {
+                    if page == Page::Screen {
+                        self.pen.screen();
+                    }
                     self.running = false;
                 }
             }
         });
         group(ui, "视口", |ui| {
+            if self.pen.page == Page::Screen && self.pen.mode == Mode::Edit {
+                let mut desk = std::mem::take(&mut self.pen.screen);
+                desk.camera_buttons(self, ui);
+                self.pen.screen = desk;
+                return;
+            }
             if button(ui, "正面") {
                 self.camera.pitch = 0.;
                 self.camera.yaw = 0.;
@@ -425,6 +456,9 @@ impl Studio {
                     ui.selectable_value(&mut self.pen.page, page, title),
                     &format!("书写笔{title}"),
                 ) {
+                    if page == Page::Screen {
+                        self.pen.screen();
+                    }
                     self.running = false;
                 }
             }
@@ -435,7 +469,7 @@ impl Studio {
         let mut pen = std::mem::take(&mut self.pen);
         pen.inspect(self, ui, duration);
         self.pen = pen;
-        if self.pen.page == Page::Cadence && self.pen.mode == Mode::Edit {
+        if matches!(self.pen.page, Page::Cadence | Page::Screen) && self.pen.mode == Mode::Edit {
             self.agent_cadence_panel(ui);
         }
     }

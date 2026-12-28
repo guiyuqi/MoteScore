@@ -299,10 +299,15 @@ pub(in crate::studio) fn panel(
             (Rhythm::Smart, "智能"),
             (Rhythm::Contour, "保真"),
         ] {
-            hit(
-                ui.selectable_value(&mut c.mode, mode, name),
-                &format!("节奏{name}"),
-            );
+            if mode != Rhythm::Contour && c.screen.is_some() {
+                ui.add_enabled(false, egui::Button::selectable(false, name))
+                    .on_disabled_hover_text("在「补笔」页先关闭屏幕保真，可保留原来的节奏参数。");
+            } else {
+                hit(
+                    ui.selectable_value(&mut c.mode, mode, name),
+                    &format!("节奏{name}"),
+                );
+            }
         }
     });
     ui.small(match c.mode {
@@ -314,6 +319,9 @@ pub(in crate::studio) fn panel(
     });
     if c.mode == Rhythm::Contour {
         contour::controls(ui, &mut c);
+        if c.screen.is_some() {
+            ui.colored_label(MINT, "已启用屏幕保真 · 在「补笔」页管理");
+        }
     }
     let mut step = row["schedule"]["interval_ticks"].as_u64().unwrap_or(1) as u32;
     let old_step = step;
@@ -323,7 +331,7 @@ pub(in crate::studio) fn panel(
         if step == 1 && button(ui, "改为隔刻") {
             step = 2;
         }
-        if c.mode != Rhythm::Fixed && button(ui, "还原节奏") {
+        if c.mode != Rhythm::Fixed && c.screen.is_none() && button(ui, "还原节奏") {
             c = Settings {
                 pins: std::mem::take(&mut c.pins),
                 ..Settings::default()

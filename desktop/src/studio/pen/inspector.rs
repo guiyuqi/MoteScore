@@ -639,6 +639,14 @@ impl Panel {
             Page::Style => style(self, ui, &mut s.style),
             Page::Write => write(self, app, ui, &mut s, duration),
             Page::Temporal => temporal::inspect(self, app, ui, &mut s),
+            Page::Screen => {
+                if self.mode == Mode::Edit {
+                    self.screen.panel(app, ui, duration);
+                } else {
+                    ui.small("先画一笔，再选「编辑已有」检查屏幕缺口。");
+                }
+                return;
+            }
             Page::Cadence => {
                 if self.mode == Mode::Draw {
                     ui.small("先画一笔，再选「编辑已有」设置发射节奏。");

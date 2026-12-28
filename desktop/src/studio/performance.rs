@@ -12,6 +12,7 @@ mod allocation;
 mod client_jvm;
 mod io;
 mod memory;
+mod transport;
 const ABYSS_PROFILE: &[u8] = include_bytes!("../../../examples/profiles/abyss.budget.json");
 const AMBER: Color32 = Color32::from_rgb(255, 193, 109);
 pub(super) struct Forecast {
@@ -32,6 +33,7 @@ pub(super) struct Controls {
     memory: memory::Viewer,
     client_jvm: client_jvm::Viewer,
     io: io::Viewer,
+    transport: transport::Viewer,
     allocation: allocation::Viewer,
     load: Option<Value>,
     pending_load: Option<std::sync::mpsc::Receiver<Result<Value>>>,
@@ -50,6 +52,7 @@ impl Default for Controls {
             memory: memory::Viewer::default(),
             client_jvm: client_jvm::Viewer::default(),
             io: io::Viewer::default(),
+            transport: transport::Viewer::default(),
             allocation: allocation::Viewer::default(),
             load: None,
             pending_load: None,
@@ -269,6 +272,9 @@ impl Studio {
             super::palette::breakdown(ui, data);
         }
         ui.collapsing("加载成本与轻量导出", |ui| self.load_comparison(ui));
+        ui.collapsing("Observer · 网络传输与收包", |ui| {
+            self.perf.transport.show(ui)
+        });
         ui.collapsing("Observer · 系统 I/O 与客户端呈现", |ui| {
             self.perf.io.show(ui)
         });

@@ -172,7 +172,8 @@ def record(info, mode, shots, length, dest, *, treatment=None):
     try:
         lab.clear()
         lab.command("data modify storage mcfx_lab:state probe set value " + json.dumps(probe))
-        request("arm", plan)
+        transport = mode == "live" and treatment != "local" and os.getenv("MCFX_TRANSPORT") == "1"
+        request("arm", dict(plan, transport=True) if transport else plan)
         if treatment != "local":
             reply = lab.command("function mcfx_lab:record with storage mcfx_lab:state probe")
             if "returned 1" not in reply:
@@ -198,6 +199,13 @@ def record(info, mode, shots, length, dest, *, treatment=None):
         else:
             raise RuntimeError(f"Observer 超时 {status}")
         data = request("result")
+        if transport:
+            # Keep the public plan wire-compatible with all existing profile
+            # readers. The separate receipt must attest the opt-in activation.
+            if (data["plan"].pop("transport", None) is not True
+                    or data.get("transport", {}).get("version") != 1
+                    or len(data["transport"].get("pulses", [])) < 2):
+                raise RuntimeError("缺少网络计时收据，请重建并重启专用 Observer 客户端")
         if info.get("battle"):
             data["battle"] = battle_stats(info, samples)
         if plan.get("calibrate") and not data.get("calibration"):
@@ -279,6 +287,8 @@ def create(args):
         length, shots = schedule(packs, args.ticks, 100 if args.tail is None else args.tail)
         plan = dict(version=client.VERSION, date=stamp, views=views, shots=shots, length=length,
                     runs=runs, packs=packs, lighting=args.lighting or "studio", aim=args.aim)
+        if os.getenv("MCFX_TRANSPORT") == "1" and runs:
+            plan["transport"] = 1
         if shaders.active():
             plan["renderer"] = shaders.PROFILE
         policy = getattr(args, "deployment", None)
@@ -305,6 +315,8 @@ def run(args):
         return progress.summary()
     if progress.todo and plan.get("renderer", "") != (shaders.PROFILE if shaders.active() else ""):
         raise ValueError("续测必须沿用原批次的 MCFX_SHADER 配置，请切换专用客户端后重试")
+    if progress.todo and plan.get("runs") and bool(plan.get("transport")) != (os.getenv("MCFX_TRANSPORT") == "1"):
+        raise ValueError("续测必须沿用原批次的 MCFX_TRANSPORT 配置")
     for key, option in (("MCFX_TIMING", "timing"), ("MCFX_AVOID_SAVE", "avoid_save")):
         os.environ[key] = "1" if state[option] else "0"
     with quiet_builds(state["quiet"]):

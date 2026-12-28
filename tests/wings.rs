@@ -618,7 +618,8 @@ fn check_environment_timing(
         // verifies the complete initial evidence, including quiet cameras.
         "flow67" | "deng_a" | "line67" | "koi68" | "flow_a" | "ember68" | "dian69" | "koi_a"
         | "red69" | "xing71" | "lan_a" | "join71" | "dian_c" | "yan72" | "dash72" | "swift_a"
-        | "swift_b" | "swift_c" | "hui73" | "thin73" | "edge_a" | "edge_b" | "edge_c" => {
+        | "swift_b" | "swift_c" | "hui73" | "thin73" | "edge_a" | "edge_b" | "edge_c" | "yue74"
+        | "line74" | "fish_a" | "fish_b" | "fish_c" => {
             return check_stream_timing(folder, report, packs, views);
         }
         "deng66" | "bin_a" => {
@@ -882,6 +883,11 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
             | "edge_a"
             | "edge_b"
             | "edge_c"
+            | "yue74"
+            | "line74"
+            | "fish_a"
+            | "fish_b"
+            | "fish_c"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -1257,15 +1263,19 @@ fn validate_release_study<const N: usize>(
             | "cloud"
             | "swift"
             | "edge"
+            | "leap"
     );
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
+            "leap" if env == "MCFX_LEAP_STUDY" => 400,
             "edge" if env == "MCFX_EDGE_STUDY" => 400,
-            "rush" | "echo" | "reprise" if env == "MCFX_EDGE_STUDY" => 380,
-            "practice" if env == "MCFX_EDGE_STUDY" => 320,
+            "rush" | "echo" | "reprise" if matches!(env, "MCFX_EDGE_STUDY" | "MCFX_LEAP_STUDY") => {
+                380
+            }
+            "practice" if matches!(env, "MCFX_EDGE_STUDY" | "MCFX_LEAP_STUDY") => 320,
             "swift" if env == "MCFX_SWIFT_STUDY" => 400,
             "rush" | "echo" | "reprise" if env == "MCFX_SWIFT_STUDY" => 380,
             "practice" if env == "MCFX_SWIFT_STUDY" => 320,
@@ -1297,7 +1307,37 @@ fn validate_release_study<const N: usize>(
             _ => 224,
         };
         assert_eq!(plan.length, expected_length);
-        let fish = env == "MCFX_EDGE_STUDY" && matches!(name, "rush" | "echo" | "reprise");
+        let dual = matches!(env, "MCFX_EDGE_STUDY" | "MCFX_LEAP_STUDY");
+        let fish = dual && matches!(name, "rush" | "echo" | "reprise");
+        if dual {
+            assert_eq!(plan.runs, 1);
+            for pack in &plan.packs {
+                assert_eq!(pack.duration + 80, plan.length);
+            }
+            if fish {
+                assert_eq!(
+                    plan.shots,
+                    [
+                        1, 139, 154, 155, 156, 157, 158, 159, 160, 161, 165, 173, 182, 183, 184,
+                        185, 186, 187, 188, 189, 191, 233, 245, 250, 251, 252, 253, 254, 255, 256,
+                        257, 258
+                    ]
+                );
+            } else if env == "MCFX_LEAP_STUDY" {
+                let expected = match name {
+                    "leap" => [
+                        1, 10, 25, 42, 55, 70, 83, 92, 101, 108, 114, 124, 136, 148, 156, 164, 169,
+                        178, 188, 198, 205, 214, 226, 236, 249, 269, 292,
+                    ],
+                    "practice" => [
+                        1, 8, 21, 32, 45, 54, 64, 77, 87, 91, 94, 95, 96, 97, 98, 99, 100, 102,
+                        105, 112, 119, 124, 138, 151, 168, 189, 217,
+                    ],
+                    _ => anyhow::bail!("Unexpected leap study {name}"),
+                };
+                assert_eq!(plan.shots, expected);
+            }
+        }
         assert_eq!(plan.shots.len(), if fish { 32 } else { 27 });
         if matches!(env, "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY") {
             let marks: &[usize] = match name {
@@ -1384,6 +1424,10 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_LEAP_STUDY", "practice") => Some("dash74"),
+            ("MCFX_LEAP_STUDY", "rush") => Some("fish_b"),
+            ("MCFX_LEAP_STUDY", "echo") => Some("fish_c"),
+            ("MCFX_LEAP_STUDY", "reprise") => Some("fish_a"),
             ("MCFX_EDGE_STUDY", "practice") => Some("tip73"),
             ("MCFX_EDGE_STUDY", "rush") => Some("edge_b"),
             ("MCFX_EDGE_STUDY", "echo") => Some("edge_c"),
@@ -1433,6 +1477,18 @@ fn validate_release_study<const N: usize>(
             ("MCFX_FIN_STUDY", _) => Some(paint.as_str()),
             _ => None,
         };
+        if dual {
+            // The three fish have the same command budget. Checking ordered
+            // IDs prevents a duplicate ABC archive from passing for BCA/CAB.
+            let order = match middle {
+                Some(id) => vec![a, id, b],
+                None => vec![b, a],
+            };
+            assert_eq!(
+                plan.packs.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(),
+                order
+            );
+        }
         if let Some(id) = middle {
             let bytes = fs::read(format!("examples/{id}.mcfx.json"))?;
             check_archive(&folder, [(a, &a_bytes), (id, &bytes), (b, &b_bytes)])?;
@@ -1460,6 +1516,7 @@ fn validate_release_study<const N: usize>(
             | "MCFX_CLOUD_STUDY"
             | "MCFX_SWIFT_STUDY"
             | "MCFX_EDGE_STUDY"
+            | "MCFX_LEAP_STUDY"
     ) {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
@@ -1468,7 +1525,7 @@ fn validate_release_study<const N: usize>(
         (
             _,
             "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY" | "MCFX_PEN_STUDY" | "MCFX_CLOUD_STUDY"
-            | "MCFX_SWIFT_STUDY" | "MCFX_EDGE_STUDY",
+            | "MCFX_SWIFT_STUDY" | "MCFX_EDGE_STUDY" | "MCFX_LEAP_STUDY",
         ) => 10,
         (true, _) => 8,
         (_, "MCFX_CHOREO_STUDY") => 9,
@@ -2018,6 +2075,10 @@ fn check_study_ledger(root: &Path, groups: &[(&str, usize)], manifest: &str) -> 
         ] {
             assert_eq!(row[field], record[field]);
         }
+        if record.get("group").is_some() {
+            assert_eq!(row["group"], record["group"]);
+            assert_eq!(row["deployment"]["sourceSha256"], record["sha256"]);
+        }
         assert_eq!(row["clientFrames"]["incidents"], record["clientIncidents"]);
     }
     let ledger = read("gaps.json")?;
@@ -2566,18 +2627,7 @@ fn edge73_matches_five_capture_groups_and_two_renderers() -> Result<()> {
         ],
         "docs/playback-0730.json",
     )?;
-    let vanilla: Value = serde_json::from_slice(&fs::read(root.join("film.json"))?)?;
-    let shader: Value = serde_json::from_slice(&fs::read(root.join("shader/film.json"))?)?;
-    for key in ["sha256", "view", "fps", "ticks"] {
-        assert_eq!(vanilla[key], shader[key]);
-    }
-    assert_ne!(vanilla["mp4Sha256"], shader["mp4Sha256"]);
-    for (movie, file) in [(vanilla, "edge73.mp4"), (shader, "edge73-shader.mp4")] {
-        assert_eq!(
-            movie["mp4Sha256"],
-            pack::hash(&fs::read(root.join("gallery").join(file))?)
-        );
-    }
+    check_film_pair(&root, "edge73")?;
     validate_release_study(
         "MCFX_EDGE_STUDY",
         [
@@ -2587,6 +2637,81 @@ fn edge73_matches_five_capture_groups_and_two_renderers() -> Result<()> {
             ("echo", "edge_b", "edge_a"),
             ("reprise", "edge_c", "edge_b"),
         ],
-        "../../hui73-1.21.8.zip",
+        if root.join("edge/legacy/hui73-1.21.8.zip").is_file() {
+            "edge/legacy/hui73-1.21.8.zip"
+        } else {
+            "../../hui73-1.21.8.zip"
+        },
+    )
+}
+
+/// A visually different movie counts as a paired render only when the pack,
+/// camera and complete playback receipts match for all ten recording passes.
+fn check_film_pair(root: &Path, study: &str) -> Result<()> {
+    let vanilla: Value = serde_json::from_slice(&fs::read(root.join("film.json"))?)?;
+    let shader: Value = serde_json::from_slice(&fs::read(root.join("shader/film.json"))?)?;
+    for key in ["sha256", "view", "aim", "fps", "ticks"] {
+        assert_eq!(vanilla[key], shader[key]);
+    }
+    assert_eq!(vanilla["aim"], 3.15);
+    assert_ne!(vanilla["mp4Sha256"], shader["mp4Sha256"]);
+    // wings_film.py uses Python's json.dumps for the numeric [packets, requested] trace.
+    let encoded = serde_json::to_string(&vanilla["ticks"])?.replace(',', ", ");
+    let trace = pack::hash(encoded.as_bytes());
+    for (movie, suffix) in [(&vanilla, ""), (&shader, "-shader")] {
+        assert_eq!(
+            movie["mp4Sha256"],
+            pack::hash(&fs::read(
+                root.join(format!("gallery/{study}{suffix}.mp4"))
+            )?)
+        );
+        let passes = movie["passes"].as_array().unwrap();
+        assert_eq!(passes.len(), 10);
+        for (i, pass) in passes.iter().enumerate() {
+            assert_eq!(pass["plan"]["mode"], "exact");
+            assert_eq!(pass["plan"]["length"], 320);
+            assert_eq!(
+                pass["plan"]["shots"],
+                json!((i * 32..(i + 1) * 32).collect::<Vec<_>>())
+            );
+            assert_eq!(pass["markers"], 320);
+            assert_eq!(pass["traceSha256"], trace);
+            assert_eq!(pass["deployment"]["sourceSha256"], movie["sha256"]);
+            for field in ["x", "y", "z", "yaw", "pitch", "dimension", "gamemode"] {
+                assert_eq!(pass["camera"][field], vanilla["passes"][0]["camera"][field]);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn leap74_matches_five_capture_groups_and_two_renderers() -> Result<()> {
+    let Some(folder) = std::env::var_os("MCFX_LEAP_STUDY") else {
+        return Ok(());
+    };
+    let root = PathBuf::from(folder);
+    check_study_ledger(
+        &root,
+        &[
+            ("leap", 16),
+            ("practice", 24),
+            ("rush", 24),
+            ("echo", 24),
+            ("reprise", 24),
+        ],
+        "docs/playback-0740.json",
+    )?;
+    check_film_pair(&root, "leap74")?;
+    validate_release_study(
+        "MCFX_LEAP_STUDY",
+        [
+            ("leap", "yi74", "yue74"),
+            ("practice", "line74", "share74"),
+            ("rush", "fish_a", "fish_c"),
+            ("echo", "fish_b", "fish_a"),
+            ("reprise", "fish_c", "fish_b"),
+        ],
+        "../../yue74-1.21.8.zip",
     )
 }

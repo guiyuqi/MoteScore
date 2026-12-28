@@ -40,23 +40,13 @@ fn gui_only_from_blank_edge73() -> Result<()> {
 }
 
 #[test]
-fn edge73_welcome_shortcuts_open_editable_strokes_at_the_lesson_tick() -> Result<()> {
+fn edge73_examples_still_open_editable_strokes_at_the_lesson_tick() -> Result<()> {
     for (label, id, tick) in [
         ("墨境 · 回锋", "hui73", 232),
         ("一划", "hua73", 232),
         ("疏而不断", "thin73", 96),
     ] {
-        let ctx = Context::default();
-        let mut app = Studio::start(&ctx)?;
-        app.workflow(None)?;
-        let mut r = Session {
-            ctx,
-            app,
-            time: 0.,
-            log: vec![],
-        };
-        r.click(label);
-        r.draw(vec![]);
+        let r = motion41_session(flow::builtin_bytes(id)?)?;
         assert_eq!(r.app.doc["id"], id);
         assert_eq!(r.app.tick, tick);
         assert!(r.app.pen_open() && !r.app.dirty());

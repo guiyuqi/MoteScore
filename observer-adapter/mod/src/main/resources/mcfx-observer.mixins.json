@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.mcfx.observer.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ConnectionAccess", "NetworkMixin", "ParticleMixin", "ParticleAccess", "RenderMixin", "WindowMixin"],
+  "injectors": {"defaultRequire": 1}
+}

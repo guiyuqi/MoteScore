@@ -97,12 +97,14 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("hui73","墨境 · 回锋"),("hua73","一划"),("thin73","疏而不断")]{
+                            for (id,name) in [("yue74","墨境 · 跃鲤"),("yi74","一跃"),("line74","断线重连")]{
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                             ui.menu_button("更多习作…",|ui|{
                                 for (group,ids) in [
-                                    ("轮廓保真",&["hui73","hua73","thin73","tip73","loan73"][..]),
+                                    ("屏幕补笔",&["yue74","yi74","line74","dash74","share74"][..]),
+                                    ("点睛补笔",&["fish_a","fish_b","fish_c"]),
+                                    ("轮廓保真",&["hui73","hua73","thin73","tip73","loan73"]),
                                     ("点睛衡锋",&["edge_a","edge_b","edge_c"]),
                                     ("发射节奏",&["yan72","lue72","dash72","flick72","pace72"]),
                                     ("点睛节奏",&["swift_a","swift_b","swift_c"]),
