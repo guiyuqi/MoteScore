@@ -4,9 +4,9 @@ use super::material::Atlas;
 use crate::view::{Camera, V};
 use anyhow::Result;
 use eframe::egui::{self, Color32, Mesh, Rect, Vec2};
-use mcfx::effect::{CAPACITY, Effect, Site};
+use mcfx::effect::{CAPACITY, Effect, PROTECTED_INDEX, RELEASE_INDEX, Site, focus};
 use mcfx::particle::{Kind, Params};
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 
 mod readability;
 pub(super) use readability::Filter;
@@ -16,6 +16,7 @@ const HISTORY: usize = 160;
 #[derive(Default)]
 pub(super) struct Simulation {
     previous: Option<u32>,
+    cadence_compare: bool,
     batches: VecDeque<Batch>,
     visible: Vec<Live>,
     pub limited: bool,
@@ -224,21 +225,38 @@ impl Birth {
     }
 }
 impl Batch {
-    fn generate(effect: &Effect, tick: u32, limit: usize, age: usize) -> Result<Self> {
-        Ok(Self::from_sites(
-            &effect.frame(tick)?,
-            tick,
-            limit,
-            age,
-            |i| effect.original_index(tick, i) as u64,
-        ))
+    fn generate(
+        effect: &Effect,
+        tick: u32,
+        limit: usize,
+        age: usize,
+        cadence_compare: bool,
+    ) -> Result<Self> {
+        let sites = effect.frame(tick)?;
+        let mut body = cadence_compare.then(HashSet::new);
+        Ok(Self::from_sites(&sites, tick, limit, age, |i| {
+            let site = &sites[i];
+            // Cadence can shift every subsequent layer's frame offset. A
+            // protected contour point is still the same material point.
+            // Released samples, mounts and repeated trail indices retain
+            // their individual command seeds.
+            let point = site.index & !PROTECTED_INDEX;
+            if let Some(body) = &mut body
+                && point & RELEASE_INDEX == 0
+                && focus::track(point).is_none()
+                && body.insert((site.emitter, point))
+            {
+                return (layer_key(site.emitter) >> 1) ^ u64::from(point);
+            }
+            effect.original_index(tick, i) as u64
+        }))
     }
     fn from_sites(
         sites: &[Site<'_>],
         tick: u32,
         limit: usize,
         age: usize,
-        index: impl Fn(usize) -> u64,
+        mut index: impl FnMut(usize) -> u64,
     ) -> Self {
         let mut result = Self {
             ready: true,
@@ -289,12 +307,28 @@ impl Simulation {
         self.visible.len()
     }
     pub fn seek(&mut self, effect: &Effect, tick: u32, duration: u32, looping: bool) -> Result<()> {
+        self.seek_stroke(effect, tick, duration, looping, false)
+    }
+    pub(super) fn seek_stroke(
+        &mut self,
+        effect: &Effect,
+        tick: u32,
+        duration: u32,
+        looping: bool,
+        cadence_compare: bool,
+    ) -> Result<()> {
+        if self.cadence_compare != cadence_compare {
+            // F6 can switch modes while paused. Rebuild all surviving births
+            // even if the playhead did not move.
+            self.previous = None;
+            self.cadence_compare = cadence_compare;
+        }
         self.reconstruct(
             tick,
             duration,
             looping,
             |s| effect.lifetimes()[s as usize] as usize,
-            |s, n, age| Batch::generate(effect, s, n, age),
+            |s, n, age| Batch::generate(effect, s, n, age, cadence_compare),
         )
     }
     #[cfg(test)]
@@ -555,6 +589,44 @@ impl Simulation {
 mod tests {
     use super::*;
     use crate::studio::{BURST, ORRERY};
+    use serde_json::json;
+    #[test]
+    fn cadence_comparison_keeps_later_stroke_births_and_resets_on_toggle() -> Result<()> {
+        let stroke = json!({
+            "id":"ink",
+            "schedule":{"type":"repeating","start_tick":1,"end_tick":40,"interval_ticks":3},
+            "output":{"particle":"minecraft:dust","config":{"color":{"const":[1,1,1]},"scale":{"const":0.8}}},
+            "source":{"type":"generator","kind":"ink_stroke","settings":{"points":[[0,0,0],[8,0,0]],"count":9}}
+        });
+        let mut doc = json!({
+            "format":"mc-particle-effect","id":"pair","schema_version":1,"minecraft_version":"1.21.8",
+            "timeline":{"duration_ticks":40,"loop":false},"emitters":[stroke,stroke]
+        });
+        doc["emitters"][1]["id"] = json!("fixed");
+        let raw = Effect::parse(&serde_json::to_vec(&doc)?)?;
+        doc["emitters"][0]["cadence"] = json!({"mode":"uniform","window":39,"alive_limit":1024});
+        let adjusted = Effect::parse(&serde_json::to_vec(&doc)?)?;
+        assert!(adjusted.frame(1)?.len() < raw.frame(1)?.len());
+        let mut left = Simulation::default();
+        let mut right = Simulation::default();
+        let mut ordinary = Simulation::default();
+        ordinary.seek(&adjusted, 2, 40, false)?;
+        right.seek(&adjusted, 2, 40, false)?;
+        left.seek_stroke(&raw, 2, 40, false, true)?;
+        right.seek_stroke(&adjusted, 2, 40, false, true)?;
+        let fixed = |p: &&Live| p.tag.layer == layer_key("fixed");
+        let before: Vec<_> = left.visible.iter().filter(fixed).collect();
+        let after: Vec<_> = right.visible.iter().filter(fixed).collect();
+        assert_eq!(before.len(), 9);
+        assert_eq!(before, after);
+        assert_ne!(
+            after,
+            ordinary.visible.iter().filter(fixed).collect::<Vec<_>>()
+        );
+        right.seek(&adjusted, 2, 40, false)?;
+        assert_eq!(right.visible, ordinary.visible);
+        Ok(())
+    }
     #[test]
     fn seeking_reconstructs_history_across_wrap_and_decay() -> Result<()> {
         for src in [BURST, ORRERY] {

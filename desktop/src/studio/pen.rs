@@ -15,6 +15,7 @@ use mcfx::effect::{
 };
 use serde_json::{Value, json};
 
+pub(super) mod cadence;
 mod inspector;
 mod lane;
 mod pointer;
@@ -46,14 +47,16 @@ enum Page {
     Style,
     Write,
     Temporal,
+    Cadence,
     Asset,
 }
 
-const PAGES: [(Page, &str); 5] = [
+const PAGES: [(Page, &str); 6] = [
     (Page::Shape, "造型"),
     (Page::Style, "笔形"),
     (Page::Write, "书写"),
     (Page::Temporal, "采样"),
+    (Page::Cadence, "节奏"),
     (Page::Asset, "画笔库"),
 ];
 
@@ -73,6 +76,7 @@ pub(super) struct Panel {
     key: usize,
     protect: f64,
     mark: temporal::Tool,
+    erase_rhythm: bool,
     stagger: u32,
     gesture: Option<pointer::Gesture>,
     timing: Option<lane::Drag>,
@@ -205,8 +209,11 @@ impl Panel {
     pub(super) fn sampling(&mut self) {
         self.page = Page::Temporal;
     }
+    pub(super) fn rhythm(&mut self) {
+        self.page = Page::Cadence;
+    }
     fn marking(&self) -> bool {
-        self.mode == Mode::Edit && self.page == Page::Temporal
+        self.mode == Mode::Edit && matches!(self.page, Page::Temporal | Page::Cadence)
     }
     #[cfg(test)]
     pub(super) fn preview(&mut self, page: &str) {
@@ -214,6 +221,7 @@ impl Panel {
             "style" => Page::Style,
             "write" => Page::Write,
             "temporal" => Page::Temporal,
+            "cadence" => Page::Cadence,
             "asset" => Page::Asset,
             _ => Page::Shape,
         };
@@ -297,6 +305,29 @@ impl Studio {
                 }
             }
         }
+        if let Some(report) = self.effect.cadence_report()
+            && let Some((_, i)) = rows
+                .iter()
+                .enumerate()
+                .filter_map(|(i, l)| {
+                    if l["source"]["kind"] != KIND {
+                        return None;
+                    }
+                    let k = report.layer(l["id"].as_str()?)?;
+                    let row = k.frames.get(tick as usize)?;
+                    row.active.then_some((
+                        (
+                            row.after > 0,
+                            k.empty_before.saturating_sub(k.empty_after),
+                            std::cmp::Reverse(i),
+                        ),
+                        i,
+                    ))
+                })
+                .max()
+        {
+            self.selected = i;
+        }
         self.open_pen();
         self.jump(tick);
         true
@@ -319,7 +350,7 @@ impl Studio {
         if self.doc["emitters"][self.selected]["source"]["kind"] == KIND {
             self.pen.mode = Mode::Edit;
         }
-        self.message = "书写笔 · 画笔落笔，修线改形，采样标记保护和留白 · 按住空格拖动平移".into();
+        self.message = "书写笔 · 采样控制落点，节奏分配发射时刻 · 按住空格拖动平移".into();
     }
 
     pub(super) fn pen_ribbon(&mut self, ui: &mut Ui) {
@@ -384,8 +415,9 @@ impl Studio {
                 self.running = false;
             }
         });
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 5.;
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.;
+            ui.spacing_mut().button_padding.x = 3.;
             for (page, title) in PAGES {
                 if hit(
                     ui.selectable_value(&mut self.pen.page, page, title),

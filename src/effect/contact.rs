@@ -1,7 +1,7 @@
 //! Bake physical probes from material coordinates once, before visual selection.
 //! Only deterministic motion participates. Client sprites are never queried.
 use super::{
-    CHILD_INDEX, Effect, Kind, Params, ParticleIR, SiteCounts, Vec3,
+    CHILD_INDEX, Effect, Kind, MaterialSlot, Params, ParticleIR, SiteCounts, Vec3,
     array::{cross, dot},
     kinematics::{delta, norm},
 };
@@ -210,7 +210,8 @@ pub(super) struct Dot {
 }
 pub(super) struct Plan {
     pub rows: Vec<Vec<Dot>>,
-    pub material: HashMap<u32, Vec<usize>>,
+    pub material: HashMap<u32, Vec<MaterialSlot>>,
+    pub cadence_locks: HashSet<(usize, u32)>,
     report: Report,
     simulation: Option<independent::Report>,
     program: Program,
@@ -572,6 +573,15 @@ impl Effect {
         }
         let mut material = HashMap::new();
         let mut rows = visuals::bake(self, &program, &mut report, &changes, &mut material)?;
+        // A modified probe may be invisible on the authored schedule. A new
+        // pulse there would still bind to the surface or vanish on contact.
+        let mut cadence_locks = HashSet::new();
+        for &(layer, _, tick) in changes.keys() {
+            if self.emitters[layer].adaptive() {
+                cadence_locks.insert((layer, tick));
+            }
+        }
+        drop(changes);
         let simulation = if program.simulation.is_some()
             || program.surfaces.iter().any(|s| s.design.is_some())
         {
@@ -593,6 +603,7 @@ impl Effect {
         };
         self.contacts = Some(Plan {
             material,
+            cadence_locks,
             rows,
             report,
             simulation,

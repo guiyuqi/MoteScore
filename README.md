@@ -4,13 +4,23 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.71.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.72.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.71.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.72.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.72 · 自适应发射与运动连续性
+
+打开「发射节奏」里的「一线疾行」，按 F6 进入「笔迹检查」，打开「原排程对照」。在第 100 刻附近慢放，左侧每三刻一批，右侧把同一批点分到相邻时刻。按 Esc 回到「书写笔」的「节奏」页，沿线拖出一段需要保留的轮廓。
+
+用「墨境 · 燕回」和「墨境 · 一掠」比较同一个俯冲动作的两种密度。再打开「点睛节奏」的三版鱼，在第 254 刻比较原排程、匀时和随势。三件作品都是单刻最多 42 条、全程 4,546 条粒子命令。
+
+[节奏与保护段](docs/CADENCE.md) · [从空白重做八件作品](examples/SWIFT72.md) · [编译与分析](docs/CADENCE-ENGINE.md) · [播放记录](docs/playback-0720.json)
+
+![燕回左翼的笔触和发射节奏](docs/images/swift72.png)
 
 ## 0.71 · 让相邻几刻的彩尘连成一笔
 

@@ -639,6 +639,23 @@ impl Panel {
             Page::Style => style(self, ui, &mut s.style),
             Page::Write => write(self, app, ui, &mut s, duration),
             Page::Temporal => temporal::inspect(self, app, ui, &mut s),
+            Page::Cadence => {
+                if self.mode == Mode::Draw {
+                    ui.small("先画一笔，再选「编辑已有」设置发射节奏。");
+                } else {
+                    let row = &mut app.doc["emitters"][app.selected];
+                    if let Some(t) = cadence::panel(
+                        ui,
+                        row,
+                        &app.effect,
+                        app.tick,
+                        duration,
+                        Some(&mut self.erase_rhythm),
+                    ) {
+                        app.jump(t);
+                    }
+                }
+            }
             Page::Asset => {
                 let mut preset = json!(s.style);
                 if pen_assets::library(app, ui, &mut self.shelf, &mut preset)

@@ -15,6 +15,7 @@ mod pattern;
 pub mod physics;
 pub use array::LayerMap;
 use array::{Modifier, Placement};
+pub mod cadence;
 pub mod contact;
 mod emission;
 pub mod finish;
@@ -83,6 +84,7 @@ struct Timeline {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Emitter {
+    cadence: Option<Box<cadence::Settings>>,
     finish: Option<finish::Layer>,
     #[serde(default)]
     copies: Vec<rig::Instance>,
@@ -242,6 +244,7 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    rhythm: Option<Box<cadence::Report>>,
     temporal: stroke::TemporalPlan,
     contacts: Option<contact::Plan>,
     focus: Option<focus::Plan>,
@@ -267,6 +270,8 @@ pub struct Effect {
     pub closed_path: bool,
 }
 struct EmitterIR {
+    cadence: Option<Box<cadence::Settings>>,
+    pulses: Option<cadence::Pulses>,
     brush_signature: String,
     accents: Option<skeleton::plume::Plan>,
     finish: Option<finish::Layer>,
@@ -288,7 +293,14 @@ struct EmitterIR {
 }
 impl EmitterIR {
     fn selection(&self, tick: u32) -> Selection {
+        if let Some(slots) = self.pulses.as_ref().and_then(|p| p.get(&tick)) {
+            return Selection::scheduled(slots, self.placement.copies() as usize);
+        }
         self.select_material(tick, true)
+    }
+    // Physics, contacts, relay and detachment always retain the authored clock.
+    fn paints(&self, tick: u32) -> bool {
+        self.schedule.hits(tick) || self.pulses.as_ref().is_some_and(|p| p.contains_key(&tick))
     }
     fn select_material(&self, tick: u32, visual: bool) -> Selection {
         if let Some(stroke) = &self.geometry.stroke {
@@ -340,6 +352,13 @@ pub struct Site<'a> {
     pub position: Vec3,
     pub dust: ParticleIR,
 }
+/// Surviving source sites count toward cadence even when a contact owns
+/// their pose or appearance. Only untouched sites can move within a stroke.
+#[derive(Clone, Copy)]
+struct MaterialSlot {
+    ordinal: usize,
+    edited: bool,
+}
 pub(crate) fn valid_id(s: &str) -> bool {
     (1..=48).contains(&s.len())
         && s.bytes()
@@ -359,6 +378,9 @@ impl Emitter {
                 start_tick < end_tick && end_tick <= duration && interval_ticks > 0,
                 "invalid schedule"
             ),
+        }
+        if let Some(settings) = &self.cadence {
+            settings.validate(duration)?;
         }
         let out = self.output;
         let kind = Kind::find(&out.particle)
@@ -508,6 +530,8 @@ impl Emitter {
             f.validate()?;
         }
         let mut ir = EmitterIR {
+            cadence: self.cadence,
+            pulses: None,
             brush_signature: if geometry.stroke.is_some() {
                 // Preserve painted arc addresses across changes in point budget.
                 format!("arc.v1.{}", placement.copies())
@@ -549,6 +573,13 @@ impl Emitter {
 
 impl Effect {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
+        let original = Self::evaluate(bytes, None)?;
+        if original.emitters.iter().any(|e| e.adaptive()) {
+            return cadence::compile(bytes, original);
+        }
+        Ok(original)
+    }
+    fn evaluate(bytes: &[u8], plan: Option<&cadence::Plan>) -> Result<Self> {
         let mut doc: Document =
             serde_json::from_slice(bytes).context("invalid or unsupported Schema 1 document")?;
         ensure!(
@@ -756,6 +787,7 @@ impl Effect {
             total: loads.iter().sum(),
         };
         let mut effect = Self {
+            rhythm: None,
             temporal: Default::default(),
             contacts: None,
             focus: None,
@@ -785,6 +817,9 @@ impl Effect {
         effect.prepare_formations()?;
         effect.prepare_stays(&mut loads)?;
         effect.prepare_events(&mut loads)?;
+        if let Some(plan) = plan {
+            effect.install_cadence(plan, &mut loads);
+        }
         if let Some(p) = doc.contacts {
             effect.prepare_contacts(p)?;
         }
@@ -1087,6 +1122,22 @@ impl Effect {
         }
         self.base_frame(tick, optimized, None, &[], &[], None)
     }
+    /// Source ordinals that survived contacts and can be matched after focus
+    /// grading. Detached trails and event children may reuse a material index.
+    fn material_frame(&self, t: u32) -> Result<(Vec<Site<'_>>, Vec<MaterialSlot>)> {
+        if let Some(contact) = &self.contacts {
+            let Some(ordinals) = contact.material.get(&t) else {
+                return Ok((vec![], vec![]));
+            };
+            return Ok((self.raw_frame(t, true)?, ordinals.clone()));
+        }
+        let mut direct = vec![];
+        let mut frame = self.base_frame(t, true, None, &[], &[], Some(&mut direct))?;
+        if let Some(focus) = &self.focus {
+            focus.apply(t, &mut frame, true)
+        }
+        Ok((frame, direct))
+    }
     fn base_frame(
         &self,
         tick: u32,
@@ -1094,7 +1145,7 @@ impl Effect {
         changes: Option<&contact::Changes>,
         takeover: &[usize],
         hidden: &[usize],
-        mut material: Option<&mut Vec<usize>>,
+        mut material: Option<&mut Vec<MaterialSlot>>,
     ) -> Result<Vec<Site<'_>>> {
         let limit = if optimized { 65536 } else { 16384 };
         ensure!(tick < self.duration, "tick outside timeline");
@@ -1103,14 +1154,10 @@ impl Effect {
         for (layer, r) in self.emitters.iter().enumerate() {
             // Apply only to material sites, never detached particles that
             // carry the same source index (e.g. trail history).
-            let keep = |site: &mut Site<'_>| -> Result<bool> {
-                if let Some(c) = changes.and_then(|edits| {
+            let change = |site: &Site<'_>| {
+                changes.and_then(|edits| {
                     edits.get(&(layer, (site.index & !PROTECTED_INDEX) as usize, tick))
-                }) && !c.apply(site, offset)?
-                {
-                    return Ok(false);
-                }
-                Ok(true)
+                })
             };
             let from = sites.len();
             if !takeover.contains(&layer) {
@@ -1133,9 +1180,12 @@ impl Effect {
                         position: kinematics::delta(d.position, offset),
                         dust: r.finish.map_or(d.dust, |f| f.paint(d.dust)),
                     };
-                    if keep(&mut site)? {
-                        sites.push(site);
+                    if let Some(c) = change(&site)
+                        && !c.apply(&mut site, offset)?
+                    {
+                        continue;
                     }
+                    sites.push(site);
                 }
                 continue;
             }
@@ -1151,7 +1201,7 @@ impl Effect {
                 }
                 continue;
             }
-            if hidden.contains(&layer) || !r.show_source() || !r.schedule.hits(tick) {
+            if hidden.contains(&layer) || !r.show_source() || !r.paints(tick) {
                 continue;
             }
             let len = r.geometry.samples.len();
@@ -1225,20 +1275,25 @@ impl Effect {
                     {
                         site.index |= PROTECTED_INDEX;
                     }
-                    if keep(&mut site)? {
-                        // Detached trails can reuse a contour index. Only
-                        // untouched material may take a temporal position.
-                        if let Some(ids) = material.as_mut()
-                            && let Some(pen) = &r.geometry.stroke
-                            && pen.temporal_enabled()
-                            && changes.is_none_or(|edits| {
-                                !edits.contains_key(&(layer, index_id as usize, tick))
-                            })
-                        {
-                            ids.push(sites.len());
-                        }
-                        sites.push(site);
+                    let edit = change(&site);
+                    if let Some(c) = edit
+                        && !c.apply(&mut site, offset)?
+                    {
+                        continue;
                     }
+                    if let Some(ids) = material.as_mut()
+                        && (r.adaptive()
+                            || r.geometry
+                                .stroke
+                                .as_ref()
+                                .is_some_and(|pen| pen.temporal_enabled()))
+                    {
+                        ids.push(MaterialSlot {
+                            ordinal: sites.len(),
+                            edited: edit.is_some(),
+                        });
+                    }
+                    sites.push(site);
                 }
             }
             if let Some(f) = r.finish {

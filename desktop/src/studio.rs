@@ -79,6 +79,11 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "yan72" | "lue72" => Some(232),
+        "dash72" => Some(101),
+        "flick72" => Some(108),
+        "pace72" => Some(85),
+        "swift_a" | "swift_b" | "swift_c" | "swift_d" => Some(253),
         "xing71" => Some(212),
         "lv71" => Some(132),
         "lan_a" | "lan_b" | "lan_c" | "lan70" => Some(206),
@@ -865,7 +870,9 @@ impl Studio {
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
         if self.preview_pen(pen_preview(&self.workspace.id)) {
-            if let Some(layer) = self.doc["emitters"].get(self.selected)
+            if self.effect.cadence_report().is_some() {
+                self.pen.rhythm();
+            } else if let Some(layer) = self.doc["emitters"].get(self.selected)
                 && layer["source"]["settings"]["temporal"].is_object()
             {
                 self.pen.sampling();
@@ -1647,6 +1654,19 @@ impl Studio {
                 for tr in [Track::Translation, Track::Rotation, Track::Scale] {
                     if tr.edit(ui, r, self.tick) {
                         self.running = false;
+                    }
+                }
+                if !path
+                    && (r["output"]["particle"] == "minecraft:dust" || r.get("cadence").is_some())
+                {
+                    let jump = ui
+                        .collapsing("发射节奏", |ui| {
+                            pen::cadence::panel(ui, r, &self.effect, self.tick, duration, None)
+                        })
+                        .body_returned
+                        .flatten();
+                    if let Some(t) = jump {
+                        self.jump(t);
                     }
                 }
             }

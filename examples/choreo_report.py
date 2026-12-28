@@ -136,7 +136,18 @@ CLOUD_TITLES = dict(xing71='墨境 · 行云', lv71='墨境 · 一缕',
                     lan_a='幽兰 · 原版', lan_b='幽兰 · 连笔', lan_c='幽兰 · 凝墨',
                     join71='连点成线', gap71='疏密有间', edge71='动中留锋',
                     dian_c=PEN_TITLES['dian_c'], rush_b='点睛 · 交错', rush_c='点睛 · 运动补偿')
-TIMED_STUDIES = {"cloud71", "pen70", "blossom", "twins65", "lantern66", "stream67", "ink68", "brush69"}
+# Repeat the fast turn three times. Rotate the order to avoid systematically
+# putting one version into the first slot after a deployment.
+SWIFT = [('swift', ('yan72', 'lue72')),
+         ('practice', ('dash72', 'flick72', 'pace72')),
+         ('rush', ('swift_a', 'swift_b', 'swift_c')),
+         ('echo', ('swift_b', 'swift_c', 'swift_a')),
+         ('reprise', ('swift_c', 'swift_a', 'swift_b'))]
+# Secondary comparison prompted by the first rotation. Never mix it into
+# the predeclared three-way study, even where the input hashes are identical.
+CONTOUR = [('guard', ('swift_a','swift_c','swift_d')),
+           ('reverse', ('swift_d','swift_c','swift_a'))]
+TIMED_STUDIES = {"swift72", "cloud71", "pen70", "blossom", "twins65", "lantern66", "stream67", "ink68", "brush69"}
 
 
 def contact_resume(directory, archive):
@@ -242,15 +253,15 @@ def blossom_probe(raw, pack):
             raise ValueError("主线程逐刻计时或命令计数与服务端标记不一致")
 
 
-def contact_samples(archive, group, *, timeline=False, probe=False):
+def contact_samples(archive, group, *, timeline=False, probe=False, shot_count=27):
     """Use the same exact pass as the gallery PNG for every displayed count."""
     with ZipFile(archive) as z:
         plan = json.loads(z.read("plan.json"))
         if plan["version"] != "1.21.8" or plan["lighting"] != "studio" or plan["aim"] != 3.15:
             raise ValueError("接触实测版本、灯光或瞄准高度不同")
-        if timeline and (len(plan["shots"]) != 27 or plan["shots"] != sorted(set(plan["shots"]))
+        if timeline and (len(plan["shots"]) != shot_count or plan["shots"] != sorted(set(plan["shots"]))
                          or plan["shots"][0] < 0 or plan["shots"][-1] >= plan["length"]):
-            raise ValueError("采样画面须有 27 个按时间排列且不重复的刻")
+            raise ValueError(f"采样画面须有 {shot_count} 个按时间排列且不重复的刻")
         for key, item, pack in zip("ABC", group["ids"], plan["packs"]):
             expected = None
             for view in VIEWS:

@@ -1,0 +1,445 @@
+//! Redistribute visual births inside a bounded time span. The reference pass
+//! measures the complete authored effect. Candidates are re-admitted through
+//! contact, focus, lifetime grading and temporal placement before acceptance.
+use super::{Effect, EmitterIR, Schedule, SiteCounts};
+use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, sync::Arc};
+mod motion;
+mod schedule;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    #[default]
+    Fixed,
+    Uniform,
+    Motion,
+    Smart,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Settings {
+    pub mode: Mode,
+    /// Half-open time interval. A zero end follows the duration.
+    pub start: u32,
+    pub end: u32,
+    pub window: u32,
+    pub minimum: usize,
+    pub sensitivity: f64,
+    pub contour: f64,
+    pub afterglow: f64,
+    pub lock_total: bool,
+    pub lock_peak: bool,
+    /// Zero inherits the visual budget, or the reference peak if unset.
+    pub alive_limit: u32,
+    /// Each boundary starts a new, independently funded section.
+    pub boundaries: Vec<u32>,
+    /// Protected closed intervals in bind-space arc length.
+    pub pins: Vec<[f64; 2]>,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            mode: Mode::Fixed,
+            start: 0,
+            end: 0,
+            window: 32,
+            minimum: 2,
+            sensitivity: 0.6,
+            contour: 0.38,
+            afterglow: 0.65,
+            lock_total: true,
+            lock_peak: true,
+            alive_limit: 0,
+            boundaries: vec![],
+            pins: vec![],
+        }
+    }
+}
+impl Settings {
+    pub fn validate(&self, duration: u32) -> Result<()> {
+        ensure!(
+            self.start < self.until(duration) && self.end <= duration,
+            "发射节奏区间须在作品时间轴内，结束需晚于起点"
+        );
+        ensure!(
+            (2..=256).contains(&self.window)
+                && (1..=2048).contains(&self.minimum)
+                && self.alive_limit <= 16384
+                && [self.contour, self.sensitivity, self.afterglow]
+                    .into_iter()
+                    .all(|x| (0.0..=1.).contains(&x)),
+            "节奏窗口 2–256 刻，轮廓保底 1–2048 点，在场上限 0–16384，权重 0–1"
+        );
+        ensure!(
+            self.boundaries.len() <= 128
+                && self.boundaries.iter().all(|&t| t < duration)
+                && self.boundaries.windows(2).all(|w| w[0] < w[1]),
+            "隔断刻需升序、不重复且在时间轴内，最多 128 处"
+        );
+        ensure!(
+            self.pins.len() <= 64 && self.pins.iter().all(|&[a, b]| 0. <= a && a < b && b <= 1.),
+            "轮廓保护最多 64 段，需满足 0 ≤ 起点 < 终点 ≤ 1"
+        );
+        Ok(())
+    }
+    fn until(&self, duration: u32) -> u32 {
+        if self.end == 0 { duration } else { self.end }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct Frame {
+    pub active: bool,
+    pub speed: f64,
+    pub turn: f64,
+    pub before: u32,
+    pub after: u32,
+    /// Material travel since this layer's most recent emission, in blocks.
+    pub lag_before: f64,
+    pub lag_after: f64,
+    /// Predicted share of recent, stale births outside the current line.
+    pub ghost_before: f64,
+    pub ghost_after: f64,
+}
+#[derive(Debug, Default, Serialize)]
+pub struct Layer {
+    pub id: String,
+    pub mode: Mode,
+    pub frames: Vec<Frame>,
+    pub peaks: Vec<u32>,
+    pub worst: u32,
+    pub empty_before: u32,
+    pub empty_after: u32,
+    pub borrowed: usize,
+    pub note: String,
+}
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct Budget {
+    pub total: usize,
+    pub peak: usize,
+    pub alive: u64,
+    pub events: usize,
+}
+impl Budget {
+    fn measure(fx: &Effect) -> Result<Self> {
+        let c = fx.counts;
+        let alive = fx
+            .source_profile()
+            .context("发射分析超过逐刻预算上限")?
+            .iter()
+            .map(|p| p.alive())
+            .max()
+            .unwrap_or_default();
+        Ok(Self {
+            total: c.total,
+            peak: c.peak,
+            alive,
+            events: c.events,
+        })
+    }
+}
+
+#[derive(Debug, Default, Serialize)]
+pub struct Report {
+    pub before: Budget,
+    pub after: Budget,
+    pub alive_limit: u64,
+    pub layers: Vec<Layer>,
+    pub warning: String,
+}
+impl Report {
+    pub fn layer(&self, id: &str) -> Option<&Layer> {
+        self.layers.iter().find(|e| e.id == id)
+    }
+}
+
+pub(super) type Pulses = Arc<BTreeMap<u32, Vec<usize>>>;
+pub(super) type Plan = BTreeMap<String, Pulses>;
+struct Block {
+    id: String,
+    start: u32,
+    end: u32,
+    borrowed: usize,
+    rows: BTreeMap<u32, Vec<usize>>,
+}
+impl EmitterIR {
+    pub(super) fn adaptive(&self) -> bool {
+        self.cadence.as_ref().is_some_and(|p| p.mode != Mode::Fixed)
+    }
+    fn incompatible(&self) -> Option<&'static str> {
+        match self.schedule {
+            Schedule::Once { .. } => Some("单次发射保留原刻"),
+            Schedule::Repeating {
+                interval_ticks: 1, ..
+            } => Some("已经逐刻发射，无需补刻"),
+            _ if self.path.is_some() || self.accents.is_some() || !self.show_source() => {
+                Some("轨迹、挂点和隐藏来源保留原排程")
+            }
+            _ if !self.relay.lent.is_empty() || !self.relay.floors.is_empty() => {
+                Some("接力中的图层保留原排程")
+            }
+            _ if !self.dust.kind.dust()
+                || self.dust.count != 1
+                || self.dust.delta != [0.; 3]
+                || self.dust.speed != 0. =>
+            {
+                Some("仅调整单点静止彩尘，保留原生散射")
+            }
+            _ => None,
+        }
+    }
+}
+
+impl Effect {
+    /// The baked source plan, before any optional export-quality filtering.
+    pub fn cadence_report(&self) -> Option<&Report> {
+        self.rhythm.as_deref()
+    }
+
+    pub(super) fn install_cadence(&mut self, plan: &Plan, loads: &mut [usize]) {
+        for e in &mut self.emitters {
+            if let Some(rows) = plan.get(&e.id) {
+                for (&t, v) in rows.iter() {
+                    if e.schedule.hits(t) {
+                        loads[t as usize] -= e.selection(t).total;
+                    }
+                    loads[t as usize] += v.len() * e.placement.copies() as usize;
+                }
+                e.pulses = Some(rows.clone());
+            }
+        }
+        self.counts = SiteCounts {
+            total: loads.iter().sum(),
+            peak: *loads.iter().max().unwrap(),
+            events: loads.iter().filter(|&&n| n > 0).count(),
+        };
+    }
+}
+
+/// A layer's total cost includes trails and secondary births. Those still
+/// count against the global cap, but can neither fund a split nor fill a
+/// missing stroke. Compute the material-only histories in a single pass.
+fn admissions(fx: &Effect) -> Result<BTreeMap<&str, Vec<u32>>> {
+    let mut result = BTreeMap::new();
+    let mut mixed = BTreeMap::new();
+    for e in fx
+        .emitters
+        .iter()
+        .filter(|e| e.adaptive() && e.incompatible().is_none())
+    {
+        if fx.contacts.is_some() || e.stream.is_some() {
+            mixed.insert(e.id.as_str(), vec![0; fx.duration as usize]);
+        } else {
+            let profile = fx.layer_profile(&e.id).context("图层负载超出分析上限")?;
+            result.insert(
+                e.id.as_str(),
+                profile.iter().map(|l| l.commands as u32).collect(),
+            );
+        }
+    }
+    if !mixed.is_empty() {
+        for t in 0..fx.duration {
+            let (sites, direct) = fx.material_frame(t)?;
+            for (out, site) in sites.into_iter().enumerate() {
+                if let Some(row) = mixed.get_mut(site.emitter)
+                    && direct
+                        .binary_search_by_key(&fx.focus_origin(t, out), |s| s.ordinal)
+                        .is_ok()
+                {
+                    row[t as usize] += 1;
+                }
+            }
+        }
+        result.append(&mut mixed);
+    }
+    Ok(result)
+}
+
+pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
+    ensure!(
+        original.duration as usize * original.emitters.len() <= 1_000_000
+            && original.counts.within_limits(),
+        "自适应发射需要可导出的原排程，请缩短作品或减少图层与点数"
+    );
+    let before = Budget::measure(&original)?;
+    let vision = original.focus.as_ref().and_then(|f| f.vision.as_ref());
+    let inherited = vision.map_or(0, |v| v.p.budget as u64);
+    let limit = if inherited == 0 {
+        before.alive
+    } else {
+        inherited
+    };
+    let mut report = Report {
+        before,
+        after: before,
+        alive_limit: u64::MAX,
+        ..Default::default()
+    };
+    let mut peak = false;
+    let mut total = false;
+    let mut blocks = vec![];
+    let mut loads: Vec<_> = original
+        .source_profile()
+        .unwrap()
+        .iter()
+        .map(|p| p.commands as usize)
+        .collect();
+    let mut remaining = 4_000_000usize;
+    let mut analysis = Vec::new();
+    let admitted = admissions(&original)?;
+    for e in original.emitters.iter().filter(|e| e.adaptive()) {
+        let c = e.cadence.as_ref().unwrap();
+        peak |= c.lock_peak;
+        total |= c.lock_total;
+        report.alive_limit = report.alive_limit.min(if c.alive_limit == 0 {
+            limit
+        } else {
+            u64::from(c.alive_limit)
+        });
+    }
+    let cap = if peak { before.peak } else { 16384 };
+    for (index, e) in original
+        .emitters
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.adaptive())
+    {
+        let cfg = e.cadence.as_ref().unwrap();
+        let mut layer = Layer {
+            id: e.id.clone(),
+            mode: cfg.mode,
+            ..Default::default()
+        };
+        if let Some(note) = e.incompatible() {
+            layer.note = note.into();
+            report.layers.push(layer);
+            analysis.push(vec![]);
+            continue;
+        }
+        let (metrics, planned) = schedule::build(
+            &original,
+            index,
+            cfg,
+            &admitted[e.id.as_str()],
+            &mut loads,
+            cap,
+            &mut remaining,
+        )?;
+        if planned.is_empty() {
+            layer.note = "保留原节奏。请检查速度、隔断、轮廓保底和峰值余量".into();
+        }
+        layer.frames = metrics.iter().map(|m| m.frame).collect();
+        blocks.extend(planned);
+        analysis.push(metrics);
+        report.layers.push(layer);
+    }
+
+    // Try the full arrangement, then remove only windows that contributed
+    // to a violation. No rejected candidate is ever exposed to a caller.
+    let mut accepted = None;
+    for _ in 0..4 {
+        if blocks.is_empty() {
+            break;
+        }
+        let mut plan = Plan::new();
+        for b in &blocks {
+            Arc::make_mut(plan.entry(b.id.clone()).or_default()).extend(b.rows.clone());
+        }
+        // A candidate can cross a subsystem limit (e.g. temporal sampling)
+        // before we can inspect its final costs. Keep the validated source.
+        let candidate = Effect::evaluate(bytes, Some(&plan)).and_then(|trial| {
+            let cost = Budget::measure(&trial)?;
+            Ok((trial, cost))
+        });
+        let (trial, cost) = match candidate {
+            Ok(pair) => pair,
+            Err(error) => {
+                report.warning = format!("调配方案不可用，{error:#}");
+                break;
+            }
+        };
+        let mut bad = vec![];
+        let excess = total && cost.total > before.total;
+        if cost.peak > cap || cost.alive > report.alive_limit {
+            for (t, row) in trial.source_profile().unwrap().iter().enumerate() {
+                if row.commands as usize > cap || row.alive() > report.alive_limit {
+                    bad.push(t as u32);
+                }
+            }
+        }
+        if bad.is_empty() && !excess && trial.counts.within_limits() {
+            report.after = cost;
+            accepted = Some(trial);
+            break;
+        }
+        report.warning = if excess {
+            "焦点筛选后超出全程命令上限"
+        } else if cost.peak > cap {
+            "超出单刻峰值"
+        } else if cost.alive > report.alive_limit {
+            "超出预计在场上限"
+        } else {
+            "超出原版导出上限"
+        }
+        .into();
+        if bad.is_empty() {
+            break;
+        }
+        let n = blocks.len();
+        blocks.retain(|b| {
+            !bad.iter().any(|&t| {
+                let age = if original.looping {
+                    (t + original.duration - b.start) % original.duration
+                } else {
+                    t.wrapping_sub(b.start)
+                };
+                age < b.end - b.start + 160
+            })
+        });
+        if blocks.len() == n {
+            break;
+        }
+    }
+    if accepted.is_none() {
+        blocks.clear();
+    }
+    if before.alive > report.alive_limit && accepted.is_none() {
+        report.warning = format!(
+            "原排程预计在场 {} 已超过上限 {}，保留原排程",
+            before.alive, report.alive_limit
+        );
+    } else if !report.warning.is_empty() {
+        report.warning.push_str(if accepted.is_some() {
+            "，已撤回受影响窗口"
+        } else {
+            "，已退回原排程"
+        });
+    }
+    drop(admitted);
+    let mut result = accepted.unwrap_or(original);
+    let admitted = admissions(&result)?;
+    for (l, samples) in report.layers.iter_mut().zip(analysis) {
+        if samples.is_empty() {
+            continue;
+        }
+        let after = &admitted[l.id.as_str()];
+        for (f, load) in l.frames.iter_mut().zip(after) {
+            f.after = *load;
+        }
+        l.borrowed = blocks
+            .iter()
+            .filter(|b| b.id == l.id)
+            .map(|b| b.borrowed)
+            .sum();
+        motion::summarize(
+            l,
+            &samples,
+            result.focus.as_ref().and_then(|f| f.vision.as_ref()),
+        );
+    }
+    result.rhythm = Some(Box::new(report));
+    Ok(result)
+}

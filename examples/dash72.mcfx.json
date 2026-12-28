@@ -1,0 +1,210 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 120,
+        "contour": 0.28,
+        "mode": "uniform",
+        "window": 36
+      },
+      "id": "dash",
+      "label": "行笔",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.72
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 234,
+        "interval_ticks": 3,
+        "start_tick": 2,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 12,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.9,
+              0.0,
+              0.0
+            ],
+            [
+              -1.4,
+              0.28,
+              0.0
+            ],
+            [
+              0.8,
+              0.03,
+              0.0
+            ],
+            [
+              2.9,
+              0.0,
+              0.0
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.1,
+                  0.47,
+                  0.84
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.07,
+                  0.72,
+                  0.94
+                ]
+              ],
+              [
+                1,
+                [
+                  0.82,
+                  0.99,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.87
+              ],
+              [
+                0.28,
+                1.18
+              ],
+              [
+                0.72,
+                0.91
+              ],
+              [
+                1,
+                0.48
+              ]
+            ],
+            "name": "行笔",
+            "scatter": 0.009,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.28,
+                0.14
+              ],
+              [
+                0.68,
+                0.08
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "mode": "smart"
+          },
+          "write": {
+            "duration": 25,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 167,
+            "start": 2,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 22,
+              "value": [
+                0.0,
+                1.2,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 58,
+              "value": [
+                0.0,
+                4.9,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 89,
+              "value": [
+                0.0,
+                4.7,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 111,
+              "value": [
+                0.0,
+                0.9,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 170,
+              "value": [
+                0.0,
+                3.7,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "dash72",
+  "label": "一线疾行",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

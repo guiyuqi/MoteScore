@@ -560,3 +560,122 @@ fn writing71_mark_limits_and_reserved_budget_keep_imported_stroke_intact() -> Re
     assert_eq!(r.app.doc, doc);
     Ok(())
 }
+
+#[test]
+fn writing72_brush_marks_do_not_rebind_the_stroke_and_can_be_undone() -> Result<()> {
+    let mut r = write_session()?;
+    trace(&mut r);
+    r.click("笔触修线");
+    r.click("书写笔节奏");
+    r.click("改为隔刻");
+    r.click("节奏匀时");
+    let original = settings(&r, 0);
+    let before = r.app.snapshot.clone();
+    let a = at_arc(&r, 0.18);
+    let b = at_arc(&r, 0.43);
+    motion41_drag(&mut r, a, b, true);
+    assert_eq!(before, r.app.snapshot);
+    drag(&mut r, &[a, b], Modifiers::default());
+    let marked = r.app.snapshot.clone();
+    let pins = r.app.doc["emitters"][0]["cadence"]["pins"].clone();
+    assert_eq!(pins.as_array().unwrap().len(), 1);
+    assert!((pins[0][0].as_f64().unwrap() - 0.18).abs() < 0.005);
+    assert!((pins[0][1].as_f64().unwrap() - 0.43).abs() < 0.005);
+    assert_eq!(settings(&r, 0), original);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, before);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, marked);
+    let mut restored = motion41_session(&marked)?;
+    restored.click("书写笔节奏");
+    restored.click("还原节奏");
+    assert_eq!(restored.app.doc["emitters"][0]["cadence"]["pins"], pins);
+    assert!(restored.app.effect.cadence_report().is_none());
+    key(&mut restored, Key::Z, Modifiers::COMMAND);
+    assert_eq!(restored.app.snapshot, marked);
+    restored.click("节奏擦除");
+    let p = at_arc(&restored, 0.3);
+    drag(&mut restored, &[p], Modifiers::default());
+    assert_eq!(restored.app.snapshot, before);
+    Ok(())
+}
+
+#[test]
+fn writing72_sparse_turn_has_a_reversible_contour_control() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("swift_b")?)?;
+    r.click("书写笔节奏");
+    let selected = r.app.selected;
+    let id = r.app.doc["emitters"][selected]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let snapshot = r.app.snapshot.clone();
+    r.click("定位稀疏处");
+    assert_eq!(r.app.tick, 254);
+    assert_eq!(snapshot, r.app.snapshot);
+    let frame = |r: &Session| {
+        r.app
+            .effect
+            .cadence_report()
+            .unwrap()
+            .layer(&id)
+            .unwrap()
+            .frames[254]
+    };
+    assert_eq!(frame(&r).after, 2);
+    r.click("保底 3 点");
+    assert_eq!(r.app.doc["emitters"][selected]["cadence"]["minimum"], 3);
+    assert_eq!(frame(&r).after, 0);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, snapshot);
+    assert_eq!(frame(&r).after, 2);
+    Ok(())
+}
+
+#[test]
+fn writing72_graph_jump_and_dual_schedule_review_leave_the_document_untouched() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("pace72")?)?;
+    let snapshot = r.app.snapshot.clone();
+    r.click("书写笔节奏");
+    r.click("最快一刻");
+    assert_eq!(
+        r.app.tick,
+        r.app.effect.cadence_report().unwrap().layers[0].peaks[0]
+    );
+    let peak = r.app.tick;
+    r.click("节奏图缩放");
+    let plot = field(&r, "发射节奏图");
+    let a = plot.center();
+    let b = a + vec2(plot.shrink(4.).width() * 0.26, 0.);
+    drag(&mut r, &[a, b], Modifiers::default());
+    assert_eq!(r.app.tick, peak + 12);
+    // The next click resolves against the same 48 ticks, not a sliding origin.
+    drag(&mut r, &[a], Modifiers::default());
+    assert!(r.app.tick.abs_diff(peak) <= 1);
+    r.click("节奏图缩放");
+    let a = field(&r, "发射节奏图").center();
+    drag(&mut r, &[a], Modifiers::default());
+    assert!(r.app.tick.abs_diff(120) < 2);
+    r.app.start_render(&r.ctx);
+    r.app.running = false;
+    r.click("笔迹检查");
+    r.click("原排程对照");
+    r.click("最快一刻");
+    assert_eq!(r.app.tick, 84);
+    r.click("下一速度峰");
+    assert_eq!(r.app.tick, 128);
+    r.click("最大滞后");
+    let frames = &r.app.effect.cadence_report().unwrap().layers[0].frames;
+    assert!(
+        frames
+            .iter()
+            .all(|f| f.lag_after <= frames[r.app.tick as usize].lag_after)
+    );
+    let panel = &r.app.render.as_ref().unwrap().continuity;
+    assert!(panel.open && panel.compare);
+    r.click("发射节奏");
+    r.click("固定对照");
+    assert!(!r.app.render.as_ref().unwrap().continuity.compare);
+    assert_eq!(snapshot, r.app.snapshot);
+    Ok(())
+}

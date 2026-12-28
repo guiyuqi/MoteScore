@@ -262,7 +262,12 @@ fn build(app: &mut Studio, rect: Rect, mouse: Pos2, mods: egui::Modifiers) -> Op
             } else {
                 app.pen.mark
             };
-            Action::Mark(marks::Trace::start(line, mouse, tool, &s)?)
+            let trace = marks::Trace::start(line, mouse, tool, &s)?;
+            Action::Mark(if app.pen.page == Page::Cadence {
+                trace.rhythm(layer, app.pen.erase_rhythm || mods.ctrl || mods.command)
+            } else {
+                trace
+            })
         } else if let Some((slot, _)) = s
             .points
             .iter()
@@ -616,6 +621,12 @@ impl Studio {
         let paint = ui.painter_at(r.rect);
         let hint = if self.pen.gesture.is_some() {
             "松手提交   ·   Esc 取消"
+        } else if self.pen.marking() && self.pen.page == Page::Cadence {
+            if self.pen.erase_rhythm {
+                "点击金色保护段擦除"
+            } else {
+                "沿线拖动保护   ·   红色高速   ·   紫色旧迹"
+            }
         } else if self.pen.marking() {
             self.pen.mark.hint()
         } else if r.rect.width() < 510. {
@@ -635,7 +646,7 @@ impl Studio {
         let cursor = r.hover_pos();
         if let Some(g) = &self.pen.gesture {
             if let Action::Mark(trace) = &g.action {
-                trace.line.paint(&paint, &g.stroke, cursor);
+                trace.preview(&paint, &g.stroke, cursor);
             } else if let Action::Curve(path) = &g.action {
                 let points = path.samples.iter().map(|p| p.0).collect::<Vec<_>>();
                 if points.len() > 1 {
@@ -667,8 +678,12 @@ impl Studio {
                     .layer_map(layer["id"].as_str().unwrap(), self.tick)
             {
                 if self.pen.marking() {
-                    marks::Line::new(&s, self.tick, self.camera, r.rect, map)
-                        .paint(&paint, &s, cursor);
+                    let line = marks::Line::new(&s, self.tick, self.camera, r.rect, map);
+                    if self.pen.page == Page::Cadence {
+                        line.motion(self, &paint, &s, r.rect, cursor);
+                    } else {
+                        line.paint(&paint, &s, cursor);
+                    }
                 } else {
                     draw_curve(&paint, self.camera, map, r.rect, &s, Some(self.pen.point));
                 }

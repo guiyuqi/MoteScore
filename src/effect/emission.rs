@@ -314,7 +314,7 @@ impl EmitterIR {
             }
         } else if let Some(stroke) = &self.geometry.stroke
             && self.show_source()
-            && self.schedule.hits(t)
+            && self.paints(t)
         {
             let selection = self.selection(t);
             let mut skip = self.relay.skip(t, selection.total);
@@ -332,7 +332,7 @@ impl EmitterIR {
                     }
                 }
             }
-        } else if self.show_source() && self.schedule.hits(t) {
+        } else if self.show_source() && self.paints(t) {
             f(
                 self.selection(t).total - self.relay.given(t),
                 ParticleIR {
@@ -373,6 +373,8 @@ impl EmitterIR {
     pub(super) fn each_tick(&self, duration: u32, mut f: impl FnMut(u32)) {
         if self.stream.is_some() || self.accents.is_some() {
             (0..duration).for_each(f);
+        } else if self.pulses.is_some() {
+            (0..duration).filter(|&t| self.paints(t)).for_each(f);
         } else {
             if let Some(path) = &self.path {
                 path.frames.keys().copied().for_each(f);

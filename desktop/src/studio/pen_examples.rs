@@ -5,6 +5,7 @@ use eframe::egui::Ui;
 use serde_json::{Value, json};
 
 mod cloud;
+mod swift;
 
 type V = [f64; 3];
 const ROOT: V = [-0.52, 0.72, 0.04];
@@ -349,13 +350,61 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     let Some(first) = l.first() else { return &[] };
     let s = &first["source"]["settings"];
     match (first["id"].as_str().unwrap_or(""), l.len()) {
-        ("empty_canvas", 1) => &["行云起势", "一缕起势", "一笔起线", "一叶起势", "幽兰起势"],
+        ("empty_canvas", 1) => &[
+            "燕回起笔",
+            "一掠起笔",
+            "一笔起线",
+            "行云起势",
+            "一缕起势",
+            "一叶起势",
+            "幽兰起势",
+        ],
+        ("breast", n)
+            if first["group"] == "swallow"
+                && doc["groups"][0]["id"] == "swallow"
+                && doc["groups"][0]["transform"]["translation"]
+                    .get("const")
+                    .is_some() =>
+        {
+            match n {
+                1 => &["舒展双翼"],
+                3 => &["燕尾分岔"],
+                5 if s["count"] == 15 => &["翎上描金"],
+                5 | 8 => &["掠水回旋"],
+                _ => &[],
+            }
+        }
+        ("pool", 7)
+            if l[4]["id"] == "tail_high"
+                && l[5]["id"] == "tail_low"
+                && l[4..=5].iter().all(|line| line.get("cadence").is_none())
+                && l[4]["source"]["settings"]["temporal"]["mode"] == "smart" =>
+        {
+            &["鱼尾匀时", "鱼尾随势"]
+        }
+        ("pool", 7)
+            if l[4]["id"] == "tail_high"
+                && l[5]["id"] == "tail_low"
+                && l[4..=5].iter().all(|line| {
+                    line["cadence"]["mode"] == "smart"
+                        && line["cadence"]["minimum"].as_u64().unwrap_or(2) < 4
+                }) =>
+        {
+            &["四点保底"]
+        }
         ("single_leaf", 1) if s.get("wind").is_none() => &["清风拂叶"],
         ("silk_sky", 1) if s["count"] == 30 => &["卷云头"],
         ("silk_sky", 3) => &["舒云尾"],
         ("silk_sky", 5) => &["描金"],
         ("practice", 1) if s["temporal"].is_object() => &[],
-        ("practice", 1) if s["style"]["name"] == "细线" => &["连点成线", "疏密有间", "提按收锋"],
+        ("practice", 1) if s["style"]["name"] == "细线" => &[
+            "一线疾行",
+            "摆尾留锋",
+            "缓急相济",
+            "连点成线",
+            "疏密有间",
+            "提按收锋",
+        ],
         ("practice", 1) if s["style"]["name"] == "提按" && s["write"]["tip"] == 0 => {
             &["笔尖流光"]
         }
@@ -395,6 +444,21 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     }
 }
 
+#[test]
+fn writing72_presets_never_replace_one_edited_tail() {
+    let mut fish: Value =
+        serde_json::from_slice(include_bytes!("../../../examples/swift_a.mcfx.json")).unwrap();
+    assert!(offer(&fish).contains(&"鱼尾随势"));
+    fish["emitters"][5]["cadence"] = json!({"pins":[[0.1,0.4]]});
+    assert!(!offer(&fish).contains(&"鱼尾随势"));
+    let mut smart: Value =
+        serde_json::from_slice(include_bytes!("../../../examples/swift_c.mcfx.json")).unwrap();
+    smart["emitters"][5]["cadence"]["minimum"] = json!(2);
+    assert!(offer(&smart).contains(&"四点保底"));
+    smart["emitters"][5]["cadence"]["minimum"] = json!(5);
+    assert!(!offer(&smart).contains(&"四点保底"));
+}
+
 impl Studio {
     pub(super) fn pen_examples(&mut self, ui: &mut Ui) {
         let choices = offer(&self.doc);
@@ -407,34 +471,39 @@ impl Studio {
             if !button(ui, name) {
                 continue;
             }
-            let (tick, index) = cloud::apply(name, &mut self.doc).unwrap_or_else(|| match name {
-                "一笔起线" | "提按收锋" | "笔尖流光" | "一叶起势" | "清风拂叶" => {
-                    (study(name, &mut self.doc), 0)
-                }
-                "以笔写鲤" => {
-                    trace_fish(&mut self.doc);
-                    (141, 3)
-                }
-                "游笔成形" => {
-                    animate_fish(&mut self.doc);
-                    (95, 4)
-                }
-                _ => {
-                    let (add, t) = orchid(name, &mut self.doc);
-                    let layers = self.doc["emitters"].as_array_mut().unwrap();
-                    if name == "幽兰起势" {
-                        layers.clear();
+            let (tick, index) = swift::apply(name, &mut self.doc)
+                .or_else(|| cloud::apply(name, &mut self.doc))
+                .unwrap_or_else(|| match name {
+                    "一笔起线" | "提按收锋" | "笔尖流光" | "一叶起势" | "清风拂叶" => {
+                        (study(name, &mut self.doc), 0)
                     }
-                    let i = layers.len();
-                    layers.extend(add);
-                    (t, i)
-                }
-            });
+                    "以笔写鲤" => {
+                        trace_fish(&mut self.doc);
+                        (141, 3)
+                    }
+                    "游笔成形" => {
+                        animate_fish(&mut self.doc);
+                        (95, 4)
+                    }
+                    _ => {
+                        let (add, t) = orchid(name, &mut self.doc);
+                        let layers = self.doc["emitters"].as_array_mut().unwrap();
+                        if name == "幽兰起势" {
+                            layers.clear();
+                        }
+                        let i = layers.len();
+                        layers.extend(add);
+                        (t, i)
+                    }
+                });
             if let Ok(Some(before)) = self.validate_edit() {
                 self.remember(before);
                 self.focus_node(Node::Layer(index));
                 self.open_pen();
                 self.jump(tick);
+                if self.doc["emitters"][index].get("cadence").is_some() {
+                    self.pen.rhythm();
+                }
                 self.camera = self.mirror_camera();
                 let tip = if offer(&self.doc).is_empty() {
                     "空格播放 · 在右侧调整笔形与书写"

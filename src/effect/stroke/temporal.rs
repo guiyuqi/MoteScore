@@ -387,6 +387,11 @@ impl Effect {
                 for t in emitter.schedule.ticks() {
                     active[t as usize] = true
                 }
+                if let Some(extra) = &emitter.pulses {
+                    for &t in extra.keys() {
+                        active[t as usize] = true;
+                    }
+                }
                 layers.insert(emitter.id.as_str(), Sampler::new(emitter, pen, vision));
             }
         }
@@ -402,29 +407,17 @@ impl Effect {
         };
         for t in (0..self.duration).filter(|&t| active[t as usize]) {
             let offset = self.offset(t);
-            // Trace the original ordinals through contact and vision filters.
-            // Stream shots and templates can have the same layer and point ID.
-            let mut direct = vec![];
-            let sites = if let Some(contact) = &self.contacts {
-                let Some(ordinals) = contact.material.get(&t) else {
-                    continue;
-                };
-                direct.extend_from_slice(ordinals);
-                self.raw_frame(t, true)?
-            } else {
-                let mut frame = self.base_frame(t, true, None, &[], &[], Some(&mut direct))?;
-                if let Some(focus) = &self.focus {
-                    focus.apply(t, &mut frame, true)
-                }
-                frame
-            };
+            let (sites, direct) = self.material_frame(t)?;
             let mut locks = vision.map(|p| p.temporal_locks(t));
             let mut admitted = Vec::new();
             let mut current = None;
             for (output, site) in sites.iter().enumerate() {
                 let (locked, painted) = locks.as_mut().and_then(Iterator::next).unwrap_or_default();
                 let source = self.focus_origin(t, output);
-                if direct.binary_search(&source).is_err() {
+                let Ok(slot) = direct.binary_search_by_key(&source, |s| s.ordinal) else {
+                    continue;
+                };
+                if direct[slot].edited {
                     continue;
                 }
                 let Some(layer) = layers.get(site.emitter) else {

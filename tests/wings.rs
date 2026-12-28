@@ -489,6 +489,12 @@ fn check_stream_timing<'a>(
         let mut seen = std::collections::BTreeSet::new();
         for row in &rows {
             let id = row["id"].as_str().unwrap();
+            // The same three sources rotate through all three playback slots.
+            if let Some(group) = row["group"].as_str()
+                && folder.file_name().and_then(|v| v.to_str()) != Some(group)
+            {
+                continue;
+            }
             if stage == "profile" && !packs.iter().any(|p| p.0 == id) {
                 continue;
             }
@@ -611,7 +617,8 @@ fn check_environment_timing(
         // Require paired replay for every actual incident. The ledger below
         // verifies the complete initial evidence, including quiet cameras.
         "flow67" | "deng_a" | "line67" | "koi68" | "flow_a" | "ember68" | "dian69" | "koi_a"
-        | "red69" | "xing71" | "lan_a" | "join71" | "dian_c" => {
+        | "red69" | "xing71" | "lan_a" | "join71" | "dian_c" | "yan72" | "dash72" | "swift_a"
+        | "swift_b" | "swift_c" => {
             return check_stream_timing(folder, report, packs, views);
         }
         "deng66" | "bin_a" => {
@@ -865,6 +872,11 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
             | "lan_a"
             | "join71"
             | "dian_c"
+            | "yan72"
+            | "dash72"
+            | "swift_a"
+            | "swift_b"
+            | "swift_c"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -1238,12 +1250,16 @@ fn validate_release_study<const N: usize>(
             | "stroke"
             | "orchid"
             | "cloud"
+            | "swift"
     );
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
+            "swift" if env == "MCFX_SWIFT_STUDY" => 400,
+            "rush" | "echo" | "reprise" if env == "MCFX_SWIFT_STUDY" => 380,
+            "practice" if env == "MCFX_SWIFT_STUDY" => 320,
             "cloud" | "orchid" if env == "MCFX_CLOUD_STUDY" => 400,
             "rush" if env == "MCFX_CLOUD_STUDY" => 380,
             "practice" if env == "MCFX_CLOUD_STUDY" => 320,
@@ -1358,6 +1374,10 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_SWIFT_STUDY", "practice") => Some("flick72"),
+            ("MCFX_SWIFT_STUDY", "rush") => Some("swift_b"),
+            ("MCFX_SWIFT_STUDY", "echo") => Some("swift_c"),
+            ("MCFX_SWIFT_STUDY", "reprise") => Some("swift_a"),
             ("MCFX_CLOUD_STUDY", "orchid") => Some("lan_b"),
             ("MCFX_CLOUD_STUDY", "practice") => Some("gap71"),
             ("MCFX_CLOUD_STUDY", "rush") => Some("rush_b"),
@@ -1424,12 +1444,17 @@ fn validate_release_study<const N: usize>(
             | "MCFX_BRUSH_STUDY"
             | "MCFX_PEN_STUDY"
             | "MCFX_CLOUD_STUDY"
+            | "MCFX_SWIFT_STUDY"
     ) {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
     }
     let passes = match (birds, env) {
-        (_, "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY" | "MCFX_PEN_STUDY" | "MCFX_CLOUD_STUDY") => 10,
+        (
+            _,
+            "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY" | "MCFX_PEN_STUDY" | "MCFX_CLOUD_STUDY"
+            | "MCFX_SWIFT_STUDY",
+        ) => 10,
         (true, _) => 8,
         (_, "MCFX_CHOREO_STUDY") => 9,
         _ => 6,
@@ -2405,5 +2430,102 @@ fn cloud71_temporal_samples_and_same_view_reference_match_original_inputs_and_ev
         } else {
             "../../xing71-1.21.8.zip"
         },
+    )
+}
+
+#[test]
+fn swift72_validate_all_three_rotations_and_emission_trace() -> Result<()> {
+    let Some(folder) = std::env::var_os("MCFX_SWIFT_STUDY") else {
+        return Ok(());
+    };
+    let root = PathBuf::from(folder);
+    check_study_ledger(
+        &root,
+        &[
+            ("swift", 16),
+            ("practice", 24),
+            ("rush", 24),
+            ("echo", 24),
+            ("reprise", 24),
+            ("guard", 24),
+            ("reverse", 24),
+        ],
+        "docs/playback-0720.json",
+    )?;
+    let measured: Value = serde_json::from_slice(&fs::read(root.join("cadence.json"))?)?;
+    assert_eq!(measured["baseline"]["id"], "rush_c");
+    assert_eq!(measured["baseline"]["frames"], 162);
+    for id in [
+        "yan72", "lue72", "dash72", "flick72", "pace72", "swift_a", "swift_b", "swift_c",
+    ] {
+        let doc = fs::read(format!("examples/{id}.mcfx.json"))?;
+        let e = Effect::parse(&doc)?;
+        let record = &measured["schedules"][id];
+        assert_eq!(record["input"], pack::hash(&doc));
+        assert_eq!(record["after"]["peak"], e.counts.peak);
+        assert_eq!(record["after"]["total"], e.counts.total);
+        if let Some(r) = e.cadence_report() {
+            assert_eq!(record["after"]["alive"], r.after.alive);
+            assert_eq!(record["before"]["alive"], r.before.alive);
+            for l in &r.layers {
+                assert_eq!(record["peaks"][&l.id], json!(l.peaks));
+            }
+        }
+    }
+    let expected = std::iter::once(1)
+        .chain(154..=161)
+        .chain(182..=189)
+        .chain(250..=258)
+        .chain([273])
+        .collect::<Vec<_>>();
+    let images = &measured["pixels"];
+    for group in ["rush", "echo", "reprise"] {
+        let plan: Value = serde_json::from_slice(&fs::read(root.join(group).join("plan.json"))?)?;
+        assert_eq!(plan["shots"], json!(expected));
+    }
+    let mut unique = std::collections::BTreeSet::new();
+    for f in images["frames"].as_array().unwrap() {
+        let tick = f["tick"].as_u64().unwrap();
+        assert!(tick != 1 && expected.contains(&tick));
+        assert!(unique.insert((
+            f["group"].as_str().unwrap(),
+            f["id"].as_str().unwrap(),
+            f["view"].as_str().unwrap(),
+            tick
+        )));
+        assert!(f["counts"]["tailSites"].as_u64().unwrap() > 0);
+    }
+    assert_eq!(unique.len(), 936);
+    let guard = &measured["guard"];
+    let control = fs::read(root.join("guard/swift_d.mcfx.json"))?;
+    assert_eq!(guard["source"], pack::hash(&control));
+    let e = Effect::parse(&control)?;
+    let report = e.cadence_report().unwrap();
+    assert_eq!(
+        (report.after.total, report.after.peak, report.after.alive),
+        (4546, 42, 253)
+    );
+    assert_eq!(report.layers.iter().map(|l| l.borrowed).sum::<usize>(), 60);
+    assert_eq!(guard["frames"].as_array().unwrap().len(), 744);
+    assert_eq!(guard["calibration"].as_object().unwrap().len(), 24);
+    assert_eq!(images["calibration"].as_object().unwrap().len(), 36);
+    for v in images["calibration"].as_object().unwrap().values() {
+        assert!(v["p90"].as_f64().unwrap() <= 2.);
+    }
+    let film: Value = serde_json::from_slice(&fs::read(root.join("film.json"))?)?;
+    assert_eq!(
+        film["mp4Sha256"],
+        pack::hash(&fs::read(root.join("gallery/swift72.mp4"))?)
+    );
+    validate_release_study(
+        "MCFX_SWIFT_STUDY",
+        [
+            ("swift", "lue72", "yan72"),
+            ("practice", "dash72", "pace72"),
+            ("rush", "swift_a", "swift_c"),
+            ("echo", "swift_b", "swift_a"),
+            ("reprise", "swift_c", "swift_b"),
+        ],
+        "../../yan72-1.21.8.zip",
     )
 }

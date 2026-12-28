@@ -610,7 +610,7 @@ impl Flow {
                                 let e = &r.exact;
                                 ui.horizontal_wrapped(|ui| {
                                     ui.label(format!(
-                                        "峰值 {}    收包 {}    淘汰 {}",
+                                        "逐刻存活峰值 {}    收包 {}    淘汰 {}",
                                         e.peak, e.packets, e.evictions
                                     ));
                                     ui.colored_label(
@@ -622,6 +622,9 @@ impl Flow {
                                     );
                                 });
                                 if let Some(perf) = &r.perf {
+                                    if let Some(peak) = perf.live_peak {
+                                        ui.label(format!("实时存活峰值 {peak}")).on_hover_text("与逐刻采集分开播放，原版粒子的随机寿命和帧间隔均能影响峰值。");
+                                    }
                                     ui.label(format!(
                                         "平均 {:.1} FPS    帧间隔 P95  {:.2} ms",
                                         perf.fps, perf.frames.p95

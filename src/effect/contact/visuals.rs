@@ -148,7 +148,7 @@ pub(super) fn bake(
     program: &Program,
     report: &mut Report,
     changes: &Changes,
-    material: &mut HashMap<u32, Vec<usize>>,
+    material: &mut HashMap<u32, Vec<MaterialSlot>>,
 ) -> Result<Vec<Vec<Dot>>> {
     let mut canvas = Canvas {
         e,
@@ -200,7 +200,7 @@ pub(super) fn bake(
         )?;
         let mut direct = slots.into_iter().peekable();
         for (n, s) in base.into_iter().enumerate() {
-            let temporal = direct.next_if_eq(&n).is_some();
+            let slot = direct.next_if(|slot| slot.ordinal == n);
             let layer = layers[s.emitter];
             let mut d = Dot {
                 layer,
@@ -219,8 +219,9 @@ pub(super) fn bake(
                 }
                 continue;
             }
-            if temporal {
-                material.entry(tick).or_default().push(frame.len());
+            if let Some(mut slot) = slot {
+                slot.ordinal = frame.len();
+                material.entry(tick).or_default().push(slot);
             }
             frame.push(d);
         }

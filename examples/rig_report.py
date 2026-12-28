@@ -19,13 +19,14 @@ TITLES = dict(dragon='游龙', inkline='一笔', jin='锦游 · 原版', carp_n=
 VIEWS = ['front', 'side', 'detail', 'top']
 
 
-def corpus(name, ids, archive, *, home=HERE, titles=TITLES, duration=184, tail=40):
+def corpus(name, ids, archive, *, home=HERE, titles=TITLES, duration=184, tail=40, frame_dir="frames",
+           shot_count=27):
     data = []
     with ZipFile(archive) as z:
         plan = json.loads(z.read('plan.json'))
         shots = plan['shots']
         if (tuple(p['id'] for p in plan['packs']) != ids or plan['views'] != VIEWS
-                or plan["length"] != duration + tail or plan['runs'] != 1 or len(set(shots)) != 27):
+                or plan["length"] != duration + tail or plan['runs'] != 1 or len(set(shots)) != shot_count):
             raise ValueError(f'机位、版本或采样刻不符 {name}')
         for key, p in zip('ABC', plan['packs']):
             effect = p['id']
@@ -39,7 +40,7 @@ def corpus(name, ids, archive, *, home=HERE, titles=TITLES, duration=184, tail=4
             views = {}
             for view in VIEWS:
                 prefix = f'{key}/{view}'
-                dest = home/"gallery"/'frames'/effect/view
+                dest = home/"gallery"/frame_dir/effect/view
                 dest.mkdir(exist_ok=True, parents=True)
                 for tick in shots:
                     filename = f'{tick:04d}.png'

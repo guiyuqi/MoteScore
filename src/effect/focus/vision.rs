@@ -240,7 +240,7 @@ struct Birth {
     priority: u32,
 }
 pub(in crate::effect) struct Plan {
-    p: Program,
+    pub(in crate::effect) p: Program,
     lanes: Vec<Lane>,
     rows: Vec<Vec<Birth>>,
     looping: bool,

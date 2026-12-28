@@ -301,6 +301,25 @@ fn exercise(id: &str, title: &str, recipe: &[&str]) -> Result<()> {
         if matches!(id, "luan" | "suling" | "whelp") {
             run.app.archive_rig(&target, id, title)?;
         }
+    } else if id == "swift_d" {
+        // The follow-up is a controlled edit of the existing smart version,
+        // so it needs no duplicate example in the starter project.
+        let mut expected: Value = serde_json::from_slice(flow::builtin_bytes("swift_c")?)?;
+        expected["id"] = json!(id);
+        expected["label"] = json!(title);
+        for layer in expected["emitters"].as_array_mut().unwrap() {
+            if matches!(layer["id"].as_str(), Some("tail_high" | "tail_low")) {
+                layer["cadence"]["minimum"] = json!(4);
+            }
+        }
+        ensure!(
+            bytes == serde_json::to_vec_pretty(&expected)?,
+            "四点保底改动了其他参数"
+        );
+        if let Some(folder) = std::env::var_os("MCFX_SWIFT_STUDY") {
+            let actual = fs::read(PathBuf::from(folder).join("guard/swift_d.mcfx.json"))?;
+            ensure!(bytes == actual.strip_suffix(b"\n").unwrap_or(&actual));
+        }
     } else {
         let existing = fs::read(
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../examples/{id}.mcfx.json")),
@@ -5069,5 +5088,43 @@ fn continuity71_fixed_reference_does_not_edit_the_current_drawing() -> Result<()
     r.click("笔迹检查");
     assert!(!r.app.render.as_ref().unwrap().continuity.open);
     assert_eq!(r.app.doc, original);
+    Ok(())
+}
+
+const SWIFT_LESSONS: &[(&str, &str, &[&str])] = &[
+    (
+        "yan72",
+        "墨境 · 燕回",
+        &["燕回起笔", "舒展双翼", "燕尾分岔", "翎上描金", "掠水回旋"],
+    ),
+    (
+        "lue72",
+        "墨境 · 一掠",
+        &["一掠起笔", "舒展双翼", "燕尾分岔", "掠水回旋"],
+    ),
+    ("dash72", "一线疾行", &["一笔起线", "一线疾行"]),
+    ("flick72", "摆尾留锋", &["一笔起线", "摆尾留锋"]),
+    ("pace72", "缓急相济", &["一笔起线", "缓急相济"]),
+    ("swift_a", "点睛 · 原排程", &[]),
+    ("swift_b", "点睛 · 匀时", &["鱼尾匀时"]),
+    ("swift_c", "点睛 · 随势", &["鱼尾随势"]),
+    ("swift_d", "点睛 · 四点保底", &["鱼尾随势", "四点保底"]),
+];
+#[test]
+fn gui_only_from_blank_swift72() -> Result<()> {
+    for &(id, label, steps) in SWIFT_LESSONS {
+        let mut recipe = vec![];
+        if id.starts_with("swift_") {
+            recipe.push("骨架");
+            recipe.extend_from_slice(BRUSH_STEPS[0].2);
+        }
+        recipe.extend(["形状", "书写笔"]);
+        if id.starts_with("swift_") {
+            recipe.extend_from_slice(PEN_LESSONS[4].2);
+            recipe.push("运动补偿");
+        }
+        recipe.extend_from_slice(steps);
+        exercise(id, label, &recipe)?;
+    }
     Ok(())
 }

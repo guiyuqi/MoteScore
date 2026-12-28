@@ -1088,6 +1088,7 @@
         "density": {"$ref": "#/$defs/value", "default": {"const": 1}},
         "reveal": {"$ref": "#/$defs/value", "default": {"const": 1}},
         "reveal_mode": {"enum": ["together", "sequential"], "default": "together"},
+        "cadence": {"$ref":"#/$defs/cadence"},
         "source": {"$ref": "#/$defs/source"},
         "schedule": {"$ref": "#/$defs/schedule"},
         "transform": {"$ref": "#/$defs/transform"},
@@ -1610,6 +1611,24 @@
         "feather":{"$ref":"#/$defs/visionWeight"},
         "scatter":{"type":"number","minimum":0,"maximum":8},
         "twist":{"type":"number","minimum":-3600,"maximum":3600}
+      }
+    },
+    "cadence": {
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "mode":{"enum":["fixed","uniform","motion","smart"],"default":"fixed"},
+        "start":{"type":"integer","minimum":0,"maximum":71999,"default":0},
+        "end":{"type":"integer","minimum":0,"maximum":72000,"default":0},
+        "window":{"type":"integer","minimum":2,"maximum":256,"default":32},
+        "minimum":{"type":"integer","minimum":1,"maximum":2048,"default":2},
+        "sensitivity":{"$ref":"#/$defs/visionWeight","default":0.6},
+        "contour":{"$ref":"#/$defs/visionWeight","default":0.38},
+        "afterglow":{"$ref":"#/$defs/visionWeight","default":0.65},
+        "lock_total":{"type":"boolean","default":true},
+        "lock_peak":{"type":"boolean","default":true},
+        "alive_limit":{"type":"integer","minimum":0,"maximum":16384,"default":0},
+        "boundaries":{"type":"array","maxItems":128,"uniqueItems":true,"items":{"type":"integer","minimum":0,"maximum":71999}},
+        "pins":{"type":"array","maxItems":64,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/visionWeight"}}}
       }
     },
     "penTemporal": {

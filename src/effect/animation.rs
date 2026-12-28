@@ -180,6 +180,16 @@ impl Sampling {
     }
 }
 impl Selection {
+    pub(super) fn scheduled(slots: &[usize], copies: usize) -> Self {
+        Self {
+            total: copies * slots.len(),
+            original: slots.len(),
+            available: slots.len(),
+            per_copy: slots.len(),
+            material: slots.to_vec(),
+        }
+    }
+
     fn index(&self, i: usize) -> usize {
         if !self.material.is_empty() {
             return self.material[i];

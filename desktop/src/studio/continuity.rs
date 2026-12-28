@@ -17,6 +17,8 @@ const TRAIL: Color32 = Color32::from_rgb(178, 147, 250);
 pub(super) struct Review {
     pub(super) open: bool,
     pub(super) compare: bool,
+    rhythm: bool,
+    trace: bool,
     choices: Vec<(usize, String)>,
     index: usize,
     reference: Option<(Effect, Simulation)>,
@@ -229,6 +231,7 @@ impl Review {
             choices,
             index,
             gap: true,
+            rhythm: app.effect.cadence_report().is_some(),
             ..Default::default()
         }
     }
@@ -267,9 +270,25 @@ impl Review {
                 )
                 .on_hover_text("偏离本刻中心线的历史颗粒，可能包含刻意保留的拖尾");
             }
-            let toggle = ui.toggle_value(&mut self.compare, "固定对照");
-            if assembly::hit(toggle, "固定对照") || self.index != old {
+            let title = if self.rhythm {
+                "原排程对照"
+            } else {
+                "固定对照"
+            };
+            let toggle = ui.toggle_value(&mut self.compare, title);
+            if assembly::hit(toggle, title) || self.index != old {
                 self.history = Default::default();
+            }
+            if app.effect.cadence_report().is_some() {
+                if assembly::hit(ui.toggle_value(&mut self.rhythm, "发射节奏"), "发射节奏")
+                {
+                    self.reference = None;
+                    self.history = Default::default();
+                }
+                if self.rhythm {
+                    ui.checkbox(&mut self.trace, "历史轮廓")
+                        .on_hover_text("叠加前 1、3、6 刻中心线，仅供运动参考。");
+                }
             }
             if array {
                 ui.colored_label(CROWDED, "阵列笔触暂不估算，可逐刻对照");
@@ -280,6 +299,18 @@ impl Review {
                 "亮度波动取最近 12 个连续游戏刻的变异系数。移动镜头或跳刻会重置。"
             ));
         });
+        if self.open && self.rhythm {
+            let id = app.doc["emitters"][self.choices[self.index].0]["id"]
+                .as_str()
+                .unwrap();
+            if let Some(layer) = app.effect.cadence_report().and_then(|r| r.layer(id)) {
+                if let Some(t) = super::pen::cadence::plot(ui, layer, app.tick, true) {
+                    app.jump(t);
+                }
+            } else {
+                ui.small("所选笔触沿用原排程，可选择已启用发射节奏的图层。");
+            }
+        }
     }
     pub(super) fn draw(
         &mut self,
@@ -313,7 +344,9 @@ impl Review {
             if self.reference.is_none() {
                 let mut doc = app.doc.clone();
                 for l in doc["emitters"].as_array_mut().unwrap() {
-                    if l["source"]["kind"] == "ink_stroke"
+                    if self.rhythm {
+                        l.as_object_mut().unwrap().remove("cadence");
+                    } else if l["source"]["kind"] == "ink_stroke"
                         && l["source"]["settings"]["temporal"].is_object()
                     {
                         l["source"]["settings"]["temporal"]["mode"] = Value::from("fixed");
@@ -329,16 +362,36 @@ impl Review {
             ui.painter()
                 .vline(rect.center().x, rect.y_range(), (1., DIM));
         }
-        let mut panes = vec![(current, &app.effect, live, "当前采样", MINT)];
+        let mut panes = vec![(
+            current,
+            &app.effect,
+            live,
+            if self.rhythm {
+                "当前节奏"
+            } else {
+                "当前采样"
+            },
+            MINT,
+        )];
         if self.compare
             && let Some((base, sim)) = &mut self.reference
         {
             let mut left = rect;
             left.max.x = rect.center().x;
-            panes.push((left, base, sim, "固定采样", CROWDED));
+            panes.push((
+                left,
+                base,
+                sim,
+                if self.rhythm {
+                    "原排程"
+                } else {
+                    "固定采样"
+                },
+                CROWDED,
+            ));
         }
         for ((area, fx, sim, label, color), history) in panes.into_iter().zip(&mut self.history) {
-            sim.seek(fx, t, duration, looping)?;
+            sim.seek_stroke(fx, t, duration, looping, self.compare && self.rhythm)?;
             let paint = ui.painter_at(area);
             let mut field = area.shrink2(vec2(8., 36.));
             field.max.y -= 23.;
@@ -360,6 +413,30 @@ impl Review {
                     color,
                 );
                 continue;
+            }
+            if self.rhythm && self.trace {
+                for age in [6, 3, 1] {
+                    if let Some(old) = t.checked_sub(age)
+                        && in_window(&layer["schedule"], old)
+                        && let Some(map) = fx.layer_map(id, old)
+                    {
+                        let points = settings
+                            .centerline_at(old, 129)
+                            .into_iter()
+                            .map(|v| camera.project(field, map.point(v).map(|x| x as f32)).0)
+                            .collect();
+                        paint.add(egui::Shape::line(
+                            points,
+                            (1., TRAIL.gamma_multiply(0.85 / age as f32)),
+                        ));
+                    }
+                }
+                if points.len() > 1 {
+                    paint.add(egui::Shape::line(
+                        points.iter().map(|&p| camera.project(field, p).0).collect(),
+                        (1.3, MINT),
+                    ));
+                }
             }
             let mut segments = Vec::new();
             for (k, pair) in points.windows(2).enumerate() {

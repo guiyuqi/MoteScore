@@ -1001,3 +1001,23 @@ MCFX_IO_STUDY="$PWD/dist/studies/io691/summary.json" \
 复核时在引擎目录将 `MCFX_CLOUD_STUDY` 设为 `$PWD/dist/studies/cloud71`。运行 `cargo test --locked --test wings cloud71`、`cargo test --locked --test temporal71 --test art71` 与 `python3 -m unittest discover -s tests -p test_temporal_pixels.py`。在有实测包的工作区中，`python3 examples/choreo_report.py --cloud71` 重新生成画廊，`--archive` 另生成便携档案。使用 `cargo run --locked --example cloud71` 可重新导出像素核验的世界空间中心线。与 `examples/cloud71.centerlines.json.gz` 解压内容比较时需保留行尾换行。
 
 用 `python3 -B examples/cloud71_audit.py` 单独复核点睛四刻，或将上述测试文件名换成 `test_cloud71_audit.py`。固定相机和背景，重新测量 76°、77°、78° 的差别并依次剔除单个时刻。正面四刻均出现更多缺口，近景差距中 73/88 来自第 273 刻。原版和智能版第 258–273 刻同序同指令，去掉 273 刻后近景缺口率差距为 0.56 个百分点。单帧改善不充分支持运动补偿的因果判断。
+
+## 0.72　自适应发射与运动连续性
+
+[从空白制作](../examples/SWIFT72.md)包含「墨境 · 燕回」「墨境 · 一掠」、三件基础练习、点睛三版和后续的四点保底练习。节奏工具和 F6 原排程对照共用逐刻数据。原排程对照保留时域采样，并给相同本体点配对随机外观。拖尾、接触判定和事件沿用原有时钟。参见[操作指南](CADENCE.md)及[编译与复算](CADENCE-ENGINE.md)。
+
+- Java 1.21.8 专用预览实验室，同一台默认 G1 虚拟机、同一场地，正面、侧面、近景、俯视共 80 轮逐刻与 84 轮实时。逐刻和实时合计收到 704,340 包。各轮核对发射时刻、请求量、存活峰值、驱逐和 80 刻尾段。另有 10 轮近景回放，每轮从 320 刻中按顺序取 32 帧，合成 [16 秒无声短片](../dist/studies/swift72/gallery/swift72.mp4)。174 轮共 64,480 个刻，原始计时均可配对。
+- [离线画廊](../dist/studies/swift72/gallery/index.html)含 1,512 张主研究原图及 48 张补测原图。主研究三轮轮换顺序，25 刻连续快段按尾线像素加权，原排程、匀时、随势的缺口为 43.26%、52.93%、45.28%，相邻刻缺口的平均绝对变化为 22.11、7.37、4.72 个百分点。原排程覆盖更多，随势波动更小。旧四刻单列。主研究 936 张非空鱼图均另行计算并逐张核对了缺口和采样点数。
+- 另做两轮相反顺序的四点保底补测。改动仅限随势版上下尾线的 minimum 以及作品 ID 和标题。每件作品仍为峰值 42、全程 4,546 条。随势和四点保底的快段尾线缺口分别为 45.32% 和 38.51%，六个出借刻为 27.00% 和 35.03%。主研究与补测分开统计，60 项投影校准中最大的 P90 为 0.7746 像素。该测量包含旧粒子的贡献，无法辨别单颗粒子的身份。
+- [逐轮计时](playback-0720.json)保留「燕回」俯视首测的两次收包停顿及一个长帧。第 2 刻最长间隔 261.086 毫秒，与服务端 G1PauseRemark 重叠 243.141 毫秒。第 141 刻的等待主要在客户端排队。第 143 刻关联一个 159.068 毫秒的长帧，仍属其他或混合原因。俯视同机位两件作品各复测两次，最长收包间隔 59.260 毫秒，最长帧 11.160 毫秒。复测未重现，保留告警与默认 JVM 设置。燕回预计在场 467，设定的预测上限 510，实时首测峰值 524。
+- 主实录和短片完成后，运行中的调度脚本受到修改而中断。检查进程身份与部署摘要后，从补测开始续跑，原始记录未被覆盖。退出专用客户端和实验室后还原原有选包、数据包和灯光。原主实验室保持不变。独立目录重新导入后，1,571 个派生文件逐字节一致。
+
+在引擎目录使用以下方式复核。运行 Studio 的测试时使用单独的构建目录。
+
+```bash
+export MCFX_SWIFT_STUDY="$PWD/dist/studies/swift72"
+cargo test --locked --test cadence72 --test art72
+cargo test --locked --test wings swift72
+CARGO_TARGET_DIR="$PWD/../.research/studio-test" cargo test --locked --manifest-path desktop/Cargo.toml -- writing72 gui_only_from_blank_swift72 cadence_comparison
+python3 -m unittest discover -s tests -p test_swift_pixels.py
+```

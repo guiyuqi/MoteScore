@@ -1,0 +1,1696 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "afterglow": 0.85,
+        "alive_limit": 510,
+        "boundaries": [
+          80,
+          126,
+          161,
+          191,
+          244
+        ],
+        "contour": 0.34,
+        "minimum": 2,
+        "mode": "smart",
+        "sensitivity": 0.78,
+        "window": 24
+      },
+      "group": "swallow",
+      "id": "breast",
+      "label": "燕首与胸腹",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 1.22
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 310,
+        "interval_ticks": 4,
+        "start_tick": 6,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "closed": true,
+          "count": 9,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              1.48,
+              0.54
+            ],
+            [
+              -0.1,
+              1.18,
+              0.44
+            ],
+            [
+              -0.29,
+              0.99,
+              0.36
+            ],
+            [
+              -0.32,
+              0.61,
+              0.19
+            ],
+            [
+              -0.44,
+              0.09,
+              0.1
+            ],
+            [
+              -0.32,
+              -0.47,
+              -0.1
+            ],
+            [
+              0.0,
+              -1.32,
+              -0.3
+            ],
+            [
+              0.34,
+              -0.5,
+              -0.1
+            ],
+            [
+              0.45,
+              0.19,
+              0.12
+            ],
+            [
+              0.29,
+              0.57,
+              0.2
+            ],
+            [
+              0.29,
+              0.97,
+              0.31
+            ],
+            [
+              0.11,
+              1.17,
+              0.44
+            ]
+          ],
+          "protect": [
+            0.0,
+            0.5
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  1.0,
+                  0.69,
+                  0.18
+                ]
+              ],
+              [
+                0.1,
+                [
+                  0.82,
+                  0.99,
+                  1.0
+                ]
+              ],
+              [
+                0.42,
+                [
+                  0.1,
+                  0.47,
+                  0.84
+                ]
+              ],
+              [
+                0.64,
+                [
+                  0.07,
+                  0.72,
+                  0.94
+                ]
+              ],
+              [
+                0.85,
+                [
+                  0.16,
+                  0.92,
+                  0.82
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.69,
+                  0.18
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                1.42
+              ],
+              [
+                0.14,
+                0.85
+              ],
+              [
+                0.57,
+                0.79
+              ],
+              [
+                1,
+                1.42
+              ]
+            ],
+            "name": "燕首与胸腹",
+            "scatter": 0.006,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                0.76,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.96,
+            "continuity": 0.94,
+            "mode": "smart",
+            "persistence": 0.79,
+            "phases": 4
+          },
+          "write": {
+            "duration": 34,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.88,
+            "hold": 230,
+            "start": 6,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "afterglow": 0.85,
+        "alive_limit": 510,
+        "boundaries": [
+          80,
+          126,
+          161,
+          191,
+          244
+        ],
+        "contour": 0.34,
+        "minimum": 2,
+        "mode": "smart",
+        "sensitivity": 0.78,
+        "window": 24
+      },
+      "group": "swallow",
+      "id": "wing_l",
+      "label": "左翼回锋",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 1.22
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 306,
+        "interval_ticks": 4,
+        "start_tick": 20,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 10,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.25,
+              0.62,
+              0.19
+            ],
+            [
+              -0.94,
+              1.23,
+              0.32
+            ],
+            [
+              -1.78,
+              1.51,
+              0.43
+            ],
+            [
+              -2.73,
+              1.45,
+              0.36
+            ],
+            [
+              -3.57,
+              0.97,
+              0.07
+            ],
+            [
+              -4.36,
+              -0.04,
+              -0.61
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.16,
+                  0.92,
+                  0.82
+                ]
+              ],
+              [
+                0.5,
+                [
+                  0.82,
+                  0.99,
+                  1.0
+                ]
+              ],
+              [
+                1,
+                [
+                  0.07,
+                  0.72,
+                  0.94
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.79
+              ],
+              [
+                0.4,
+                1.0
+              ],
+              [
+                1,
+                0.72
+              ]
+            ],
+            "name": "左翼回锋",
+            "scatter": 0.006,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                0.76,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.96,
+            "continuity": 0.94,
+            "mode": "smart",
+            "persistence": 0.79,
+            "phases": 4
+          },
+          "write": {
+            "duration": 48,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.88,
+            "hold": 198,
+            "start": 20,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 16,
+              "value": [
+                0.0,
+                -66.0,
+                -22.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 60,
+              "value": [
+                0.0,
+                8.0,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 76,
+              "value": [
+                0.0,
+                -31.0,
+                8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 92,
+              "value": [
+                0.0,
+                19.0,
+                -4.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 111,
+              "value": [
+                0.0,
+                -13.0,
+                3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 130,
+              "value": [
+                0.0,
+                8.0,
+                -2.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                0.0,
+                -52.0,
+                13.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 161,
+              "value": [
+                0.0,
+                -71.0,
+                17.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 175,
+              "value": [
+                0.0,
+                -27.0,
+                -7.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 191,
+              "value": [
+                0.0,
+                28.0,
+                -11.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 205,
+              "value": [
+                0.0,
+                -27.0,
+                8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 220,
+              "value": [
+                0.0,
+                9.0,
+                -3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 249,
+              "value": [
+                0.0,
+                3.0,
+                -1.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 270,
+              "value": [
+                0.0,
+                -34.0,
+                6.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 302,
+              "value": [
+                0.0,
+                -74.0,
+                18.0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "cadence": {
+        "afterglow": 0.85,
+        "alive_limit": 510,
+        "boundaries": [
+          80,
+          126,
+          161,
+          191,
+          244
+        ],
+        "contour": 0.34,
+        "minimum": 2,
+        "mode": "smart",
+        "sensitivity": 0.78,
+        "window": 24
+      },
+      "group": "swallow",
+      "id": "wing_r",
+      "label": "右翼回锋",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 1.22
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 306,
+        "interval_ticks": 4,
+        "start_tick": 21,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 10,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.25,
+              0.62,
+              0.19
+            ],
+            [
+              0.94,
+              1.23,
+              0.32
+            ],
+            [
+              1.78,
+              1.51,
+              0.43
+            ],
+            [
+              2.73,
+              1.45,
+              0.36
+            ],
+            [
+              3.57,
+              0.97,
+              0.07
+            ],
+            [
+              4.36,
+              -0.04,
+              -0.61
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.16,
+                  0.92,
+                  0.82
+                ]
+              ],
+              [
+                0.5,
+                [
+                  0.82,
+                  0.99,
+                  1.0
+                ]
+              ],
+              [
+                1,
+                [
+                  0.07,
+                  0.72,
+                  0.94
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.79
+              ],
+              [
+                0.4,
+                1.0
+              ],
+              [
+                1,
+                0.72
+              ]
+            ],
+            "name": "右翼回锋",
+            "scatter": 0.006,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                0.76,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.96,
+            "continuity": 0.94,
+            "mode": "smart",
+            "persistence": 0.79,
+            "phases": 4
+          },
+          "write": {
+            "duration": 48,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.88,
+            "hold": 197,
+            "start": 21,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 16,
+              "value": [
+                0.0,
+                66.0,
+                22.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 60,
+              "value": [
+                0.0,
+                -8.0,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 76,
+              "value": [
+                0.0,
+                31.0,
+                -8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 92,
+              "value": [
+                0.0,
+                -19.0,
+                4.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 111,
+              "value": [
+                0.0,
+                13.0,
+                -3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 130,
+              "value": [
+                0.0,
+                -8.0,
+                2.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                0.0,
+                52.0,
+                -13.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 161,
+              "value": [
+                0.0,
+                71.0,
+                -17.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 175,
+              "value": [
+                0.0,
+                27.0,
+                7.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 191,
+              "value": [
+                0.0,
+                -28.0,
+                11.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 205,
+              "value": [
+                0.0,
+                27.0,
+                -8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 220,
+              "value": [
+                0.0,
+                -9.0,
+                3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 249,
+              "value": [
+                0.0,
+                -3.0,
+                1.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 270,
+              "value": [
+                0.0,
+                34.0,
+                -6.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 302,
+              "value": [
+                0.0,
+                74.0,
+                -18.0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "cadence": {
+        "afterglow": 0.85,
+        "alive_limit": 510,
+        "boundaries": [
+          80,
+          126,
+          161,
+          191,
+          244
+        ],
+        "contour": 0.34,
+        "minimum": 2,
+        "mode": "smart",
+        "pins": [
+          [
+            0.46,
+            0.56
+          ]
+        ],
+        "sensitivity": 0.78,
+        "window": 24
+      },
+      "group": "swallow",
+      "id": "fork_l",
+      "label": "左尾长锋",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 1.22
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 312,
+        "interval_ticks": 4,
+        "start_tick": 41,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 5,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.18,
+              -0.72,
+              -0.14
+            ],
+            [
+              -0.43,
+              -1.42,
+              -0.35
+            ],
+            [
+              -0.71,
+              -2.14,
+              -0.49
+            ],
+            [
+              -1.15,
+              -2.78,
+              -0.74
+            ],
+            [
+              -0.54,
+              -2.11,
+              -0.37
+            ],
+            [
+              0.0,
+              -1.27,
+              -0.2
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.1,
+                  0.47,
+                  0.84
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.16,
+                  0.92,
+                  0.82
+                ]
+              ],
+              [
+                1,
+                [
+                  0.82,
+                  0.99,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.59
+              ],
+              [
+                0.26,
+                0.92
+              ],
+              [
+                0.72,
+                0.76
+              ],
+              [
+                1,
+                0.53
+              ]
+            ],
+            "name": "左尾长锋",
+            "scatter": 0.006,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                0.76,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.96,
+            "continuity": 0.94,
+            "mode": "smart",
+            "persistence": 0.79,
+            "phases": 4
+          },
+          "wind": {
+            "period": 41,
+            "phase": 0.2,
+            "vector": [
+              0.12,
+              0.06,
+              0.14
+            ]
+          },
+          "write": {
+            "duration": 36,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.88,
+            "hold": 195,
+            "start": 41,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 50,
+              "value": [
+                0.0,
+                0.0,
+                12.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 93,
+              "value": [
+                0.0,
+                0.0,
+                -6.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 134,
+              "value": [
+                0.0,
+                0.0,
+                4.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 166,
+              "value": [
+                0.0,
+                12.0,
+                15.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 176,
+              "value": [
+                0.0,
+                9.0,
+                -3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 197,
+              "value": [
+                0.0,
+                -12.0,
+                -5.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 227,
+              "value": [
+                0.0,
+                0.0,
+                -7.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 280,
+              "value": [
+                0.0,
+                0.0,
+                9.0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "cadence": {
+        "afterglow": 0.85,
+        "alive_limit": 510,
+        "boundaries": [
+          80,
+          126,
+          161,
+          191,
+          244
+        ],
+        "contour": 0.34,
+        "minimum": 2,
+        "mode": "smart",
+        "pins": [
+          [
+            0.46,
+            0.56
+          ]
+        ],
+        "sensitivity": 0.78,
+        "window": 24
+      },
+      "group": "swallow",
+      "id": "fork_r",
+      "label": "右尾长锋",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 1.22
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 312,
+        "interval_ticks": 4,
+        "start_tick": 40,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 5,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.18,
+              -0.72,
+              -0.14
+            ],
+            [
+              0.43,
+              -1.42,
+              -0.35
+            ],
+            [
+              0.71,
+              -2.14,
+              -0.49
+            ],
+            [
+              1.15,
+              -2.78,
+              -0.74
+            ],
+            [
+              0.54,
+              -2.11,
+              -0.37
+            ],
+            [
+              0.0,
+              -1.27,
+              -0.2
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.1,
+                  0.47,
+                  0.84
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.16,
+                  0.92,
+                  0.82
+                ]
+              ],
+              [
+                1,
+                [
+                  0.82,
+                  0.99,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.59
+              ],
+              [
+                0.26,
+                0.92
+              ],
+              [
+                0.72,
+                0.76
+              ],
+              [
+                1,
+                0.53
+              ]
+            ],
+            "name": "右尾长锋",
+            "scatter": 0.006,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                0.76,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.96,
+            "continuity": 0.94,
+            "mode": "smart",
+            "persistence": 0.79,
+            "phases": 4
+          },
+          "wind": {
+            "period": 41,
+            "phase": 0.31,
+            "vector": [
+              0.12,
+              0.06,
+              0.14
+            ]
+          },
+          "write": {
+            "duration": 36,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.88,
+            "hold": 196,
+            "start": 40,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 50,
+              "value": [
+                0.0,
+                0.0,
+                -12.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 93,
+              "value": [
+                0.0,
+                0.0,
+                6.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 134,
+              "value": [
+                0.0,
+                0.0,
+                -4.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 166,
+              "value": [
+                0.0,
+                12.0,
+                -15.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 176,
+              "value": [
+                0.0,
+                9.0,
+                23.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 197,
+              "value": [
+                0.0,
+                -12.0,
+                -11.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 227,
+              "value": [
+                0.0,
+                0.0,
+                7.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 280,
+              "value": [
+                0.0,
+                0.0,
+                -9.0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "groups": [
+    {
+      "id": "swallow",
+      "label": "燕回",
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 4,
+              "value": [
+                -6.0,
+                -31.0,
+                -28.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 79,
+              "value": [
+                -11.0,
+                6.0,
+                -13.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 117,
+              "value": [
+                4.0,
+                -11.0,
+                -29.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 145,
+              "value": [
+                12.0,
+                -26.0,
+                -66.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 159,
+              "value": [
+                8.0,
+                -18.0,
+                -119.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 165,
+              "value": [
+                2.0,
+                12.0,
+                -201.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 178,
+              "value": [
+                -5.0,
+                12.0,
+                -310.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 203,
+              "value": [
+                -12.0,
+                -9.0,
+                -344.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 223,
+              "value": [
+                2.0,
+                1.0,
+                -373.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 248,
+              "value": [
+                4.0,
+                5.0,
+                -376.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 280,
+              "value": [
+                8.0,
+                -18.0,
+                -396.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 312,
+              "value": [
+                16.0,
+                -31.0,
+                -410.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                0.27,
+                0.27,
+                0.27
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 65,
+              "value": [
+                0.89,
+                0.89,
+                0.89
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 114,
+              "value": [
+                0.83,
+                0.83,
+                0.83
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 144,
+              "value": [
+                0.55,
+                0.55,
+                0.55
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 161,
+              "value": [
+                0.44,
+                0.44,
+                0.44
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 181,
+              "value": [
+                0.68,
+                0.68,
+                0.68
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 213,
+              "value": [
+                0.88,
+                0.88,
+                0.88
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 248,
+              "value": [
+                0.93,
+                0.93,
+                0.93
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 312,
+              "value": [
+                0.34,
+                0.34,
+                0.34
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                -1.85,
+                3.22,
+                -0.6
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 70,
+              "value": [
+                -0.47,
+                3.48,
+                -0.12
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 113,
+              "value": [
+                0.36,
+                3.42,
+                0.25
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 139,
+              "value": [
+                1.17,
+                3.02,
+                0.42
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 159,
+              "value": [
+                1.56,
+                1.25,
+                0.28
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 165,
+              "value": [
+                1.03,
+                1.09,
+                0.38
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 178,
+              "value": [
+                -0.99,
+                2.48,
+                0.73
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 198,
+              "value": [
+                -0.58,
+                3.33,
+                0.19
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 232,
+              "value": [
+                0.03,
+                3.35,
+                -0.2
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 270,
+              "value": [
+                0.62,
+                3.6,
+                -0.46
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 312,
+              "value": [
+                1.91,
+                4.25,
+                -1.33
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "id": "lue72",
+  "label": "墨境 · 一掠",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

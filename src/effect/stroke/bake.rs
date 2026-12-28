@@ -175,6 +175,23 @@ impl Baked {
             self.samples[index].s
         }
     }
+    // Pin the moving nib, authored anchors and the material closest to
+    // each sharp tangent change. Filled interiors are never corner anchors.
+    pub(in crate::effect) fn cadence_marks(&self) -> Vec<(f64, bool, usize)> {
+        let mut marks: Vec<_> = self.samples.iter().map(|p| (p.s, p.pin, p.rank)).collect();
+        for s in self.path.corners() {
+            if let Some((i, _)) = self
+                .samples
+                .iter()
+                .enumerate()
+                .filter(|(i, p)| self.ids[*i] < 8192 && p.enabled)
+                .min_by_key(|(_, p)| ((s - p.s).abs() * 1e9).round() as u64)
+            {
+                marks[i].1 = true;
+            }
+        }
+        marks
+    }
     pub fn temporal_enabled(&self) -> bool {
         self.temporal.mode != super::TemporalMode::Fixed
     }

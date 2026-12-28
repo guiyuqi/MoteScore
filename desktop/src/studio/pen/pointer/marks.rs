@@ -15,6 +15,83 @@ impl Line {
         )
     }
 
+    fn bands(&self, paint: &Painter, pins: &[[f64; 2]]) {
+        for &[a, b] in pins {
+            let n = ((b - a) * 300.).ceil().max(1.) as usize;
+            let points = (0..=n)
+                .map(|i| self.pos(a + (b - a) * i as f64 / n as f64))
+                .collect();
+            paint.add(Shape::line(points, (4., GOLD)));
+            for u in [a, b] {
+                paint.circle(self.pos(u), 4., GOLD, (1., INK));
+            }
+        }
+    }
+    pub(super) fn motion(
+        &self,
+        app: &Studio,
+        paint: &Painter,
+        s: &Stroke,
+        rect: Rect,
+        cursor: Option<Pos2>,
+    ) {
+        let row = &app.doc["emitters"][app.selected];
+        let id = row["id"].as_str().unwrap();
+        let c = cadence::read(row);
+        let metric = app
+            .effect
+            .cadence_report()
+            .and_then(|r| r.layer(id))
+            .and_then(|l| l.frames.get(app.tick as usize));
+        let now = app.tick;
+        if let Some(f) = metric
+            && f.active
+        {
+            for age in [6, 3, 1] {
+                if let Some(t) = now.checked_sub(age)
+                    && let Some(map) = app.effect.layer_map(id, t)
+                {
+                    let path = s
+                        .centerline_at(t, 129)
+                        .into_iter()
+                        .map(|p| project(app.camera, rect, map, p))
+                        .collect();
+                    paint.add(Shape::line(
+                        path,
+                        (1., cadence::GHOST.gamma_multiply(0.46 / age as f32)),
+                    ));
+                }
+            }
+            if now > 0
+                && let Some(last) = app.effect.layer_map(id, now - 1)
+                && let Some(map) = app.effect.layer_map(id, now)
+            {
+                let previous = s.centerline_at(now - 1, 129);
+                let current = s.centerline_at(now, 129);
+                for (i, pts) in current.windows(2).enumerate() {
+                    let p = map.point(pts[0]);
+                    let q = last.point(previous[i]);
+                    let speed = ((0..3).map(|k| (p[k] - q[k]).powi(2)).sum::<f64>()).sqrt();
+                    let color = if speed > 0.40 - 0.36 * c.sensitivity {
+                        cadence::SPEED
+                    } else if f.lag_after > 0.07 {
+                        GOLD
+                    } else {
+                        MINT
+                    };
+                    paint.line_segment(
+                        [
+                            app.camera.project(rect, f32x(p)).0,
+                            project(app.camera, rect, map, pts[1]),
+                        ],
+                        (2.6, color),
+                    );
+                }
+            }
+        }
+        self.paint(paint, s, cursor);
+        self.bands(paint, &c.pins);
+    }
     fn pick(&self, mouse: Pos2) -> Option<f64> {
         let (i, t, d) = nearest(&self.0, mouse)?;
         (d <= 14.).then(|| (i as f64 + f64::from(t)) / (self.0.len() - 1) as f64)
@@ -69,6 +146,7 @@ pub(super) struct Trace {
     last: f64,
     pins: Vec<f64>,
     gaps: Vec<[f64; 2]>,
+    rhythm: Option<mcfx::effect::cadence::Settings>,
     error: Option<&'static str>,
 }
 
@@ -82,10 +160,24 @@ impl Trace {
             last: first,
             pins: s.protect.clone(),
             gaps: s.temporal.gaps.clone(),
+            rhythm: None,
             error: None,
         })
     }
 
+    pub(super) fn rhythm(mut self, row: &Value, erase: bool) -> Self {
+        let config = cadence::read(row);
+        self.tool = if erase { Tool::Erase } else { Tool::Protect };
+        self.gaps = config.pins.clone();
+        self.rhythm = Some(config);
+        self
+    }
+    pub(super) fn preview(&self, p: &Painter, stroke: &Stroke, cursor: Option<Pos2>) {
+        self.line.paint(p, stroke, cursor);
+        if let Some(r) = &self.rhythm {
+            self.line.bands(p, &r.pins);
+        }
+    }
     pub(super) fn drag(&mut self, p: Pos2, s: &mut Stroke) {
         // Unwrap the closed seam so a drag from 98% to 3% only paints 5%.
         if let Some(u) = self.line.pick(p) {
@@ -97,6 +189,26 @@ impl Trace {
         }
         let a = self.first.min(self.last);
         let b = self.first.max(self.last);
+        if let Some(cfg) = &mut self.rhythm {
+            self.error = None;
+            cfg.pins.clone_from(&self.gaps);
+            if self.tool == Tool::Erase {
+                cfg.pins
+                    .retain(|&[lo, hi]| !(lo..=hi).contains(&self.first));
+            } else {
+                let (a, b) = if b - a < 0.001 {
+                    (a - 0.015, b + 0.015)
+                } else {
+                    (a, b)
+                };
+                insert_gap(&mut cfg.pins, a, b, s.closed);
+                if cfg.pins.len() > 64 {
+                    self.error = Some("最多 64 段轮廓保护，请先擦除部分范围");
+                    cfg.pins.clone_from(&self.gaps);
+                }
+            }
+            return;
+        }
         s.protect.clone_from(&self.pins);
         s.temporal.gaps.clone_from(&self.gaps);
         self.error = None;
@@ -161,6 +273,16 @@ impl Trace {
             return;
         }
         let layer = &mut app.doc["emitters"][app.selected];
+        if let Some(cfg) = &self.rhythm {
+            if cfg.pins != self.gaps {
+                cadence::set(layer, cfg);
+                if let Ok(Some(prev)) = app.validate_edit() {
+                    app.remember(prev);
+                    app.message = format!("发射节奏 · 已保护 {} 段 · Ctrl+Z 撤销", cfg.pins.len());
+                }
+            }
+            return;
+        }
         if let Some(old) = stroke(layer)
             && old != *next
         {

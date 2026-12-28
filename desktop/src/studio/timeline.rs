@@ -295,7 +295,20 @@ impl Studio {
                     (1.5, Color32::from_rgb(67, 145, 143)),
                 )
             };
-            if let Some(t) = s["at_tick"].as_u64() {
+            if let Some(l) = self
+                .effect
+                .cadence_report()
+                .and_then(|r| r.layer(layer["id"].as_str()?))
+                && !l.frames.is_empty()
+            {
+                let mut last = -2.;
+                for t in view.first..=view.end {
+                    if l.frames.get(t as usize).is_some_and(|f| f.after > 0) && x(t) - last >= 1. {
+                        mark(t);
+                        last = x(t);
+                    }
+                }
+            } else if let Some(t) = s["at_tick"].as_u64() {
                 mark(t as u32);
             } else {
                 let from = s["start_tick"].as_u64().unwrap() as u32;
