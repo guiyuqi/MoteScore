@@ -106,6 +106,56 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "xing71",
+        "墨境 · 行云",
+        include_bytes!("../../../examples/xing71.mcfx.json"),
+    ),
+    (
+        "lv71",
+        "墨境 · 一缕",
+        include_bytes!("../../../examples/lv71.mcfx.json"),
+    ),
+    (
+        "lan_a",
+        "幽兰 · 原版",
+        include_bytes!("../../../examples/lan_a.mcfx.json"),
+    ),
+    (
+        "lan_b",
+        "幽兰 · 连笔",
+        include_bytes!("../../../examples/lan_b.mcfx.json"),
+    ),
+    (
+        "lan_c",
+        "幽兰 · 凝墨",
+        include_bytes!("../../../examples/lan_c.mcfx.json"),
+    ),
+    (
+        "join71",
+        "连点成线",
+        include_bytes!("../../../examples/join71.mcfx.json"),
+    ),
+    (
+        "gap71",
+        "疏密有间",
+        include_bytes!("../../../examples/gap71.mcfx.json"),
+    ),
+    (
+        "edge71",
+        "动中留锋",
+        include_bytes!("../../../examples/edge71.mcfx.json"),
+    ),
+    (
+        "rush_b",
+        "点睛 · 交错",
+        include_bytes!("../../../examples/rush_b.mcfx.json"),
+    ),
+    (
+        "rush_c",
+        "点睛 · 运动补偿",
+        include_bytes!("../../../examples/rush_c.mcfx.json"),
+    ),
+    (
         "lan70",
         "墨境 · 幽兰",
         include_bytes!("../../../examples/lan70.mcfx.json"),

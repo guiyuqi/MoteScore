@@ -79,6 +79,21 @@ impl Path {
             knots,
         }
     }
+    /// Only the discontinuity of the tangent at a control knot indicates a
+    /// corner. A smooth, tightly curved line can still benefit from rotation.
+    pub(super) fn corners(&self) -> impl Iterator<Item = f64> + '_ {
+        self.knots.iter().copied().filter(|&s| {
+            let n = self.rows.partition_point(|&(u, _)| u < s);
+            if n == 0 || n + 1 >= self.rows.len() {
+                return false;
+            }
+            let p = self.rows[n].1;
+            dot(
+                unit(sub(p, self.rows[n - 1].1)),
+                unit(sub(self.rows[n + 1].1, p)),
+            ) < 0.78
+        })
+    }
     pub fn at(&self, s: f64) -> Vec3 {
         between(&self.rows, s, lerp).unwrap()
     }

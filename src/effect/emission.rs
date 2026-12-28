@@ -276,7 +276,7 @@ impl EmitterIR {
         prefix.push(0);
         for t in 0..duration {
             if settings.surface.is_none() && settings.hits(&self.schedule, t) {
-                let fraction = self.selection(t).total as f64 / size as f64;
+                let fraction = self.select_material(t, false).total as f64 / size as f64;
                 sum += (settings.rate.at(t) * fraction).round() as u32;
             }
             prefix.push(sum);
@@ -537,7 +537,7 @@ impl Effect {
             }
             return;
         }
-        let selected = e.selection(t);
+        let selected = e.select_material(t, false);
         let transform = super::kinematics::WorldFrame::new(e, &self.parents, &self.offsets, t);
         let angle_cos = libm::cos(p.cone_deg.at(t).to_radians());
         let speed = p.speed.at(t);

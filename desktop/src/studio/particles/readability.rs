@@ -4,12 +4,14 @@ use mcfx::effect::{CHILD_INDEX, PROTECTED_INDEX};
 use std::collections::HashSet;
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub(super) struct Tag {
+    pub(super) layer: u64,
     child: bool,
     outline: bool,
 }
 impl Tag {
     pub(super) fn read(site: &Site<'_>) -> Self {
         Self {
+            layer: super::layer_key(site.emitter),
             child: site.index & CHILD_INDEX == CHILD_INDEX,
             outline: site.index & PROTECTED_INDEX != 0 || site.dust.role == mcfx::style::Role::Edge,
         }

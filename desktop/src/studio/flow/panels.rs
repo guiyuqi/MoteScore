@@ -97,12 +97,15 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("lan70","墨境 · 幽兰"),("ye70","一叶"),("line70","一笔成线")]{
+                            for (id,name) in [("xing71","墨境 · 行云"),("lv71","一缕"),("join71","连点成线")]{
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                             ui.menu_button("更多习作…",|ui|{
                                 for (group,ids) in [
-                                    ("书写练习",&["line70","press70","light70"][..]),
+                                    ("时域采样",&["xing71","lv71","join71","gap71","edge71"][..]),
+                                    ("幽兰对照",&["lan_a","lan_b","lan_c"]),
+                                    ("点睛快转",&["dian_c","rush_b","rush_c"]),
+                                    ("书写练习",&["line70","press70","light70"]),
                                     ("点睛对照",&["dian_a","dian_b","dian_c"]),
                                     ("墨境",&["lan70","ye70","dian69","bai69","koi68","solo68"]),
                                     ("局部笔触",&["red69","tri69","mist69"]),

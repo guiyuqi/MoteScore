@@ -5009,3 +5009,65 @@ fn pen70_save_recall_and_replace_only_the_project_brush() -> Result<()> {
     fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+const CLOUD_LESSONS: &[(&str, &str, &[&str])] = &[
+    (
+        "xing71",
+        "墨境 · 行云",
+        &["行云起势", "卷云头", "舒云尾", "描金"],
+    ),
+    ("lv71", "墨境 · 一缕", &["一缕起势"]),
+    ("lan_a", "幽兰 · 原版", &[]),
+    ("lan_b", "幽兰 · 连笔", &["幽兰连笔"]),
+    ("lan_c", "幽兰 · 凝墨", &["幽兰凝墨"]),
+    ("join71", "连点成线", &["一笔起线", "连点成线"]),
+    ("gap71", "疏密有间", &["一笔起线", "疏密有间"]),
+    (
+        "edge71",
+        "动中留锋",
+        &["一笔起线", "提按收锋", "笔尖流光", "动中留锋"],
+    ),
+    ("rush_b", "点睛 · 交错", &["鱼尾交错"]),
+    ("rush_c", "点睛 · 运动补偿", &["运动补偿"]),
+];
+
+#[test]
+fn gui_only_from_blank_cloud71() -> Result<()> {
+    for &(id, label, steps) in CLOUD_LESSONS {
+        let mut recipe = vec![];
+        if id.starts_with("rush_") {
+            recipe.push("骨架");
+            recipe.extend_from_slice(BRUSH_STEPS[0].2);
+        }
+        recipe.extend(["形状", "书写笔"]);
+        if id.starts_with("lan_") {
+            recipe.extend_from_slice(PEN_LESSONS[0].2);
+        }
+        if id.starts_with("rush_") {
+            recipe.extend_from_slice(PEN_LESSONS[4].2);
+        }
+        recipe.extend_from_slice(steps);
+        exercise(id, label, &recipe)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn continuity71_fixed_reference_does_not_edit_the_current_drawing() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("lan_c")?)?;
+    let original = r.app.doc.clone();
+    r.app.tick = 212;
+    r.app.start_render(&r.ctx);
+    r.app.running = false;
+    r.click("笔迹检查");
+    r.click("固定对照");
+    r.draw(vec![]);
+    let panel = &r.app.render.as_ref().unwrap().continuity;
+    assert!(panel.open && panel.compare);
+    assert_eq!(r.app.doc, original);
+    r.click("固定对照");
+    r.click("笔迹检查");
+    assert!(!r.app.render.as_ref().unwrap().continuity.open);
+    assert_eq!(r.app.doc, original);
+    Ok(())
+}

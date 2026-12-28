@@ -828,7 +828,17 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "lan70"
+            "xing71"
+                | "lv71"
+                | "lan_a"
+                | "lan_b"
+                | "lan_c"
+                | "join71"
+                | "gap71"
+                | "edge71"
+                | "rush_b"
+                | "rush_c"
+                | "lan70"
                 | "ye70"
                 | "dian_a"
                 | "dian_b"

@@ -29,6 +29,9 @@ pub fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
             assert_eq!(
                 x["compiler_version"],
                 match name_of_pack.split('-').next().unwrap() {
+                    "dian_c" if in_study("cloud71") && !in_study("pen70") => "0.71.0",
+                    "lan70" | "ye70" | "dian_a" | "dian_b" | "dian_c" | "line70" | "press70"
+                    | "light70" => "0.70.0",
                     "flow_a" | "flow_c" if in_study("brush69") && !in_study("ink68") => "0.69.0",
                     "dian69" | "bai69" | "koi_a" | "koi_b" | "koi_c" | "red69" | "tri69"
                     | "mist69" | "moon69" => "0.69.0",

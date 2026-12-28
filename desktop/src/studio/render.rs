@@ -72,6 +72,7 @@ impl Render {
     }
 }
 pub(super) struct Render {
+    pub(super) continuity: super::continuity::Review,
     pub(super) review: super::focus::review::Review,
     pub(super) vision: super::focus::vision::Review,
     edit_tick: u32,
@@ -181,6 +182,7 @@ impl Studio {
             return;
         }
         self.render = Some(Render {
+            continuity: super::continuity::Review::new(self),
             review: super::focus::review::Review::new(self),
             vision: super::focus::vision::Review::new(self),
             edit_tick: self.tick,
@@ -313,7 +315,24 @@ impl Studio {
                     });
                 });
             });
-        if render.original.is_none() && !render.review.open && self.effect.vision_report().is_some()
+        if render.original.is_none()
+            && !render.vision.open
+            && !render.review.open
+            && render.continuity.available()
+        {
+            egui::TopBottomPanel::top("stroke_review")
+                .frame(edge)
+                .show(ctx, |ui| {
+                    render.continuity.controls(ui, self);
+                    if render.continuity.open {
+                        render.following = false;
+                    }
+                });
+        }
+        if !render.continuity.open
+            && render.original.is_none()
+            && !render.review.open
+            && self.effect.vision_report().is_some()
         {
             egui::TopBottomPanel::top("vision_review")
                 .frame(edge)
@@ -324,7 +343,11 @@ impl Studio {
                     }
                 });
         }
-        if render.original.is_none() && !render.vision.open && render.review.available() {
+        if !render.continuity.open
+            && render.original.is_none()
+            && !render.vision.open
+            && render.review.available()
+        {
             egui::TopBottomPanel::top("review")
                 .frame(edge)
                 .show(ctx, |ui| {
@@ -334,7 +357,11 @@ impl Studio {
                     }
                 });
         }
-        if render.original.is_none() && !render.review.open && !render.vision.open {
+        if !render.continuity.open
+            && render.original.is_none()
+            && !render.review.open
+            && !render.vision.open
+        {
             egui::TopBottomPanel::top("readability")
                 .frame(edge)
                 .show(ctx, |ui| {
@@ -464,6 +491,25 @@ impl Studio {
                 }
                 self.camera.navigate(&response, self.invert_x);
                 let painter = ui.painter_at(rect);
+                if render.continuity.open && render.original.is_none() {
+                    if let Err(err) = render.continuity.draw(
+                        ui,
+                        rect,
+                        self,
+                        &mut render.simulation,
+                        &render.textures.atlas,
+                    ) {
+                        self.running = false;
+                        painter.text(
+                            rect.center(),
+                            egui::Align2::CENTER_CENTER,
+                            err.to_string(),
+                            egui::FontId::proportional(16.),
+                            Color32::GOLD,
+                        );
+                    }
+                    return;
+                }
                 if let Some((raw, sim)) = &mut render.original {
                     let mut left = rect;
                     left.max.x = rect.center().x;

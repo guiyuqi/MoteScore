@@ -306,7 +306,7 @@ impl Program {
 }
 
 // Match budget::Budget's Java dust quantization including the age-one floor.
-fn survival(kind: crate::particle::Kind, scale: f64, age: u32) -> f64 {
+pub(super) fn survival(kind: crate::particle::Kind, scale: f64, age: u32) -> f64 {
     if age == 0 {
         return 1.;
     }
@@ -354,9 +354,12 @@ pub(super) struct Plan {
     // re-expanding trajectories or doing a second projection pass.
     pub(super) costs: HashMap<String, Vec<(usize, u32, Demand)>>,
     report: Option<Report>,
-    vision: Option<vision::Plan>,
+    pub(super) vision: Option<vision::Plan>,
 }
 impl Plan {
+    pub(super) fn temporal_gain(&self, t: u32, source: usize) -> f64 {
+        self.edits[t as usize][source].gain
+    }
     pub(super) fn apply(&self, t: u32, sites: &mut Vec<Site<'_>>, quality: bool) {
         let mut edits = self.edits[t as usize].iter();
         sites.retain_mut(|s| {
@@ -799,6 +802,7 @@ impl Effect {
     }
     pub fn unfocused_frame(&self, t: u32) -> Result<Vec<Site<'_>>> {
         let mut sites = self.source_frame(t, false)?;
+        self.temporal.apply(t, &mut sites, true);
         let offset = self.offset(t);
         for s in &mut sites {
             for (x, d) in s.position.iter_mut().zip(offset) {

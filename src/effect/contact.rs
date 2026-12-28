@@ -210,6 +210,7 @@ pub(super) struct Dot {
 }
 pub(super) struct Plan {
     pub rows: Vec<Vec<Dot>>,
+    pub material: HashMap<u32, Vec<usize>>,
     report: Report,
     simulation: Option<independent::Report>,
     program: Program,
@@ -569,7 +570,8 @@ impl Effect {
             let s = program.surfaces.iter().find(|s| s.id == r.surface).unwrap();
             r.evaluate(self, s, i, &mut report, &mut changes)?;
         }
-        let mut rows = visuals::bake(self, &program, &mut report, &changes)?;
+        let mut material = HashMap::new();
+        let mut rows = visuals::bake(self, &program, &mut report, &changes, &mut material)?;
         let simulation = if program.simulation.is_some()
             || program.surfaces.iter().any(|s| s.design.is_some())
         {
@@ -590,6 +592,7 @@ impl Effect {
             total: rows.iter().map(Vec::len).sum(),
         };
         self.contacts = Some(Plan {
+            material,
             rows,
             report,
             simulation,

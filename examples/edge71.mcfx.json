@@ -1,0 +1,187 @@
+{
+  "emitters": [
+    {
+      "id": "practice",
+      "label": "一笔",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.72
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 2,
+        "start_tick": 4,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 24,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -3.6,
+              2.1,
+              0.3
+            ],
+            [
+              -2.35,
+              3.61,
+              -0.32
+            ],
+            [
+              -0.79,
+              3.56,
+              -0.6
+            ],
+            [
+              0.91,
+              2.8,
+              0.28
+            ],
+            [
+              2.31,
+              2.89,
+              0.54
+            ],
+            [
+              3.55,
+              4.26,
+              0.12
+            ]
+          ],
+          "protect": [
+            0.23,
+            0.49,
+            0.75
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                0.5,
+                [
+                  0.69,
+                  1.0,
+                  0.87
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.64,
+                  0.12
+                ]
+              ]
+            ],
+            "grain": [
+              [
+                0,
+                0.35
+              ],
+              [
+                0.23,
+                1.36
+              ],
+              [
+                0.49,
+                0.61
+              ],
+              [
+                0.75,
+                1.45
+              ],
+              [
+                1,
+                0.21
+              ]
+            ],
+            "name": "提按",
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.2,
+                0.28
+              ],
+              [
+                0.49,
+                0.04
+              ],
+              [
+                0.75,
+                0.33
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.98,
+            "continuity": 0.96,
+            "mode": "smart",
+            "persistence": 0.72,
+            "phases": 4
+          },
+          "wind": {
+            "period": 37,
+            "phase": 0.04,
+            "vector": [
+              0.16,
+              0.87,
+              0.56
+            ]
+          },
+          "write": {
+            "duration": 134,
+            "ease": 0.74,
+            "fade": 40,
+            "glow": 1.0,
+            "hold": 56,
+            "start": 4,
+            "tip": 2
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "edge71",
+  "label": "动中留锋",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

@@ -148,6 +148,7 @@ pub(super) fn bake(
     program: &Program,
     report: &mut Report,
     changes: &Changes,
+    material: &mut HashMap<u32, Vec<usize>>,
 ) -> Result<Vec<Vec<Dot>>> {
     let mut canvas = Canvas {
         e,
@@ -188,7 +189,18 @@ pub(super) fn bake(
     let layers: HashMap<_, _> = e.layer_ids().enumerate().map(|(i, id)| (id, i)).collect();
     for tick in 0..e.duration {
         let mut frame = vec![];
-        for s in e.base_frame(tick, false, Some(changes), &takeover, &hidden)? {
+        let mut slots = vec![];
+        let base = e.base_frame(
+            tick,
+            false,
+            Some(changes),
+            &takeover,
+            &hidden,
+            Some(&mut slots),
+        )?;
+        let mut direct = slots.into_iter().peekable();
+        for (n, s) in base.into_iter().enumerate() {
+            let temporal = direct.next_if_eq(&n).is_some();
             let layer = layers[s.emitter];
             let mut d = Dot {
                 layer,
@@ -206,6 +218,9 @@ pub(super) fn bake(
                         .push((tick - start, d));
                 }
                 continue;
+            }
+            if temporal {
+                material.entry(tick).or_default().push(frame.len());
             }
             frame.push(d);
         }

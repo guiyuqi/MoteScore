@@ -4,6 +4,8 @@ use super::{Node, Studio, assembly::button};
 use eframe::egui::Ui;
 use serde_json::{Value, json};
 
+mod cloud;
+
 type V = [f64; 3];
 const ROOT: V = [-0.52, 0.72, 0.04];
 const JADE: V = [0.14, 0.86, 0.68];
@@ -347,12 +349,18 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     let Some(first) = l.first() else { return &[] };
     let s = &first["source"]["settings"];
     match (first["id"].as_str().unwrap_or(""), l.len()) {
-        ("empty_canvas", 1) => &["一笔起线", "一叶起势", "幽兰起势"],
+        ("empty_canvas", 1) => &["行云起势", "一缕起势", "一笔起线", "一叶起势", "幽兰起势"],
         ("single_leaf", 1) if s.get("wind").is_none() => &["清风拂叶"],
-        ("practice", 1) if s["style"]["name"] == "细线" => &["提按收锋"],
+        ("silk_sky", 1) if s["count"] == 30 => &["卷云头"],
+        ("silk_sky", 3) => &["舒云尾"],
+        ("silk_sky", 5) => &["描金"],
+        ("practice", 1) if s["temporal"].is_object() => &[],
+        ("practice", 1) if s["style"]["name"] == "细线" => &["连点成线", "疏密有间", "提按收锋"],
         ("practice", 1) if s["style"]["name"] == "提按" && s["write"]["tip"] == 0 => {
             &["笔尖流光"]
         }
+        ("practice", 1) if s["write"]["tip"] == 2 => &["动中留锋"],
+        ("ink_drop", 11) if !s["temporal"].is_object() => &["幽兰连笔", "幽兰凝墨"],
         ("ink_drop", 1) => &["抽叶"],
         ("ink_drop", 4) => &["引茎"],
         ("ink_drop", 5) => &["兰花五瓣"],
@@ -376,6 +384,13 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         {
             &["游笔成形"]
         }
+        ("pool", 7)
+            if l[2]["id"] == "belly"
+                && l[2]["source"]["settings"]["write"]["duration"] == 32
+                && !l[2]["source"]["settings"]["temporal"].is_object() =>
+        {
+            &["鱼尾交错", "运动补偿"]
+        }
         _ => &[],
     }
 }
@@ -392,7 +407,7 @@ impl Studio {
             if !button(ui, name) {
                 continue;
             }
-            let (tick, index) = match name {
+            let (tick, index) = cloud::apply(name, &mut self.doc).unwrap_or_else(|| match name {
                 "一笔起线" | "提按收锋" | "笔尖流光" | "一叶起势" | "清风拂叶" => {
                     (study(name, &mut self.doc), 0)
                 }
@@ -414,7 +429,7 @@ impl Studio {
                     layers.extend(add);
                     (t, i)
                 }
-            };
+            });
             if let Ok(Some(before)) = self.validate_edit() {
                 self.remember(before);
                 self.focus_node(Node::Layer(index));

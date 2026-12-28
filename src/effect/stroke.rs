@@ -12,8 +12,11 @@ use std::f64::consts::TAU;
 
 mod bake;
 mod path;
+mod temporal;
 pub(super) use bake::{Baked, STRIDE};
 use path::Path;
+pub(super) use temporal::Plan as TemporalPlan;
+pub use temporal::{Temporal, TemporalMode};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -92,6 +95,8 @@ pub struct Stroke {
     pub style: Style,
     pub write: Write,
     pub wind: Wind,
+    #[serde(skip_serializing_if = "Temporal::is_default")]
+    pub temporal: Temporal,
     pub protect: Vec<f64>,
     pub fill: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -108,6 +113,7 @@ impl Default for Stroke {
             style: Style::default(),
             write: Write::default(),
             wind: Wind::default(),
+            temporal: Temporal::default(),
             protect: vec![],
             fill: false,
             rig: None,
@@ -289,6 +295,7 @@ impl Stroke {
                 && self.wind.vector.iter().all(|v| v.abs() <= 32.),
             "笔触风向、周期或相位无效"
         );
+        self.temporal.validate()?;
         self.style.validate()?;
         if let Some(rig) = &self.rig {
             ensure!(

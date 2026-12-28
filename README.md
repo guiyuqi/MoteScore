@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.70.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.71.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.70.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.71.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.71 · 让相邻几刻的彩尘连成一笔
+
+先打开「时域采样 → 连点成线」，将播放头停在第 102 刻。按 F6，打开「笔迹检查 → 固定对照」，看原来反复打在同一处的点，怎样填进两点之间。按 Esc 回到「书写笔 → 采样」，沿线拖出一段留白，观察它与普通缺口的区别。
+
+[视口操作与对照](docs/TEMPORAL.md) · [行云与一缕、幽兰、练习和快速回归](examples/CLOUD71.md) · [采样原理](docs/TEMPORAL-ENGINE.md) · [测试记录](docs/playback-0710.json)
+
+![行云长线上的弧长标记和保护点](docs/images/cloud71.png)
 
 ## 0.70 · 在三维视口里写出一朵兰花
 

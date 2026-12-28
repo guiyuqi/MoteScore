@@ -3,6 +3,8 @@ use super::*;
 use eframe::egui::{Key, Painter, PointerButton, Shape};
 use mcfx::effect::morph::{self, Net};
 
+mod marks;
+
 struct Patch {
     mesh: projection::Mesh,
     map: LayerMap,
@@ -19,6 +21,7 @@ struct Path {
 
 enum Action {
     Curve(Path),
+    Mark(marks::Trace),
     Node { slot: usize, depth: bool },
     Shift { copy: bool },
 }
@@ -249,7 +252,18 @@ fn build(app: &mut Studio, rect: Rect, mouse: Pos2, mods: egui::Modifiers) -> Op
         let s = stroke(layer)?;
         let map = app.effect.layer_map(layer["id"].as_str()?, tick)?;
         let pos = |p| project(camera, rect, map, p);
-        let nearest_handle = s
+        let action = if app.pen.marking() {
+            if mods.alt {
+                return None;
+            }
+            let line = marks::Line::new(&s, tick, camera, rect, map);
+            let tool = if mods.ctrl || mods.command {
+                temporal::Tool::Erase
+            } else {
+                app.pen.mark
+            };
+            Action::Mark(marks::Trace::start(line, mouse, tool, &s)?)
+        } else if let Some((slot, _)) = s
             .points
             .iter()
             .enumerate()
@@ -257,8 +271,7 @@ fn build(app: &mut Studio, rect: Rect, mouse: Pos2, mods: egui::Modifiers) -> Op
                 let distance = pos(point).distance(mouse);
                 (distance < 11.).then_some((i, distance))
             })
-            .min_by(|a, b| a.1.total_cmp(&b.1));
-        let action = if let Some((slot, _)) = nearest_handle
+            .min_by(|a, b| a.1.total_cmp(&b.1))
             && !mods.alt
         {
             app.pen.point = slot;
@@ -316,6 +329,7 @@ impl Gesture {
         let camera = self.camera;
         let rect = self.rect;
         match &mut self.action {
+            Action::Mark(trace) => trace.drag(p, &mut self.stroke),
             Action::Curve(path) => {
                 if !path.broken {
                     // Avoid bridging holes when the OS coalesces motion events.
@@ -369,6 +383,10 @@ impl Gesture {
         }
     }
     fn finish(mut self, app: &mut Studio) {
+        if let Action::Mark(trace) = self.action {
+            trace.commit(app, &self.stroke);
+            return;
+        }
         if !self.moved {
             return;
         }
@@ -531,6 +549,7 @@ impl Studio {
             return;
         }
         if r.double_clicked()
+            && !self.pen.marking()
             && let Some(p) = r.interact_pointer_pos()
         {
             self.pen.gesture = None;
@@ -567,10 +586,13 @@ impl Studio {
             self.camera.navigate(r, self.invert_x);
         }
         if r.hovered() && !ui.ctx().wants_keyboard_input() {
-            if self.pen.mode == Mode::Draw && !space && !mods.alt {
+            if (self.pen.mode == Mode::Draw || self.pen.marking()) && !space && !mods.alt {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
             }
-            if ui.input(|i| i.key_pressed(Key::Delete)) && self.pen.mode == Mode::Edit {
+            if ui.input(|i| i.key_pressed(Key::Delete))
+                && self.pen.mode == Mode::Edit
+                && !self.pen.marking()
+            {
                 let layer = &mut self.doc["emitters"][self.selected];
                 if let Some(s) = stroke(layer)
                     && self.pen.point < s.points.len()
@@ -594,6 +616,8 @@ impl Studio {
         let paint = ui.painter_at(r.rect);
         let hint = if self.pen.gesture.is_some() {
             "松手提交   ·   Esc 取消"
+        } else if self.pen.marking() {
+            self.pen.mark.hint()
         } else if r.rect.width() < 510. {
             "Alt 拖空白处旋转   ·   右键平移"
         } else if self.pen.mode == Mode::Draw {
@@ -608,8 +632,11 @@ impl Studio {
             egui::FontId::proportional(13.),
             DIM,
         );
+        let cursor = r.hover_pos();
         if let Some(g) = &self.pen.gesture {
-            if let Action::Curve(path) = &g.action {
+            if let Action::Mark(trace) = &g.action {
+                trace.line.paint(&paint, &g.stroke, cursor);
+            } else if let Action::Curve(path) = &g.action {
                 let points = path.samples.iter().map(|p| p.0).collect::<Vec<_>>();
                 if points.len() > 1 {
                     paint.add(Shape::line(points, (1.3, MINT)));
@@ -639,7 +666,12 @@ impl Studio {
                     .effect
                     .layer_map(layer["id"].as_str().unwrap(), self.tick)
             {
-                draw_curve(&paint, self.camera, map, r.rect, &s, Some(self.pen.point));
+                if self.pen.marking() {
+                    marks::Line::new(&s, self.tick, self.camera, r.rect, map)
+                        .paint(&paint, &s, cursor);
+                } else {
+                    draw_curve(&paint, self.camera, map, r.rect, &s, Some(self.pen.point));
+                }
             }
         }
     }

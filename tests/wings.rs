@@ -611,7 +611,7 @@ fn check_environment_timing(
         // Require paired replay for every actual incident. The ledger below
         // verifies the complete initial evidence, including quiet cameras.
         "flow67" | "deng_a" | "line67" | "koi68" | "flow_a" | "ember68" | "dian69" | "koi_a"
-        | "red69" => {
+        | "red69" | "xing71" | "lan_a" | "join71" | "dian_c" => {
             return check_stream_timing(folder, report, packs, views);
         }
         "deng66" | "bin_a" => {
@@ -861,6 +861,10 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
             | "dian69"
             | "koi_a"
             | "red69"
+            | "xing71"
+            | "lan_a"
+            | "join71"
+            | "dian_c"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -1233,12 +1237,16 @@ fn validate_release_study<const N: usize>(
             | "fish"
             | "stroke"
             | "orchid"
+            | "cloud"
     );
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
+            "cloud" | "orchid" if env == "MCFX_CLOUD_STUDY" => 400,
+            "rush" if env == "MCFX_CLOUD_STUDY" => 380,
+            "practice" if env == "MCFX_CLOUD_STUDY" => 320,
             "orchid" if env == "MCFX_PEN_STUDY" => 400,
             "carp" if env == "MCFX_PEN_STUDY" => 380,
             "practice" if env == "MCFX_PEN_STUDY" => 320,
@@ -1350,6 +1358,9 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_CLOUD_STUDY", "orchid") => Some("lan_b"),
+            ("MCFX_CLOUD_STUDY", "practice") => Some("gap71"),
+            ("MCFX_CLOUD_STUDY", "rush") => Some("rush_b"),
             ("MCFX_PEN_STUDY", "carp") => Some("dian_b"),
             ("MCFX_PEN_STUDY", "practice") => Some("press70"),
             ("MCFX_BRUSH_STUDY", "practice") => Some("tri69"),
@@ -1412,12 +1423,13 @@ fn validate_release_study<const N: usize>(
             | "MCFX_INK_STUDY"
             | "MCFX_BRUSH_STUDY"
             | "MCFX_PEN_STUDY"
+            | "MCFX_CLOUD_STUDY"
     ) {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
     }
     let passes = match (birds, env) {
-        (_, "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY" | "MCFX_PEN_STUDY") => 10,
+        (_, "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY" | "MCFX_PEN_STUDY" | "MCFX_CLOUD_STUDY") => 10,
         (true, _) => 8,
         (_, "MCFX_CHOREO_STUDY") => 9,
         _ => 6,
@@ -2330,6 +2342,68 @@ fn pen70_strokes_and_same_view_reference_match_original_inputs_and_every_tick() 
             "orchid/legacy/lan70-1.21.8.zip"
         } else {
             "../../lan70-1.21.8.zip"
+        },
+    )
+}
+
+#[test]
+fn cloud71_temporal_samples_and_same_view_reference_match_original_inputs_and_every_tick()
+-> Result<()> {
+    let Some(folder) = std::env::var_os("MCFX_CLOUD_STUDY") else {
+        return Ok(());
+    };
+    let root = PathBuf::from(folder);
+    check_study_ledger(
+        &root,
+        &[
+            ("cloud", 16),
+            ("orchid", 24),
+            ("practice", 24),
+            ("rush", 24),
+        ],
+        "docs/playback-0710.json",
+    )?;
+    let reference: Value = serde_json::from_slice(&fs::read(root.join("lan70.json"))?)?;
+    assert_eq!(reference["reference"]["id"], "lan70");
+    assert_eq!(reference["remake"]["id"], "lan_a");
+    assert_eq!(reference["shots"].as_array().unwrap().len(), 27);
+    check_paired_images(&root, &reference, "frames/lan_a")?;
+    let records = reference["strokes"].as_object().unwrap();
+    assert_eq!(records.len(), 11);
+    for name in [
+        "xing71", "lv71", "lan_a", "lan_b", "lan_c", "join71", "gap71", "edge71", "dian_c",
+        "rush_b", "rush_c",
+    ] {
+        let raw = fs::read(format!("examples/{name}.mcfx.json"))?;
+        let effect = Effect::parse(&raw)?;
+        let record = &records[name];
+        assert_eq!(record["sha256"], pack::hash(&raw));
+        assert_eq!(record["commands"], effect.counts.total);
+        assert_eq!(record["peak"], effect.counts.peak);
+        assert_ne!(record["layers"], 0);
+    }
+    for group in [["lan_a", "lan_b", "lan_c"], ["dian_c", "rush_b", "rush_c"]] {
+        for &id in &group[1..] {
+            for key in ["commands", "peak", "layers", "points"] {
+                assert_eq!(records[id][key], records[group[0]][key]);
+            }
+        }
+    }
+    for name in ["orchid", "rush"] {
+        assert!(reference["continuity"][name].is_object());
+    }
+    validate_release_study(
+        "MCFX_CLOUD_STUDY",
+        [
+            ("cloud", "lv71", "xing71"),
+            ("orchid", "lan_a", "lan_c"),
+            ("practice", "join71", "edge71"),
+            ("rush", "dian_c", "rush_c"),
+        ],
+        if root.join("cloud/legacy/xing71-1.21.8.zip").is_file() {
+            "cloud/legacy/xing71-1.21.8.zip"
+        } else {
+            "../../xing71-1.21.8.zip"
         },
     )
 }

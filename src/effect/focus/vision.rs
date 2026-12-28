@@ -239,7 +239,7 @@ struct Birth {
     pinned: bool,
     priority: u32,
 }
-pub(super) struct Plan {
+pub(in crate::effect) struct Plan {
     p: Program,
     lanes: Vec<Lane>,
     rows: Vec<Vec<Birth>>,
@@ -341,5 +341,57 @@ impl Effect {
             });
         });
         marks
+    }
+}
+
+impl Plan {
+    pub(in crate::effect) fn dust_survival(&self, scale: f64, age: u32) -> f64 {
+        self.p.weight(crate::particle::Kind::Dust, scale, age)
+    }
+
+    // Send the position lock and the final appearance along with each
+    // admitted material site. Skipped births must not consume a phase.
+    pub(in crate::effect) fn temporal_locks(
+        &self,
+        tick: u32,
+    ) -> impl Iterator<Item = (bool, bool)> + '_ {
+        self.rows[tick as usize]
+            .iter()
+            .filter(|b| b.after.is_some())
+            .map(|b| {
+                (
+                    b.paint.as_ref().is_some_and(|p| p.locks.position),
+                    b.paint.is_some(),
+                )
+            })
+    }
+
+    pub(in crate::effect) fn temporal_update(
+        &mut self,
+        plan: &crate::effect::stroke::TemporalPlan,
+    ) {
+        for (tick, row) in self.rows.iter_mut().enumerate() {
+            let mut changes = plan.rows[tick].iter().peekable();
+            for (i, b) in row.iter_mut().filter(|b| b.after.is_some()).enumerate() {
+                if let Some(c) = changes.next_if(|c| c.output == i) {
+                    b.origin = std::array::from_fn(|k| b.origin[k] + c.delta[k]);
+                    if let Some(color) = c.tint(false) {
+                        b.dust.color = color;
+                    }
+                }
+            }
+        }
+        // Admission used the unshifted material. F6 and its metrics describe
+        // the actual displayed positions on both sides of the vision pass.
+        self.report.before = Stats::new(self.report.views.len());
+        self.report.after = Stats::new(self.report.views.len());
+        for t in 0..self.report.frames.len() {
+            let before = self.inspect(t as u32, true, |_, _, _, _| {});
+            let after = self.inspect(t as u32, false, |_, _, _, _| {});
+            self.report.before.observe(&before);
+            self.report.after.observe(&after);
+            self.report.frames[t].before = before;
+            self.report.frames[t].after = after;
+        }
     }
 }

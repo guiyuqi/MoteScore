@@ -264,7 +264,27 @@ impl Batch {
         result
     }
 }
+fn layer_key(id: &str) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut h = DefaultHasher::new();
+    id.hash(&mut h);
+    h.finish()
+}
 impl Simulation {
+    pub(super) fn stroke_dots(
+        &self,
+        layer: &str,
+    ) -> impl Iterator<Item = (V, f32, usize, f32)> + '_ {
+        let key = layer_key(layer);
+        self.visible
+            .iter()
+            .filter(move |v| v.tag.layer == key)
+            .map(|v| {
+                let [r, g, b, _] = v.tint.to_array();
+                let light = (0.2126 * r as f32 + 0.7152 * g as f32 + 0.0722 * b as f32) / 255.;
+                (v.point, v.size, v.age, light)
+            })
+    }
     pub fn count(&self) -> usize {
         self.visible.len()
     }

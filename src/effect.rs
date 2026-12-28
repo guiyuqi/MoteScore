@@ -242,6 +242,7 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    temporal: stroke::TemporalPlan,
     contacts: Option<contact::Plan>,
     focus: Option<focus::Plan>,
     // Focus filtering runs after contact baking. Copy the lens definitions
@@ -287,8 +288,16 @@ struct EmitterIR {
 }
 impl EmitterIR {
     fn selection(&self, tick: u32) -> Selection {
+        self.select_material(tick, true)
+    }
+    fn select_material(&self, tick: u32, visual: bool) -> Selection {
         if let Some(stroke) = &self.geometry.stroke {
-            return stroke.selection(tick, &self.sampling, self.placement.copies() as usize);
+            return stroke.selection(
+                tick,
+                &self.sampling,
+                self.placement.copies() as usize,
+                visual,
+            );
         }
         self.sampling.select(
             tick,
@@ -747,6 +756,7 @@ impl Effect {
             total: loads.iter().sum(),
         };
         let mut effect = Self {
+            temporal: Default::default(),
             contacts: None,
             focus: None,
             spatial_lenses: doc
@@ -781,6 +791,7 @@ impl Effect {
         if doc.focus.is_some() || doc.vision.is_some() {
             effect.prepare_focus(doc.focus, doc.vision)?;
         }
+        effect.prepare_temporal()?;
         Ok(effect)
     }
     /// Maximum possible lifetime for a birth at each tick. Rendering can skip
@@ -1056,6 +1067,7 @@ impl Effect {
         if let Some(plan) = &self.focus {
             plan.apply(tick, &mut raw, optimized);
         }
+        self.temporal.apply(tick, &mut raw, false);
         Ok(raw)
     }
     fn source_frame(&self, tick: u32, optimized: bool) -> Result<Vec<Site<'_>>> {
@@ -1073,7 +1085,7 @@ impl Effect {
                 })
                 .collect());
         }
-        self.base_frame(tick, optimized, None, &[], &[])
+        self.base_frame(tick, optimized, None, &[], &[], None)
     }
     fn base_frame(
         &self,
@@ -1082,6 +1094,7 @@ impl Effect {
         changes: Option<&contact::Changes>,
         takeover: &[usize],
         hidden: &[usize],
+        mut material: Option<&mut Vec<usize>>,
     ) -> Result<Vec<Site<'_>>> {
         let limit = if optimized { 65536 } else { 16384 };
         ensure!(tick < self.duration, "tick outside timeline");
@@ -1213,6 +1226,17 @@ impl Effect {
                         site.index |= PROTECTED_INDEX;
                     }
                     if keep(&mut site)? {
+                        // Detached trails can reuse a contour index. Only
+                        // untouched material may take a temporal position.
+                        if let Some(ids) = material.as_mut()
+                            && let Some(pen) = &r.geometry.stroke
+                            && pen.temporal_enabled()
+                            && changes.is_none_or(|edits| {
+                                !edits.contains_key(&(layer, index_id as usize, tick))
+                            })
+                        {
+                            ids.push(sites.len());
+                        }
                         sites.push(site);
                     }
                 }

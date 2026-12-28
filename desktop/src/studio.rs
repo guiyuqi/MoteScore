@@ -3,6 +3,7 @@ mod cadence;
 mod clip_library;
 mod clips;
 mod contact;
+mod continuity;
 mod dynamics;
 mod emission_ui;
 mod flow;
@@ -78,7 +79,11 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
-        "lan70" => Some(206),
+        "xing71" => Some(212),
+        "lv71" => Some(132),
+        "lan_a" | "lan_b" | "lan_c" | "lan70" => Some(206),
+        "join71" | "gap71" | "edge71" => Some(102),
+        "rush_b" | "rush_c" => Some(152),
         "ye70" => Some(132),
         "dian_a" | "dian_b" | "dian_c" => Some(141),
         "line70" => Some(90),
@@ -860,6 +865,11 @@ impl Studio {
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
         if self.preview_pen(pen_preview(&self.workspace.id)) {
+            if let Some(layer) = self.doc["emitters"].get(self.selected)
+                && layer["source"]["settings"]["temporal"].is_object()
+            {
+                self.pen.sampling();
+            }
             return Ok(());
         }
         if let Some(t) = brush_preview(&self.workspace.id) {
@@ -2537,7 +2547,16 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if matches!(mode.as_str(), "pen70" | "pen70-edit") {
+                    if matches!(mode.as_str(), "continuity71" | "compare71") {
+                        app.start_render(&ctx);
+                        let r = app
+                            .render
+                            .as_mut()
+                            .ok_or_else(|| anyhow::anyhow!("无法启动笔迹检查"))?;
+                        r.continuity.open = true;
+                        r.continuity.compare = mode == "compare71";
+                        app.running = false;
+                    } else if matches!(mode.as_str(), "pen70" | "pen70-edit") {
                         ensure!(app.preview_pen(Some(tick)), "未找到书写笔触");
                         if mode == "pen70" {
                             app.start_render(&ctx);

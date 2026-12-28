@@ -338,6 +338,7 @@ fn writing70_all_samples_switch_pages_without_source_changes() -> Result<()> {
         for tab in [
             "书写笔笔形",
             "书写笔书写",
+            "书写笔采样",
             "书写笔画笔库",
             "书写笔造型",
             "笔触画笔",
@@ -354,5 +355,208 @@ fn writing70_all_samples_switch_pages_without_source_changes() -> Result<()> {
             );
         }
     }
+    Ok(())
+}
+
+// Position the mouse on the animated line in the same view as a user. The
+// edit itself only goes through the ribbon, inspector and viewport events.
+fn at_arc(r: &Session, u: f64) -> Pos2 {
+    let row = &r.app.doc["emitters"][r.app.selected];
+    let map = r
+        .app
+        .effect
+        .layer_map(row["id"].as_str().unwrap(), r.app.tick)
+        .unwrap();
+    let line = settings(r, r.app.selected).centerline_at(r.app.tick, 1001);
+    let point = line[(u * (line.len() - 1) as f64).round() as usize];
+    let rect = r.app.editor.rect.unwrap();
+    let pos = r
+        .app
+        .camera
+        .project(rect, map.point(point).map(|x| x as f32))
+        .0;
+    assert!(rect.contains(pos));
+    pos
+}
+
+#[test]
+fn writing71_modes_controls_new_stroke_and_restore_defaults() -> Result<()> {
+    use mcfx::effect::stroke::{Temporal, TemporalMode::*};
+    let mut r = write_session()?;
+    let before = r.app.snapshot.clone();
+    r.click("笔触采样");
+    r.click("采样智能");
+    r.click("采样相位5");
+    for label in ["采样保护转折", "采样尊重原有疏密", "采样稳定局部颜色"] {
+        r.click(label);
+    }
+    for label in ["采样连续性", "采样余辉利用", "采样运动补偿"] {
+        let p = field(&r, label).left_center();
+        drag(
+            &mut r,
+            &[p + vec2(76., 0.), p + vec2(30., 0.)],
+            Modifiers::default(),
+        );
+    }
+    assert_eq!(
+        r.app.snapshot, before,
+        "next-pen options dirtied the canvas"
+    );
+    trace(&mut r);
+    let t = settings(&r, 0).temporal;
+    assert_eq!((t.mode, t.phases), (Smart, 5));
+    assert!(!t.corners && !t.preserve_gaps && !t.stable_color);
+    assert!(
+        t.continuity < 0.5 && t.persistence < 0.5 && t.compensation < 0.5,
+        "{t:?}"
+    );
+    r.click("编辑已有");
+    for (label, mode) in [
+        ("采样交错", Interleave),
+        ("采样渐进", Progressive),
+        ("采样智能", Smart),
+        ("采样固定", Fixed),
+    ] {
+        r.click(label);
+        assert_eq!(settings(&r, 0).temporal.mode, mode);
+    }
+    let prior = r.app.snapshot.clone();
+    r.click("复位采样");
+    assert_eq!(settings(&r, 0).temporal, Temporal::default());
+    assert!(
+        r.app.doc["emitters"][0]["source"]["settings"]
+            .get("temporal")
+            .is_none()
+    );
+    let reset = r.app.snapshot.clone();
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, prior);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, reset);
+    Ok(())
+}
+
+#[test]
+fn writing71_viewport_protect_gap_cancel_merge_erase_undo_and_reopen() -> Result<()> {
+    let mut r = write_session()?;
+    trace(&mut r);
+    r.click("笔触修线");
+    r.click("书写笔采样");
+    let before = settings(&r, 0);
+    let pin = at_arc(&r, 0.4);
+    drag(&mut r, &[pin], Modifiers::default());
+    let pinned = settings(&r, 0);
+    assert_eq!(pinned.protect.len(), 1);
+    assert!((pinned.protect[0] - 0.4).abs() < 0.002);
+    assert_eq!(pinned.points, before.points);
+    let old = r.app.snapshot.clone();
+    let count = r.app.effect.frame(r.app.tick)?.len();
+    r.click("采样留白");
+    let (a, b, c) = (at_arc(&r, 0.25), at_arc(&r, 0.56), at_arc(&r, 0.78));
+    motion41_drag(&mut r, a, b, true);
+    assert_eq!(r.app.snapshot, old);
+    drag(&mut r, &[a, pin, b], Modifiers::default());
+    let gaps = settings(&r, 0).temporal.gaps;
+    assert_eq!(gaps.len(), 1);
+    assert!((gaps[0][0] - 0.25).abs() < 0.002 && (gaps[0][1] - 0.56).abs() < 0.002);
+    assert!(r.app.effect.frame(r.app.tick)?.len() < count);
+    let once = r.app.snapshot.clone();
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, old);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, once);
+    drag(&mut r, &[c, b, pin], Modifiers::default());
+    let merged = settings(&r, 0);
+    assert_eq!(merged.temporal.gaps.len(), 1);
+    assert!((merged.temporal.gaps[0][1] - 0.78).abs() < 0.002);
+    assert_eq!(merged.points, before.points);
+    assert_eq!(merged.protect, pinned.protect);
+    let mut opened = motion41_session(&r.app.snapshot)?;
+    opened.click("书写笔采样");
+    assert_eq!(settings(&opened, 0), merged);
+    assert_eq!(opened.app.snapshot, r.app.snapshot);
+    drag(&mut r, &[pin], Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, old);
+    r.click("采样擦除");
+    drag(&mut r, &[pin], Modifiers::default());
+    assert_eq!(settings(&r, 0), before);
+    r.click("采样保护");
+    drag(&mut r, &[a, b], Modifiers::default());
+    assert!(settings(&r, 0).protect.len() > 2);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(settings(&r, 0), before);
+    Ok(())
+}
+
+#[test]
+fn writing71_closed_stroke_uses_animated_arc_across_seam() -> Result<()> {
+    let mut r = write_session()?;
+    r.click("笔触闭合");
+    trace(&mut r);
+    let mut doc = r.app.doc.clone();
+    let row = &mut doc["emitters"][0];
+    row["source"]["settings"]["wind"] = json!({"vector":[0.65,0.4,0.56],"period":40,"phase":0.45});
+    row["transform"] = json!({"translation":{"const":[0.21,0.3,0.41]}});
+    let mut r = motion41_session(&serde_json::to_vec(&doc)?)?;
+    r.click("书写笔采样");
+    r.click("采样智能");
+    let p = at_arc(&r, 0.5);
+    drag(&mut r, &[p], Modifiers::default());
+    assert!((settings(&r, 0).protect[0] - 0.5).abs() < 0.002);
+    r.click("采样留白");
+    let before = r.app.snapshot.clone();
+    let (a, b) = (at_arc(&r, 0.96), at_arc(&r, 0.04));
+    drag(&mut r, &[a, b], Modifiers::default());
+    let gaps = settings(&r, 0).temporal.gaps;
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert_eq!((gaps[0][0], gaps[1][1]), (0., 1.));
+    assert!((gaps[0][1] - 0.04).abs() < 0.002 && (gaps[1][0] - 0.96).abs() < 0.002);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, before);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    r.click("用这支画笔继续绘制");
+    trace(&mut r);
+    let next = settings(&r, 1);
+    assert_eq!(next.temporal.mode, settings(&r, 0).temporal.mode);
+    assert!(next.temporal.gaps.is_empty() && next.protect.is_empty());
+    Ok(())
+}
+
+#[test]
+fn writing71_mark_limits_and_reserved_budget_keep_imported_stroke_intact() -> Result<()> {
+    let mut r = write_session()?;
+    trace(&mut r);
+    let mut doc = r.app.doc.clone();
+    let source = &mut doc["emitters"][0]["source"]["settings"];
+    source["count"] = json!(96);
+    source["protect"] = json!((1..=64).map(|n| n as f64 * 0.004).collect::<Vec<_>>());
+    let gaps: Vec<_> = (0..32)
+        .map(|i| {
+            let x = 0.30 + i as f64 * 0.01;
+            [x, x + 0.005]
+        })
+        .collect();
+    source["temporal"] = json!({"gaps":gaps});
+    let mut r = motion41_session(&serde_json::to_vec(&doc)?)?;
+    r.click("书写笔采样");
+    let point = at_arc(&r, 0.8);
+    for (tool, limit) in [("采样保护", "64"), ("采样留白", "32")] {
+        r.click(tool);
+        drag(&mut r, &[point], Modifiers::default());
+        assert!(r.app.message.contains(limit), "{}", r.app.message);
+        assert_eq!(r.app.doc, doc);
+    }
+    let p = field(&r, "落笔预算").center();
+    drag(
+        &mut r,
+        &[p, p - vec2(10., 0.), p - vec2(125., 0.)],
+        Modifiers::default(),
+    );
+    let current = settings(&r, 0);
+    assert_eq!(current.count, 66 + current.write.tip);
+    assert_eq!(current.protect.len(), 64);
+    assert_eq!(current.temporal.gaps.len(), 32);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.doc, doc);
     Ok(())
 }

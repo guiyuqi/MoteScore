@@ -9,25 +9,26 @@ use anyhow::{Result, ensure};
 
 pub(in crate::effect) const STRIDE: u32 = 16_384;
 
-struct Material {
-    s: f64,
+pub(super) struct Material {
+    pub(super) s: f64,
     rank: usize,
-    pin: bool,
-    enabled: bool,
+    pub(super) pin: bool,
+    pub(super) enabled: bool,
     grain: f64,
     offset: Vec3,
 }
 
 pub(in crate::effect) struct Baked {
-    samples: Vec<Material>,
+    pub(super) samples: Vec<Material>,
     pub ids: Vec<u32>,
-    path: Path,
-    frames: Vec<skeleton::Frame>,
+    pub(super) path: Path,
+    pub(super) frames: Vec<skeleton::Frame>,
     phases: Vec<f64>,
-    style: Style,
-    write: Write,
-    wind: Wind,
-    closed: bool,
+    pub(super) style: Style,
+    pub(super) write: Write,
+    pub(super) wind: Wind,
+    pub(super) closed: bool,
+    pub(super) temporal: super::Temporal,
 }
 
 impl Stroke {
@@ -154,6 +155,7 @@ impl Stroke {
                 write: Write { tip, ..self.write },
                 wind: self.wind,
                 closed: self.closed,
+                temporal: self.temporal,
             },
             base,
         ))
@@ -173,7 +175,15 @@ impl Baked {
             self.samples[index].s
         }
     }
-    pub fn selection(&self, t: u32, sampling: &Sampling, copies: usize) -> Selection {
+    pub fn temporal_enabled(&self) -> bool {
+        self.temporal.mode != super::TemporalMode::Fixed
+    }
+    pub fn selection(&self, t: u32, sampling: &Sampling, copies: usize, visual: bool) -> Selection {
+        // A gap masks visible material. It cannot retime a detached stream
+        // launched from this stroke, even when the two share a point number.
+        let blank = |s| {
+            visual && (self.temporal.blank(s) || self.closed && s == 0. && self.temporal.blank(1.))
+        };
         if self.write.alpha(t) == 0. {
             return sampling.select(t, 0, copies);
         }
@@ -181,11 +191,13 @@ impl Baked {
         let mut order: Vec<_> = self.samples[..self.body()]
             .iter()
             .enumerate()
-            .filter(|(_, p)| p.enabled && self.write.direction.phase(p.s) <= f + 1e-9)
+            .filter(|(_, p)| {
+                p.enabled && !blank(p.s) && self.write.direction.phase(p.s) <= f + 1e-9
+            })
             .map(|(j, _)| j)
             .collect();
         let tips = if f < 1. { self.write.tip } else { 0 };
-        order.extend(self.body()..self.body() + tips);
+        order.extend((self.body()..self.body() + tips).filter(|&j| !blank(self.arc(t, j))));
         let mut selection = sampling.select(t, order.len(), copies);
         if selection.available < order.len() {
             // Keep the newest endpoint, then the adaptive subdivision hierarchy.
@@ -264,6 +276,11 @@ impl Baked {
     pub fn appearance(&self, t: u32, index: usize, dust: &mut ParticleIR) -> bool {
         let m = &self.samples[index];
         let s = self.arc(t, index);
+        self.paint(t, index, s, dust);
+        m.pin
+    }
+    pub(super) fn paint(&self, t: u32, index: usize, s: f64, dust: &mut ParticleIR) {
+        let m = &self.samples[index];
         let tip = index >= self.body();
         if let Some(color) = between(&self.style.colors, s, lerp) {
             dust.color = color
@@ -290,6 +307,5 @@ impl Baked {
             grain *= 1. + k;
         }
         dust.scale = (dust.scale * grain * self.write.alpha(t)).clamp(0.01, 4.);
-        m.pin
     }
 }

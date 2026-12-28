@@ -143,16 +143,7 @@ fn shape(panel: &mut Panel, app: &mut Studio, ui: &mut Ui, s: &mut Stroke) {
             "笔触填充",
         );
     });
-    clamp_count(s);
-    ui.horizontal(|ui| {
-        ui.label("每刻上限");
-        let range = minimum(s) + s.write.tip..=limit(s);
-        hit(
-            ui.add(DragValue::new(&mut s.count).range(range).suffix(" 点")),
-            "落笔预算",
-        );
-        ui.small("含笔尖");
-    });
+    budget(ui, s);
     ui.horizontal(|ui| {
         ui.label("画笔");
         let chosen = if s.style.name.is_empty() {
@@ -212,6 +203,21 @@ fn shape(panel: &mut Panel, app: &mut Studio, ui: &mut Ui, s: &mut Stroke) {
         if s.protect.len() + minimum(s) + s.write.tip > s.count {
             ui.colored_label(GOLD, "采样预算可能不足以保留全部保护位置");
         }
+    });
+}
+
+pub(super) fn budget(ui: &mut Ui, s: &mut Stroke) {
+    clamp_count(s);
+    ui.horizontal(|ui| {
+        ui.label("每刻上限");
+        let min = reserved(s);
+        let range = min..=limit(s);
+        hit(
+            ui.add(DragValue::new(&mut s.count).range(range).suffix(" 点"))
+                .on_hover_text(format!("端点、保护点和笔尖共需至少 {min} 点。")),
+            "落笔预算",
+        );
+        ui.small("含笔尖");
     });
 }
 
@@ -632,6 +638,7 @@ impl Panel {
             Page::Shape => shape(self, app, ui, &mut s),
             Page::Style => style(self, ui, &mut s.style),
             Page::Write => write(self, app, ui, &mut s, duration),
+            Page::Temporal => temporal::inspect(self, app, ui, &mut s),
             Page::Asset => {
                 let mut preset = json!(s.style);
                 if pen_assets::library(app, ui, &mut self.shelf, &mut preset)
@@ -662,6 +669,9 @@ impl Panel {
                 self.draft.count = s.count;
                 self.draft.write = s.write.clone();
                 self.draft.smooth = s.smooth;
+                self.draft.temporal = s.temporal.clone();
+                self.draft.temporal.gaps.clear();
+                self.draft.protect.clear();
                 self.start_draw();
                 return;
             }
@@ -672,16 +682,26 @@ impl Panel {
                 }
                 // Keep omitted defaults and imported skeleton settings intact
                 // when only the shape, pen or timing changes.
-                let before = json!(old);
-                for (field, value) in json!(s).as_object().unwrap() {
-                    if before[field] != *value {
-                        row["source"]["settings"][field] = value.clone();
-                    }
-                }
+                update_settings(&mut row["source"]["settings"], &old, &s);
                 app.running = false;
             }
         } else {
             self.draft = s;
         }
+    }
+}
+
+// A default temporal block is omitted by serde. Reverting the last option
+// must also remove the old block, including when the last gap was erased.
+pub(super) fn update_settings(settings: &mut Value, old: &Stroke, new: &Stroke) {
+    let before = json!(old);
+    let after = json!(new);
+    for (field, value) in after.as_object().unwrap() {
+        if before[field] != *value {
+            settings[field] = value.clone();
+        }
+    }
+    if old.temporal != new.temporal && after.get("temporal").is_none() {
+        settings.as_object_mut().unwrap().remove("temporal");
     }
 }

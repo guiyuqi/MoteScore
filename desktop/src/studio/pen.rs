@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 mod inspector;
 mod lane;
 mod pointer;
+mod temporal;
 
 const GOLD: Color32 = Color32::from_rgb(252, 199, 108);
 const KIND: &str = "ink_stroke";
@@ -44,8 +45,17 @@ enum Page {
     Shape,
     Style,
     Write,
+    Temporal,
     Asset,
 }
+
+const PAGES: [(Page, &str); 5] = [
+    (Page::Shape, "造型"),
+    (Page::Style, "笔形"),
+    (Page::Write, "书写"),
+    (Page::Temporal, "采样"),
+    (Page::Asset, "画笔库"),
+];
 
 #[derive(Default)]
 pub(super) struct Panel {
@@ -62,6 +72,7 @@ pub(super) struct Panel {
     curve: usize,
     key: usize,
     protect: f64,
+    mark: temporal::Tool,
     stagger: u32,
     gesture: Option<pointer::Gesture>,
     timing: Option<lane::Drag>,
@@ -105,6 +116,16 @@ fn stroke(layer: &Value) -> Option<Stroke> {
 fn minimum(s: &Stroke) -> usize {
     if s.closed { 3 } else { 2 }
 }
+// Pins reserve slots even when masked by a gap. The closed seam consumes
+// just one slot and a zero-duration stroke has no active nib.
+fn reserved(s: &Stroke) -> usize {
+    let mut pins = s.protect.clone();
+    pins.extend([0., 1.]);
+    pins.sort_by(f64::total_cmp);
+    pins.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+    let active_tip = if s.write.duration > 0 { s.write.tip } else { 0 };
+    (minimum(s) + s.write.tip).max(pins.len() - usize::from(s.closed) + active_tip)
+}
 fn limit(s: &Stroke) -> usize {
     if s.rig.is_some() { 256 } else { 2048 }
 }
@@ -115,7 +136,7 @@ fn clamp_count(s: &mut Stroke) {
 
 pub(super) fn density(layer: &mut Value, finer: bool) {
     if let Some(mut s) = stroke(layer) {
-        let minimum = minimum(&s) + s.write.tip;
+        let minimum = reserved(&s);
         let cap = limit(&s);
         s.count = if finer {
             (2 * s.count).min(cap)
@@ -181,11 +202,18 @@ impl Panel {
         self.point = 0;
         self.key = 0;
     }
+    pub(super) fn sampling(&mut self) {
+        self.page = Page::Temporal;
+    }
+    fn marking(&self) -> bool {
+        self.mode == Mode::Edit && self.page == Page::Temporal
+    }
     #[cfg(test)]
     pub(super) fn preview(&mut self, page: &str) {
         self.page = match page {
             "style" => Page::Style,
             "write" => Page::Write,
+            "temporal" => Page::Temporal,
             "asset" => Page::Asset,
             _ => Page::Shape,
         };
@@ -291,7 +319,7 @@ impl Studio {
         if self.doc["emitters"][self.selected]["source"]["kind"] == KIND {
             self.pen.mode = Mode::Edit;
         }
-        self.message = "书写笔 · 拖动落笔，双击修线，按住空格拖动平移".into();
+        self.message = "书写笔 · 画笔落笔，修线改形，采样标记保护和留白 · 按住空格拖动平移".into();
     }
 
     pub(super) fn pen_ribbon(&mut self, ui: &mut Ui) {
@@ -322,12 +350,7 @@ impl Studio {
             self.pen_examples(ui);
         });
         group(ui, "笔触属性", |ui| {
-            for (page, title) in [
-                (Page::Shape, "造型"),
-                (Page::Style, "笔形"),
-                (Page::Write, "书写"),
-                (Page::Asset, "画笔库"),
-            ] {
+            for (page, title) in PAGES {
                 if hit(
                     ui.selectable_value(&mut self.pen.page, page, title),
                     &format!("笔触{title}"),
@@ -358,20 +381,18 @@ impl Studio {
             }
             if hit(ui.selectable_label(!drawing, "编辑已有"), "编辑已有") {
                 self.pen.mode = Mode::Edit;
+                self.running = false;
             }
         });
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 5.;
-            for (page, title) in [
-                (Page::Shape, "造型"),
-                (Page::Style, "笔形"),
-                (Page::Write, "书写"),
-                (Page::Asset, "画笔库"),
-            ] {
-                hit(
+            for (page, title) in PAGES {
+                if hit(
                     ui.selectable_value(&mut self.pen.page, page, title),
                     &format!("书写笔{title}"),
-                );
+                ) {
+                    self.running = false;
+                }
             }
         });
     }
