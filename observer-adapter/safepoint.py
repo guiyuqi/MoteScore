@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import shaders
 
 
 def extract(lines, epoch, duration):
@@ -30,7 +31,7 @@ Get-Content -LiteralPath "$d\mcfx-gc.log" TAIL | Where-Object { $_ -match 'Safep
         return []
     try:
         return subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-Command",
-            script.replace("TAIL","-Tail 300" if tail else "")],capture_output=True,
+            shaders.directory(script).replace("TAIL","-Tail 300" if tail else "")],capture_output=True,
             timeout=10,check=True).stdout.decode("ascii","replace").splitlines()
     except (OSError,subprocess.SubprocessError):
         return []

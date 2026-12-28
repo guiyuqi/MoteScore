@@ -48,6 +48,15 @@ class ExampleCache(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         workspace.check_capture_sources(demo, files, ("test",))
 
+    def test_portable_contour_guide_resolves_both_movies_and_mcp_at_bundle_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "CONTOUR.md"
+            path.write_text("[MCP](MCP.md) [影片](../dist/studies/edge73/gallery/edge73-shader.mp4) "
+                            "[实测](../dist/studies/edge73/film.json)", encoding="utf-8")
+            self.assertEqual(workspace.windows_guide(path),
+                             "[MCP](../MCP.md) [影片](../observation/edge73/edge73-shader.mp4) "
+                             "[实测](../observation/edge73/film.json)")
+
     def test_archive_requires_every_local_guide_reference(self):
         for with_frame in [False, True]:
             with ZipFile(io.BytesIO(), "w") as z:

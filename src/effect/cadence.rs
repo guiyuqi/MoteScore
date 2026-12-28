@@ -5,8 +5,10 @@ use super::{Effect, EmitterIR, Schedule, SiteCounts};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
+mod contour;
 mod motion;
 mod schedule;
+pub use contour::{Contour, ContourFrame, Coverage, Transfer};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -16,6 +18,28 @@ pub enum Mode {
     Uniform,
     Motion,
     Smart,
+    Contour,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum View {
+    #[default]
+    Balanced,
+    Front,
+    Side,
+    Top,
+    Worst,
+}
+
+fn balanced(view: &View) -> bool {
+    *view == View::Balanced
+}
+fn midpoint(value: &f64) -> bool {
+    *value == 0.5
+}
+fn four(ticks: &u32) -> bool {
+    *ticks == 4
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -38,6 +62,12 @@ pub struct Settings {
     pub boundaries: Vec<u32>,
     /// Protected closed intervals in bind-space arc length.
     pub pins: Vec<[f64; 2]>,
+    #[serde(skip_serializing_if = "midpoint")]
+    pub balance: f64,
+    #[serde(skip_serializing_if = "balanced")]
+    pub view: View,
+    #[serde(skip_serializing_if = "four")]
+    pub forecast: u32,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -55,6 +85,9 @@ impl Default for Settings {
             alive_limit: 0,
             boundaries: vec![],
             pins: vec![],
+            balance: 0.5,
+            view: View::Balanced,
+            forecast: 4,
         }
     }
 }
@@ -82,6 +115,10 @@ impl Settings {
         ensure!(
             self.pins.len() <= 64 && self.pins.iter().all(|&[a, b]| 0. <= a && a < b && b <= 1.),
             "轮廓保护最多 64 段，需满足 0 ≤ 起点 < 终点 ≤ 1"
+        );
+        ensure!(
+            (0.0..=1.).contains(&self.balance) && (1..=12).contains(&self.forecast),
+            "轮廓平衡范围为 0–1，前瞻长度为 1–12 刻"
         );
         Ok(())
     }
@@ -114,6 +151,8 @@ pub struct Layer {
     pub empty_before: u32,
     pub empty_after: u32,
     pub borrowed: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contour: Option<Contour>,
     pub note: String,
 }
 #[derive(Debug, Clone, Copy, Default, Serialize)]
@@ -163,6 +202,7 @@ struct Block {
     start: u32,
     end: u32,
     borrowed: usize,
+    transfers: Vec<Transfer>,
     rows: BTreeMap<u32, Vec<usize>>,
 }
 impl EmitterIR {
@@ -177,6 +217,14 @@ impl EmitterIR {
             } => Some("已经逐刻发射，无需补刻"),
             _ if self.path.is_some() || self.accents.is_some() || !self.show_source() => {
                 Some("轨迹、挂点和隐藏来源保留原排程")
+            }
+            _ if self
+                .cadence
+                .as_ref()
+                .is_some_and(|c| c.mode == Mode::Contour)
+                && self.geometry.stroke.is_none() =>
+            {
+                Some("轮廓模式适用于笔触，其他造型保留原排程")
             }
             _ if !self.relay.lent.is_empty() || !self.relay.floors.is_empty() => {
                 Some("接力中的图层保留原排程")
@@ -287,7 +335,11 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
         .iter()
         .map(|p| p.commands as usize)
         .collect();
-    let mut remaining = 4_000_000usize;
+    let mut remaining = schedule::Work {
+        scan: 4_000_000,
+        contour: 480_000,
+    };
+    let mut models = BTreeMap::new();
     let mut analysis = Vec::new();
     let admitted = admissions(&original)?;
     for e in original.emitters.iter().filter(|e| e.adaptive()) {
@@ -319,7 +371,11 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
             analysis.push(vec![]);
             continue;
         }
-        let (metrics, planned) = schedule::build(
+        let schedule::Built {
+            metrics,
+            planned,
+            model,
+        } = schedule::build(
             &original,
             index,
             cfg,
@@ -328,7 +384,12 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
             cap,
             &mut remaining,
         )?;
-        if planned.is_empty() {
+        if let Some(model) = model {
+            models.insert(e.id.clone(), model);
+        } else if cfg.mode == Mode::Contour {
+            layer.note = "轮廓分析量过大，保留原拍。请减少点数、副本、前瞻长度或时长".into();
+        }
+        if planned.is_empty() && layer.note.is_empty() {
             layer.note = "保留原节奏。请检查速度、隔断、轮廓保底和峰值余量".into();
         }
         layer.frames = metrics.iter().map(|m| m.frame).collect();
@@ -371,6 +432,14 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
             }
         }
         if bad.is_empty() && !excess && trial.counts.within_limits() {
+            for model in models.values_mut() {
+                model.replay(&trial)?;
+            }
+            let len = blocks.len();
+            blocks.retain(|b| models.get_mut(&b.id).is_none_or(|model| model.safe(b)));
+            if blocks.len() != len {
+                continue;
+            }
             report.after = cost;
             accepted = Some(trial);
             break;
@@ -419,11 +488,15 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
         });
     }
     drop(admitted);
+    let changed = accepted.is_some();
     let mut result = accepted.unwrap_or(original);
     let admitted = admissions(&result)?;
     for (l, samples) in report.layers.iter_mut().zip(analysis) {
         if samples.is_empty() {
             continue;
+        }
+        if let Some(model) = models.remove(&l.id) {
+            l.contour = Some(model.report(&blocks, changed));
         }
         let after = &admitted[l.id.as_str()];
         for (f, load) in l.frames.iter_mut().zip(after) {

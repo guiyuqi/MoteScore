@@ -1,10 +1,14 @@
 //! Construction steps shared by the ribbon and the blank-canvas exercises.
 //! Each step creates ordinary editable emitters. No sample files are read here.
-use super::{Node, Studio, assembly::button};
+use super::{
+    Node, Studio,
+    assembly::{button, hit},
+};
 use eframe::egui::Ui;
 use serde_json::{Value, json};
 
 mod cloud;
+mod edge;
 mod swift;
 
 type V = [f64; 3];
@@ -351,14 +355,37 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     let s = &first["source"]["settings"];
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
+            "回锋起笔",
+            "一划起笔",
+            "一笔起线",
             "燕回起笔",
             "一掠起笔",
-            "一笔起线",
             "行云起势",
             "一缕起势",
             "一叶起势",
             "幽兰起势",
         ],
+        ("silk_spine" | "flying_ink", n)
+            if first["group"] == "scroll"
+                && doc["groups"][0]["id"] == "scroll"
+                && doc["groups"][0]["transform"]["translation"]
+                    .get("const")
+                    .is_some() =>
+        {
+            match (first["id"].as_str(), n) {
+                (Some("silk_spine"), 1) => &["分墨成带"],
+                (Some("silk_spine"), 4)
+                    if l[1]["id"] == "pearl_edge"
+                        && l[2]["id"] == "jade_edge"
+                        && l[3]["id"] == "ink_wash" =>
+                {
+                    &["折锋点金"]
+                }
+                (Some("flying_ink"), 1) if s.get("wind").is_none() => &["提按飞白"],
+                (Some("flying_ink"), 1) => &["折锋回旋"],
+                _ => &[],
+            }
+        }
         ("breast", n)
             if first["group"] == "swallow"
                 && doc["groups"][0]["id"] == "swallow"
@@ -390,7 +417,7 @@ fn offer(doc: &Value) -> &'static [&'static str] {
                         && line["cadence"]["minimum"].as_u64().unwrap_or(2) < 4
                 }) =>
         {
-            &["四点保底"]
+            &["四点保底", "鱼尾衡锋"]
         }
         ("single_leaf", 1) if s.get("wind").is_none() => &["清风拂叶"],
         ("silk_sky", 1) if s["count"] == 30 => &["卷云头"],
@@ -398,6 +425,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("silk_sky", 5) => &["描金"],
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
+            "疏而不断",
+            "急转留锋",
+            "借墨还形",
             "一线疾行",
             "摆尾留锋",
             "缓急相济",
@@ -459,6 +489,48 @@ fn writing72_presets_never_replace_one_edited_tail() {
     assert!(!offer(&smart).contains(&"四点保底"));
 }
 
+fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static str> {
+    // The ribbon scrolls horizontally, so its layout width can grow without
+    // bound. Reserve space for the camera and export tools using window width.
+    let width = ui.ctx().content_rect().width();
+    if choices.len() > 3 {
+        ui.spacing_mut().button_padding.x = 4.;
+        ui.spacing_mut().item_spacing.x = 3.;
+    }
+    let visible = if choices.len() <= 3 || width >= 1480. {
+        choices.len()
+    } else if width >= 1220. {
+        3
+    } else {
+        0
+    };
+    let (inline, overflow) = choices.split_at(visible);
+    let mut step = None;
+    for &name in inline {
+        if button(ui, name) {
+            step = Some(name);
+        }
+    }
+    if !overflow.is_empty() {
+        let title = match (visible, choices.contains(&"一笔起线")) {
+            (0, true) => "选择作品",
+            (0, false) => "选择练习",
+            (_, true) => "更多作品",
+            (_, false) => "更多练习",
+        };
+        let menu = ui.menu_button(title, |ui| {
+            for &name in overflow {
+                if button(ui, name) {
+                    step = Some(name);
+                    ui.close();
+                }
+            }
+        });
+        hit(menu.response, title);
+    }
+    step
+}
+
 impl Studio {
     pub(super) fn pen_examples(&mut self, ui: &mut Ui) {
         let choices = offer(&self.doc);
@@ -467,11 +539,9 @@ impl Studio {
                 .on_hover_text("在空白造型中开始练习，或为「墨境 · 点睛」重绘笔触。");
             return;
         }
-        for &name in choices {
-            if !button(ui, name) {
-                continue;
-            }
-            let (tick, index) = swift::apply(name, &mut self.doc)
+        if let Some(name) = choose_step(ui, choices) {
+            let (tick, index) = edge::apply(name, &mut self.doc)
+                .or_else(|| swift::apply(name, &mut self.doc))
                 .or_else(|| cloud::apply(name, &mut self.doc))
                 .unwrap_or_else(|| match name {
                     "一笔起线" | "提按收锋" | "笔尖流光" | "一叶起势" | "清风拂叶" => {

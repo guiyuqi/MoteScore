@@ -12,6 +12,7 @@ pub struct LoadTick {
     // Requests from different particle IDs may compete for the same render queue.
     requested_by_type: [u64; 3],
     expected: [f64; 3],
+    variance: f64,
     upper: [u64; 3],
 }
 impl LoadTick {
@@ -21,12 +22,14 @@ impl LoadTick {
             commands: self.commands * n,
             requested: self.requested * n,
             requested_by_type: self.requested_by_type.map(|x| x * n),
+            variance: self.variance * n as f64,
             expected: self.expected.map(|x| x * n as f64),
             upper: self.upper.map(|x| x * n),
         }
     }
     pub(crate) fn add(&mut self, other: Self) {
         self.commands += other.commands;
+        self.variance += other.variance;
         self.requested += other.requested;
         for i in 0..3 {
             self.requested_by_type[i] += other.requested_by_type[i];
@@ -45,6 +48,66 @@ impl LoadTick {
     }
     pub fn queue_upper(&self) -> u64 {
         *self.upper.iter().max().unwrap()
+    }
+}
+
+/// A simultaneous prediction interval for the maximum population over a full
+/// timeline (one steady-state period for loops). The random variable is demand,
+/// before queue eviction. The bounds assume independent lifetime draws at birth.
+#[derive(Clone, Copy, Default, Debug, serde::Serialize, PartialEq, Eq)]
+pub struct LifetimeRange {
+    pub confidence_percent: u8,
+    pub expected: u64,
+    pub lower: u64,
+    pub upper: u64,
+    pub reserve: u64,
+    pub stress: u64,
+    pub risk_tick: u32,
+}
+
+impl LifetimeRange {
+    pub(crate) fn estimate(rows: &[LoadTick], looping: bool) -> Self {
+        // One-sided Bernstein inverted for a sum of independent Bernoulli
+        // variables. The lower tail needs only one fixed tick (the expected
+        // peak). Union over all nonempty ticks for the upper tail, reserving
+        // 5% each way. No independence between successive ticks is assumed.
+        let events = rows.iter().filter(|r| r.upper() > 0).count().max(1);
+        let x = libm::log(20.0 * events as f64);
+        let mut out = Self {
+            confidence_percent: 90,
+            ..Self::default()
+        };
+        let mut highest = -1.0;
+        for (t, r) in rows.iter().enumerate() {
+            let mu = r.expected.iter().sum::<f64>();
+            let v = r.variance.max(0.);
+            let radius = |k: f64| {
+                if v == 0. {
+                    0.
+                } else {
+                    k / 3. + libm::sqrt(k * k / 9. + 2. * k * v)
+                }
+            };
+            if mu > highest {
+                highest = mu;
+                out.expected = r.alive();
+                out.lower = (mu - radius(libm::log(20.))).max(0.).floor() as u64;
+            }
+            let high = ((mu + radius(x)).ceil() as u64).min(r.upper());
+            if high > out.upper {
+                out.upper = high;
+                out.risk_tick = t as u32;
+            }
+            // Separate stress scenario: next batch arrives before a client
+            // particle update. This is not part of the confidence guarantee.
+            let extra = rows
+                .get(t + 1)
+                .or_else(|| rows.first().filter(|_| looping))
+                .map_or(0, |next| next.requested);
+            out.stress = out.stress.max(high.saturating_add(extra));
+        }
+        out.reserve = out.upper.saturating_sub(out.expected);
+        out
     }
 }
 
@@ -132,6 +195,7 @@ impl Budget {
                 }
                 let t = &mut self.ticks[(tick + age) % duration];
                 t.expected[layer] += survival * count as f64;
+                t.variance += survival * (1.0 - survival) * count as f64;
                 t.upper[layer] += count;
                 age += 1;
             }
@@ -219,5 +283,93 @@ impl Budget {
                 json!(self.ticks.iter().map(LoadTick::worst_queue).max().unwrap());
         }
         stats
+    }
+}
+
+#[cfg(test)]
+mod lifetime_tests {
+    use super::*;
+
+    fn row(mean: f64, var: f64, max: u64, arrivals: u64) -> LoadTick {
+        LoadTick {
+            expected: [mean, 0., 0.],
+            variance: var,
+            upper: [max, 0, 0],
+            requested: arrivals,
+            ..LoadTick::default()
+        }
+    }
+
+    #[test]
+    fn constant_load_has_no_lifetime_reserve_and_only_loops_wrap_the_stress_test() {
+        let samples = [row(8., 0., 8, 8), row(13., 0., 13, 5)];
+        let x = LifetimeRange::estimate(&samples, false);
+        assert_eq!(
+            (
+                x.lower,
+                x.expected,
+                x.upper,
+                x.reserve,
+                x.stress,
+                x.risk_tick
+            ),
+            (13, 13, 13, 0, 13, 1)
+        );
+        assert_eq!(LifetimeRange::estimate(&samples, true).stress, 21);
+        let empty = LifetimeRange::estimate(&[LoadTick::default(); 5], false);
+        assert_eq!((empty.lower, empty.upper, empty.stress), (0, 0, 0));
+    }
+
+    #[test]
+    fn copies_and_layers_add_independent_birth_variances() {
+        let a = row(75., 18.75, 100, 0);
+        let mut b = a.copies(2);
+        b.add(a);
+        assert_eq!(b.variance, 56.25);
+        assert_eq!(b.alive(), 225);
+        assert_eq!(b.upper(), 300);
+        let stats = LifetimeRange::estimate(&[b], false);
+        assert!(stats.lower < 225 && stats.upper > 225 && stats.upper < 300);
+        assert_eq!(stats.reserve, stats.upper - stats.expected);
+        assert!(LifetimeRange::estimate(&[b; 300], false).upper > stats.upper);
+    }
+
+    #[test]
+    fn highest_risk_can_be_later_than_highest_mean() {
+        let samples = [row(515., 0., 515, 515), row(500., 250., 1000, 0)];
+        let x = LifetimeRange::estimate(&samples, false);
+        assert_eq!((x.expected, x.risk_tick, x.lower), (515, 1, 515));
+        assert!(x.upper > 515 && x.upper <= 1000);
+    }
+
+    #[test]
+    fn survival_variance_is_computed_before_summing_render_queues() {
+        let mut b = Budget::new(100, false);
+        b.charge(
+            0,
+            1,
+            Demand {
+                kind: Kind::Dust,
+                scale: 1.,
+                count: 200,
+                force: false,
+            },
+        );
+        b.charge(
+            0,
+            1,
+            Demand {
+                kind: Kind::EndRod,
+                scale: 1.,
+                count: 30,
+                force: false,
+            },
+        );
+        assert_eq!(b.ticks[1].variance, 0.);
+        // P(dust survives to tick 16) = (8/16-0.2)/0.8.
+        assert!((b.ticks[16].variance - 200. * 0.375 * 0.625).abs() < 1e-8);
+        assert!((b.ticks[66].variance - 7.5).abs() < 1e-8);
+        let estimate = LifetimeRange::estimate(&b.ticks, false);
+        assert_eq!((estimate.lower, estimate.upper), (230, 230));
     }
 }

@@ -3,6 +3,15 @@ param([Parameter(Mandatory=$true)][string]$Source)
 $ErrorActionPreference = 'Stop'
 $spec = Get-Content -LiteralPath "$Source\launch.json" -Encoding UTF8 -Raw | ConvertFrom-Json
 $game = Join-Path $env:LOCALAPPDATA "MCFX-Observer\$($spec.version)"
+$other = "$game-complementary"
+$credentials = $Source
+if ($spec.shaders) {
+    $other, $game = $game, $other
+    $credentials = Join-Path $Source 'complementary'
+}
+if ((Test-Path "$other\observer.pid") -and (Get-Process -Id ([int](Get-Content "$other\observer.pid")) -ErrorAction SilentlyContinue)) {
+    throw 'Close the other Observer profile before switching renderers'
+}
 $java = (Get-Command javaw.exe).Source
 if ((Test-Path "$game\observer.pid") -and (Get-Process -Id ([int](Get-Content "$game\observer.pid")) -ErrorAction SilentlyContinue)) {
     throw "Observer is already running. See $game\logs\latest.log"
@@ -13,8 +22,24 @@ foreach ($file in $spec.mods) {
     if ((Get-FileHash -Algorithm SHA256 -LiteralPath $src).Hash -ne $file.hash) { throw "Bad hash: $src" }
     Copy-Item -LiteralPath $src -Destination "$game\mods"
 }
-Copy-Item -LiteralPath "$Source\mcinspector.json" -Destination "$game\config"
-Copy-Item -LiteralPath "$Source\mcfx-observer.token" -Destination "$game\config"
+if ($spec.shaders) {
+    New-Item -ItemType Directory -Force -Path "$game\shaderpacks" | Out-Null
+    $pack = $null
+    foreach ($file in $spec.shaders) {
+        $src = "$Source\complementary\$($file.name)"
+        if ((Get-FileHash -Algorithm SHA256 -LiteralPath $src).Hash -ne $file.hash) { throw "Shader hash mismatch: $src" }
+        if ($file.name.EndsWith('.zip')) {
+            Copy-Item -LiteralPath $src -Destination "$game\shaderpacks"
+            $pack = $file.name
+        } else {
+            Copy-Item -LiteralPath $src -Destination "$game\mods"
+        }
+    }
+    if (!$pack) { throw "Missing shader pack" }
+    [IO.File]::WriteAllLines("$game\config\iris.properties", @('enableShaders=true',"shaderPack=$pack",'allowUnknownShaders=false'))
+}
+Copy-Item -LiteralPath "$credentials\mcinspector.json" -Destination "$game\config"
+Copy-Item -LiteralPath "$credentials\mcfx-observer.token" -Destination "$game\config"
 if (!(Test-Path "$game\options.txt")) { Copy-Item -LiteralPath "$Source\options.txt" -Destination $game }
 # Keep the dedicated observer at the same frame cap during unattended runs.
 $options = [IO.File]::ReadAllLines("$game\options.txt") | Where-Object { $_ -notmatch '^(inactivityFpsLimit|maxFps):' }

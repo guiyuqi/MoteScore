@@ -1,0 +1,238 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 98,
+        "contour": 0.3,
+        "minimum": 3,
+        "mode": "contour",
+        "sensitivity": 0.94,
+        "window": 36
+      },
+      "id": "practice",
+      "label": "一笔",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.72
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 4,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 12,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -3.6,
+              2.1,
+              0.3
+            ],
+            [
+              -2.35,
+              3.61,
+              -0.32
+            ],
+            [
+              -0.79,
+              3.56,
+              -0.6
+            ],
+            [
+              0.91,
+              2.8,
+              0.28
+            ],
+            [
+              2.31,
+              2.89,
+              0.54
+            ],
+            [
+              3.55,
+              4.26,
+              0.12
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.05,
+                  0.54,
+                  0.81
+                ]
+              ],
+              [
+                0.4,
+                [
+                  0.11,
+                  0.88,
+                  0.79
+                ]
+              ],
+              [
+                0.72,
+                [
+                  0.82,
+                  1.0,
+                  0.95
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.64,
+                  0.12
+                ]
+              ]
+            ],
+            "grain": [
+              [
+                0,
+                0.76
+              ],
+              [
+                0.4,
+                1.14
+              ],
+              [
+                0.87,
+                0.82
+              ],
+              [
+                1,
+                0.54
+              ]
+            ],
+            "name": "疏而不断"
+          },
+          "temporal": {
+            "compensation": 0.94,
+            "continuity": 0.94,
+            "mode": "smart",
+            "phases": 4
+          },
+          "wind": {
+            "period": 78,
+            "vector": [
+              0.17,
+              0.64,
+              0.28
+            ]
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 196,
+            "start": 4,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 4,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 50,
+              "value": [
+                0.0,
+                -1.44,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 81,
+              "value": [
+                0.0,
+                -1.44,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 111,
+              "value": [
+                0.0,
+                1.44,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 146,
+              "value": [
+                0.0,
+                1.44,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 175,
+              "value": [
+                0.0,
+                -0.6,
+                -0.2
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 206,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "thin73",
+  "label": "疏而不断",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

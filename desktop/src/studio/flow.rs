@@ -106,6 +106,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "hui73",
+        "墨境 · 回锋",
+        include_bytes!("../../../examples/hui73.mcfx.json"),
+    ),
+    (
+        "hua73",
+        "墨境 · 一划",
+        include_bytes!("../../../examples/hua73.mcfx.json"),
+    ),
+    (
+        "thin73",
+        "疏而不断",
+        include_bytes!("../../../examples/thin73.mcfx.json"),
+    ),
+    (
+        "tip73",
+        "急转留锋",
+        include_bytes!("../../../examples/tip73.mcfx.json"),
+    ),
+    (
+        "loan73",
+        "借墨还形",
+        include_bytes!("../../../examples/loan73.mcfx.json"),
+    ),
+    (
+        "edge_a",
+        "点睛 · 随势基线",
+        include_bytes!("../../../examples/edge_a.mcfx.json"),
+    ),
+    (
+        "edge_b",
+        "点睛 · 四点保底",
+        include_bytes!("../../../examples/edge_b.mcfx.json"),
+    ),
+    (
+        "edge_c",
+        "点睛 · 衡锋",
+        include_bytes!("../../../examples/edge_c.mcfx.json"),
+    ),
+    (
         "yan72",
         "墨境 · 燕回",
         include_bytes!("../../../examples/yan72.mcfx.json"),

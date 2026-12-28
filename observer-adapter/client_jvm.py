@@ -10,6 +10,7 @@ import subprocess
 import time
 
 import client
+import shaders
 
 PRESETS = {"default": 512, "warm": 1024, "fixed": 2560, "latency": 512,
            "defer": 512, "generational": 1024}
@@ -61,7 +62,7 @@ if (!$p.WaitForExit(45000)) { throw 'Observer is still running, refusing to forc
 
 
 def _ps(script, timeout=60):
-    payload = base64.b64encode((_HEADER + script).encode("utf-16-le")).decode("ascii")
+    payload = base64.b64encode((shaders.directory(_HEADER) + script).encode("utf-16-le")).decode("ascii")
     run = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", payload],
                          capture_output=True, timeout=timeout)
     if run.returncode:
@@ -156,21 +157,12 @@ def _start(spec, *, playback=False):
         client.launch(experiment=dict(spec, playback=True) if playback else spec)
     finally:
         os.umask(old_mask)
-    until = time.monotonic() + 120
-    while time.monotonic() < until:
-        time.sleep(1)
-        try:
-            inspector = client.Inspector()
-            state = inspector.state()
-            if state["inWorld"] or state["screen"]:
-                vm = status()
-                if not vm:
-                    raise RuntimeError("专用客户端已退出")
-                _verify(vm, spec)
-                return vm
-        except (FileNotFoundError, ConnectionError, TimeoutError):
-            continue
-    raise RuntimeError("专用客户端未就绪，请查看 Windows 专属实例 logs/latest.log")
+    client.wait_ready(timeout=120)
+    vm = status()
+    if not vm:
+        raise RuntimeError("专用客户端已退出")
+    _verify(vm, spec)
+    return vm
 
 
 _DUMP = r"""

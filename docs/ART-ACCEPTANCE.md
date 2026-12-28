@@ -1021,3 +1021,38 @@ cargo test --locked --test wings swift72
 CARGO_TARGET_DIR="$PWD/../.research/studio-test" cargo test --locked --manifest-path desktop/Cargo.toml -- writing72 gui_only_from_blank_swift72 cadence_comparison
 python3 -m unittest discover -s tests -p test_swift_pixels.py
 ```
+
+## 0.73　轮廓保真与时空联合采样
+
+- [制作步骤和预算](../examples/EDGE73.md)覆盖「墨境 · 回锋」「墨境 · 一划」「疏而不断」「急转留锋」「借墨还形」，以及「点睛」随势基线、四点保底、衡锋三版。Studio 鼠标键盘回归从空白画布和旧作品分支重做，重新打开并导出。八个独立原版包在 Java 1.21.8 通过 363 项服务端断言。回锋与燕回都为 51 / 11,109。一划保留折返主线，预算为 15 / 2,025。
+- [离线对照](../dist/studies/edge73/gallery/index.html)包含 1,692 张逐刻原图。56 轮逐刻与 80 轮实时共 542,572 个粒子包，含 24 轮同机位复测。核对发射序列、请求、驱逐、80 刻尾段与镜头。独立目录重新生成的 1,708 个文件逐字节一致。另用两套客户端各取 10 段，每段取 32 帧，以 20 帧每秒拼成 [原版](../dist/studies/edge73/gallery/edge73.mp4)和[光影](../dist/studies/edge73/gallery/edge73-shader.mp4)各 16 秒的无声近景。二者的逐刻发射摘要与采集镜头相同，粒子寿命和画面历史独立。光影使用 Iris 1.9.6、Sodium 0.7.2、Complementary Reimagined r5.10.1。Iris 记录了方块映射等兼容提示，本次只核对该场景的实际激活与画面。短片不用于测量实时帧率。
+- 回锋 4 轮实时在场峰值为 508、516、512、503。独立寿命模型的期望峰值 488、90% 预测区间 460～538、余量 50、下一批积压压力值 584。样本量不足以校准覆盖概率。
+
+### 点睛的取舍
+
+三版每刻峰值 42、全程 4,546。两个对照与 0.72 原始实测包的发射指令逐刻一致。所有版本共用两条尾线，按三种次序轮换。四机位合并后每版快段有 59,460 个可见尾线采样点。投影半径六像素内缺少相应前景即记缺口。慢段采用预先固定的六个时刻，不能代指所有出借时刻。连续缺失率单独按相邻两刻同一可见弧段均缺失的比例统计。
+
+| 模式 | 快段缺口 | 相邻刻波动 | 连续缺失率 | 慢段缺口 |
+|---|---:|---:|---:|---:|
+| 随势基线 | 45.12% | 4.81 个百分点 | 26.81% | 26.93% |
+| 四点保底 | 38.69% | 6.72 个百分点 | 21.37% | 34.27% |
+| 衡锋 | 41.77% | 6.03 个百分点 | 22.18% | 29.25% |
+
+衡锋三轮快段缺口分别约 41.9%、41.7%、41.7%。侧面和俯视的缺口最小，正面与近景仍落后于四点保底。近景第 250 刻在三版中都存在严重缺口。对照 40% 快段缺口、6 个百分点相邻波动和 30% 慢段缺口这组目标，衡锋只达到了慢段目标。后续优先检查近景中连续缺失的弧段与可出借笔画，保留三种取舍。
+
+### 播放告警
+
+[完整记录](playback-0730.json)保留首采 3 次超过 100 ms 的收包间隔和 6 个超过 50 ms 的客户端帧，暂停之前的 11 个尝试单列。疏而不断侧面第 133 刻间隔 6,419.804 ms，服务端连续两次写包相隔 49.936 ms，客户端网络回调相隔 6,416.8 ms，随后同一帧处理 128 刻。没有对应的客户端 GC 或服务端停顿证据，尚未确认具体原因。随势基线近景第 227 刻 116.445 ms，衡锋俯视第 200 刻 102.975 ms，后者与 79 ms 客户端 GC 重合。随势基线另一次正面采集还出现 4 个长帧。
+
+各告警机位在整组原包中按正反顺序复测两次。练习侧面 6 轮、点睛近景和俯视 12 轮、点睛正面 6 轮，最大的收包间隔分别为 58.456、59.285、60.262 ms，最长帧分别为 10.944、26.155、15.584 ms。复测未越线，首采告警继续保留。
+
+在引擎目录、完整实测档案和配套工具链下复核。
+
+```sh
+export MCFX_EDGE_STUDY="$PWD/dist/studies/edge73"
+cargo test --locked --test contour73 --test agent73
+cargo test --locked --test wings edge73
+CARGO_TARGET_DIR="$PWD/../.research/studio-test" cargo test --locked --manifest-path desktop/Cargo.toml -- edge73 writing73 agent_exchange gui_only_from_blank_pen70
+OPENBLAS_NUM_THREADS=1 python3 -B examples/edge73_report.py
+OPENBLAS_NUM_THREADS=1 python3 -B tests/test_edge_pixels.py
+```

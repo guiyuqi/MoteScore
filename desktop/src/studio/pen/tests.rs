@@ -679,3 +679,130 @@ fn writing72_graph_jump_and_dual_schedule_review_leave_the_document_untouched() 
     assert_eq!(snapshot, r.app.snapshot);
     Ok(())
 }
+
+fn draw_narrow(r: &mut Session, events: Vec<Event>) {
+    r.time += 0.035;
+    let _ = r.ctx.run(
+        egui::RawInput {
+            time: Some(r.time),
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(960., 640.))),
+            events,
+            ..Default::default()
+        },
+        |ctx| r.app.draw(ctx),
+    );
+}
+
+fn narrow_click(r: &mut Session, label: &str) {
+    let id = egui::Id::new(("assembly", label));
+    r.ctx.data_mut(|data| data.remove::<Rect>(id));
+    draw_narrow(r, vec![]);
+    draw_narrow(r, vec![]);
+    let p = field(r, label).center();
+    assert!(r.ctx.content_rect().contains(p), "{label} at {p:?}");
+    for event in [Event::PointerMoved(p), down(p, true), down(p, false)] {
+        draw_narrow(r, vec![event]);
+    }
+}
+
+#[test]
+fn writing73_ribbon_keeps_the_first_practice_export_and_the_narrow_menu_reachable() -> Result<()> {
+    let mut r = write_session()?;
+    r.click("一笔起线");
+    r.draw(vec![]);
+    // The raw horizontal scroll area reports hit rects even outside the window.
+    assert!(field(&r, "独立导出").right() <= r.ctx.content_rect().right());
+    assert!(field(&r, "提按收锋").right() < field(&r, "保存副本").left());
+    let mut r = write_session()?;
+    narrow_click(&mut r, "选择作品");
+    narrow_click(&mut r, "一笔起线");
+    assert_eq!(r.app.doc["emitters"][0]["id"], "practice");
+    narrow_click(&mut r, "选择练习");
+    narrow_click(&mut r, "借墨还形");
+    assert_eq!(r.app.doc["emitters"][0]["cadence"]["mode"], "contour");
+    Ok(())
+}
+
+#[test]
+fn writing73_view_and_lookahead_are_reversible() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("thin73")?)?;
+    r.click("书写笔节奏");
+    let before = r.app.snapshot.clone();
+    r.click("保真机位");
+    r.click("保真机位侧面");
+    assert_eq!(r.app.doc["emitters"][0]["cadence"]["view"], "side");
+    let side = r.app.snapshot.clone();
+    let p = field(&r, "轮廓前瞻").center();
+    motion41_drag(&mut r, p, p + vec2(22., 0.), false);
+    assert!(
+        r.app.doc["emitters"][0]["cadence"]["forecast"]
+            .as_u64()
+            .is_some_and(|v| (5..=12).contains(&v))
+    );
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, side);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, before);
+    Ok(())
+}
+
+#[test]
+fn writing73_contour_chart_jumps_both_ways_and_tracks_the_same_48_ticks() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("loan73")?)?;
+    let before = r.app.snapshot.clone();
+    r.click("书写笔节奏");
+    let layer = &r.app.effect.cadence_report().unwrap().layers[0];
+    let report = layer.contour.as_ref().unwrap();
+    let peak = report
+        .frames
+        .iter()
+        .zip(&layer.frames)
+        .filter(|(_, pulse)| pulse.active)
+        .map(|(f, _)| f.risk)
+        .fold(0., f64::max);
+    let start = r.app.tick;
+    let to = report
+        .transfers
+        .iter()
+        .map(|row| row.to)
+        .min_by_key(|t| (*t <= start, *t))
+        .unwrap();
+    let tr = *report.transfers.iter().find(|row| row.to == to).unwrap();
+    let link = format!("{} → {}  ·  {} 点", tr.from, tr.to, tr.count);
+    r.click("下次借点");
+    assert_eq!(r.app.tick, tr.to);
+    r.click(&link);
+    assert_eq!(r.app.tick, tr.from);
+    r.click(&link);
+    assert_eq!(r.app.tick, tr.to);
+    r.click("最差轮廓");
+    let i = r.app.tick as usize;
+    let layer = &r.app.effect.cadence_report().unwrap().layers[0];
+    assert!(layer.frames[i].active);
+    assert_eq!(layer.contour.as_ref().unwrap().frames[i].risk, peak);
+    r.app.start_render(&r.ctx);
+    r.app.running = false;
+    r.click("笔迹检查");
+    r.click("原排程对照");
+    r.click("节奏图缩放");
+    let heat = field(&r, "轮廓热图");
+    let pulse = field(&r, "发射节奏图");
+    let p = heat.center() + vec2(34., 0.);
+    drag(&mut r, &[p], Modifiers::default());
+    let heat_tick = r.app.tick;
+    drag(
+        &mut r,
+        &[Pos2::new(p.x, pulse.center().y)],
+        Modifiers::default(),
+    );
+    assert_eq!(heat_tick, r.app.tick);
+    for _ in 0..3 {
+        draw_narrow(&mut r, vec![]);
+    }
+    let heat = field(&r, "轮廓热图");
+    assert!(r.ctx.content_rect().contains_rect(heat), "{heat:?}");
+    narrow_click(&mut r, "下次借点");
+    assert_ne!(r.app.tick, heat_tick);
+    assert_eq!(before, r.app.snapshot);
+    Ok(())
+}

@@ -12,6 +12,7 @@ pub(super) struct Sample {
     pub frame: Frame,
     pub priority: u64,
     pub floor: usize,
+    pub locked: usize,
     pub order: Vec<usize>,
     pub scale: f64,
     pub trail: bool,
@@ -155,11 +156,12 @@ pub(super) fn scan(
         }
         points.sort_unstable();
         let locked = points.iter().take_while(|a| !a.0).count();
+        r.locked = locked;
         let count = points.len();
         // A two-endpoint pulse loses the direction of a bent line. Keep one
         // interior subdivision in smart mode when the contour has room.
         let bend = usize::from(
-            c.mode == super::Mode::Smart
+            matches!(c.mode, super::Mode::Smart | super::Mode::Contour)
                 && pen.is_some()
                 && c.contour > 0.
                 && locked >= 2
@@ -184,7 +186,7 @@ pub(super) fn scan(
             |v| v.dust_survival(r.scale, step.min(160)),
         );
         let mut priority = speed;
-        if c.mode == super::Mode::Smart {
+        if matches!(c.mode, super::Mode::Smart | super::Mode::Contour) {
             priority = priority.max(sharp * 0.94) * (1. + 0.6 * (turn / 90.).min(1.));
             // On a short-lived line even small displacements need a new
             // birth. Intentional trails tolerate greater spacing.

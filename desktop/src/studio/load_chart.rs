@@ -250,6 +250,13 @@ impl Studio {
             ui.toggle_value(&mut self.tools.solo, "单看选层")
                 .on_hover_text("只切换负载曲线，保留画面和导出内容");
         });
+        if let Some(band) = self.effect.lifetime_range() {
+            ui.collapsing("原稿在场峰值与安全余量", |ui|{
+                ui.label(format!("预测 {}  ·  90% 区间 {}–{}",band.expected,band.lower,band.upper));
+                ui.label(format!("建议预留 {} 颗  ·  合批压力 {}",band.reserve,band.stress));
+                ui.small("整件作品在发布抽稀前的独立寿命模型。合批模拟下一刻提前收到，单独列出，不计入区间。");
+            });
+        }
         ui.colored_label(DIM, "含关联副本。点击图层或峰值跳转。");
         let mut rows = Vec::new();
         for (i, l) in self.doc["emitters"].as_array().unwrap().iter().enumerate() {

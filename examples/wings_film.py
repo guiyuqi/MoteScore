@@ -41,6 +41,13 @@ def timed_study():
 def main(name="wing", folder="wings"):
     pack = ROOT / f"dist/{name}-1.21.8.zip"
     target = ROOT / "dist/studies" / folder
+    if folder.startswith("edge73"):
+        import shaders
+        if shaders.active() != (folder == "edge73-shader"):
+            raise ValueError("录制模式与当前光影配置不符")
+        target = ROOT / "dist/studies/edge73"
+        if shaders.active():
+            target /= "shader"
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("需要 ffmpeg 与 libx264")
@@ -52,14 +59,14 @@ def main(name="wing", folder="wings"):
         info = lab.pack_info(src, name)
         long_studies = {"pose", "twins65", "lantern66", "stream67", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror", "wind",
                         "fall", "feather", "plume", "retarget"}
-        duration = {"choreo": 260, "ink68": 300, "brush69": 300, "pen70": 320, "cloud71": 320, "swift72": 320}.get(folder, 240 if folder in long_studies else 184)
+        duration = {"choreo": 260, "ink68": 300, "brush69": 300, "pen70": 320, "cloud71": 320, "swift72": 320, "edge73": 320, "edge73-shader": 320}.get(folder, 240 if folder in long_studies else 184)
         if info["duration"] != duration or info["loop"]:
             raise ValueError(f"{name} 需要 {duration} 刻的一次性播放")
-        view = "detail" if duration == 184 or folder in {"lotus", "blossom", "twins65", "lantern66", "stream67", "ink68", "brush69", "pen70", "cloud71", "swift72"} else "front"
+        view = "detail" if duration == 184 or folder in {"lotus", "blossom", "twins65", "lantern66", "stream67", "ink68", "brush69", "pen70", "cloud71", "swift72", "edge73", "edge73-shader"} else "front"
         aim = 4.86 if folder == "wind" else 3.15
         length = {184: 192, 240: 256, 260: 288, 300: 320, 320: 320}[duration]
         meta = dict(sha256=info["sha256"], view=view, aim=aim, fps=20, passes=[])
-        main_timing = folder in {"blossom", "twins65", "lantern66", "stream67", "ink68", "brush69", "pen70", "cloud71", "swift72"}
+        main_timing = folder in {"blossom", "twins65", "lantern66", "stream67", "ink68", "brush69", "pen70", "cloud71", "swift72", "edge73", "edge73-shader"}
         trace = None
         with sampling.session(dict(views=[view], lighting="studio", aim=aim), work):
             if main_timing:
@@ -105,7 +112,10 @@ def main(name="wing", folder="wings"):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["swift72"], ["--swift72"]):
+    if sys.argv[1:] in (["edge73"], ["edge73-shader"]):
+        with timed_study():
+            main("hui73", sys.argv[1])
+    elif sys.argv[1:] in (["swift72"], ["--swift72"]):
         with timed_study():
             main("yan72", "swift72")
     elif sys.argv[1:] in (["cloud71"], ["--cloud71"]):

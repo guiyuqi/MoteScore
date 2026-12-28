@@ -2,25 +2,26 @@
 //! a partial reveal cannot donate to the next passage.
 use super::{
     Block, Effect, Mode, Schedule, Settings,
+    contour::Model,
     motion::{self, Sample},
 };
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 
-struct Cycle {
-    t: u32,
-    priority: u64,
-    count: usize,
-    floor: usize,
-    targets: Vec<usize>,
+pub(super) struct Cycle {
+    pub(super) t: u32,
+    pub(super) priority: u64,
+    pub(super) count: usize,
+    pub(super) floor: usize,
+    pub(super) targets: Vec<usize>,
 }
 
-struct Window<'a> {
-    samples: &'a [Sample],
-    cfg: &'a Settings,
-    step: u32,
-    copies: usize,
-    cap: usize,
+pub(super) struct Window<'a> {
+    pub(super) samples: &'a [Sample],
+    pub(super) cfg: &'a Settings,
+    pub(super) step: u32,
+    pub(super) copies: usize,
+    pub(super) cap: usize,
 }
 
 impl Window<'_> {
@@ -142,8 +143,14 @@ impl Window<'_> {
         cycles: &mut Vec<Cycle>,
         loads: &mut [usize],
         blocks: &mut Vec<Block>,
+        contour: &mut Option<Model>,
     ) {
         if cycles.is_empty() {
+            return;
+        }
+        if let Some(model) = contour {
+            model.arrange(self, cycles, loads, blocks);
+            cycles.clear();
             return;
         }
         let borrowed = self.arrange(cycles, loads);
@@ -171,11 +178,22 @@ impl Window<'_> {
                 start,
                 end,
                 borrowed,
+                transfers: vec![],
                 rows,
             });
         }
     }
 }
+pub(super) struct Work {
+    pub scan: usize,
+    pub contour: usize,
+}
+pub(super) struct Built {
+    pub metrics: Vec<Sample>,
+    pub planned: Vec<Block>,
+    pub model: Option<Model>,
+}
+
 pub(super) fn build(
     fx: &Effect,
     layer: usize,
@@ -183,8 +201,8 @@ pub(super) fn build(
     admitted: &[u32],
     loads: &mut [usize],
     cap: usize,
-    remaining: &mut usize,
-) -> Result<(Vec<Sample>, Vec<Block>)> {
+    work: &mut Work,
+) -> Result<Built> {
     let e = &fx.emitters[layer];
     let Schedule::Repeating {
         start_tick,
@@ -195,10 +213,23 @@ pub(super) fn build(
         unreachable!()
     };
     let copies = e.placement.copies() as usize;
-    *remaining = remaining
+    work.scan = work
+        .scan
         .checked_sub((end_tick - start_tick) as usize * copies * e.geometry.samples.len())
         .context("运动评估最多四百万点刻，请减少副本、采样或时长")?;
     let samples = motion::scan(fx, e, cfg, start_tick, end_tick, admitted);
+    let mut contour = if cfg.mode == Mode::Contour {
+        let Some(model) = Model::new(fx, layer, &samples, &mut work.contour)? else {
+            return Ok(Built {
+                metrics: samples,
+                planned: vec![],
+                model: None,
+            });
+        };
+        Some(model)
+    } else {
+        None
+    };
     let w = Window {
         samples: &samples,
         cfg,
@@ -213,7 +244,7 @@ pub(super) fn build(
     let mut boundary = start;
     for t in e.schedule.ticks().filter(|&t| t >= start && t < end) {
         while boundary <= t {
-            w.finish(&e.id, &mut cycles, loads, &mut blocks);
+            w.finish(&e.id, &mut cycles, loads, &mut blocks, &mut contour);
             let cut = cfg
                 .boundaries
                 .iter()
@@ -229,7 +260,7 @@ pub(super) fn build(
                 (t..t + step).any(|tick| plan.cadence_locks.contains(&(layer, tick)))
             })
         {
-            w.finish(&e.id, &mut cycles, loads, &mut blocks);
+            w.finish(&e.id, &mut cycles, loads, &mut blocks, &mut contour);
             continue;
         }
         let slice = &samples[t as usize..(t + step) as usize];
@@ -237,7 +268,7 @@ pub(super) fn build(
             .iter()
             .any(|r| r.order.is_empty() || !r.uniform_copies)
         {
-            w.finish(&e.id, &mut cycles, loads, &mut blocks);
+            w.finish(&e.id, &mut cycles, loads, &mut blocks, &mut contour);
             continue;
         }
         // A visual or focus budget may already have rejected candidates.
@@ -248,7 +279,11 @@ pub(super) fn build(
         if admitted < raw * copies
             && (admitted < slice[0].floor * copies || !admitted.is_multiple_of(copies))
         {
-            w.finish(&e.id, &mut cycles, loads, &mut blocks);
+            w.finish(&e.id, &mut cycles, loads, &mut blocks, &mut contour);
+            continue;
+        }
+        if contour.is_some() && raw * copies != admitted {
+            w.finish(&e.id, &mut cycles, loads, &mut blocks, &mut contour);
             continue;
         }
         let count = raw.min(admitted / copies);
@@ -263,6 +298,10 @@ pub(super) fn build(
             floor: slice[0].floor,
         });
     }
-    w.finish(&e.id, &mut cycles, loads, &mut blocks);
-    Ok((samples, blocks))
+    w.finish(&e.id, &mut cycles, loads, &mut blocks, &mut contour);
+    Ok(Built {
+        metrics: samples,
+        planned: blocks,
+        model: contour,
+    })
 }

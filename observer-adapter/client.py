@@ -14,6 +14,7 @@ import uuid
 TOOLS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOOLS / "lib"))
 import versions
+import shaders
 
 VERSION = versions.DEFAULT
 CACHE = TOOLS / ".research" / f"observer-{VERSION}"
@@ -22,7 +23,25 @@ PORT = 38271
 ADDRESS = "127.0.0.1:25567"
 MOD = Path(__file__).with_name("mod")
 JAR = MOD / "build/libs/mcfx-observer-0.3.0.jar"
-TOKEN = CACHE / "mcfx-observer.token"
+
+def credentials():
+    return shaders.cache_dir(CACHE) if shaders.active() else CACHE
+
+
+def prepare_credentials():
+    folder = credentials()
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    token = folder / "mcfx-observer.token"
+    config = folder / "mcinspector.json"
+    if token.is_symlink() or config.is_symlink():
+        raise ValueError("Observer 凭据文件不能使用符号链接")
+    if not token.exists():
+        token.write_text(secrets.token_hex(32))
+    token.chmod(0o600)
+    if not config.exists():
+        config.write_text(json.dumps(dict(port=PORT, auth_token=secrets.token_hex(32),
+                                          cursor_lock="never", packet_capture=False)))
+    config.chmod(0o600)
 
 
 def build_mod():
@@ -72,13 +91,11 @@ def prepare_mods():
     name = "mcfx-observer.jar"
     shutil.copyfile(JAR, mods / name)
     entries.append({"name": name, "hash": hashlib.sha256(JAR.read_bytes()).hexdigest()})
-    if not TOKEN.exists():
-        TOKEN.write_text(secrets.token_hex(32))
-    TOKEN.chmod(0o600)
     return entries
 
 
 def launch(*, experiment=None):
+    use_shaders = shaders.active()
     os.umask(0o077)
     root = Path(os.environ.get("MCFX_HMCL", "/mnt/c/hmcl/.minecraft"))
     instance = root / "versions" / f"{VERSION}-Fabric" / f"{VERSION}-Fabric"
@@ -108,14 +125,13 @@ def launch(*, experiment=None):
                 uuid=str(uuid.UUID(bytes=hashlib.md5(f"OfflinePlayer:{PLAYER}".encode()).digest(), version=3)),
                 assets=winroot + r"\assets", index=meta["assetIndex"]["id"],
                 classpath=[winroot + "\\" + str(p.relative_to(root)).replace("/", "\\") for p in classpath])
+    if use_shaders:
+        spec['shaders'] = shaders.prepare(CACHE, VERSION)
     if experiment is not None:
         spec["experiment"] = experiment
     CACHE.chmod(0o700)
     (CACHE / "launch.json").write_text(json.dumps(spec))
-    config = CACHE / "mcinspector.json"
-    if not config.exists():
-        config.write_text(json.dumps(dict(port=PORT, auth_token=secrets.token_hex(32),
-                                          cursor_lock="never", packet_capture=False)))
+    prepare_credentials()
     (CACHE / "options.txt").write_text("""version:4440
 onboardAccessibility:false
 tutorialStep:none
@@ -146,19 +162,37 @@ soundCategory_master:0.0
 
 def ensure():
     try:
-        return Inspector()
-    except (FileNotFoundError, ConnectionRefusedError, TimeoutError):
+        inspector = Inspector()
+    except (FileNotFoundError, ConnectionRefusedError):
         launch()
-    end = time.monotonic() + 100
+    except TimeoutError:
+        # The port is bound while shaders compile. Do not start a second JVM.
+        pass
+    else:
+        return wait_ready(inspector=inspector) if shaders.active() else inspector
+    return wait_ready()
+
+
+def wait_ready(timeout=100, *, inspector=None):
+    use_shaders = shaders.active()
+    end = time.monotonic() + (240 if use_shaders else timeout)
     while time.monotonic() < end:
-        time.sleep(1)
+        if inspector is None:
+            time.sleep(1)
         try:
-            inspector = Inspector()
+            if inspector is None:
+                inspector = Inspector()
             state = inspector.state()
             if state["inWorld"] or state["screen"]:
                 return inspector
-        except (ConnectionError, TimeoutError):
-            continue
+        except (FileNotFoundError, ConnectionError, TimeoutError):
+            pass
+        except RuntimeError as exc:
+            # Only initial shader compilation gets an extended render deadline.
+            # Never suppress authentication, identity or VM errors.
+            if not use_shaders or "render thread did not respond within" not in str(exc):
+                raise
+        inspector = None
     raise RuntimeError("客户端未就绪，查看 Windows 专属实例的 logs/latest.log")
 
 
@@ -182,7 +216,7 @@ Start-Sleep -Milliseconds 300
 """
     else:
         script += "[void][MCFX.Window]::ShowWindowAsync($h,7)"
-    subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script], check=True)
+    subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", shaders.directory(script)], check=True)
 
 
 @contextmanager
@@ -208,7 +242,7 @@ class Inspector:
     """MC-Inspector v0.1.1 local MCP. Only use state, join and PNG capture."""
     def __init__(self):
         import http.client
-        config = json.loads((CACHE / "mcinspector.json").read_bytes())
+        config = json.loads((credentials() / "mcinspector.json").read_bytes())
         self.connection = http.client.HTTPConnection("127.0.0.1", PORT, timeout=2)
         self.connection.connect()
         self.connection.sock.settimeout(15)
@@ -231,6 +265,8 @@ class Inspector:
         self.connection.request("POST", "/mcp", json.dumps(data), self.headers)
         response = self.connection.getresponse()
         body = response.read()
+        if response.status in (401, 403):
+            raise RuntimeError("MC-Inspector 凭据不匹配，请检查 MCFX_SHADER 并正常关闭另一套 Observer 后再启动")
         if response.status not in (200, 202):
             raise RuntimeError(f"MC-Inspector HTTP {response.status}")
         if session := response.getheader("Mcp-Session-Id"):

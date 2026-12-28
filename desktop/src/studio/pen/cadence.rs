@@ -1,5 +1,6 @@
 //! The property panel and the isolated renderer read the very same schedule.
 use super::*;
+mod contour;
 use egui::{DragValue, RichText, Sense, Slider, pos2, vec2};
 use mcfx::effect::{
     Effect,
@@ -35,7 +36,11 @@ fn graph(ui: &mut Ui, l: &Layer, now: u32, wide: bool, detail: Option<usize>) ->
     hit(resp.clone(), "发射节奏图");
     let p = ui.painter_at(r);
     p.rect_filled(r, 4., Color32::from_rgb(12, 20, 31));
-    let r = r.shrink(4.);
+    let r = if l.contour.is_some() {
+        contour::time_axis(r).shrink2(vec2(0., 4.))
+    } else {
+        r.shrink(4.)
+    };
     let base = detail.unwrap_or_default();
     let frames = if detail.is_some() {
         &l.frames[base..base + DETAIL]
@@ -43,6 +48,9 @@ fn graph(ui: &mut Ui, l: &Layer, now: u32, wide: bool, detail: Option<usize>) ->
         &l.frames[..]
     };
     let n = frames.len();
+    if !ui.is_rect_visible(r) {
+        return None;
+    }
     let peak = frames
         .iter()
         .map(|f| f.after.max(f.before))
@@ -222,6 +230,9 @@ pub(in crate::studio) fn plot(ui: &mut Ui, l: &Layer, tick: u32, wide: bool) -> 
         }
     });
     seek = graph(ui, l, tick, wide, detail).or(seek);
+    if let Some(ct) = &l.contour {
+        seek = contour::chart(ui, ct, &l.frames, tick, detail, wide).or(seek);
+    }
     if !wide {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().button_padding.x = 3.;
@@ -286,6 +297,7 @@ pub(in crate::studio) fn panel(
             (Rhythm::Uniform, "匀时"),
             (Rhythm::Motion, "随动"),
             (Rhythm::Smart, "智能"),
+            (Rhythm::Contour, "保真"),
         ] {
             hit(
                 ui.selectable_value(&mut c.mode, mode, name),
@@ -298,7 +310,11 @@ pub(in crate::studio) fn panel(
         Rhythm::Uniform => "把一拍的点均匀分到相邻几刻。",
         Rhythm::Motion => "速度升高时，优先补上移动最远的刻。",
         Rhythm::Smart => "按速度、转弯和余辉，为急转留出点数。",
+        Rhythm::Contour => "预看下一段轮廓，比较补点与出借的代价。",
     });
+    if c.mode == Rhythm::Contour {
+        contour::controls(ui, &mut c);
+    }
     let mut step = row["schedule"]["interval_ticks"].as_u64().unwrap_or(1) as u32;
     let old_step = step;
     ui.horizontal_wrapped(|ui| {
@@ -350,6 +366,15 @@ pub(in crate::studio) fn panel(
             .on_hover_text(
                 "按整件作品的原版寿命估计，统计在发布画质抽稀之前。实际存活可能超过估计，请用 Observer 复核。调配只统计本层跨拍移动的命令。",
             );
+            if let Some(range) = fx.lifetime_range() {
+                let color = if range.upper > report.alive_limit {
+                    GOLD
+                } else {
+                    DIM
+                };
+                ui.colored_label(color,format!("90% 峰值区间 {}–{} · 预留 {} 颗",range.lower,range.upper,range.reserve))
+                    .on_hover_text(format!("按独立寿命模型估计整段原稿。风险峰在第 {} 刻，合并下一刻收包的压力估计 {} 颗。概率范围不覆盖网络和客户端停顿。",range.risk_tick,range.stress));
+            }
             let start = row["schedule"]["start_tick"].as_u64().unwrap_or_default() as usize;
             if row["source"]["kind"] == KIND
                 && let Some((n, t)) = sparse_pulses(l, start, old_step as usize)
@@ -380,7 +405,7 @@ pub(in crate::studio) fn panel(
                 .text("轮廓保留"),
         )
         .on_hover_text("每次发射至少保留的比例。比例越高，越难拆成多次发射。");
-        if c.mode == Rhythm::Smart {
+        if matches!(c.mode, Rhythm::Smart | Rhythm::Contour) {
             ui.add(
                 Slider::new(&mut c.afterglow, 0.0..=1.)
                     .max_decimals(2)

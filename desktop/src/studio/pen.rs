@@ -15,6 +15,7 @@ use mcfx::effect::{
 };
 use serde_json::{Value, json};
 
+mod agent;
 pub(super) mod cadence;
 mod inspector;
 mod lane;
@@ -62,6 +63,7 @@ const PAGES: [(Page, &str); 6] = [
 
 #[derive(Default)]
 pub(super) struct Panel {
+    agent: agent::Exchange,
     pub open: bool,
     mode: Mode,
     page: Page,
@@ -433,5 +435,8 @@ impl Studio {
         let mut pen = std::mem::take(&mut self.pen);
         pen.inspect(self, ui, duration);
         self.pen = pen;
+        if self.pen.page == Page::Cadence && self.pen.mode == Mode::Edit {
+            self.agent_cadence_panel(ui);
+        }
     }
 }

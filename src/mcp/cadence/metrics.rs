@@ -1,0 +1,155 @@
+//! Return small diagnostics even for a long animation. Full per-tick traces
+//! live only for one compilation. Frame samples use the saved near policy.
+use super::Source;
+use anyhow::{Context, Result, ensure};
+use mcfx::{
+    effect::{Effect, cadence::Layer},
+    project::Project,
+    quality::{Band, totals},
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value as V, json};
+
+#[derive(Default, Clone, Copy, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Limits {
+    peak: Option<u64>,
+    total: Option<u64>,
+    alive: Option<u64>,
+    stress: Option<u64>,
+    #[serde(skip_deserializing)]
+    peak_requested: Option<u64>,
+    #[serde(skip_deserializing)]
+    requested: Option<u64>,
+}
+impl Limits {
+    pub fn from_baseline(report: &V) -> Self {
+        let source = &report["source"];
+        Self {
+            peak: source["peak_sites"].as_u64(),
+            total: source["particle_commands"].as_u64(),
+            peak_requested: source["peak_requested"].as_u64(),
+            requested: source["requested_particles"].as_u64(),
+            ..Self::default()
+        }
+    }
+
+    pub fn tighten(self, other: Self) -> Self {
+        let cap = |a: Option<u64>, b| a.into_iter().chain(b).min();
+        Self {
+            peak: cap(self.peak, other.peak),
+            total: cap(self.total, other.total),
+            alive: cap(self.alive, other.alive),
+            stress: cap(self.stress, other.stress),
+            peak_requested: cap(self.peak_requested, other.peak_requested),
+            requested: cap(self.requested, other.requested),
+        }
+    }
+
+    pub fn check(self, report: &V) -> Vec<&'static str> {
+        let s = &report["source"];
+        let fields = [
+            ("peak", self.peak, &s["peak_sites"]),
+            ("total", self.total, &s["particle_commands"]),
+            ("peak_requested", self.peak_requested, &s["peak_requested"]),
+            ("requested", self.requested, &s["requested_particles"]),
+            ("alive", self.alive, &s["peak_expected_demand"]),
+            ("stress", self.stress, &report["lifetime"]["stress"]),
+        ];
+        fields
+            .into_iter()
+            .filter_map(|(name, limit, v)| {
+                let cap = limit?;
+                v.as_u64().is_none_or(|n| n > cap).then_some(name)
+            })
+            .collect()
+    }
+}
+
+fn layer_summary(layer: &Layer, tick: Option<usize>) -> V {
+    let mut row = json!({
+        "id":layer.id,"mode":layer.mode,"borrowed":layer.borrowed,"note":layer.note,
+        "empty_before":layer.empty_before,"empty_after":layer.empty_after,
+        "worst_lag_tick":layer.worst, "speed_peaks":layer.peaks
+    });
+    if let Some(t) = tick {
+        row["frame"] = json!(layer.frames.get(t));
+    }
+    let Some(c) = &layer.contour else {
+        return row;
+    };
+    let mut summary = json!({"guarded":c.guarded,"transfers":c.transfers.len()});
+    for (i, view) in ["world", "front", "side", "top"].into_iter().enumerate() {
+        let mut n = 0;
+        let mut sums = [0.0; 2];
+        let mut changes = 0;
+        let mut variation = 0.0;
+        let mut worst = None;
+        let mut longest = 0.0;
+        for (t, (f, frame)) in c.frames.iter().zip(&layer.frames).enumerate() {
+            if !frame.active {
+                continue;
+            }
+            n += 1;
+            sums[0] += f.before.gap[i];
+            sums[1] += f.after.gap[i];
+            if longest < f.after.longest[i] {
+                worst = Some(t);
+                longest = f.after.longest[i];
+            }
+            if t > 0 && layer.frames[t - 1].active {
+                variation += (f.after.gap[i] - c.frames[t - 1].after.gap[i]).abs();
+                changes += 1;
+            }
+        }
+        if n > 0 {
+            summary[view] = json!({"active_ticks":n,"gap_before":sums[0]/f64::from(n),
+                "gap":sums[1]/f64::from(n), "variation":variation/f64::from(changes.max(1)),
+                "longest":longest,"worst_tick":worst});
+        }
+    }
+    if let Some(t) = tick {
+        let at = c
+            .transfers
+            .iter()
+            .filter(|r| r.from as usize == t || r.to as usize == t);
+        summary["frame"] = json!(c.frames.get(t));
+        summary["moves"] = json!(at.clone().take(16).collect::<Vec<_>>());
+        summary["truncated"] = json!(at.count() > 16);
+    }
+    row["contour"] = summary;
+    row
+}
+
+pub(super) fn measure(p: &Project, src: &Source, ids: &[String], tick: Option<usize>) -> Result<V> {
+    let mut fx = Effect::parse(&src.resolve(p)?)?;
+    let report = fx.cadence_report();
+    let layers: Vec<_> = ids
+        .iter()
+        .map(|id| {
+            report
+                .and_then(|r| r.layer(id))
+                .map(|l| layer_summary(l, tick))
+                .unwrap_or_else(|| json!({"id":id,"mode":"fixed"}))
+        })
+        .collect();
+    let mut result = json!({"source":totals(&fx.predict_source(1,0)?),
+        "lifetime":fx.lifetime_range(), "layers":layers,
+        "warning":report.map(|r|r.warning.as_str()).unwrap_or_default()});
+    fx.set_output(&src.policy, Band::Near)?;
+    result["near"] = if src.policy.active() {
+        totals(&fx.predict(1, 0)?)
+    } else {
+        result["source"].clone()
+    };
+    if let Some(t) = tick {
+        ensure!(
+            t < fx.load_profile().context("profile unavailable")?.len(),
+            "tick out of range"
+        );
+        let sites = fx.frame(u32::try_from(t)?)?;
+        result["frame"] = json!({"tick":t,"commands":sites.len(),"truncated":sites.len()>128,
+            "sites":&sites[..sites.len().min(128)]});
+    }
+    Ok(result)
+}

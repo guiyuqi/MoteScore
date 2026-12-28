@@ -23,6 +23,7 @@ import client
 import lab
 import review
 import residency
+import shaders
 
 
 def request(path, body=None):
@@ -30,7 +31,7 @@ def request(path, body=None):
     try:
         conn.request("GET" if body is None else "POST", "/" + path,
                      None if body is None else json.dumps(body),
-                     {"Authorization": "Bearer " + client.TOKEN.read_text().strip()})
+                     {"Authorization": "Bearer " + (client.credentials() / "mcfx-observer.token").read_text().strip()})
         response = conn.getresponse()
         data = response.read()
         if response.status != 200:
@@ -278,6 +279,8 @@ def create(args):
         length, shots = schedule(packs, args.ticks, 100 if args.tail is None else args.tail)
         plan = dict(version=client.VERSION, date=stamp, views=views, shots=shots, length=length,
                     runs=runs, packs=packs, lighting=args.lighting or "studio", aim=args.aim)
+        if shaders.active():
+            plan["renderer"] = shaders.PROFILE
         policy = getattr(args, "deployment", None)
         if policy:
             plan["deployment"] = policy
@@ -300,6 +303,8 @@ def run(args):
     print(f"已复核 {progress.reused} 轮，待采集 {len(progress.todo)} 轮", file=sys.stderr, flush=True)
     if getattr(args, "action", "profile") == "profile-status":
         return progress.summary()
+    if progress.todo and plan.get("renderer", "") != (shaders.PROFILE if shaders.active() else ""):
+        raise ValueError("续测必须沿用原批次的 MCFX_SHADER 配置，请切换专用客户端后重试")
     for key, option in (("MCFX_TIMING", "timing"), ("MCFX_AVOID_SAVE", "avoid_save")):
         os.environ[key] = "1" if state[option] else "0"
     with quiet_builds(state["quiet"]):

@@ -192,6 +192,33 @@ impl Baked {
         }
         marks
     }
+    // Closed strokes store the seam once at arc 0. A partial reveal or a dry
+    // end of the stroke must not gain a chord back to that first sample.
+    pub(in crate::effect) fn cadence_closed(
+        &self,
+        t: u32,
+        reveal: f64,
+        first: f64,
+        last: f64,
+    ) -> bool {
+        self.closed
+            && first == 0.
+            && reveal >= 1.
+            && self.write.progress(t) >= 1.
+            && self.write.alpha(t) > 0.
+            && !self.temporal.blank(0.)
+            && !self.temporal.gaps.iter().any(|&[_, end]| end >= last)
+            && !self
+                .style
+                .density
+                .iter()
+                .any(|&(s, d)| s >= last && d == 0.)
+            && !(self.temporal.preserve_gaps
+                && self.samples[..self.body()]
+                    .iter()
+                    .zip(&self.ids)
+                    .any(|(m, &id)| id < 8192 && m.s > last && !m.enabled))
+    }
     pub fn temporal_enabled(&self) -> bool {
         self.temporal.mode != super::TemporalMode::Fixed
     }

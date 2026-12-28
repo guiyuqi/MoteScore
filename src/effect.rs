@@ -1,5 +1,5 @@
 //! Schema 1 subset. Only validated documents reach the evaluator.
-pub use crate::budget::{CAPACITY, LoadTick};
+pub use crate::budget::{CAPACITY, LifetimeRange, LoadTick};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -255,6 +255,7 @@ pub struct Effect {
     pub(crate) output: Option<crate::quality::Output>,
     types: std::sync::OnceLock<serde_json::Value>,
     profile: std::sync::OnceLock<Vec<LoadTick>>,
+    live_range: std::sync::OnceLock<LifetimeRange>,
     lives: std::sync::OnceLock<Vec<u8>>,
     pub counts: SiteCounts,
     pub(crate) id: String,
@@ -800,6 +801,7 @@ impl Effect {
             output: None,
             types: Default::default(),
             profile: Default::default(),
+            live_range: Default::default(),
             lives: Default::default(),
             parameters: doc.parameters,
             fields: doc.fields,
@@ -929,6 +931,15 @@ impl Effect {
         let mut b = crate::budget::Budget::new(self.duration + 160, false);
         self.measure(&mut b, None);
         Ok(b.ticks)
+    }
+    /// Per viewer, before any export quality tier is applied.
+    pub fn lifetime_range(&self) -> Option<LifetimeRange> {
+        let ticks = self.source_profile()?;
+        Some(
+            *self
+                .live_range
+                .get_or_init(|| LifetimeRange::estimate(ticks, self.looping)),
+        )
     }
     pub fn source_profile(&self) -> Option<&[LoadTick]> {
         // Keep diagnostics available when geometry exceeds export limits.

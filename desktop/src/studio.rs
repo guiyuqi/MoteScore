@@ -79,6 +79,11 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "hui73" | "hua73" => Some(232),
+        "thin73" => Some(96),
+        "tip73" => Some(122),
+        "loan73" => Some(145),
+        "edge_a" | "edge_b" | "edge_c" => Some(254),
         "yan72" | "lue72" => Some(232),
         "dash72" => Some(101),
         "flick72" => Some(108),

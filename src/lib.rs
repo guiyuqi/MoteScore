@@ -5,6 +5,8 @@ pub mod automation;
 pub mod battle;
 mod budget;
 pub mod effect;
+#[path = "mcp/exchange.rs"]
+pub mod exchange;
 pub mod flight;
 pub mod melee;
 pub mod observer;

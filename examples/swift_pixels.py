@@ -57,7 +57,7 @@ def aggregation(records, ticks, names=FISH):
                           if row["id"] == name and row["tick"] in allowed) for name in names}
 
 
-def exposures(home, groups, cameras, commands, geometry, shots, rounds, names):
+def exposures(home, groups, cameras, commands, geometry, shots, rounds, names, *, on_tail=None):
     if any(group["shots"] != shots for group in groups):
         raise ValueError("快速运动窗口与约定的连续截帧不符")
     marks = {name: emissions(commands[name]) for name in names}
@@ -77,7 +77,7 @@ def exposures(home, groups, cameras, commands, geometry, shots, rounds, names):
             if not len(tail) or not len(sites) or len(extra) < 2:
                 raise ValueError(f"{view} 第 {t} 刻尾线或参照点缺失")
             graph = np.concatenate([graph, project(extra, camera)])
-            reference[t] = graph, sites, tail
+            reference[t] = graph, sites, tail, tuple(lines[k] for k in TAILS)
             # Store the actual common centreline in screenshot pixel coordinates.
             overlays[view][t] = [np.round(lines[k][::4], 2).tolist() for k in TAILS]
         for tag, group in zip(rounds, groups, strict=True):
@@ -92,7 +92,7 @@ def exposures(home, groups, cameras, commands, geometry, shots, rounds, names):
                 blanks[key] = sha256((prefix/"0001.png").read_bytes()).hexdigest()
                 prev = None
                 calibration = []
-                for t, (graph, sites, tail) in reference.items():
+                for t, (graph, sites, tail, lines) in reference.items():
                     pixels = foreground(rgb(prefix/f"{t:04}.png"), background)
                     if not len(pixels):
                         raise ValueError(f"{key} 第 {t} 刻没有变化像素")
@@ -111,6 +111,8 @@ def exposures(home, groups, cameras, commands, geometry, shots, rounds, names):
                     prev = sample
                     records.append(dict(group=tag, slot="ABC"[slot], id=name, tick=t,
                                         view=view, counts=n))
+                    if on_tail is not None:
+                        on_tail(records[-1], lines, tree)
                 if not calibration:
                     raise ValueError(f"{key} 无法校准投影")
                 p90 = float(np.percentile(calibration, 90))

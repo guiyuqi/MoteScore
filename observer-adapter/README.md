@@ -75,3 +75,36 @@ do
 done
 python3 -B -m unittest discover -s ../servers/observer -p test_io_report.py
 ```
+
+## 0.73　同一作品的无光影与光影对照
+
+默认保留无光影客户端。需要第二套画面时，在 WSL 命令前加 `MCFX_SHADER=complementary`，客户端固定使用 Complementary Reimagined r5.10.1、Iris 1.9.6 和 Sodium 0.7.2。只支持 1.21.8 Fabric。每条接触光影客户端的命令都要带上这个变量，包括启动、进服、采集和续测。留空或取消变量即可选回原配置。
+
+在工作区根目录执行下面的示例。先准备好「墨境 · 回锋」的发布包，并正常退出已运行的专用观察窗口。请保留普通玩家的游戏窗口。
+
+```bash
+pack=mc-tools/particle-engine/dist/hui73-1.21.8.zip
+unset MCFX_SHADER
+python3 mc-tools/mc.py server lab client --client-jvm default
+python3 mc-tools/mc.py server lab profile "$pack" --views front,side --lighting studio \
+  --aim 3.15 --ticks 155,165,175 --tail 80 --runs 1
+```
+
+等第一批采集完成，记下输出目录，正常退出无光影的专用窗口。两套实例共用本机端口 38271 和 38272，须逐个运行。`server lab stop` 只管理实验服。切换时保持窗口尺寸、光照、机位、JVM 配置、数据包和采样刻一致。
+
+```bash
+MCFX_SHADER=complementary python3 mc-tools/mc.py server lab client --client-jvm default
+MCFX_SHADER=complementary python3 mc-tools/mc.py server lab profile "$pack" \
+  --views front,side --lighting studio --aim 3.15 --ticks 155,165,175 --tail 80 --runs 1
+```
+
+分别打开两批输出目录的 `index.html`，先比对同一刻的笔尖和留白，再看实时播放数据。精确截图与实时性能分轮采集。首次载入光影会编译着色器，启动检查最多等待约 240 秒。进服后查看光影实例的 `logs\latest.log`，核实 `Using shaderpack: ComplementaryReimagined_r5.10.1.zip` 和 `Creating pipeline for dimension minecraft:overworld`，并检查后续错误与回退情况。保留警告记录。
+
+| 配置 | Windows 专用游戏目录 | WSL 凭据目录 |
+|---|---|---|
+| 无光影 | `%LOCALAPPDATA%\MCFX-Observer\1.21.8` | `mc-tools/.research/observer-1.21.8/` |
+| 光影 | `%LOCALAPPDATA%\MCFX-Observer\1.21.8-complementary` | `mc-tools/.research/observer-1.21.8/complementary/` |
+
+两套客户端各用自己的 PID、配置、日志、MC-Inspector 凭据和采样令牌。提示凭据不匹配时，先核对当前窗口与环境变量，勿复制或公开这些文件。首次使用光影时会从 Modrinth 下载三个组件，缓存和校验值见 [shaders.py](shaders.py)。每次启动前检查 SHA-512，复制到 Windows 时再检查 SHA-256。HMCL 只提供游戏库和资源，普通游戏目录与原版 Observer 都不会安装这些组件。
+
+新的光影批次在 `plan.json` 中记录 `"renderer": "complementary"`。续测须沿用该配置，旧版缺少此字段的计划按无光影处理。离线报告和只读进度查询可跨配置使用。

@@ -618,7 +618,7 @@ fn check_environment_timing(
         // verifies the complete initial evidence, including quiet cameras.
         "flow67" | "deng_a" | "line67" | "koi68" | "flow_a" | "ember68" | "dian69" | "koi_a"
         | "red69" | "xing71" | "lan_a" | "join71" | "dian_c" | "yan72" | "dash72" | "swift_a"
-        | "swift_b" | "swift_c" => {
+        | "swift_b" | "swift_c" | "hui73" | "thin73" | "edge_a" | "edge_b" | "edge_c" => {
             return check_stream_timing(folder, report, packs, views);
         }
         "deng66" | "bin_a" => {
@@ -877,6 +877,11 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
             | "swift_a"
             | "swift_b"
             | "swift_c"
+            | "hui73"
+            | "thin73"
+            | "edge_a"
+            | "edge_b"
+            | "edge_c"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -1251,12 +1256,16 @@ fn validate_release_study<const N: usize>(
             | "orchid"
             | "cloud"
             | "swift"
+            | "edge"
     );
     for (name, a, b) in pairs {
         let folder = dir.join(name);
         let plan = Profile::open(&folder.join("profile.zip"))?.report.plan;
         assert_eq!(plan.views, ["front", "side", "detail", "top"]);
         let expected_length = match name {
+            "edge" if env == "MCFX_EDGE_STUDY" => 400,
+            "rush" | "echo" | "reprise" if env == "MCFX_EDGE_STUDY" => 380,
+            "practice" if env == "MCFX_EDGE_STUDY" => 320,
             "swift" if env == "MCFX_SWIFT_STUDY" => 400,
             "rush" | "echo" | "reprise" if env == "MCFX_SWIFT_STUDY" => 380,
             "practice" if env == "MCFX_SWIFT_STUDY" => 320,
@@ -1288,7 +1297,8 @@ fn validate_release_study<const N: usize>(
             _ => 224,
         };
         assert_eq!(plan.length, expected_length);
-        assert_eq!(plan.shots.len(), 27);
+        let fish = env == "MCFX_EDGE_STUDY" && matches!(name, "rush" | "echo" | "reprise");
+        assert_eq!(plan.shots.len(), if fish { 32 } else { 27 });
         if matches!(env, "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY") {
             let marks: &[usize] = match name {
                 "stroke" | "koi" => &[21, 83, 90, 122, 132, 152, 178, 200, 243, 293],
@@ -1374,6 +1384,10 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_EDGE_STUDY", "practice") => Some("tip73"),
+            ("MCFX_EDGE_STUDY", "rush") => Some("edge_b"),
+            ("MCFX_EDGE_STUDY", "echo") => Some("edge_c"),
+            ("MCFX_EDGE_STUDY", "reprise") => Some("edge_a"),
             ("MCFX_SWIFT_STUDY", "practice") => Some("flick72"),
             ("MCFX_SWIFT_STUDY", "rush") => Some("swift_b"),
             ("MCFX_SWIFT_STUDY", "echo") => Some("swift_c"),
@@ -1445,6 +1459,7 @@ fn validate_release_study<const N: usize>(
             | "MCFX_PEN_STUDY"
             | "MCFX_CLOUD_STUDY"
             | "MCFX_SWIFT_STUDY"
+            | "MCFX_EDGE_STUDY"
     ) {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
@@ -1453,7 +1468,7 @@ fn validate_release_study<const N: usize>(
         (
             _,
             "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY" | "MCFX_PEN_STUDY" | "MCFX_CLOUD_STUDY"
-            | "MCFX_SWIFT_STUDY",
+            | "MCFX_SWIFT_STUDY" | "MCFX_EDGE_STUDY",
         ) => 10,
         (true, _) => 8,
         (_, "MCFX_CHOREO_STUDY") => 9,
@@ -2526,6 +2541,52 @@ fn swift72_validate_all_three_rotations_and_emission_trace() -> Result<()> {
             ("echo", "swift_b", "swift_a"),
             ("reprise", "swift_c", "swift_b"),
         ],
-        "../../yan72-1.21.8.zip",
+        if root.join("swift/legacy/yan72-1.21.8.zip").is_file() {
+            "swift/legacy/yan72-1.21.8.zip"
+        } else {
+            "../../yan72-1.21.8.zip"
+        },
+    )
+}
+
+#[test]
+fn edge73_matches_five_capture_groups_and_two_renderers() -> Result<()> {
+    let Some(folder) = std::env::var_os("MCFX_EDGE_STUDY") else {
+        return Ok(());
+    };
+    let root = PathBuf::from(folder);
+    check_study_ledger(
+        &root,
+        &[
+            ("edge", 16),
+            ("practice", 24),
+            ("rush", 24),
+            ("echo", 24),
+            ("reprise", 24),
+        ],
+        "docs/playback-0730.json",
+    )?;
+    let vanilla: Value = serde_json::from_slice(&fs::read(root.join("film.json"))?)?;
+    let shader: Value = serde_json::from_slice(&fs::read(root.join("shader/film.json"))?)?;
+    for key in ["sha256", "view", "fps", "ticks"] {
+        assert_eq!(vanilla[key], shader[key]);
+    }
+    assert_ne!(vanilla["mp4Sha256"], shader["mp4Sha256"]);
+    for (movie, file) in [(vanilla, "edge73.mp4"), (shader, "edge73-shader.mp4")] {
+        assert_eq!(
+            movie["mp4Sha256"],
+            pack::hash(&fs::read(root.join("gallery").join(file))?)
+        );
+    }
+    validate_release_study(
+        "MCFX_EDGE_STUDY",
+        [
+            ("edge", "hua73", "hui73"),
+            ("practice", "thin73", "loan73"),
+            ("rush", "edge_a", "edge_c"),
+            ("echo", "edge_b", "edge_a"),
+            ("reprise", "edge_c", "edge_b"),
+        ],
+        "../../hui73-1.21.8.zip",
     )
 }

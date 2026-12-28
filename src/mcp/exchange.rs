@@ -1,0 +1,167 @@
+//! A clipboard roundtrip scoped to one Studio copy. No local paths, edits
+//! outside emitter cadence, automatic writes, or authority to save a project.
+use crate::{effect::cadence::Settings, quality::Policy};
+use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeSet,
+    sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+pub const PATCH_BYTES: usize = 64 * 1024;
+pub const LAYERS: usize = 16;
+pub const DOC_BYTES: usize = 4_000_000;
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Draft {
+    format: String,
+    session: String,
+    pub policy: Policy,
+    // A string preserves floating-point and integer representations when the
+    // envelope passes through a JavaScript client.
+    pub document: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Change {
+    emitter: String,
+    cadence: Value,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Patch {
+    format: String,
+    id: String,
+    base: String,
+    result: String,
+    changes: Vec<Change>,
+}
+
+pub struct Candidate {
+    pub document: Value,
+    pub emitters: Vec<String>,
+}
+
+fn digest(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+impl Draft {
+    pub fn copy(document: &Value, policy: &Policy) -> Result<Self> {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let draft = Self {
+            format: "mcfx-cadence-draft-v1".into(),
+            session: format!(
+                "{}-{}-{}",
+                std::process::id(),
+                SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ),
+            policy: policy.clone(),
+            document: serde_json::to_string(document)?,
+        };
+        draft.validate()?;
+        Ok(draft)
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        ensure!(
+            self.format == "mcfx-cadence-draft-v1" && (1..=80).contains(&self.session.len()),
+            "草稿版本或会话不符"
+        );
+        ensure!(
+            self.document.len() <= DOC_BYTES && serde_json::to_vec(self)?.len() <= 7 * 1024 * 1024,
+            "草稿过大，请缩小作品后重试"
+        );
+        self.policy.validate()
+    }
+
+    // Used by the MCP process after all trial steps. Diff against the
+    // ORIGINAL draft so a change on a second layer retains the first.
+    pub fn patch(&self, edited: &Value) -> Result<Value> {
+        let original: Value = serde_json::from_str(&self.document)?;
+        let layers = |doc: &Value| doc["emitters"].as_array().map(Vec::len);
+        ensure!(layers(&original) == layers(edited), "图层已变更");
+        let mut changes = Vec::new();
+        for (i, layer) in original["emitters"]
+            .as_array()
+            .context("缺少图层")?
+            .iter()
+            .enumerate()
+        {
+            let next = &edited["emitters"][i];
+            if layer["cadence"] != next["cadence"] {
+                changes.push(Change {
+                    emitter: layer["id"].as_str().context("缺少图层 ID")?.to_owned(),
+                    cadence: next["cadence"].clone(),
+                });
+            }
+        }
+        let patch = Patch {
+            format: "mcfx-cadence-patch-v1".into(),
+            id: original["id"].as_str().context("缺少作品 ID")?.into(),
+            base: digest(&serde_json::to_vec(self)?),
+            result: digest(&serde_json::to_vec(edited)?),
+            changes,
+        };
+        let text = serde_json::to_string(&patch)?;
+        // Reconstruct solely from whitelisted fields before returning.
+        self.preview(&text)?;
+        Ok(serde_json::to_value(patch)?)
+    }
+
+    pub fn preview(&self, text: &str) -> Result<Candidate> {
+        ensure!(
+            text.len() <= PATCH_BYTES,
+            "候选超过 64 KiB，请减少图层或标记"
+        );
+        self.validate()?;
+        let patch: Patch = serde_json::from_str(text)
+            .context("请粘贴 cadence_preview 返回的 studio_patch 对象")?;
+        ensure!(
+            patch.format == "mcfx-cadence-patch-v1"
+                && patch.base == digest(&serde_json::to_vec(self)?),
+            "候选不属于这次复制的草稿，请重新试算"
+        );
+        ensure!(
+            (1..=LAYERS).contains(&patch.changes.len()),
+            "需要 1 至 {LAYERS} 个实际变更的图层"
+        );
+        let mut doc: Value = serde_json::from_str(&self.document)?;
+        ensure!(doc["id"] == patch.id, "作品 ID 不符");
+        let duration = u32::try_from(
+            doc["timeline"]["duration_ticks"]
+                .as_u64()
+                .context("缺少时长")?,
+        )?;
+        let layers = doc["emitters"].as_array_mut().context("缺少图层")?;
+        let mut ids = BTreeSet::new();
+        for Change { emitter, cadence } in patch.changes {
+            ensure!(cadence.is_object(), "节奏应为 JSON 对象");
+            let settings: Settings = serde_json::from_value(cadence.clone())?;
+            settings.validate(duration)?;
+            let row = layers
+                .iter_mut()
+                .find(|r| r["id"] == emitter)
+                .context("图层不存在")?;
+            ensure!(row["cadence"] != cadence, "节奏没有变化");
+            ensure!(ids.insert(emitter), "同一图层重复修改");
+            row["cadence"] = cadence;
+        }
+        let bytes = serde_json::to_vec(&doc)?;
+        ensure!(
+            bytes.len() <= DOC_BYTES && digest(&bytes) == patch.result,
+            "候选不完整或包含其他修改，请重新试算"
+        );
+        Ok(Candidate {
+            document: doc,
+            emitters: ids.into_iter().collect(),
+        })
+    }
+}

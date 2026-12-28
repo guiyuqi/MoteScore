@@ -1,5 +1,6 @@
 //! Project-scoped editor tools over MCP stdio. No shell, port, arbitrary paths
 //! or GUI automation. Requests operate on the same sources and compiler as Studio.
+mod cadence;
 use anyhow::{Context, Result, bail, ensure};
 use mcfx::{
     planning::{Plan, View},
@@ -165,6 +166,7 @@ fn tools(write: bool) -> Vec<V> {
         defs.push(definition("scene_put","Save a complete validated master timeline under document.id. Use a fresh id to preserve alternatives.",props,&["document","revision"],true));
         defs.push(definition("project_build","Regenerate managed project functions and hook tags, then check them. Does not install or run a server.",json!({}),&[],true));
     }
+    defs.extend(cadence::definitions(write));
     defs
 }
 fn input_scene(p: &Project, args: &V) -> Result<Scene> {
@@ -178,7 +180,13 @@ fn input_scene(p: &Project, args: &V) -> Result<Scene> {
         Scene::parse(&p.read_scene(args["id"].as_str().context("missing id")?)?)
     }
 }
-fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
+fn call(
+    project: &Project,
+    write: bool,
+    trials: &mut cadence::Trials,
+    tool: &V,
+    args: &V,
+) -> Result<V> {
     let name = tool["name"].as_str().unwrap();
     let schema = &tool["inputSchema"];
     for key in schema["required"].as_array().unwrap() {
@@ -197,13 +205,12 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
             _ => bail!("unexpected argument or type: {k}"),
         }
     }
-    let mut p = Project::open(&project.root)?;
-    ensure!(
-        p.namespace == project.namespace,
-        "project changed, restart MCP"
-    );
+    let mut p = project.fresh()?;
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
+        "cadence_compare" => trials.compare(&p, args)?,
+        "cadence_preview" => trials.preview(&p, args)?,
+        "cadence_apply" | "cadence_undo" if write => trials.commit(&mut p, name, args)?,
         "project_list" => {
             json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"behaviors":p.behaviors,"writable":write})
         }
@@ -523,6 +530,7 @@ fn call(project: &Project, write: bool, tool: &V, args: &V) -> Result<V> {
 
 struct Session {
     project: Project,
+    trials: cadence::Trials,
     write: bool,
     initialized: bool,
     ready: bool,
@@ -560,7 +568,7 @@ impl Session {
                 };
                 json!({"protocolVersion":protocol,"capabilities":{"tools":{"listChanged":false}},
                        "serverInfo":{"name":"mcfx-studio","version":env!("CARGO_PKG_VERSION")},
-                       "instructions":"Operate on saved documents in this project. Read project_list first. Use scene_plan on a draft before saving. Each clip references a pattern ID. Reopen the scene in Studio after changes."})
+                       "instructions":"Read project_list first. Use cadence_compare to audition pattern changes, cadence_preview to inspect a proposal, and scene_plan for draft scenes. Proposal and undo tokens expire when this process closes. Reopen changed documents in Studio."})
             }
             _ if !self.ready => return Some(error(id, -32002, "Initialize the session first")),
             "tools/list" => json!({"tools":tools(self.write)}),
@@ -572,7 +580,7 @@ impl Session {
                     return Some(error(id, -32602, "Unknown tool or write disabled"));
                 };
                 let args = params.get("arguments").cloned().unwrap_or(json!({}));
-                match call(&self.project, self.write, &t, &args) {
+                match call(&self.project, self.write, &mut self.trials, &t, &args) {
                     Ok(value) => {
                         json!({"isError":false,"content":[{"type":"text","text":value.to_string()}],"structuredContent":value})
                     }
@@ -589,6 +597,7 @@ impl Session {
 pub fn run(path: &Path, write: bool) -> Result<()> {
     let mut session = Session {
         project: Project::open(path)?,
+        trials: cadence::Trials::default(),
         write,
         initialized: false,
         ready: false,

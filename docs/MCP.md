@@ -1,6 +1,89 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.41.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取磁盘上的工程，无法看到未保存的草稿或直接操纵窗口。它与 Minecraft 服务端的 MCPServer 是两个独立的服务。
+MCFX 0.73.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.73 让 Agent 试画几种鱼尾
+
+### 直接试画手头的草稿
+
+在 Studio 里画到一半也能试算。原稿留在窗口中，Agent 用默认的只读连接即可。
+
+1. 打开「形状 → 书写笔 → 编辑已有 → 节奏 → Agent 协作」，点「复制本次草稿」。复制内容包括当前图案的完整文档和预算，请只交给可信任的 Agent。
+2. 请 Agent 把剪贴板上的整个 JSON 对象作为 `cadence_compare` 的 `draft` 参数，保留 `document` 字符串原文，按下文的方法试算。选好后调用 `cadence_preview`，单独返回 `studio_patch` 对象。该对象只含作品 ID、格式、摘要和变更图层的节奏。
+3. 把这个对象粘贴回原窗口，点「预览候选」。展开参数变更核对设置。转动主视口、拖动播放头，左右查看同一视角下当前与候选的发射点。这里只画变更图层的新点，每侧最多显示 1,024 点，历史余辉可在采纳后按 F6 查看。
+4. 选「采纳节奏候选」会把所有图层的节奏改动合为一次编辑。Ctrl+Z 可撤销，Ctrl+S 才保存。也可粘贴另一份候选继续对照，或点「清除交接」结束。
+
+Studio 会核对本次复制的摘要、工程、图案、预算和候选内容。更换作品、重新复制或修改原稿后，请用新草稿试算。每次回传限 64 KiB 和 16 个变更图层。预算超限时查看 `studio_blocked`，未形成补丁时查看 `studio_note`。草稿的 `eligible` 始终为 `false`，即便连接具有写权限也不能由 `cadence_apply` 写入同名工程文件。
+
+### 在已保存的工程上试画
+
+先使用默认的只读连接。试着给 Agent 这样的任务。
+
+> 在星图工坊打开“点睛 · 随势” edge_a，保留原稿。用四点保底和轮廓模式分别试画两条尾线，峰值不超过 42，全程不超过 4,546 条粒子命令。检查第 254 和 258 刻，特别留意侧面和出借预算的时刻，再给我一个值得去 Studio 看看的方案。不要保存、构建或安装。
+
+### 第一步　从同一份原稿试画
+
+在 `tools/call` 的 `params` 中传入下列内容。`emitters` 只选择尾线。每个 `settings` 只覆盖指定字段，保护段、画笔、其他图层和动画都会保留。传入 `pins` 或 `boundaries` 会替换对应数组。
+
+```json
+{
+  "name": "cadence_compare",
+  "arguments": {
+    "id": "edge_a",
+    "emitters": ["tail_high", "tail_low"],
+    "limits": {"peak": 42, "total": 4546},
+    "variants": [
+      {"name": "四点保底", "settings": {"minimum": 4}},
+      {"name": "衡锋", "settings": {"mode": "contour"}}
+    ]
+  }
+}
+```
+
+这两组参数分别对应随包 `edge_b` 和 `edge_c` 的图层，试算期间工程里不会多出新文件。返回的 `baseline` 为此次输入的指标，`variants` 按输入顺序逐项返回 `metrics`、`proposal` 及能否采纳的 `eligible`。参数错误的方案只返回 `index` 和 `error`，不会取消其他方案。每次可试 1 到 6 组参数，选择 1 到 16 个不重复的图层。用 `schema_get` 的 `pattern` 查询 `$defs.cadence` 下的可用参数。
+
+| 要比较的内容 | 读哪里 |
+|---|---|
+| 作者设定的预算与发布差异 | `source` 是单实例发布筛选前的需求。`near` 应用该图案的近景预算。分别核对 `peak_sites`、`particle_commands`、`requested_particles` |
+| 存活数量 | `lifetime` 给出筛选前的预计峰值 `expected`、90% 模型区间 `lower` 至 `upper` 和建议余量 `reserve`。`stress` 另算下一批提前到达的压力情景 |
+| 运动与借点 | `layers` 中的 `empty_after`、`borrowed`、`worst_lag_tick`、`speed_peaks`。查看每层 `note` 与全局 `warning`，尤其注意未参与调配或回退的区间 |
+| 轮廓预测 | 支持轮廓检查时，`layers[].contour` 分列 `world`、`front`、`side`、`top`。`gap_before` 是该方案启用调配前的固定排程平均缺口，`gap` 和 `variation` 为活动刻的优化后平均缺口及相邻波动。`longest` 和 `worst_tick` 标出最长连续缺口和出现时刻 |
+
+预测值是轮廓长度的比例，不能直接当作 Observer 实拍的像素缺口率。用这个结果筛选候选，再到 F6 及实机查看。`eligible` 只表示该方案可交给有写权限的会话采纳，不能代替视觉判断或授权。
+
+### 第二步　检查单刻，继续迭代
+
+```json
+{"name":"cadence_preview","arguments":{"proposal":"填入衡锋的 proposal","tick":258}}
+```
+
+`metrics.frame` 返回该刻近景实际发射量和至多 128 个落点。`layers[].contour.frame` 中的数组依次为世界、正面、侧面、俯视。`moves` 展示该刻涉及的至多 16 笔调配，带出借刻 `from`、接收刻 `to`、数量、收益和代价。`truncated` 表示还有未列出的条目。改查其他刻时复用同一个 `proposal`。
+
+若侧面出现明显断线，可以沿用刚才的候选，只调观察方向与前瞻。下一轮的 `baseline` 就是上一轮选中的方案。
+
+```json
+{"name":"cadence_compare","arguments":{"proposal":"填入衡锋的 proposal","emitters":["tail_high","tail_low"],"variants":[{"name":"保护侧面","settings":{"view":"side","forecast":6}},{"name":"保护最差角度","settings":{"view":"worst","balance":0.65}}]}}
+```
+
+- 输入从 `id`、`proposal`、`document` 和 `draft` 中选一。传入 `id` 时可附 `pattern_get` 的 `revision`，确保从已读到的版本开始。若从 Studio 复制了草稿，请把示例中的 `id` 换成 `draft`，并根据实际图案调整 `emitters` 与 `limits`。
+- `document` 接受由创作者明确提供的完整图案草稿，按默认发布策略试算。可以对候选调用 `cadence_preview` 并设置 `include_document` 为 `true`，取得可另存为 `.mcfx.json` 的完整文档。草稿及其后续候选只能试算，不能通过 `cadence_apply` 覆盖同名原稿。
+- 采纳时默认限制原稿的命令数和粒子请求数，各自的总量与峰值均不能增加。`limits.peak`、`limits.total` 可收紧命令预算，另可设置预计在场上限 `alive` 和压力上限 `stress`。从候选继续试算时继承原限制，只允许收紧。超限仍可检查，`blocked` 会列出原因。
+
+### 第三步　采纳或撤销
+
+只读阶段可随时结束。准备写回时请先在 Studio 保存手上的改动，再用[授权编辑](#授权编辑)连接重新试算。仅在确认要采用该候选后运行下面的调用。
+
+```json
+{"name":"cadence_apply","arguments":{"proposal":"填入选中的 proposal","revision":"填入 cadence_compare 顶层 revision"}}
+```
+
+写入只涉及已保存的源图案。原始文件、解析共享行为与子图案后的版本、独立预算文件都要与试算时一致。遇到冲突，请重新读取最新图案并试算。采纳后重新在 Studio 打开作品核对。`built=false` 表示尚未重建游戏文件。
+
+```json
+{"name":"cadence_undo","arguments":{"undo":"填入 cadence_apply 返回的 undo","revision":"填入同一次采纳后返回的新 revision"}}
+```
+
+撤销会检查采纳后的版本，再按原字节恢复源图案。若连续采纳多个方案，按相反顺序撤销。不会回滚已导出的文件。会话只保留最近 12 个有效候选及最多 8 个撤销记录。关闭进程、重连或记录过期后，这些凭据随之失效，已保存的工程改动会保留。
 
 ## 0.41 工程行为
 
@@ -134,7 +217,7 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 1. 解压整个工具包。双击 `mcfx-studio.exe`，在首页点「打开随附的星图工坊工程」，或打开自己的 `project.json`。工程目标为 Java 1.21.8，数据包格式为 81。
 2. 点「复制 Agent 配置 · MCP 只读」，将配置放入所用客户端的本地 MCP 设置。使用其他配置格式时，分别填入命令和参数。路径要能被运行 Agent 的系统访问。工具包移动后重新复制。
-3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊提供 39 个 Pattern、15 个场景、三份战斗编排、七份飞行文档、37 份技能、1 份技能组和四份共享样式。用以下任务试用。
+3. 重连后先让 Agent 调 `project_list`，应返回 `writable=false`。星图工坊的图案、场景、动作和战斗演示等内容以返回的工程清单为准。用以下任务试用。
 
 > 打开 twins，试算智能分配。列出四个观察位置的命令峰值、降档的片段、预计单类存活和保守上界。用第 170 tick 确认落地时刻，保持所有文件不变。
 
@@ -159,12 +242,19 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 读取 `scene_get` 后，编辑 `cues` 和各片段 `link` 时同时更新 `start`。它必须等于事件的 `tick` 加相对 `offset`，关联片段不能再设独立的 `window`。片段 `quality_keys` 按单次片段内的 `tick` 严格递增，`quality: null` 恢复基础画质。用 `scene_plan` 校验草稿，再用 `scene_frame` 比较节点前后。`resonance` 的地阵和星翼分别在片段内 35 t 和 22 t 切换，对应同一全局时刻。实机采样在 Studio 或本机 CLI 显式启动，MCP 不执行外部命令。
 
-## 十一个只读工具
+## 二十个只读工具
 
 | 默认工具 | 输入与返回 |
 |---|---|
 | `project_list` | 空对象。返回工程、命名空间、版本、Pattern、场景、飞行和战斗 ID 列表、写权限 |
 | `schema_get` | `kind` 取 `pattern`、`scene`、`battle`、`flight`、`skill`、`style` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
+| `cadence_compare` | 在原稿、候选或草稿上试算多组节奏参数，返回候选和逐层指标 |
+| `cadence_preview` | 按候选检查单刻和调配明细，可选返回可编辑文档 |
+| `particle_catalog` | 按 `query` 搜索粒子，可用 `writable_only` 过滤 |
+| `asset_catalog` | 列出工程级素材引用和缺失项 |
+| `trial_plan` | 传技能组 `id` 或 `document`，可加 `visual_check` 检查视觉采样对判定的影响 |
+| `melee_plan` | 验证多技能战斗文档或录像，可加 `tick` 检查单刻 |
+| `behavior_get` | 输入 `id`，返回共享行为、引用者和版本 |
 | `pattern_get` | `id`。返回 `document`、`revision` 和独立预算 `policy` |
 | `style_get` | 输入 `id`，返回共享样式文档与文件摘要 |
 | `accord_plan` | `document`，可选 `tick`、`stagger`。返回联合预算、片段时刻和分路占用 |
@@ -185,8 +275,9 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 ## 授权编辑
 
-在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加四个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
+在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加六个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
 
+- `cadence_apply` 和 `cadence_undo` 用于采纳与撤销当前会话里的节奏方案。
 - `pattern_put` 和 `scene_put` 接收完整的 `document` 与 `revision`。新建传 `"new"` 并使用未占用的 ID，更新需传对应 get 工具返回的原文件 SHA-256。单效果预算文件保持不变。场景中的各个 `effect` 必须已经保存在同一工程。
 - `project_build` 接收空对象。它重建工程中受 MCFX 管理的函数、清单与加载和每 tick 的标签，再检查结果。它不会安装到游戏或执行服务器命令。
 - `publish_zip` 需要 `scenes` 和 `publish_plan` 的 `revision`，只写工程的 `dist/mcfx/`。返回的 `output` 相对工程根目录，`checked` 表示已核对 ZIP。它不会修改完整工程包或直接对外上传。

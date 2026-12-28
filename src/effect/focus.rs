@@ -784,6 +784,7 @@ impl Effect {
             events: loads.iter().filter(|n| **n > 0).count(),
         };
         self.profile.take();
+        self.live_range.take();
         self.lives.take();
         self.types.take();
         for r in &mut self.emitters {

@@ -4,13 +4,23 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.72.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.73.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.72.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.73.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.73 · 轮廓保真与时空联合采样
+
+打开「墨境 · 回锋」，选择「水墨飞白」，停在第 164 刻。在「书写笔 → 编辑已有 → 节奏」里切换机位，查看哪段笔迹在转弯时断开。按 F6 进入「笔迹检查」，用「原排程对照」回放同一个动作。「一划」只留下简练的线条，适合观察余辉如何接住下一笔。
+
+「点睛」的三版尾鳍对照都锁在每刻 42 点、全程 4,546 条粒子命令。试着交给 Agent 比较随势、四点保底和衡锋，让它指出哪一刻让出了点、哪一刻借到了点。可以直接用 Studio 里的未保存草稿，先预览再采纳，按一次 Ctrl+Z 就能撤销。
+
+[四视角热图与借点操作](docs/CONTOUR.md) · [从空白工程重做八件作品](examples/EDGE73.md) · [轮廓算法与边界](docs/CONTOUR-ENGINE.md) · [和 Agent 一起试画](docs/MCP.md) · [播放记录](docs/playback-0730.json)
+
+![回锋的笔触与节奏检查](docs/images/edge73.png)
 
 ## 0.72 · 自适应发射与运动连续性
 
