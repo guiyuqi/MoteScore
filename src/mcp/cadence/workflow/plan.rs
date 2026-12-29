@@ -43,25 +43,17 @@ fn reference(s: &Selection<'_>, fx: &Effect, times: &BTreeSet<u32>) -> Result<V>
             );
             // A linked instance's source points can differ from its master's
             // resolved geometry. Use material anchors before emission thinning.
-            let mut points = if stroke.bind.is_some() {
-                (0..256)
-                    .map(|i| {
-                        fx.stroke_anchor(id, t, f64::from(i) / 255.)
-                            .context("linked stroke unavailable")
-                    })
-                    .collect::<Result<Vec<_>>>()?
+            let map = fx
+                .layer_map(id, t)
+                .context("stroke transform unavailable")?;
+            let mut points = if stroke.bind.is_some() || !stroke.drives.is_empty() {
+                fx.stroke_line(id, t, 256)
+                    .context("linked stroke unavailable")?
             } else {
-                let map = fx
-                    .layer_map(id, t)
-                    .context("stroke transform unavailable")?;
-                stroke
-                    .centerline_at(t, 256)
-                    .into_iter()
-                    .map(|p| map.point(p))
-                    .collect()
+                stroke.centerline_at(t, 256)
             };
             for p in &mut points {
-                *p = p.map(|x| (x * 10000.).round() / 10000.);
+                *p = map.point(*p).map(|x| (x * 10000.).round() / 10000.);
             }
             ensure!(points.len() == 256, "incomplete reference curve");
             result[t.to_string()][id] = json!(points);

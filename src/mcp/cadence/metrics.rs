@@ -24,7 +24,16 @@ pub(super) struct Limits {
     peak_requested: Option<u64>,
     #[serde(skip_deserializing)]
     requested: Option<u64>,
+    // A follow-up proposal may tighten these caps, never discard them.
+    #[serde(skip)]
+    near: [Option<u64>; 4],
 }
+const NEAR_KEYS: [&str; 4] = [
+    "peak_sites",
+    "peak_requested",
+    "particle_commands",
+    "requested_particles",
+];
 impl Limits {
     pub fn from_baseline(report: &V) -> Self {
         let source = &report["source"];
@@ -37,6 +46,13 @@ impl Limits {
         }
     }
 
+    pub fn motion(report: &V) -> Self {
+        Self {
+            near: NEAR_KEYS.map(|key| report["near"][key].as_u64()),
+            ..Self::from_baseline(report)
+        }
+    }
+
     pub fn tighten(self, other: Self) -> Self {
         let cap = |a: Option<u64>, b| a.into_iter().chain(b).min();
         Self {
@@ -46,6 +62,7 @@ impl Limits {
             stress: cap(self.stress, other.stress),
             peak_requested: cap(self.peak_requested, other.peak_requested),
             requested: cap(self.requested, other.requested),
+            near: std::array::from_fn(|i| cap(self.near[i], other.near[i])),
         }
     }
 
@@ -59,13 +76,19 @@ impl Limits {
             ("alive", self.alive, &s["peak_expected_demand"]),
             ("stress", self.stress, &report["lifetime"]["stress"]),
         ];
-        fields
+        let mut blocked = fields
             .into_iter()
             .filter_map(|(name, limit, v)| {
                 let cap = limit?;
                 v.as_u64().is_none_or(|n| n > cap).then_some(name)
             })
-            .collect()
+            .collect::<Vec<_>>();
+        if NEAR_KEYS.into_iter().zip(self.near).any(|(key, limit)| {
+            limit.is_some_and(|n| report["near"][key].as_u64().is_none_or(|v| v > n))
+        }) {
+            blocked.push("near_budget");
+        }
+        blocked
     }
 }
 
@@ -231,4 +254,21 @@ pub(super) fn inspect(
             "sites":&sites[..sites.len().min(128)]});
     }
     Ok((result, quality))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chained_motion_edits_cannot_raise_a_near_budget_by_using_an_over_budget_parent() {
+        let base = json!({"near":{"peak_sites":9,"peak_requested":9,"particle_commands":40,"requested_particles":40}});
+        let mut more = base.clone();
+        more["near"]["particle_commands"] = json!(41);
+        let limits = Limits::motion(&base)
+            .tighten(Limits::motion(&more))
+            .tighten(Limits::default());
+        assert_eq!(limits.check(&more), ["near_budget"]);
+        assert!(limits.check(&base).is_empty());
+    }
 }

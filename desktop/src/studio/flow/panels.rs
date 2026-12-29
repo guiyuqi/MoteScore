@@ -97,6 +97,11 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            for (id,name) in [("snow78","墨境 · 芦雪"),("ear78","一穗"),("sync78","同起同落")]{
+                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
+                            }
+                        });
+                        ui.horizontal_wrapped(|ui|{
                             for (id,name) in [("reed77","墨境 · 风竹"),("sprig77","一枝"),("bend77","定根弯梢")]{
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
@@ -107,6 +112,8 @@ impl Flow {
                             }
                             ui.menu_button("更多习作…",|ui|{
                                 for (group,ids) in [
+                                    ("共享风场",&["snow78","ear78","sync78","wave78","shed78"][..]),
+                                    ("风竹对照",&["zhu78_a","zhu78_b","zhu78_c"]),
                                     ("柔性动画",&["reed77","sprig77","bend77","trio77","drift77"][..]),
                                     ("风柳对照",&["liu77_a","liu77_b","liu77_c"]),
                                     ("分段保真",&["willow","twig76","slow76","turn76","lend76"][..]),

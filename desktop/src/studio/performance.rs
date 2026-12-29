@@ -11,6 +11,7 @@ use serde_json::Value;
 mod allocation;
 mod client_jvm;
 mod io;
+mod isolation;
 mod memory;
 mod pulse;
 mod transport;
@@ -34,6 +35,7 @@ pub(super) struct Controls {
     memory: memory::Viewer,
     client_jvm: client_jvm::Viewer,
     io: io::Viewer,
+    isolation: isolation::Viewer,
     transport: transport::Viewer,
     pulse: pulse::Viewer,
     allocation: allocation::Viewer,
@@ -54,6 +56,7 @@ impl Default for Controls {
             memory: memory::Viewer::default(),
             client_jvm: client_jvm::Viewer::default(),
             io: io::Viewer::default(),
+            isolation: isolation::Viewer::default(),
             transport: transport::Viewer::default(),
             pulse: pulse::Viewer::default(),
             allocation: allocation::Viewer::default(),
@@ -275,6 +278,9 @@ impl Studio {
             super::palette::breakdown(ui, data);
         }
         ui.collapsing("加载成本与轻量导出", |ui| self.load_comparison(ui));
+        ui.collapsing("Observer · 播放环境对照", |ui| {
+            self.perf.isolation.show(ui)
+        });
         ui.collapsing("Observer · 停顿与重复测量", |ui| {
             self.perf.pulse.show(ui)
         });

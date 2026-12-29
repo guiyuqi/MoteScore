@@ -828,7 +828,15 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "reed77"
+            "snow78"
+                | "ear78"
+                | "sync78"
+                | "wave78"
+                | "shed78"
+                | "zhu78_a"
+                | "zhu78_b"
+                | "zhu78_c"
+                | "reed77"
                 | "sprig77"
                 | "bend77"
                 | "trio77"

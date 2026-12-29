@@ -11,8 +11,12 @@ use serde::{Deserialize, Serialize};
 use std::f64::consts::TAU;
 
 mod bake;
+mod edit;
+pub use edit::{MotionEdit, edit_motions, motion_layers, motions};
 pub(super) mod flex;
-pub use flex::{Bend, Bind, Flex};
+pub use flex::{Bend, Bind, Flex, StrokePose};
+pub(super) mod motion;
+pub use motion::{Drive, ReleaseCue, StrokeMotion, TipSample, WindKind, WindZone};
 mod path;
 mod temporal;
 pub(super) use bake::{Baked, STRIDE};
@@ -107,6 +111,8 @@ pub struct Stroke {
     pub flex: Option<Flex>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bind: Option<Bind>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub drives: Vec<Drive>,
 }
 impl Default for Stroke {
     fn default() -> Self {
@@ -125,6 +131,7 @@ impl Default for Stroke {
             rig: None,
             flex: None,
             bind: None,
+            drives: vec![],
         }
     }
 }
@@ -344,7 +351,9 @@ impl Stroke {
         {
             let tick = tick.min(71999);
             let n = pts.len().saturating_sub(1).max(1);
-            let field = flex::Field::new(f, &Path::new(self), tick..tick + 1);
+            let Ok(field) = flex::Field::new(f, &Path::new(self), tick..tick + 1) else {
+                return pts;
+            };
             for (i, p) in pts.iter_mut().enumerate() {
                 *p = add(*p, field.at(0, i as f64 / n as f64));
             }

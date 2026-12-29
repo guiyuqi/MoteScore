@@ -26,6 +26,7 @@
       "maximum": 2147483647,
       "default": 0
     },
+    "stroke_motions": {"type":"array","maxItems":64,"items":{"$ref":"#/$defs/strokeMotion"}},
     "parameters": {
       "type": "object",
       "propertyNames": {"enum":["radius","height","angle","spin","x","y","z","density","reveal","size","red","green","blue","velocity"]},
@@ -1751,9 +1752,58 @@
         }}
       }
     },
+    "windZone": {
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "kind":{"enum":["directional","front","radial","vortex","turbulence"]},
+        "center":{"$ref":"#/$defs/vec3"},"axis":{"$ref":"#/$defs/vec3"},
+        "radius":{"type":"number","minimum":0.01,"maximum":2048},
+        "speed":{"type":"number","minimum":0.001,"maximum":128},
+        "falloff":{"$ref":"#/$defs/visionWeight"},
+        "seed":{"type":"integer","minimum":0,"maximum":4294967295},
+        "path":{"$ref":"#/$defs/penFlex/properties/keys"}
+      }
+    },
+    "strokeMotion": {
+      "type":"object","additionalProperties":false,"required":["id","keys"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},"label":{"type":"string","maxLength":80},
+        "enabled":{"type":"boolean"},"solo":{"type":"boolean"},
+        "keys":{"$ref":"#/$defs/penFlex/properties/keys","minItems":1},
+        "markers":{"type":"object","maxProperties":64,"propertyNames":{"$ref":"#/$defs/id"},
+          "additionalProperties":{"type":"integer","minimum":0,"maximum":71999}},
+        "field":{"$ref":"#/$defs/windZone"}
+      }
+    },
+    "strokeDrive": {
+      "type":"object","additionalProperties":false,"required":["motion"],
+      "properties":{
+        "motion":{"$ref":"#/$defs/id"},"enabled":{"type":"boolean"},
+        "gain":{"type":"number","minimum":-8,"maximum":8},
+        "rate":{"type":"number","minimum":0.05,"maximum":16},
+        "delay":{"type":"integer","minimum":-72000,"maximum":72000},
+        "reverse":{"type":"boolean"},"repeat":{"type":"boolean"},
+        "fade_in":{"type":"integer","minimum":0,"maximum":72000},
+        "fade_out":{"type":"integer","minimum":0,"maximum":72000},
+        "mask":{"type":"array","maxItems":64,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/visionWeight"}}}
+      }
+    },
+    "windCue":{
+      "type":"object","additionalProperties":false,"required":["motion"],
+      "oneOf":[{"required":["marker"]},{"required":["threshold"]}],
+      "properties":{
+        "motion":{"$ref":"#/$defs/id"},
+        "marker":{"$ref":"#/$defs/id"},
+        "threshold":{"type":"number","exclusiveMinimum":0,"maximum":1024},
+        "offset":{"type":"integer","minimum":-72000,"maximum":72000},
+        "drift":{"type":"number","minimum":0,"maximum":0.05}
+      }
+    },
     "penBind": {
       "type":"object","additionalProperties":false,"required":["parent"],
+      "not":{"required":["cue","release"]},
       "properties":{
+        "cue":{"$ref":"#/$defs/windCue"},
         "parent":{"type":"string","minLength":1},
         "master":{"type":"string","minLength":1},
         "arc":{"$ref":"#/$defs/visionWeight"},
@@ -1795,6 +1845,7 @@
         "style":{"$ref":"#/$defs/penStyle"},
         "temporal":{"$ref":"#/$defs/penTemporal"},
         "flex":{"$ref":"#/$defs/penFlex"},
+        "drives":{"type":"array","maxItems":8,"items":{"$ref":"#/$defs/strokeDrive"}},
         "bind":{"$ref":"#/$defs/penBind"},
         "write":{
           "type":"object","additionalProperties":false,

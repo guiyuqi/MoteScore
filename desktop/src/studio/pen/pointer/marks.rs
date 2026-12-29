@@ -5,12 +5,19 @@ use temporal::{CORAL, Tool};
 
 pub(super) struct Line(Vec<Pos2>);
 
+fn posed(app: &Studio, s: &Stroke, t: u32, n: usize) -> Vec<Point> {
+    let id = app.doc["emitters"][app.selected]["id"].as_str().unwrap();
+    app.effect
+        .stroke_line(id, t, n)
+        .unwrap_or_else(|| s.centerline_at(t, n))
+}
+
 impl Line {
-    pub(super) fn new(s: &Stroke, tick: u32, camera: Camera, rect: Rect, map: LayerMap) -> Self {
+    pub(super) fn new(app: &Studio, s: &Stroke, rect: Rect, map: LayerMap) -> Self {
         Self(
-            s.centerline_at(tick, (s.points.len() * 8).clamp(512, 2048) + 1)
+            posed(app, s, app.tick, (s.points.len() * 8).clamp(512, 2048) + 1)
                 .into_iter()
-                .map(|p| project(camera, rect, map, p))
+                .map(|p| project(app.camera, rect, map, p))
                 .collect(),
         )
     }
@@ -51,8 +58,7 @@ impl Line {
                 if let Some(t) = now.checked_sub(age)
                     && let Some(map) = app.effect.layer_map(id, t)
                 {
-                    let path = s
-                        .centerline_at(t, 129)
+                    let path = posed(app, s, t, 129)
                         .into_iter()
                         .map(|p| project(app.camera, rect, map, p))
                         .collect();
@@ -66,8 +72,8 @@ impl Line {
                 && let Some(last) = app.effect.layer_map(id, now - 1)
                 && let Some(map) = app.effect.layer_map(id, now)
             {
-                let previous = s.centerline_at(now - 1, 129);
-                let current = s.centerline_at(now, 129);
+                let previous = posed(app, s, now - 1, 129);
+                let current = posed(app, s, now, 129);
                 for (i, pts) in current.windows(2).enumerate() {
                     let p = map.point(pts[0]);
                     let q = last.point(previous[i]);

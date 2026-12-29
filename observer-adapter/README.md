@@ -146,3 +146,21 @@ MCFX_SHADER=complementary python3 mc-tools/mc.py server lab profile "$pack" \
 ## 0.75 后台异常窗口
 
 `jobs incidents <批次编号>` 会按摘要校验并列出已结束轮次的收包停顿与长帧。配套的 `incidents.py` 保留异常前后 40 刻的数值和原始数据摘要，独立于封存目录。详见[后台任务说明](../docs/JOBS.md)。
+
+## 0.77.1 · 播放隔离
+
+[实验与复算说明](../docs/ISOLATION.md) 对应 `isolation.py`、`isolation_report.py`、`isolation.html` 和 `test_isolation.py`。配套主工具在 `mc-tools/mc.py` 中对 `server lab isolate` 使用和 `client-study` 一样的进程接管方式，让 Ctrl+C 能等到双端归档。复制时同步这里的主入口、客户端、分组采样和呈现监视文件，保持两个新实验目录与常用场地分开。
+
+## 0.78 · 复现实机对照
+
+在引擎目录先生成八个独立数据包。下面两条命令只打印采集计划，便于人在启动前核对，也便于 Agent 逐组执行。`environment` 列出专用预览环境，`jobs` 依次列出作品、练习和风竹对照的参数数组。输出不包含机器路径和进程号。
+
+```bash
+python3 -B examples/snow78_report.py --plan complementary
+python3 -B examples/snow78_report.py --plan vanilla
+```
+
+1. 按 [Observer 环境说明](../docs/ISOLATION.md)准备两种独立客户端。预览服使用默认 JVM、主线程计时和 `studio` 布光。一次只开一个客户端，确保身份为 `MCFXObserver`，使用全部粒子、1280 × 720、120 帧上限，关闭垂直同步。核对光影实际加载记录，保留原始版本与警告。
+2. 在对应环境中连接客户端后按顺序执行三个 `argv`。`leap` 是芦雪和一穗，`practice` 是三个基础练习，`rush` 是风竹三版。一次执行保存一个独立批次，先保留控制台返回的目录，再检查 `profile-status`。中断后在同一渲染配置下用 `profile --resume 批次目录`。切换渲染器时先退出原先的专用客户端。
+3. 光影只采六个共有瞬间，四个机位共 192 张。原版同机位共 924 张，另有 32 轮实时首测。复测按告警机位交替顺序，保留首测和每轮原始收据。每件作品末尾均留 80 刻消散。两段影片分别由 `examples/wings_film.py snow78-shader` 和 `examples/wings_film.py snow78` 在独立环境中分段采集，目标为新档案目录。已封存的影片请保留。
+4. `--plan` 只描述两套定格和原版首测，影片、异常复测和整理档案分开执行。复核已有档案见[艺术创作验收](../docs/ART-ACCEPTANCE.md)。报告按每一刻核对发包、客户端请求、机位和数据包指纹。恢复原始数据包、布光和选中作品后，再确认主实验服存档未发生变化。

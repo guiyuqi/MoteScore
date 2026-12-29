@@ -30,7 +30,12 @@ def active():
 def directory(script):
     # Every PID / window / GC query must use the same fixed profile.
     prefix = r"MCFX-Observer\1.21.8"
-    return script.replace(prefix, prefix + SUFFIX) if active() else script
+    suffix = ("-isolate" if isolated() else "") + (SUFFIX if active() else "")
+    return script.replace(prefix, prefix + suffix)
+
+
+def isolated():
+    return os.environ.get("MCFX_ISOLATED") == "1"
 
 
 def cache_dir(cache):

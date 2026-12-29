@@ -5,6 +5,8 @@ use mcfx::effect::morph::{self, Net};
 
 mod links;
 mod marks;
+mod wind;
+pub(super) use wind::WindDrag;
 
 struct Patch {
     mesh: projection::Mesh,
@@ -212,11 +214,14 @@ fn select_nearest(app: &mut Studio, rect: Rect, p: Pos2) -> bool {
         else {
             continue;
         };
-        let line = s
-            .centerline_at(app.tick, 96)
-            .into_iter()
-            .map(|x| project(app.camera, rect, map, x))
-            .collect::<Vec<_>>();
+        let line = if !s.drives.is_empty() {
+            links::project_arc(app, rect, layer["id"].as_str().unwrap(), app.tick)
+        } else {
+            s.centerline_at(app.tick, 96)
+                .into_iter()
+                .map(|x| project(app.camera, rect, map, x))
+                .collect::<Vec<_>>()
+        };
         if let Some((_, _, d)) = nearest(&line, p)
             && d < closest
         {
@@ -258,12 +263,18 @@ fn build(app: &mut Studio, rect: Rect, mouse: Pos2, mods: egui::Modifiers) -> Op
         let map = app.effect.layer_map(layer["id"].as_str()?, tick)?;
         let pos = |p| project(camera, rect, map, p);
         let action = if app.pen.page == Page::Link {
-            links::start(&s, tick, mods, pos, mouse)?
+            links::start(
+                &s,
+                tick,
+                mods,
+                links::project_arc(app, rect, layer["id"].as_str()?, tick),
+                mouse,
+            )?
         } else if app.pen.marking() {
             if mods.alt {
                 return None;
             }
-            let line = marks::Line::new(&s, tick, camera, rect, map);
+            let line = marks::Line::new(app, &s, rect, map);
             let tool = if mods.ctrl || mods.command {
                 temporal::Tool::Erase
             } else {
@@ -560,6 +571,9 @@ impl Studio {
     }
 
     pub(in crate::studio) fn pen_input(&mut self, ui: &Ui, r: &Response) {
+        if self.pen.mode == Mode::Edit && self.pen.page == Page::Motion {
+            return wind::input(self, ui, r);
+        }
         let rect = r.rect;
         let (down, release, start, escape, space, mods, mouse) = ui.input(|i| {
             (
@@ -670,6 +684,9 @@ impl Studio {
             return;
         }
         let paint = ui.painter_at(r.rect);
+        if self.pen.mode == Mode::Edit && self.pen.page == Page::Motion {
+            return wind::paint(self, r, &paint);
+        }
         let hint = if self.pen.gesture.is_some() {
             "松手提交   ·   Esc 取消"
         } else if self.pen.mode == Mode::Edit && self.pen.page == Page::Link {
@@ -735,7 +752,7 @@ impl Studio {
                     .layer_map(layer["id"].as_str().unwrap(), self.tick)
             {
                 if self.pen.marking() {
-                    let line = marks::Line::new(&s, self.tick, self.camera, r.rect, map);
+                    let line = marks::Line::new(self, &s, r.rect, map);
                     if self.pen.page == Page::Cadence {
                         line.motion(self, &paint, &s, r.rect, cursor);
                     } else {

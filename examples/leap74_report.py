@@ -101,7 +101,7 @@ def screen_summary(name, row, layers, duration, series=LEAP_SERIES):
         return round(sum(f[k] for f in active)/len(active), 6)
 
     details = {}
-    if series.key in ("willow76", "reed77"):
+    if series.key in ("willow76", "reed77", "snow78"):
         settings = layers[key]["screen"]
         phases = data.get("phases", [])
         balance = settings.get("balance", "off")
@@ -267,7 +267,7 @@ def load_group(folder, name, ids, forecasts, cameras, commands, series=LEAP_SERI
                     camera = json.loads(captured.read(f"{prefix}/camera.json"))
                     pen_camera(camera, cameras.setdefault(view, camera), f"{name}/{prefix}")
                 # The contour measurement decodes all fish frames later.
-                if name in ART_SHOTS or series.key=="reed77":
+                if name in ART_SHOTS or series.key in ("reed77", "snow78"):
                     for tick in shots:
                         rgb(folder/"gallery"/frame_dir/key/view/f"{tick:04}.png").close()
             pack = pack_path(directory, key)
@@ -447,17 +447,50 @@ def ledger(folder, series=LEAP_SERIES):
     sums = {k: digest(folder/k) for k in (
         "gaps.json", "server-clock/SHA256SUMS", "playback.csv", "gallery/report.json",
         "repeats.json", "schedules.json.gz", "diagnosis.json", "art.json", "film.json", "shader/film.json")}
-    if series.key in ("kite75", "willow76", "reed77"):
+    if series.key in ("kite75", "willow76", "reed77", "snow78"):
         sums["incidents.json"] = digest(folder/"incidents.json")
     if series.key == "willow76":
         sums["pulse.json"] = digest(folder/"pulse.json")
     count = sum(r["packets"] for r in runs) + sum(r["packets"] for r in primary)
     data = dict(version=series.version, minecraft="1.21.8",
-                liveTicksPerRun=({g:series.length(g)+80 for g,_ in series.groups} if series.key=="reed77"
+                liveTicksPerRun=({g:series.length(g)+80 for g,_ in series.groups} if series.key in ("reed77", "snow78")
                                  else {g:n+80 for g,n in LENGTH.items()}), exactRuns=total,
                 liveRuns=len(runs), totalPacketsIncludingExact=count, sourceSha256=sums,
-                gallerySha256=gallery_sha256(folder/"gallery", report["groups"]),
+                gallerySha256=gallery_sha256(folder/"gallery", report["groups"],
+                                             report["shaderStills"] if series.key == "snow78" else None),
                 runs=rows, excludedAttempts=records["unpaired"])
+    if series.key == "snow78":
+        if "host.json" not in sealed:
+            raise ValueError("缺少 0.78 隔离环境采样")
+        stages = read(clock/"host.json")
+        expected_stages = {"beforeShader", "beforeStills", "beforeVanilla", "beforeLive", "closed"}
+        if ({r["stage"] for r in stages} != expected_stages
+                or stages != sorted(stages, key=lambda r: r["epochMs"])
+                or any((min(r["availableMiB"], r["guestAvailableMiB"]) < 3072)
+                       != ("可用内存较低" in r["warnings"]) for r in stages)):
+            raise ValueError("环境采样缺少阶段、时序错误或资源预警与读数不符")
+        data["sourceSha256"]["server-clock/host.json"] = digest(clock/"host.json")
+        data["environmentSamples"] = stages
+        stills = report["shaderStills"]
+        shaded = {k: v for k,v in records["records"].items() if v["mode"] == "shader"}
+        packets = 0
+        for group in report["groups"]:
+            shots = stills["shots"][group["name"]]
+            if len(set(shots)) != 6 or not set(shots) <= set(group["shots"]):
+                raise ValueError("光影定格没有匹配的原版画面")
+            for item in group["ids"]:
+                for view in VIEWS:
+                    row = stills["samples"][item["id"]][view]
+                    record = shaded.pop(row["run"],None)
+                    if (not record or record["rawSha256"] != row["rawSha256"]
+                            or record["deployment"]["sourceSha256"] != item["sha"]
+                            or record["ticks"] != len(item["packets"]) or record["packets"] != sum(item["packets"])):
+                        raise ValueError("光影定格时钟与数据包或原始收据不一致")
+                    packets += record["packets"]
+        if shaded or stills["exactRuns"] != total or stills["images"] != total * 6:
+            raise ValueError("光影定格组未完整封存")
+        data.update(shaderExactRuns=total, shaderPackets=packets, shaderImages=stills["images"],
+                    shaderGallerySha256=stills["sha256"], allPacketsExcludingFilms=count+packets)
     interruption = folder/"server-clock/interruption.json"
     if series.key == "willow76" and interruption.is_file():
         data["interruption"] = read(interruption)

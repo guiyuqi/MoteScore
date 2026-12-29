@@ -87,7 +87,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 36 } else { 30 }
+            if write { 43 } else { 34 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -96,6 +96,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             assert_eq!(v["result"]["isError"], false, "{v}");
             v["result"]["structuredContent"].clone()
         };
+        gesture_workflow(dir, write, &mut call)?;
         screen_workflow(dir, write, &mut call)?;
         optimize_workflow(dir, write, &mut call)?;
         let project = result(call("project_list", json!({}))?);
@@ -311,6 +312,9 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             assert_eq!(result(call("project_build", json!({}))?)["checked"], true);
         }
         assert_eq!(result(call("project_check", json!({}))?)["scenes"], 1);
+        if !write {
+            motion_walkthrough(dir, &mut call)?;
+        }
     }
     drop(input);
     assert!(child.wait()?.success());
@@ -796,6 +800,195 @@ fn optimize_workflow(
         );
     }
     assert_eq!(fs::read(&path)?, original);
+    fs::remove_file(path)?;
+    Ok(())
+}
+
+/// Exercise the read-only walkthrough as published, with the real multi-stroke asset.
+fn motion_walkthrough(
+    dir: &Path,
+    call: &mut impl FnMut(&str, Value) -> Result<Value>,
+) -> Result<()> {
+    let src = include_bytes!("../examples/snow78.mcfx.json");
+    let path = dir.join("content/mcfx/snow78.mcfx.json");
+    fs::write(&path, src)?;
+    let section = include_str!("../docs/MCP.md")
+        .split_once("## 0.78 ")
+        .unwrap()
+        .1
+        .split("\n## ")
+        .next()
+        .unwrap();
+    let mut steps = section
+        .split("```json\n")
+        .skip(1)
+        .map(|s| serde_json::from_str::<Value>(s.split_once("\n```").unwrap().0))
+        .collect::<serde_json::Result<Vec<_>>>()?;
+    assert_eq!(steps.len(), 5);
+    let mut invoke = |step: &Value| -> Result<Value> {
+        let response = call(step["name"].as_str().unwrap(), step["arguments"].clone())?;
+        assert_eq!(response["result"]["isError"], false, "{response}");
+        Ok(response["result"].clone())
+    };
+    let read = invoke(&steps[0])?;
+    let original = &read["structuredContent"];
+    steps[1]["arguments"]["revision"] = original["revision"].clone();
+    let edit = invoke(&steps[1])?;
+    let trial = &edit["structuredContent"];
+    assert_eq!(trial["affected"].as_array().unwrap().len(), 9);
+    assert_eq!(trial["blocked"], json!([]));
+    for i in [2, 4] {
+        steps[i]["arguments"]["proposal"] = trial["proposal"].clone();
+    }
+    let preview = invoke(&steps[2])?;
+    let release = |info: &Value| {
+        info["layers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|l| l["id"] == "fluff")
+            .unwrap()["release_tick"]
+            .as_u64()
+            .unwrap()
+    };
+    assert_eq!(release(original), 133);
+    assert_eq!(release(&preview["structuredContent"]["motion_review"]), 141);
+    let mut images = vec![];
+    for step in &steps[3..] {
+        let result = invoke(step)?;
+        let image = &result["content"][1];
+        assert_eq!(image["mimeType"], "image/png");
+        images.push(image["data"].as_str().unwrap().to_owned());
+    }
+    assert_ne!(images[0], images[1]);
+    assert_eq!(fs::read(&path)?, src);
+    fs::remove_file(path)?;
+    Ok(())
+}
+
+fn gesture_workflow(
+    dir: &Path,
+    write: bool,
+    call: &mut impl FnMut(&str, Value) -> Result<Value>,
+) -> Result<()> {
+    let ok = |answer: Value| {
+        assert_eq!(answer["result"]["isError"], false, "{answer}");
+        answer["result"]["structuredContent"].clone()
+    };
+    let original = include_bytes!("../examples/bend77.mcfx.json");
+    let doc: Value = serde_json::from_slice(original)?;
+    let path = dir.join("content/mcfx/bend77.mcfx.json");
+    fs::create_dir_all(path.parent().unwrap())?;
+    fs::write(&path, original)?;
+    let layer = &doc["emitters"][0]["id"];
+    let read = ok(call("motion_read", json!({"id":"bend77","tick":60}))?);
+    assert_eq!(read["tick"], 60);
+    assert_eq!(
+        call("motion_read", json!({"id":"bend77","tick":-1}))?["result"]["isError"],
+        true
+    );
+    let edits = json!([{"op":"extract","layer":layer,"motion":"gust"},
+                     {"op":"key","motion":"gust","tick":108,"delta":[0.4,0,0]}]);
+    let row = ok(call(
+        "motion_edit",
+        json!({"id":"bend77","edits":edits,"revision":read["revision"]}),
+    )?);
+    assert_eq!(row["eligible"], true, "{row}");
+    assert_eq!(row["review"]["motions"][0]["id"], "gust");
+    let proposal = &row["proposal"];
+    let apply = json!({"proposal":proposal,"revision":read["revision"],"approve":true});
+    if write {
+        assert_eq!(
+            call("motion_apply", apply.clone())?["result"]["isError"],
+            true
+        );
+    }
+    let preview = ok(call(
+        "motion_preview",
+        json!({"proposal":proposal,"tick":108,"include_document":true,"trace":{"layer":layer,"ticks":[108,0,42]}}),
+    )?);
+    assert!(preview["motion_review"]["layers"][0]["world_arc"][0].is_array());
+    assert_eq!(preview["affected"], row["affected"]);
+    assert_eq!(preview["metrics_truncated"], false);
+    let poses = &preview["motion_review"]["trace"]["poses"];
+    assert_eq!(
+        poses[0]["tip"],
+        preview["motion_review"]["layers"][0]["world_arc"][8]
+    );
+    assert_eq!(
+        poses[0]["root"],
+        preview["motion_review"]["layers"][0]["world_arc"][0]
+    );
+    assert_eq!(poses[1]["tick"], 0);
+    assert_eq!(
+        call(
+            "motion_read",
+            json!({"id":"bend77","trace":{"layer":layer,"ticks":[2,2]}})
+        )?["result"]["isError"],
+        true
+    );
+    let tip = &preview["motion_review"]["layers"][0]["tip_samples"][0];
+    assert_eq!(tip["motion"], "gust");
+    assert_eq!(tip["source_tick"], json!(108.));
+    assert_eq!(tip["space"], "local");
+    let child = ok(call(
+        "motion_edit",
+        json!({"proposal":proposal,"tick":108,"edits":[
+        {"op":"field","motion":"gust","field":{"kind":"front","center":[0,3,0],"axis":[1,0,0],"radius":12,"speed":0.25}},
+        {"op":"mask","layer":layer,"motion":"gust","arc":1.0,"radius":0.1,"weight":0.25}]}),
+    )?);
+    let r = &child["review"]["layers"][0];
+    let tip = &r["tip_samples"][0];
+    assert_eq!(tip["space"], "world");
+    assert_eq!(tip["tip_mask"], json!(0.25));
+    assert!(
+        (tip["lag_ticks"].as_f64().unwrap() - 4. * r["tip_rest"][0].as_f64().unwrap()).abs() < 1e-9
+    );
+    let draft = mcfx::exchange::Draft::copy(&doc, &mcfx::quality::Policy::default())?;
+    let inline = ok(call("motion_edit", json!({"draft":draft,"edits":edits}))?);
+    assert_eq!(inline["eligible"], false);
+    let clip = ok(call(
+        "motion_preview",
+        json!({"proposal":inline["proposal"]}),
+    )?);
+    assert_eq!(
+        draft.preview(&clip["studio_patch"].to_string())?.document,
+        preview["document"]
+    );
+    assert_eq!(fs::read(&path)?, original);
+    if write {
+        let save = json!({"clip":row["review"]["motions"][0],"revision":"new"});
+        let stored = ok(call("motion_store", save.clone())?);
+        assert!(stored["revision"].is_string());
+        assert_eq!(
+            ok(call("motion_library", json!({"id":"gust"}))?)["revision"],
+            stored["revision"]
+        );
+        assert_eq!(call("motion_store", save)?["result"]["isError"], true);
+        assert_eq!(
+            call(
+                "motion_apply",
+                json!({"proposal":proposal,"revision":read["revision"],"approve":false})
+            )?["result"]["isError"],
+            true
+        );
+        let saved = ok(call("motion_apply", apply.clone())?);
+        assert_eq!(call("motion_apply", apply)?["result"]["isError"], true);
+        let now = fs::read(&path)?;
+        assert_ne!(now, original);
+        let undo = json!({"undo":saved["undo"],"revision":saved["revision"]});
+        let mut external = now.clone();
+        external.push(b' ');
+        fs::write(&path, &external)?;
+        assert_eq!(
+            call("motion_undo", undo.clone())?["result"]["isError"],
+            true
+        );
+        assert_eq!(fs::read(&path)?, external);
+        fs::write(&path, now)?;
+        ok(call("motion_undo", undo)?);
+        assert_eq!(fs::read(&path)?, original);
+    }
     fs::remove_file(path)?;
     Ok(())
 }

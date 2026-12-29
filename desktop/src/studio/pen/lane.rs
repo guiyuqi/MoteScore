@@ -63,6 +63,12 @@ impl Studio {
             r.right_bottom() - vec2(10., 0.),
         );
         self.tools.wheel(ui, r);
+        if self.pen.mode == Mode::Edit && self.pen.page == Page::Motion {
+            let mut desk = std::mem::take(&mut self.pen.motion);
+            desk.tracks(self, ui, &response, bar, duration);
+            self.pen.motion = desk;
+            return;
+        }
         let view = self.tools.view;
         let x = |t| view.x(t, bar.left(), bar.width());
         let t = |p: Pos2| view.time(p.x, bar.left(), bar.width());

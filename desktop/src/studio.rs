@@ -79,6 +79,9 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "snow78" | "ear78" => Some(142),
+        "sync78" | "wave78" | "shed78" => Some(102),
+        "zhu78_a" | "zhu78_b" | "zhu78_c" => Some(154),
         "reed77" | "sprig77" => Some(154),
         "liu77_a" | "liu77_b" | "liu77_c" => Some(132),
         "bend77" | "trio77" | "drift77" => Some(96),
@@ -888,15 +891,6 @@ impl Studio {
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
         if self.preview_pen(pen_preview(&self.workspace.id)) {
-            if self.doc["emitters"][self.selected]["cadence"]["screen"].is_object() {
-                self.pen.screen();
-            } else if self.effect.cadence_report().is_some() {
-                self.pen.rhythm();
-            } else if let Some(layer) = self.doc["emitters"].get(self.selected)
-                && layer["source"]["settings"]["temporal"].is_object()
-            {
-                self.pen.sampling();
-            }
             return Ok(());
         }
         if let Some(t) = brush_preview(&self.workspace.id) {

@@ -17,6 +17,9 @@ import review
 
 
 def main():
+    if sys.argv[1:2] == ["isolate"]:
+        import isolation
+        return isolation.main(sys.argv[2:])
     if sys.argv[1:2] == ["pulse-report"]:
         import pulse
         return pulse.main(sys.argv[2:])

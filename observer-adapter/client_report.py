@@ -96,7 +96,7 @@ def server_trace(session):
     return meta, events
 
 
-def summarize(root, plan, index, servers):
+def summarize(root, plan, index, servers, *, inspect=None):
     ok = load(root/f"ok-{index:02}.json")
     if (not re.fullmatch(r"session-\d{3}", ok["session"])
             or ok["plan"] != checkpoint.sha(root/"plan.json")):
@@ -141,21 +141,21 @@ def summarize(root, plan, index, servers):
             raise ValueError("采集机位或分辨率变化")
         camera, dimensions = pos, size
         checked = load(path/"checked.json")
-        source = int(mode != "blank")
+        source, treatment = study.treatment_for(mode)
         pack = plan["packs"][source]
         plan0 = dict(id=data["plan"]["id"], mode="live", length=plan["length"], shots=[])
-        if mode in ("receive", "record", "local"):
-            plan0["treatment"] = mode
+        if treatment:
+            plan0["treatment"] = treatment
         sampling.validate(plan0, data)
-        stats = study.check(data, mode, ref[source])
+        stats = study.check(data, treatment or mode, ref[source])
         if (checked != dict(mode=mode, source=pack["sha256"], stats=stats, raw=checkpoint.sha(path/"raw.json"))
-                or (mode != "local" and data.get("deployment", {}).get("sourceSha256") != pack["sha256"])):
+                or (treatment != "local" and data.get("deployment", {}).get("sourceSha256") != pack["sha256"])):
             raise ValueError("实时采样指纹、来源或模式不符")
         receipts.append(checked["raw"])
         cj.attach(data, report)
         diag = data["diagnostics"]
         start = diag["startEpochMs"]
-        clock = clocktrace.replay(data, pack["duration"]) if mode != "local" else None
+        clock = clocktrace.replay(data, pack["duration"]) if treatment != "local" else None
         if clock:
             receipt = data["deployment"]
             if (receipt["changed"] or receipt["reloaded"] or receipt["sha256"] != plan["resident"]
@@ -165,6 +165,8 @@ def summarize(root, plan, index, servers):
             if not pair["pidMatched"] or pair["status"] != "full":
                 raise ValueError("服务端录制未覆盖本轮或时钟漂移过大")
         frames0 = frames.report(data, pack["duration"])
+        if inspect is not None:
+            inspect(n, mode, data, stats, frames0["incidents"], clock, checked["raw"])
         if n == 0:
             warmup = dict(stats=stats, incidents=frames0["incidents"], gaps=clock["stalls"])
             continue

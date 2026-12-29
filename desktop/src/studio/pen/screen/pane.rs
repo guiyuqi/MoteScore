@@ -135,8 +135,11 @@ impl View<'_> {
             .effect
             .layer_map(self.id, self.tick)
             .context("无法定位补笔图层")?;
-        let points =
-            stroke.centerline_at(self.tick, (stroke.points.len() * 8).clamp(256, 1024) + 1);
+        let n = (stroke.points.len() * 8).clamp(256, 1024) + 1;
+        let points = app
+            .effect
+            .stroke_line(self.id, self.tick, n)
+            .unwrap_or_else(|| stroke.centerline_at(self.tick, n));
         Ok(Path(
             points
                 .into_iter()

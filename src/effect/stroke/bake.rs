@@ -152,7 +152,8 @@ impl Stroke {
                 flex: self
                     .flex
                     .as_ref()
-                    .map(|f| super::flex::Field::new(f, &path, 0..duration)),
+                    .map(|f| super::flex::Field::new(f, &path, 0..duration))
+                    .transpose()?,
                 path,
                 frames,
                 phases,

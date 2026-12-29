@@ -8,6 +8,7 @@ mod focus59;
 mod kite75;
 mod leap74;
 mod reed77;
+mod snow78;
 mod willow76;
 #[path = "pen/tests.rs"]
 mod writing70;

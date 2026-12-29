@@ -64,7 +64,7 @@ public static class ObserverPresentation {
 
 
 def launch(vm):
-    script = client_jvm._HEADER + client_jvm._guard(vm) + _WATCH
+    script = client_jvm.shaders.directory(client_jvm._HEADER) + client_jvm._guard(vm) + _WATCH
     encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
     return subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)

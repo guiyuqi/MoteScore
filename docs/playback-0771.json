@@ -1,0 +1,2147 @@
+{
+  "minecraft": "1.21.8",
+  "view": "side",
+  "length": 400,
+  "tail": 80,
+  "sources": [
+    {
+      "id": "p0",
+      "function": "fxp0:spawn",
+      "score": "fxp0",
+      "duration": 320,
+      "costs": {
+        "particle_commands": 0,
+        "peak_sites": 0
+      },
+      "loop": false,
+      "sha256": "d428ba6727b91ecf56420257c28ae6fd6ea51931134998601864eb45386fa9d3"
+    },
+    {
+      "id": "liu77_b",
+      "function": "fxliu77_b:spawn",
+      "score": "fxliu77_b",
+      "duration": 320,
+      "costs": {
+        "particle_commands": 9138,
+        "peak_sites": 45
+      },
+      "loop": false,
+      "sha256": "953eec4dc57ff31ed4791cf86f513234b18d52176bc1445d68e33ce8cb50213c"
+    }
+  ],
+  "resident": "df095aae595bf1576bfd3f8a177321ef5aa2d8159f312933f339e9d675132cbd",
+  "counts": {
+    "runs": 80,
+    "affected": 3,
+    "network": 64,
+    "gaps": 3,
+    "longFrames": 0
+  },
+  "warmup": {
+    "runs": 8,
+    "affected": 0,
+    "network": 8,
+    "gaps": 0,
+    "longFrames": 0
+  },
+  "matrix": [
+    {
+      "profile": "base",
+      "mode": "warmup",
+      "label": "预热",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 59.421,
+      "longFrames": 0,
+      "maxFrame": 15.624,
+      "p99Median": 10.406
+    },
+    {
+      "profile": "base",
+      "mode": "blank",
+      "label": "零粒子计时",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 60.899,
+      "longFrames": 0,
+      "maxFrame": 11.334,
+      "p99Median": 10.068
+    },
+    {
+      "profile": "base",
+      "mode": "idle-record",
+      "label": "空场录制",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 59.668,
+      "longFrames": 0,
+      "maxFrame": 17.411,
+      "p99Median": 10.14
+    },
+    {
+      "profile": "base",
+      "mode": "idle",
+      "label": "本地空场",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": null,
+      "maxGap": null,
+      "longFrames": 0,
+      "maxFrame": 10.965,
+      "p99Median": 10.049
+    },
+    {
+      "profile": "base",
+      "mode": "receive",
+      "label": "只收包",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 76.701,
+      "longFrames": 0,
+      "maxFrame": 12.298,
+      "p99Median": 10.151
+    },
+    {
+      "profile": "base",
+      "mode": "play",
+      "label": "正常播放",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 84.001,
+      "longFrames": 0,
+      "maxFrame": 11.88,
+      "p99Median": 10.157
+    },
+    {
+      "profile": "base",
+      "mode": "record",
+      "label": "作品录制",
+      "count": 2,
+      "affected": 1,
+      "affectedJvms": 1,
+      "jvms": 2,
+      "gaps": 1,
+      "maxGap": 151.271,
+      "longFrames": 0,
+      "maxFrame": 14.959,
+      "p99Median": 10.224
+    },
+    {
+      "profile": "base",
+      "mode": "local",
+      "label": "本地回放",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": null,
+      "maxGap": null,
+      "longFrames": 0,
+      "maxFrame": 11.729,
+      "p99Median": 10.341
+    },
+    {
+      "profile": "client",
+      "mode": "warmup",
+      "label": "预热",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 58.505,
+      "longFrames": 0,
+      "maxFrame": 21.595,
+      "p99Median": 10.338
+    },
+    {
+      "profile": "client",
+      "mode": "blank",
+      "label": "零粒子计时",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 59.764,
+      "longFrames": 0,
+      "maxFrame": 11.575,
+      "p99Median": 10.174
+    },
+    {
+      "profile": "client",
+      "mode": "idle-record",
+      "label": "空场录制",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 59.925,
+      "longFrames": 0,
+      "maxFrame": 11.091,
+      "p99Median": 10.002
+    },
+    {
+      "profile": "client",
+      "mode": "idle",
+      "label": "本地空场",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": null,
+      "maxGap": null,
+      "longFrames": 0,
+      "maxFrame": 11.063,
+      "p99Median": 10.082
+    },
+    {
+      "profile": "client",
+      "mode": "receive",
+      "label": "只收包",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 60.037,
+      "longFrames": 0,
+      "maxFrame": 11.659,
+      "p99Median": 10.073
+    },
+    {
+      "profile": "client",
+      "mode": "play",
+      "label": "正常播放",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 60.713,
+      "longFrames": 0,
+      "maxFrame": 11.314,
+      "p99Median": 10.241
+    },
+    {
+      "profile": "client",
+      "mode": "record",
+      "label": "作品录制",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 68.593,
+      "longFrames": 0,
+      "maxFrame": 13.137,
+      "p99Median": 10.244
+    },
+    {
+      "profile": "client",
+      "mode": "local",
+      "label": "本地回放",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": null,
+      "maxGap": null,
+      "longFrames": 0,
+      "maxFrame": 11.39,
+      "p99Median": 10.31
+    },
+    {
+      "profile": "server",
+      "mode": "warmup",
+      "label": "预热",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 59.323,
+      "longFrames": 0,
+      "maxFrame": 11.484,
+      "p99Median": 10.313
+    },
+    {
+      "profile": "server",
+      "mode": "blank",
+      "label": "零粒子计时",
+      "count": 4,
+      "affected": 1,
+      "affectedJvms": 1,
+      "jvms": 2,
+      "gaps": 1,
+      "maxGap": 115.86,
+      "longFrames": 0,
+      "maxFrame": 16.893,
+      "p99Median": 10.024
+    },
+    {
+      "profile": "server",
+      "mode": "idle-record",
+      "label": "空场录制",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 65.423,
+      "longFrames": 0,
+      "maxFrame": 24.866,
+      "p99Median": 10.383
+    },
+    {
+      "profile": "server",
+      "mode": "idle",
+      "label": "本地空场",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": null,
+      "maxGap": null,
+      "longFrames": 0,
+      "maxFrame": 15.056,
+      "p99Median": 10.128
+    },
+    {
+      "profile": "server",
+      "mode": "receive",
+      "label": "只收包",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 59.666,
+      "longFrames": 0,
+      "maxFrame": 11.639,
+      "p99Median": 10.062
+    },
+    {
+      "profile": "server",
+      "mode": "play",
+      "label": "正常播放",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 59.398,
+      "longFrames": 0,
+      "maxFrame": 13.876,
+      "p99Median": 10.317
+    },
+    {
+      "profile": "server",
+      "mode": "record",
+      "label": "作品录制",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 59.964,
+      "longFrames": 0,
+      "maxFrame": 14.634,
+      "p99Median": 10.364
+    },
+    {
+      "profile": "server",
+      "mode": "local",
+      "label": "本地回放",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": null,
+      "maxGap": null,
+      "longFrames": 0,
+      "maxFrame": 18.729,
+      "p99Median": 10.341
+    },
+    {
+      "profile": "shader",
+      "mode": "warmup",
+      "label": "预热",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 61.733,
+      "longFrames": 0,
+      "maxFrame": 15.861,
+      "p99Median": 10.627
+    },
+    {
+      "profile": "shader",
+      "mode": "blank",
+      "label": "零粒子计时",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 64.473,
+      "longFrames": 0,
+      "maxFrame": 28.614,
+      "p99Median": 10.056
+    },
+    {
+      "profile": "shader",
+      "mode": "idle-record",
+      "label": "空场录制",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 59.889,
+      "longFrames": 0,
+      "maxFrame": 19.051,
+      "p99Median": 10.183
+    },
+    {
+      "profile": "shader",
+      "mode": "idle",
+      "label": "本地空场",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": null,
+      "maxGap": null,
+      "longFrames": 0,
+      "maxFrame": 40.417,
+      "p99Median": 9.94
+    },
+    {
+      "profile": "shader",
+      "mode": "receive",
+      "label": "只收包",
+      "count": 4,
+      "affected": 1,
+      "affectedJvms": 1,
+      "jvms": 2,
+      "gaps": 1,
+      "maxGap": 134.415,
+      "longFrames": 0,
+      "maxFrame": 25.166,
+      "p99Median": 9.955
+    },
+    {
+      "profile": "shader",
+      "mode": "play",
+      "label": "正常播放",
+      "count": 4,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 60.846,
+      "longFrames": 0,
+      "maxFrame": 18.68,
+      "p99Median": 10.261
+    },
+    {
+      "profile": "shader",
+      "mode": "record",
+      "label": "作品录制",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": 0,
+      "maxGap": 61.217,
+      "longFrames": 0,
+      "maxFrame": 15.472,
+      "p99Median": 10.087
+    },
+    {
+      "profile": "shader",
+      "mode": "local",
+      "label": "本地回放",
+      "count": 2,
+      "affected": 0,
+      "affectedJvms": 0,
+      "jvms": 2,
+      "gaps": null,
+      "maxGap": null,
+      "longFrames": 0,
+      "maxFrame": 31.53,
+      "p99Median": 10.63
+    }
+  ],
+  "excluded": [
+    {
+      "index": 0,
+      "attempt": 0,
+      "profile": "base",
+      "recovered": false,
+      "verifiedRuns": [
+        {
+          "index": 0,
+          "mode": "warmup",
+          "rawSha256": "305e4f675f4dfcb98b40f6b6a8c311418407dccff6d4853a21c3dfa6b1b25c51",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 1,
+          "mode": "idle-record",
+          "rawSha256": "91deb121733398415db2c6f697247990e3c8665b7badb13b3969a98544ed6a1f",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "idle",
+          "rawSha256": "f7e90d22999661752aa7aaf9beecfedc46ac2279358fae8982c58fc6b0a42434",
+          "network": false,
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "blank",
+          "rawSha256": "fd9ea1291353dcafcb275341e7336dc1064dbf0d27cc26ee85551b096db252cf",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "receive",
+          "rawSha256": "ac02c4d498dd38adf16f4616931cbd07c225f90e871debd1c13bd920037489ed",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "play",
+          "rawSha256": "48d48cb2cbdde99b9424ebb3d93cf658ec097e9579332879ac5227d63344c97c",
+          "network": true,
+          "alerts": [
+            {
+              "kind": "gap",
+              "tick": 329,
+              "ms": 101.0364
+            },
+            {
+              "kind": "frame",
+              "tick": 330,
+              "ms": 64.1078
+            },
+            {
+              "kind": "frame",
+              "tick": 333,
+              "ms": 74.4569
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "mode": "record",
+          "rawSha256": "7b5442526c2ea0545d21b7d73e2bcc1a44bea6fc12dd647046a06f3d5ca27081",
+          "network": true,
+          "alerts": [
+            {
+              "kind": "gap",
+              "tick": 308,
+              "ms": 117.662
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "mode": "local",
+          "rawSha256": "d0827d3608bc13918e9119970b993d24adfad6a902f2ba821ecb5408357725e6",
+          "network": false,
+          "alerts": []
+        },
+        {
+          "index": 8,
+          "mode": "play",
+          "rawSha256": "57725dc8abc6ceaffaef307e1a9af9ec2c6720d9a652bb89aad3acae793316c7",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 9,
+          "mode": "receive",
+          "rawSha256": "93b002bb261b7704151f9273ca174af4a4d0c0657e0770d696896b3b9c8ec33e",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 10,
+          "mode": "blank",
+          "rawSha256": "58fa45ea896305a7334b29e52ce744a70ac5ec981b463e535c5014e1b9294859",
+          "network": true,
+          "alerts": []
+        }
+      ],
+      "incomplete": []
+    },
+    {
+      "index": 1,
+      "attempt": 0,
+      "profile": "server",
+      "recovered": true,
+      "verifiedRuns": [
+        {
+          "index": 0,
+          "mode": "warmup",
+          "rawSha256": "d16eb0f13cfb219b653aead7fa0dad210ad2ec3be62de75c836ff7afd3a582aa",
+          "network": true,
+          "alerts": [
+            {
+              "kind": "gap",
+              "tick": 171,
+              "ms": 117.5937
+            },
+            {
+              "kind": "frame",
+              "tick": 172,
+              "ms": 85.4201
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "mode": "idle-record",
+          "rawSha256": "a3d8ce926fbd8abf95893c8b2d25c5e094c2def91c2def746d0774101f48202b",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "idle",
+          "rawSha256": "7e37ba72fbd829910035d40e94e27f428f230e7e77bc859f25df3e27ec9aed0c",
+          "network": false,
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "blank",
+          "rawSha256": "88bd0fb48252f76495130618007d8775e88b96e0d88360e943f0ba7bbea30341",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "receive",
+          "rawSha256": "957f36507c2f6c2a97cca13f3d8c1d40796f55eae5ebe1dbc2d6ae163723404f",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "play",
+          "rawSha256": "559888a320a2caa72407793fa286dadfe32c858de0acbcdbba4091377ea48fbc",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "record",
+          "rawSha256": "976cceab9d5f6cf54fe893c15cc941c7ff441a769dee918d7f8bd151df9c3f7c",
+          "network": true,
+          "alerts": []
+        }
+      ],
+      "incomplete": []
+    },
+    {
+      "index": 2,
+      "attempt": 0,
+      "profile": "client",
+      "recovered": false,
+      "verifiedRuns": [
+        {
+          "index": 0,
+          "mode": "warmup",
+          "rawSha256": "07b43f57180f023c496f08c5ab44501b78d56097949c879e065ba86d984906d3",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 1,
+          "mode": "idle-record",
+          "rawSha256": "fd1b329fee861a923bdaa84dcb7d2bcb18cdb91f9403bc2a8faaadabd86c315f",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "idle",
+          "rawSha256": "275213e752c01da69e9f952be9dfaadc77fcbc22b18240e5d27913bd360f3266",
+          "network": false,
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "blank",
+          "rawSha256": "6e5ddb0e2b53a60f9ce559287f0b22070b43800e539808f052ffaeb0cccf0688",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "receive",
+          "rawSha256": "0f414cf50430d1bf1978f32914e6309e65d89bdd4434da21d4055c732d4837c0",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "play",
+          "rawSha256": "ac7f5ede57d3269086a0acfbf6d9825858ba30409ccb0500a8c3fadf3ef9b4c2",
+          "network": true,
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "record",
+          "rawSha256": "ee495c1c7138314eaa63fb084e7870e637968fc3a9473f619cf7438a5257d635",
+          "network": true,
+          "alerts": []
+        }
+      ],
+      "incomplete": []
+    }
+  ],
+  "schema": 1,
+  "version": "0.77.1",
+  "protocol": "isolation-1",
+  "sourceSha256": {
+    "index.html": "7f074e3f48b8d6914b8a04ee763b764f87fd0b0a6a60c2130b887992c780f773",
+    "isolation.json": "0b715b99127bdf50581f0b1191c022e62746985b7dab4116bff19507f17d6bba"
+  },
+  "thresholdsMs": {
+    "gap": 100,
+    "frame": 50
+  },
+  "groups": [
+    {
+      "index": 0,
+      "profile": "base",
+      "repetition": 0,
+      "server": "default",
+      "client": "default",
+      "preflight": {
+        "cpu": 45,
+        "availableMiB": 1240,
+        "guestAvailableMiB": 6914,
+        "power": 1
+      },
+      "warnings": [
+        "可用内存较低"
+      ],
+      "attempt": 1,
+      "referenceSha256": "a17d7eadc2f59b5babfea46c0afe014b2b5991087e01bf1410ddd9891323eaf5",
+      "sealSha256": "d72dbc61276546425553f2315963e19dbb04c2ee135274a1c49edce35eaab2ed",
+      "jfrSha256": "5df9a0543b4a22f786774cdf76dac3807e605bea9ecb847e969a6e783594411d",
+      "renderer": "vanilla",
+      "runs": [
+        {
+          "index": 1,
+          "mode": "idle-record",
+          "rawSha256": "3610f19c0782efdbcb16e0658a56481a5d55ae8812fa582ee4d23a9000205ce4",
+          "network": true,
+          "maxFrame": 17.411,
+          "maxGap": 59.668,
+          "p99": 10.238,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "idle",
+          "rawSha256": "9fb5f30d1b21687f276dfe531a5a75b0541e05ac6e7e134871af618b4100f16a",
+          "network": false,
+          "maxFrame": 10.557,
+          "maxGap": null,
+          "p99": 9.999,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "blank",
+          "rawSha256": "c7613ac741daba6146e3a418a63cb0c88ac130455232dce09ab0b55f0c9a3b5a",
+          "network": true,
+          "maxFrame": 11.281,
+          "maxGap": 59.102,
+          "p99": 10.254,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "receive",
+          "rawSha256": "9e628bbb0ea69c03d8c5911ba02d2769e79ea3cc082797425b3cc60a3e05e57c",
+          "network": true,
+          "maxFrame": 11.096,
+          "maxGap": 76.701,
+          "p99": 10.18,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "play",
+          "rawSha256": "c92bd213b2b6ddba6b6eac3065abe2847847d9ff1c8abe3f110bf2f4fbbb7f2d",
+          "network": true,
+          "maxFrame": 10.935,
+          "maxGap": 58.397,
+          "p99": 10.161,
+          "packets": 9138,
+          "alive": 465,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "record",
+          "rawSha256": "05d607270eaec2bcc96326b8b97612817581b0fff36a0417c7e5e2d0f172b028",
+          "network": true,
+          "maxFrame": 14.959,
+          "maxGap": 151.271,
+          "p99": 10.26,
+          "packets": 9138,
+          "alive": 483,
+          "warnings": [],
+          "alerts": [
+            {
+              "kind": "gap",
+              "tick": 89,
+              "ms": 151.271,
+              "stage": "写包至网络回调",
+              "phase": "播放",
+              "commands": 42,
+              "serverPauseMs": 101.261,
+              "intervals": {
+                "serverMs": 50.029,
+                "enqueueMs": 50.048,
+                "writeMs": 49.985,
+                "networkMs": 151.707,
+                "elapsedMs": 151.271
+              },
+              "evidence": [
+                "服务端安全点 G1CollectForAllocation 重叠 101.261 ms",
+                "记录线程心跳间隔 111.077 ms",
+                "Netty 提交至完成回调超过 50 ms",
+                "客户端事件循环心跳覆盖且未超过 50 ms"
+              ],
+              "match": "无主要 JVM 暂停重合"
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "mode": "local",
+          "rawSha256": "d36ac74c5a5b305952b3fe4883dcfeba37eb190f076b1b8c7be771c20f30b298",
+          "network": false,
+          "maxFrame": 11.729,
+          "maxGap": null,
+          "p99": 10.474,
+          "packets": 9138,
+          "alive": 459,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 8,
+          "mode": "play",
+          "rawSha256": "206565cce0f1037c17356b5cc34923331094b19642f1693811ba75ad7143ae0a",
+          "network": true,
+          "maxFrame": 11.3,
+          "maxGap": 58.383,
+          "p99": 10.271,
+          "packets": 9138,
+          "alive": 462,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 9,
+          "mode": "receive",
+          "rawSha256": "1c008dd9a7c8eadad5a4d5ccb35ecaaa1e42092525bea9d76348e69ec64cd041",
+          "network": true,
+          "maxFrame": 12.298,
+          "maxGap": 55.49,
+          "p99": 10.31,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 10,
+          "mode": "blank",
+          "rawSha256": "6686fcb4cc21192faeac1006a4210e1ce2cce88e629e8bf5d59bcd25d0ada8ca",
+          "network": true,
+          "maxFrame": 11.039,
+          "maxGap": 60.899,
+          "p99": 10.053,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        }
+      ],
+      "warmup": {
+        "index": 0,
+        "mode": "warmup",
+        "rawSha256": "c0982e9b233848f246ca8f5212fc743a62d83f99e7e89f36ce49a6703ab23e0b",
+        "network": true,
+        "maxFrame": 12.066,
+        "maxGap": 59.015,
+        "p99": 10.441,
+        "packets": 9138,
+        "alive": 465,
+        "warnings": [],
+        "alerts": []
+      }
+    },
+    {
+      "index": 1,
+      "profile": "server",
+      "repetition": 0,
+      "server": "generational",
+      "client": "default",
+      "preflight": {
+        "cpu": 12,
+        "availableMiB": 1530,
+        "guestAvailableMiB": 7064,
+        "power": 1
+      },
+      "warnings": [
+        "可用内存较低"
+      ],
+      "attempt": 1,
+      "referenceSha256": "a17d7eadc2f59b5babfea46c0afe014b2b5991087e01bf1410ddd9891323eaf5",
+      "sealSha256": "69bfdd24374cd2840be65cc5ddd5e7c5fac3990c4297efb4df00084df28da00f",
+      "jfrSha256": "c68536013a5cb9a9ac8dd4257cd2943e275680318605f8e536113361a728a13a",
+      "renderer": "vanilla",
+      "runs": [
+        {
+          "index": 1,
+          "mode": "idle-record",
+          "rawSha256": "b60622052361b766170f55c19a57cf20530c569a65f8bd52189a23c009f10b15",
+          "network": true,
+          "maxFrame": 24.866,
+          "maxGap": 65.423,
+          "p99": 10.7,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "idle",
+          "rawSha256": "a2b3e13abddd4245ef2de95284ddc77ba0fe4d2a3ec7fc9e5a282694d2d9b968",
+          "network": false,
+          "maxFrame": 15.056,
+          "maxGap": null,
+          "p99": 10.222,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "blank",
+          "rawSha256": "334c170dcafada4636bbe81a89cdc8aedb0b4fd89757b77e396d610ef81f51aa",
+          "network": true,
+          "maxFrame": 11.957,
+          "maxGap": 58.618,
+          "p99": 10.027,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "receive",
+          "rawSha256": "90d5509a3134e56d0b49882a07b06f2669de9d85f5965ef96825c68f01e405a2",
+          "network": true,
+          "maxFrame": 11.123,
+          "maxGap": 58.825,
+          "p99": 10.058,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "play",
+          "rawSha256": "a58a3df17b6ff5e7ae0b0f56ceade961486a7b98199774513af1e5d53dc7e0ee",
+          "network": true,
+          "maxFrame": 13.876,
+          "maxGap": 59.369,
+          "p99": 10.69,
+          "packets": 9138,
+          "alive": 473,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "record",
+          "rawSha256": "b637802b8e9d54d20d0fefcc7435085d15b562bb06a796559877e35699068124",
+          "network": true,
+          "maxFrame": 11.835,
+          "maxGap": 59.964,
+          "p99": 10.388,
+          "packets": 9138,
+          "alive": 472,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 7,
+          "mode": "local",
+          "rawSha256": "279b9966243cc6ac0ab8fc13088857f011f5824b14c27217a04288315fc2b1d1",
+          "network": false,
+          "maxFrame": 18.729,
+          "maxGap": null,
+          "p99": 10.419,
+          "packets": 9138,
+          "alive": 463,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 8,
+          "mode": "play",
+          "rawSha256": "3d3574799e34b5e87c05a6ad8c7c3c7f90950c9e3affdcfe19fbebd5bde4a6c6",
+          "network": true,
+          "maxFrame": 13.255,
+          "maxGap": 59.398,
+          "p99": 10.373,
+          "packets": 9138,
+          "alive": 462,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 9,
+          "mode": "receive",
+          "rawSha256": "51988f9f4b51ece966e774a06192ce825ab06871a84cf538a49dfb9d65b257c8",
+          "network": true,
+          "maxFrame": 10.741,
+          "maxGap": 59.262,
+          "p99": 10.066,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 10,
+          "mode": "blank",
+          "rawSha256": "9fe46adeebc3f493be4053dcbe25e81b0dc0548e3ad0e7d2c839d5741b56a9e2",
+          "network": true,
+          "maxFrame": 16.494,
+          "maxGap": 115.86,
+          "p99": 10.022,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": [
+            {
+              "kind": "gap",
+              "tick": 209,
+              "ms": 115.86,
+              "stage": "写包至网络回调",
+              "phase": "播放",
+              "commands": 0,
+              "serverPauseMs": 0,
+              "intervals": {
+                "serverMs": 50.023,
+                "enqueueMs": 80.663,
+                "writeMs": 81.115,
+                "networkMs": 118.274,
+                "elapsedMs": 115.86
+              },
+              "evidence": [
+                "客户端事件循环心跳覆盖且未超过 50 ms"
+              ],
+              "match": "无主要 JVM 暂停重合"
+            }
+          ]
+        }
+      ],
+      "warmup": {
+        "index": 0,
+        "mode": "warmup",
+        "rawSha256": "06c0f8441f77eddc49b8d9868c08753ddafbb18b3ecfacb85ab428ad78bcab4e",
+        "network": true,
+        "maxFrame": 11.484,
+        "maxGap": 59.224,
+        "p99": 10.296,
+        "packets": 9138,
+        "alive": 462,
+        "warnings": [],
+        "alerts": []
+      }
+    },
+    {
+      "index": 2,
+      "profile": "client",
+      "repetition": 0,
+      "server": "default",
+      "client": "defer",
+      "preflight": {
+        "cpu": 53,
+        "availableMiB": 2279,
+        "guestAvailableMiB": 8135,
+        "power": 1
+      },
+      "warnings": [
+        "可用内存较低"
+      ],
+      "attempt": 1,
+      "referenceSha256": "a17d7eadc2f59b5babfea46c0afe014b2b5991087e01bf1410ddd9891323eaf5",
+      "sealSha256": "67693d49e3cdb017cfdceca5cb9302a3cd5307d2525a785ee0659d7b43778283",
+      "jfrSha256": "3e397b7424516cbcf3a7a5054495898d32af0518faff35db3665758f721c913f",
+      "renderer": "vanilla",
+      "runs": [
+        {
+          "index": 1,
+          "mode": "idle-record",
+          "rawSha256": "c20a52c74d4b9c623c9a9d369544354c564cd670e0921dc57b4f05ec9029bc4f",
+          "network": true,
+          "maxFrame": 11.022,
+          "maxGap": 59.925,
+          "p99": 10.001,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "idle",
+          "rawSha256": "e76c25daafe5d297fcd68a8e23741c7021648996415eabb65a8ba4c89cfa054e",
+          "network": false,
+          "maxFrame": 11.063,
+          "maxGap": null,
+          "p99": 10.09,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "blank",
+          "rawSha256": "68a938e3bbf49ff811841087c22417e2baa656abb338d2c241ee742a49f6a634",
+          "network": true,
+          "maxFrame": 10.9,
+          "maxGap": 59.521,
+          "p99": 10.079,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "receive",
+          "rawSha256": "0db8978d3e9304a5ccd420cf3615e90baf379a2e10d0eca841bbb394eccf6bc6",
+          "network": true,
+          "maxFrame": 10.738,
+          "maxGap": 58.405,
+          "p99": 10.037,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "play",
+          "rawSha256": "d6464c92b9fe1d7c0e17f17496f821b1891d3a85c23db3df4957f0195a8d8da7",
+          "network": true,
+          "maxFrame": 11.109,
+          "maxGap": 58.581,
+          "p99": 10.154,
+          "packets": 9138,
+          "alive": 477,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "record",
+          "rawSha256": "cfca8387bd1bccf6445cfaf12ef388db5f43c191b824b7b723f5b3b9755367ab",
+          "network": true,
+          "maxFrame": 13.137,
+          "maxGap": 68.593,
+          "p99": 10.207,
+          "packets": 9138,
+          "alive": 471,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 7,
+          "mode": "local",
+          "rawSha256": "f445c6b8480677435153b7d786657b791c94e7c0d514b50b84864882474b4bdf",
+          "network": false,
+          "maxFrame": 11.308,
+          "maxGap": null,
+          "p99": 10.319,
+          "packets": 9138,
+          "alive": 462,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 8,
+          "mode": "play",
+          "rawSha256": "78fb254d16ad75219a98a742966f17a4c6bded6f54a7c11908cc24290ff39b20",
+          "network": true,
+          "maxFrame": 11.232,
+          "maxGap": 58.338,
+          "p99": 10.253,
+          "packets": 9138,
+          "alive": 465,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 9,
+          "mode": "receive",
+          "rawSha256": "2261d7a01389ce56a80352b2ec8367f2ae6f86cd59acd1787ac586b373f64cbf",
+          "network": true,
+          "maxFrame": 11.065,
+          "maxGap": 59.306,
+          "p99": 10.04,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 10,
+          "mode": "blank",
+          "rawSha256": "555c5c7c5b7706e979a835c5969b0d250dba64f3b6dcdb36cd4c3e6f90a74624",
+          "network": true,
+          "maxFrame": 10.803,
+          "maxGap": 59.278,
+          "p99": 9.847,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        }
+      ],
+      "warmup": {
+        "index": 0,
+        "mode": "warmup",
+        "rawSha256": "fe3f2cd1a9e144d1aab47f51287905890df0ec94a6d0c29f50ef69c472568198",
+        "network": true,
+        "maxFrame": 21.595,
+        "maxGap": 58.505,
+        "p99": 10.215,
+        "packets": 9138,
+        "alive": 480,
+        "warnings": [],
+        "alerts": []
+      }
+    },
+    {
+      "index": 3,
+      "profile": "shader",
+      "repetition": 0,
+      "server": "default",
+      "client": "default",
+      "preflight": {
+        "cpu": 30,
+        "availableMiB": 1686,
+        "guestAvailableMiB": 6453,
+        "power": 1
+      },
+      "warnings": [
+        "可用内存较低",
+        "光影加载出现 6 条 uniform 警告"
+      ],
+      "attempt": 0,
+      "referenceSha256": "a17d7eadc2f59b5babfea46c0afe014b2b5991087e01bf1410ddd9891323eaf5",
+      "sealSha256": "38ed09bdc00706405f6bfaa37f091a7e2c0655ef51a5857d9d655f56bd1f1154",
+      "jfrSha256": "7f2713c2d3856706303efc4a8a5d3becf9d7824fbd158545237089d935fc275b",
+      "renderer": "complementary",
+      "runs": [
+        {
+          "index": 1,
+          "mode": "idle-record",
+          "rawSha256": "fe26a4dab6bc990a1ca5e696c705972e674ccdc5bd27fbc83855052b5ed0371e",
+          "network": true,
+          "maxFrame": 19.051,
+          "maxGap": 59.889,
+          "p99": 10.26,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "idle",
+          "rawSha256": "a0c11732f02898592b7b881233f8198728b048ffc4648cfbf4aa2fd6497f51df",
+          "network": false,
+          "maxFrame": 11.152,
+          "maxGap": null,
+          "p99": 9.935,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "blank",
+          "rawSha256": "1949e5ad7f2507fb9a1b4dfbcb183eda80fc906288add9e8501b69984adb0dbf",
+          "network": true,
+          "maxFrame": 28.614,
+          "maxGap": 59.343,
+          "p99": 10.667,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "receive",
+          "rawSha256": "2ed9e36b493b64ac4dae65a3d9b56f2f3e937df81c261f5b229f74cc23ab852f",
+          "network": true,
+          "maxFrame": 15.916,
+          "maxGap": 58.904,
+          "p99": 9.966,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "play",
+          "rawSha256": "4ef26ac635d70358b77bc1f0cc9f2569ea1ce7da6c3debf9e15ac3a581703f9d",
+          "network": true,
+          "maxFrame": 18.68,
+          "maxGap": 59.368,
+          "p99": 10.368,
+          "packets": 9138,
+          "alive": 469,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "record",
+          "rawSha256": "007681702f1374a4242c0ed0cddaad918418ca32c27bfe765e57b1acad0711a0",
+          "network": true,
+          "maxFrame": 15.472,
+          "maxGap": 59.209,
+          "p99": 10.174,
+          "packets": 9138,
+          "alive": 465,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 7,
+          "mode": "local",
+          "rawSha256": "495cf918510929d5355e98ae9cf8a814936d4224f6aaa942f41c448318613ae6",
+          "network": false,
+          "maxFrame": 31.53,
+          "maxGap": null,
+          "p99": 11.232,
+          "packets": 9138,
+          "alive": 462,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 8,
+          "mode": "play",
+          "rawSha256": "f36e2be8a527e0eced00d6d5eb92f62be39ce13a3481cd61d0982648b7ab545a",
+          "network": true,
+          "maxFrame": 11.09,
+          "maxGap": 58.774,
+          "p99": 10.285,
+          "packets": 9138,
+          "alive": 463,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 9,
+          "mode": "receive",
+          "rawSha256": "c69aa0717a022edcb32f1bccc8b0a533c61e5054c0a8e44a1a04cdd21492cfeb",
+          "network": true,
+          "maxFrame": 13.423,
+          "maxGap": 134.415,
+          "p99": 10.138,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": [
+            {
+              "kind": "gap",
+              "tick": 2,
+              "ms": 134.415,
+              "stage": "服务端推进",
+              "phase": "播放",
+              "commands": 0,
+              "serverPauseMs": 133.254,
+              "intervals": {
+                "serverMs": 136.883,
+                "enqueueMs": 137.13,
+                "writeMs": 137.542,
+                "networkMs": 137.566,
+                "elapsedMs": 134.415
+              },
+              "evidence": [
+                "服务端安全点 G1PauseRemark 重叠 133.254 ms",
+                "记录线程心跳间隔 147.785 ms",
+                "客户端事件循环心跳覆盖且未超过 50 ms",
+                "一帧内处理多个刻标记"
+              ],
+              "match": "无主要 JVM 暂停重合"
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "mode": "blank",
+          "rawSha256": "2aa0946eb369171e4218be90140d6ba7fe28db5c695aa44e403480e2b33c3dc7",
+          "network": true,
+          "maxFrame": 10.504,
+          "maxGap": 52.439,
+          "p99": 9.81,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        }
+      ],
+      "warmup": {
+        "index": 0,
+        "mode": "warmup",
+        "rawSha256": "403b8b074fbf5a19207d49d9d9f276796104c31e9b0cd185f77acf3e8b29080b",
+        "network": true,
+        "maxFrame": 11.405,
+        "maxGap": 61.733,
+        "p99": 10.474,
+        "packets": 9138,
+        "alive": 477,
+        "warnings": [],
+        "alerts": []
+      }
+    },
+    {
+      "index": 4,
+      "profile": "shader",
+      "repetition": 1,
+      "server": "default",
+      "client": "default",
+      "preflight": {
+        "cpu": 40,
+        "availableMiB": 2035,
+        "guestAvailableMiB": 6548,
+        "power": 1
+      },
+      "warnings": [
+        "可用内存较低",
+        "光影加载出现 6 条 uniform 警告"
+      ],
+      "attempt": 0,
+      "referenceSha256": "a17d7eadc2f59b5babfea46c0afe014b2b5991087e01bf1410ddd9891323eaf5",
+      "sealSha256": "b1688da60eb4487ca1db8b70c5eea5137c0050a6ad057e4d4f8f06bdb819eb6e",
+      "jfrSha256": "5200c880e5d3fa5415f48bc2f1213bdbb15bc0a3784f57f206d5cd09c6e9fa74",
+      "renderer": "complementary",
+      "runs": [
+        {
+          "index": 1,
+          "mode": "blank",
+          "rawSha256": "58da58798af67793a6f798a6b35ef81d4040d909890891b25a4e0e6c26392ffc",
+          "network": true,
+          "maxFrame": 23.843,
+          "maxGap": 64.473,
+          "p99": 10.302,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "receive",
+          "rawSha256": "787bcb0af32e5c1e15976b9137a396597c5bcf52d3e662e1b277c08bd2d42ffc",
+          "network": true,
+          "maxFrame": 25.166,
+          "maxGap": 58.575,
+          "p99": 9.944,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "play",
+          "rawSha256": "2138c934cce13ab279b5e803815a56aa233c7f1232d4d3f3e094f2bbbd83de3e",
+          "network": true,
+          "maxFrame": 16.143,
+          "maxGap": 58.493,
+          "p99": 10.238,
+          "packets": 9138,
+          "alive": 501,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "record",
+          "rawSha256": "1f9d1e11ecf25d5840cbb5821bc85eb0577436b6e0444bc4386a6356d8533133",
+          "network": true,
+          "maxFrame": 12.0,
+          "maxGap": 61.217,
+          "p99": 9.999,
+          "packets": 9138,
+          "alive": 497,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "local",
+          "rawSha256": "81977a3e1121b97a89b9543d31cccc815fd956474e1169bf2d664327a7c92efb",
+          "network": false,
+          "maxFrame": 12.676,
+          "maxGap": null,
+          "p99": 10.029,
+          "packets": 9138,
+          "alive": 474,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "play",
+          "rawSha256": "0d8bbcc38680214c28781ee15338513bea9c4f8229d32d8236daefdcdabf1728",
+          "network": true,
+          "maxFrame": 12.222,
+          "maxGap": 60.846,
+          "p99": 10.232,
+          "packets": 9138,
+          "alive": 497,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 7,
+          "mode": "receive",
+          "rawSha256": "7c381db94b469edc016b642b3378be3b652ec5da2995411cb4682fd009e5fb5c",
+          "network": true,
+          "maxFrame": 10.572,
+          "maxGap": 59.312,
+          "p99": 9.819,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 8,
+          "mode": "blank",
+          "rawSha256": "3dec36298e0bc957c34a88e443a6d88ebf236d3a80968c3e879b2fb73e180a78",
+          "network": true,
+          "maxFrame": 15.929,
+          "maxGap": 58.287,
+          "p99": 9.783,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 9,
+          "mode": "idle-record",
+          "rawSha256": "100e9049fbf68e1aa34b48e105a78848891f105ddecc91b4f7382e4074a660c7",
+          "network": true,
+          "maxFrame": 11.017,
+          "maxGap": 58.539,
+          "p99": 10.105,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 10,
+          "mode": "idle",
+          "rawSha256": "efbe8fdfcc0fe17d9706340c068b418cd91bc60ca9932e0f486c88c19e25c103",
+          "network": false,
+          "maxFrame": 40.417,
+          "maxGap": null,
+          "p99": 9.944,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        }
+      ],
+      "warmup": {
+        "index": 0,
+        "mode": "warmup",
+        "rawSha256": "ddd45ff670747297a89c6fd96eb925bba095921e5cc363a340a74682329108a0",
+        "network": true,
+        "maxFrame": 15.861,
+        "maxGap": 58.772,
+        "p99": 10.78,
+        "packets": 9138,
+        "alive": 497,
+        "warnings": [],
+        "alerts": []
+      }
+    },
+    {
+      "index": 5,
+      "profile": "client",
+      "repetition": 1,
+      "server": "default",
+      "client": "defer",
+      "preflight": {
+        "cpu": 50,
+        "availableMiB": 2576,
+        "guestAvailableMiB": 6722,
+        "power": 1
+      },
+      "warnings": [
+        "可用内存较低"
+      ],
+      "attempt": 0,
+      "referenceSha256": "a17d7eadc2f59b5babfea46c0afe014b2b5991087e01bf1410ddd9891323eaf5",
+      "sealSha256": "85b303e4925df99cd3b750b85951f2f2e5896974576c3c68f4c0556e27da5bcb",
+      "jfrSha256": "267b6bf2d4a5de6ea3fad5bd44c97b15b7f16aeb5e60f5e98fd4b3b88fa1f430",
+      "renderer": "vanilla",
+      "runs": [
+        {
+          "index": 1,
+          "mode": "blank",
+          "rawSha256": "5eacc1c905722f7d009dd4c09a5d6e20f4ff69c5280f36df7c3d4c9f014a9c4c",
+          "network": true,
+          "maxFrame": 11.285,
+          "maxGap": 52.803,
+          "p99": 10.269,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "receive",
+          "rawSha256": "aaf365f76b36fdb4d5f3290ab577048164930c1b15e38a2e2fb0f26dbb678059",
+          "network": true,
+          "maxFrame": 11.659,
+          "maxGap": 60.037,
+          "p99": 10.46,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "play",
+          "rawSha256": "b82c6993de4dfff4e850f4b4d5e95c81c40f81c3397c95c94716cb8eb0ae86f6",
+          "network": true,
+          "maxFrame": 11.314,
+          "maxGap": 58.432,
+          "p99": 10.228,
+          "packets": 9138,
+          "alive": 477,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "record",
+          "rawSha256": "d8e547ffc70753125f29a363cc6686e9543397e2577a914db32a7803c8358781",
+          "network": true,
+          "maxFrame": 11.422,
+          "maxGap": 58.524,
+          "p99": 10.28,
+          "packets": 9138,
+          "alive": 466,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "local",
+          "rawSha256": "f402749cb63fced2743362047451924bccefcccd58dbe644538ef48b4d028c14",
+          "network": false,
+          "maxFrame": 11.39,
+          "maxGap": null,
+          "p99": 10.301,
+          "packets": 9138,
+          "alive": 462,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "play",
+          "rawSha256": "13057fa13c3a37be1ee6979ccaea76cf1605d8de2e099e75272477f01c0f8101",
+          "network": true,
+          "maxFrame": 11.289,
+          "maxGap": 60.713,
+          "p99": 10.278,
+          "packets": 9138,
+          "alive": 472,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 7,
+          "mode": "receive",
+          "rawSha256": "cda123b13e3035012280f451e383d126094c5778fa5c8b7660f6974720152a1f",
+          "network": true,
+          "maxFrame": 11.425,
+          "maxGap": 59.008,
+          "p99": 10.107,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 8,
+          "mode": "blank",
+          "rawSha256": "39297da59ed5249580216af40c8f1e3f68e77b94d833a5b15e99e742a8dfd9ce",
+          "network": true,
+          "maxFrame": 11.575,
+          "maxGap": 59.764,
+          "p99": 10.324,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 9,
+          "mode": "idle-record",
+          "rawSha256": "98744156fd801c92b7683eab08dc31e6914bf8004167b4561cccf9cf1b69e85d",
+          "network": true,
+          "maxFrame": 11.091,
+          "maxGap": 52.463,
+          "p99": 10.002,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 10,
+          "mode": "idle",
+          "rawSha256": "c5f0066084dfe9ad750b595cb875355698b475ef1296f2e4313e42a4d7b85146",
+          "network": false,
+          "maxFrame": 11.024,
+          "maxGap": null,
+          "p99": 10.074,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        }
+      ],
+      "warmup": {
+        "index": 0,
+        "mode": "warmup",
+        "rawSha256": "3735c4b7b4e02e21d24f2374cd3e14306648b31e95c71833b78d6729b05448ae",
+        "network": true,
+        "maxFrame": 11.215,
+        "maxGap": 58.352,
+        "p99": 10.461,
+        "packets": 9138,
+        "alive": 472,
+        "warnings": [],
+        "alerts": []
+      }
+    },
+    {
+      "index": 6,
+      "profile": "server",
+      "repetition": 1,
+      "server": "generational",
+      "client": "default",
+      "preflight": {
+        "cpu": 88,
+        "availableMiB": 2162,
+        "guestAvailableMiB": 6444,
+        "power": 1
+      },
+      "warnings": [
+        "宿主 CPU 较忙或不可读",
+        "可用内存较低"
+      ],
+      "attempt": 0,
+      "referenceSha256": "a17d7eadc2f59b5babfea46c0afe014b2b5991087e01bf1410ddd9891323eaf5",
+      "sealSha256": "1a437ba21c26e51bd86b2c86dd5d8fd4bb8cf15d1057ca40cfaa586f038ffe26",
+      "jfrSha256": "762c57d1b9c7d46fde62b6debeecd1f37f9932699fc4f0812ebb83d6033806f3",
+      "renderer": "vanilla",
+      "runs": [
+        {
+          "index": 1,
+          "mode": "blank",
+          "rawSha256": "5f41c8f7d11c2175e4126a1ebb684301a12bfb03bdc1216a93a044b6d8869fb8",
+          "network": true,
+          "maxFrame": 16.893,
+          "maxGap": 58.916,
+          "p99": 10.104,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "receive",
+          "rawSha256": "2aae7cc31b2677ecbac993bac63cd2a4ff5994bfe946993e27aca8285848c9a9",
+          "network": true,
+          "maxFrame": 10.946,
+          "maxGap": 59.666,
+          "p99": 10.036,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "play",
+          "rawSha256": "159c18af03f52ecbb9b422a6dd4e1b47cae0e00e13dd693e7787a5c421c71ad8",
+          "network": true,
+          "maxFrame": 12.529,
+          "maxGap": 58.517,
+          "p99": 10.182,
+          "packets": 9138,
+          "alive": 467,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "record",
+          "rawSha256": "e5e006f16d8dbd9b193848570df025bd2b3ee20e739b81658ede72404a81c4a5",
+          "network": true,
+          "maxFrame": 14.634,
+          "maxGap": 58.757,
+          "p99": 10.34,
+          "packets": 9138,
+          "alive": 473,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "local",
+          "rawSha256": "4b201881f200f447c9debb262653c2c9bce69ce6ab3770032d533bd5f287c69e",
+          "network": false,
+          "maxFrame": 10.979,
+          "maxGap": null,
+          "p99": 10.262,
+          "packets": 9138,
+          "alive": 482,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "play",
+          "rawSha256": "e56500215903e51dcb92b7e32c0392ea3b7784541371e679cc29d2e1f3433350",
+          "network": true,
+          "maxFrame": 13.694,
+          "maxGap": 58.828,
+          "p99": 10.262,
+          "packets": 9138,
+          "alive": 458,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 7,
+          "mode": "receive",
+          "rawSha256": "ac50e825a8071be8c37189e53359138711ff7e2e8564bf9c40ce6b92f80d208b",
+          "network": true,
+          "maxFrame": 11.639,
+          "maxGap": 58.88,
+          "p99": 10.145,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 8,
+          "mode": "blank",
+          "rawSha256": "ba93fc05547d2b08b84ad917cf2dce929d39e58953316fe1d9df79268b3bc62f",
+          "network": true,
+          "maxFrame": 10.934,
+          "maxGap": 52.542,
+          "p99": 10.004,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 9,
+          "mode": "idle-record",
+          "rawSha256": "f9eea21a3cdd8e4728b1722f8601b67d3ee328898ff5db811e1e22fe156dc78f",
+          "network": true,
+          "maxFrame": 10.818,
+          "maxGap": 53.197,
+          "p99": 10.067,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 10,
+          "mode": "idle",
+          "rawSha256": "37713388e650f3f68ccd44ea63f708930fa3a0cc5aff52f04d7b1dfe8023f053",
+          "network": false,
+          "maxFrame": 11.041,
+          "maxGap": null,
+          "p99": 10.035,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        }
+      ],
+      "warmup": {
+        "index": 0,
+        "mode": "warmup",
+        "rawSha256": "62898bd19586d7f43610c57eb7448d52948ab0021d84d1bb1e59e75b322b6160",
+        "network": true,
+        "maxFrame": 10.893,
+        "maxGap": 59.323,
+        "p99": 10.331,
+        "packets": 9138,
+        "alive": 463,
+        "warnings": [],
+        "alerts": []
+      }
+    },
+    {
+      "index": 7,
+      "profile": "base",
+      "repetition": 1,
+      "server": "default",
+      "client": "default",
+      "preflight": {
+        "cpu": 59,
+        "availableMiB": 1824,
+        "guestAvailableMiB": 6706,
+        "power": 1
+      },
+      "warnings": [
+        "可用内存较低"
+      ],
+      "attempt": 0,
+      "referenceSha256": "a17d7eadc2f59b5babfea46c0afe014b2b5991087e01bf1410ddd9891323eaf5",
+      "sealSha256": "92bbedff739048c141290c1f782069edffae61f3df12af7d0a8871ec4e4e8bf9",
+      "jfrSha256": "43ee8a29dfe27d600e8cd10bbe378bda331d158697c24b08f9f718ada0917566",
+      "renderer": "vanilla",
+      "runs": [
+        {
+          "index": 1,
+          "mode": "blank",
+          "rawSha256": "3f8b52f8a225be47db2170767e1bffc50dff30f1ef7941850897d765f84d67f1",
+          "network": true,
+          "maxFrame": 11.334,
+          "maxGap": 59.73,
+          "p99": 10.083,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 2,
+          "mode": "receive",
+          "rawSha256": "144e86316ecbc79563a5c783dc14531adb8e9aff94b75ff6f629620c31a05167",
+          "network": true,
+          "maxFrame": 10.911,
+          "maxGap": 52.918,
+          "p99": 10.121,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 3,
+          "mode": "play",
+          "rawSha256": "1a7bd80ae569cc604d3f1498fb7cfd626665bfdf647853ce091c7e4742567836",
+          "network": true,
+          "maxFrame": 10.789,
+          "maxGap": 52.828,
+          "p99": 10.077,
+          "packets": 9138,
+          "alive": 473,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 4,
+          "mode": "record",
+          "rawSha256": "b192a1e156705e67888254784bfa27b1eafbe6b7c938beae34c8d61f98b37bb5",
+          "network": true,
+          "maxFrame": 11.075,
+          "maxGap": 58.404,
+          "p99": 10.188,
+          "packets": 9138,
+          "alive": 468,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 5,
+          "mode": "local",
+          "rawSha256": "b7a1f3df66fb9f83a4700d40ff09df2c2b9bc7c16c1f6817e78f29182694e750",
+          "network": false,
+          "maxFrame": 11.012,
+          "maxGap": null,
+          "p99": 10.208,
+          "packets": 9138,
+          "alive": 464,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 6,
+          "mode": "play",
+          "rawSha256": "b529a84bb023edc933f73957764eb25f73e6ba53e6a78556831327036ba1e555",
+          "network": true,
+          "maxFrame": 11.88,
+          "maxGap": 84.001,
+          "p99": 10.153,
+          "packets": 9138,
+          "alive": 491,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 7,
+          "mode": "receive",
+          "rawSha256": "a329855208a72326609e2e1a712c49e58789da8fc890341fdf0de70836a614e6",
+          "network": true,
+          "maxFrame": 11.015,
+          "maxGap": 58.418,
+          "p99": 9.92,
+          "packets": 9138,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 8,
+          "mode": "blank",
+          "rawSha256": "3e08b97042a5f9f906fdac76b3bf0d670e5fdbd16311c76773c1234540e0d69b",
+          "network": true,
+          "maxFrame": 10.596,
+          "maxGap": 52.932,
+          "p99": 9.817,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 9,
+          "mode": "idle-record",
+          "rawSha256": "5b86405e65baf36070ee1334096583c9274b3a3e293201ca66eecdcf8cb7a823",
+          "network": true,
+          "maxFrame": 13.564,
+          "maxGap": 58.925,
+          "p99": 10.042,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        },
+        {
+          "index": 10,
+          "mode": "idle",
+          "rawSha256": "0559acd7af8093df6974e4ce7b3460b64b556a61e45995c2725cc393551c6ecf",
+          "network": false,
+          "maxFrame": 10.965,
+          "maxGap": null,
+          "p99": 10.098,
+          "packets": 0,
+          "alive": 0,
+          "warnings": [],
+          "alerts": []
+        }
+      ],
+      "warmup": {
+        "index": 0,
+        "mode": "warmup",
+        "rawSha256": "c687ef69e33a3a44b66cf5e4b615c8db0704b3a32cf447e67cd5cedaa00ce7ed",
+        "network": true,
+        "maxFrame": 15.624,
+        "maxGap": 59.421,
+        "p99": 10.371,
+        "packets": 9138,
+        "alive": 474,
+        "warnings": [],
+        "alerts": []
+      }
+    }
+  ]
+}

@@ -127,6 +127,10 @@ def launch(*, experiment=None):
                 classpath=[winroot + "\\" + str(p.relative_to(root)).replace("/", "\\") for p in classpath])
     if os.getenv("MCFX_TRANSPORT") == "1":
         spec["transport"] = True
+    if shaders.isolated():
+        if experiment is None:
+            raise ValueError("隔离测试需要受控客户端")
+        spec['isolated'] = True
     if use_shaders:
         spec['shaders'] = shaders.prepare(CACHE, VERSION)
     if experiment is not None:

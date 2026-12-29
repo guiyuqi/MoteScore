@@ -128,16 +128,16 @@ impl Exchange {
         let prev = app
             .validate_edit()
             .map_err(|()| anyhow::anyhow!(app.message.clone()))?
-            .context("节奏没有变化")?;
+            .context("作品没有变化")?;
         app.remember(prev);
         app.running = false;
-        app.message = "已采纳节奏候选 · Ctrl+Z 撤销，Ctrl+S 保存".into();
+        app.message = "已采纳候选 · Ctrl+Z 撤销，Ctrl+S 保存".into();
         *self = Self::default();
         Ok(())
     }
 
     fn show(&mut self, app: &mut Studio, ui: &mut Ui) -> Result<()> {
-        ui.small("复制作品、预算、选中层和当前刻。Agent 可用 contour_optimize 对比连续性方案，或用 stroke_repair 局部补笔。回传候选由你预览和采纳。");
+        ui.small("复制作品、预算、选中层和当前刻。Agent 可用 motion_edit 调整动作，或用 contour_optimize 和 stroke_repair 调整采样。回传候选由你预览和采纳。");
         ui.small("补笔页待试算的内容需要先点「应用」，才会随作品一起复制。");
         if button(ui, "复制本次草稿") {
             ui.ctx().copy_text(self.copy(app)?);
@@ -167,7 +167,7 @@ impl Exchange {
                         .desired_rows(2)
                         .desired_width(ui.available_width())
                         .char_limit(PATCH_BYTES + 1)
-                        .hint_text("粘贴 cadence_preview 的 studio_patch 对象"),
+                        .hint_text("粘贴 motion_preview 或 cadence_preview 的 studio_patch 对象"),
                 )
             })
             .inner;
@@ -245,7 +245,29 @@ impl Exchange {
             {
                 app.jump(t);
             }
-            if button(ui, "采纳节奏候选") {
+            let motion = app.doc["stroke_motions"] != view.candidate.document["stroke_motions"]
+                || app.doc["emitters"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .zip(
+                        view.candidate.document["emitters"]
+                            .as_array()
+                            .into_iter()
+                            .flatten(),
+                    )
+                    .any(|(a, b)| {
+                        let (a, b) = (&a["source"]["settings"], &b["source"]["settings"]);
+                        ["drives", "flex", "bind"].iter().any(|&k| a[k] != b[k])
+                    });
+            if button(
+                ui,
+                if motion {
+                    "采纳动作候选"
+                } else {
+                    "采纳节奏候选"
+                },
+            ) {
                 self.accept(app)?;
             }
         }
@@ -263,12 +285,52 @@ impl Preview {
                 v.to_string()
             }
         };
+        let old = &app.doc["stroke_motions"];
+        let new = &self.candidate.document["stroke_motions"];
+        if old != new {
+            ui.colored_label(MINT, "共享动作");
+            for m in new.as_array().into_iter().flatten() {
+                if !old.as_array().is_some_and(|l| l.contains(m)) {
+                    ui.small(format!(
+                        "{} · {} 帧 · {}",
+                        m["id"].as_str().unwrap_or_default(),
+                        m["keys"].as_array().map_or(0, Vec::len),
+                        m["field"]["kind"].as_str().unwrap_or("局部位移")
+                    ));
+                    ui.collapsing(format!("查看动作 {}", m["id"]), |ui| {
+                        ui.small(display(m))
+                    });
+                }
+            }
+            for m in old.as_array().into_iter().flatten() {
+                if !new
+                    .as_array()
+                    .is_some_and(|l| l.iter().any(|a| a["id"] == m["id"]))
+                {
+                    ui.colored_label(GOLD, format!("移除动作 {}", m["id"]));
+                }
+            }
+        }
         for (i, row) in self.candidate.document["emitters"]
             .as_array()
             .unwrap()
             .iter()
             .enumerate()
         {
+            let prev = &app.doc["emitters"][i]["source"]["settings"];
+            let next = &row["source"]["settings"];
+            if prev != next {
+                ui.label(format!("笔触 {}", row["id"]));
+                for k in ["flex", "drives", "bind"] {
+                    if prev[k] != next[k] {
+                        ui.small(format!(
+                            "{k}  {} 至 {}",
+                            display(&prev[k]),
+                            display(&next[k])
+                        ));
+                    }
+                }
+            }
             let a = &app.doc["emitters"][i]["cadence"];
             let b = &row["cadence"];
             if a == b {
@@ -353,6 +415,57 @@ impl Studio {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn motion78_agent_patch_is_reviewed_and_reversible() -> Result<()> {
+        use mcfx::effect::stroke::{MotionEdit, edit_motions};
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/reed77.mcfx.json"))?;
+        let mut exchange = Exchange::default();
+        let draft: Draft = serde_json::from_str(&exchange.copy(&app)?)?;
+        let original = app.snapshot.clone();
+        let candidate = edit_motions(
+            &app.doc,
+            &[
+                MotionEdit::Extract {
+                    motion: "wind".into(),
+                    layer: "culm".into(),
+                    matching: true,
+                    link_releases: true,
+                },
+                MotionEdit::Key {
+                    motion: "wind".into(),
+                    from: Some(146),
+                    tick: 150,
+                    delta: [1., -0.28, -0.29],
+                },
+            ],
+        )?;
+        let mut changed = candidate.clone();
+        changed["emitters"][0]["source"]["settings"]["points"][2][1] = json!(7.);
+        assert!(draft.patch(&changed).is_err());
+        exchange.input = draft.patch(&candidate)?.to_string();
+        exchange.inspect(&app)?;
+        assert_eq!(app.snapshot, original);
+        assert_eq!(app.effect.stroke_release("dew"), Some(142));
+        assert_eq!(
+            exchange
+                .preview
+                .as_ref()
+                .unwrap()
+                .effect
+                .stroke_release("dew"),
+            Some(146)
+        );
+        exchange.accept(&mut app)?;
+        assert_eq!(app.doc, candidate);
+        assert_eq!(app.effect.stroke_release("sun"), Some(168));
+        app.history(true);
+        assert_eq!(app.snapshot, original);
+        app.history(false);
+        assert_eq!(app.doc, candidate);
+        Ok(())
+    }
 
     #[test]
     fn agent_exchange_previews_then_accepts_as_one_undoable_edit() -> Result<()> {

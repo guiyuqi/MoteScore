@@ -58,6 +58,30 @@ class GalleryDistribution(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "bad"):
                 workspace.check_guide_links(z)
 
+    def test_shared_motion_gallery_includes_both_renderers_and_keeps_diagnostics_local(self):
+        files = self.fixture()
+        still = self.dist / "capture.png"
+        still.write_bytes(b"vanilla")
+        shaded = self.dist / "shaded.png"
+        shaded.write_bytes(b"shaded")
+        frames = ["frames/snow78/detail/0142.png", "shaded/snow78/detail/0142.png"]
+        files.update({
+            "observation/snow78/index.html": self.dist / "index.html",
+            "observation/snow78/"+frames[0]: still,
+            "observation/snow78/"+frames[1]: shaded,
+            "observation/isolation771/index.html": self.dist / "index.html",
+        })
+        archive, _ = gallery.build(self.dist, "snow78", files)
+        with ZipFile(archive) as z:
+            self.assertEqual(set(z.namelist()), {gallery.IDENTITY, "index.html", *frames})
+            self.assertEqual([z.read(path) for path in frames], [b"vanilla", b"shaded"])
+        text = "[芦雪](../observation/snow78/index.html) [隔离](../observation/isolation771/index.html)"
+        core = gallery.core_links("docs/test.md", text, {"observation/isolation771/index.html"})
+        self.assertIn("gallery.html#snow78", core)
+        self.assertIn("[隔离](../observation/isolation771/index.html)", core)
+        portable = gallery.core_links("docs/test.md", text, set())
+        self.assertNotIn("observation/", portable)
+
     def test_only_selected_gallery_deterministic_and_checksum_pinned(self):
         files = self.fixture()
         pack, sha = gallery.build(self.dist, "reed77", files)

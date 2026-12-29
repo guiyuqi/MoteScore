@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星尘谱 · 播放环境对照</title>
+<style>
+:root{color-scheme:dark;font:16px/1.65 system-ui,sans-serif;background:#11191f;color:#e4ebe7}
+body{max-width:1140px;margin:auto;padding:clamp(1rem,4vw,4rem)}h1,h2,summary{color:#a4ecd5}
+h1{margin:0;font-size:clamp(1.7rem,5vw,2.6rem)}p{max-width:58em;color:#b7c7cd}
+strong{color:#ffda95}div{overflow:auto;margin:1rem 0}table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:.58rem .9rem;text-align:right;border-bottom:1px solid #34434a;white-space:nowrap}
+th{color:#b9ccda;background:#202f37}td:nth-child(-n+2),th:nth-child(-n+2){text-align:left}
+tr:hover,details[open]{background:#1a2b31}select{padding:.28rem .8rem;font:inherit}
+summary{cursor:pointer}details{padding:.8rem;border-top:1px solid #34434a}a{color:#9bc2ff}
+.strip td,.strip th{text-align:center;padding:.5rem .38rem;line-height:1.5;font-size:.88rem}
+.strip th:first-child{position:sticky;left:0;text-align:left}
+.strip td{background:#122923;border-left:2px solid #11191f;color:#c7e9e4}
+.strip td:nth-child(2){background:#1c2634;border-right:4px solid #495a63}
+.strip td.over{background:#462c1c;color:#ffdab0}
+.strip b{padding-left:.35em;color:#ffb573}
+.strip tr:hover td{outline:1px solid #668989;outline-offset:-1px}
+details:target{border:1px solid #addecf;scroll-margin-top:.5rem}
+</style>
+<h1>播放环境对照</h1>
+<p>正式采样　<strong>{{counts}}</strong></p>
+<p>每组使用新服务端与新客户端。先核对同一份逐刻基准，每组的首轮预热单列。收包告警采用相邻标记处理间隔大于 100 ms，长帧采用间隔大于 50 ms。两类告警可能重叠。</p>
+<label>筛选环境　<select id="filter"><option value="">全部</option>{{profiles}}</select></label>
+<p>base 为原版基线，server 仅改服务端为分代 ZGC，client 仅延后客户端 G1 类卸载，shader 启用整套光影。warm 改客户端初始堆，zclient 同时改变初始堆和收集器。</p>
+<h2>按启动顺序看告警</h2>
+<p>每行是一次独立启动。点击组名查看告警详情。第一列单列预热，接着按实际顺序排列十轮测试。每格从上到下为阶段、最长帧、最大收包间隔，单位毫秒。<strong>帧</strong>与<strong>间</strong>标出越过阈值的轮次。破折号表示不测收包间隔。</p>
+<div tabindex="0" role="region" aria-label="各次启动及告警时间顺序"><table class="strip"><thead><tr><th scope="col">进程组<th scope="col">预热<th>1<th>2<th>3<th>4<th>5<th>6<th>7<th>8<th>9<th>10</tr></thead><tbody>{{strip}}</tbody></table></div>
+<h2>按阶段比较</h2>
+<div><table><thead><tr><th>环境<th>阶段<th>异常轮次<th>异常进程组<th>间隔超限<th>最长间隔 ms<th>长帧数<th>最长帧 ms<th>每轮 P99 中位 ms</tr></thead>
+<tbody>{{body}}</tbody></table></div>
+<p>本地空场与本地回放均保持联网，仅按本地时间推进录制带。两者的收包列不适用。异常进程组按独立启动次数计，同组重复播放不能增加独立样本数。零次告警只描述本次样本。</p>
+<h2>逐组复核</h2>
+<p>展开查看预检、预热及正式告警。时间窗重合提供定位线索，无法单独证明因果。<a href="isolation.json">下载完整对照数据</a></p>
+{{notes}}
+<script>
+for (const a of document.querySelectorAll(".strip a")) a.addEventListener("click",()=>{
+  const group=document.getElementById(a.hash.slice(1));
+  group.open=true;
+  group.querySelector("summary").focus({preventScroll:true});
+});
+
+document.getElementById("filter").onchange=function(){for (const r of document.querySelectorAll("[data-profile]")) r.hidden=!!this.value && r.dataset.profile!==this.value}
+</script></html>

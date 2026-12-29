@@ -1,0 +1,720 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "study",
+      "id": "left",
+      "label": "西",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 6,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 6,
+          "drives": [
+            {
+              "gain": 1.0,
+              "motion": "sway"
+            }
+          ],
+          "flex": {
+            "length": 0.51,
+            "pin": 0.08
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.0,
+              -1.22,
+              0.0
+            ],
+            [
+              -1.92,
+              -0.31,
+              0.12
+            ],
+            [
+              -2.0,
+              0.86,
+              0.06
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.043,
+                  0.27,
+                  0.34
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.17,
+                  0.68,
+                  0.62
+                ]
+              ],
+              [
+                1,
+                [
+                  0.68,
+                  0.92,
+                  0.98
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "西",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "study",
+      "id": "middle",
+      "label": "中",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 6,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 6,
+          "drives": [
+            {
+              "gain": 1.0,
+              "motion": "sway"
+            }
+          ],
+          "flex": {
+            "length": 0.51,
+            "pin": 0.08
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              -1.22,
+              0.0
+            ],
+            [
+              0.08,
+              -0.31,
+              0.12
+            ],
+            [
+              0.0,
+              0.86,
+              0.06
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.043,
+                  0.27,
+                  0.34
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.17,
+                  0.68,
+                  0.62
+                ]
+              ],
+              [
+                1,
+                [
+                  0.68,
+                  0.92,
+                  0.98
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "中",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "study",
+      "id": "right",
+      "label": "东",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 6,
+        "start_tick": 6,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 6,
+          "drives": [
+            {
+              "gain": 1.0,
+              "motion": "sway"
+            }
+          ],
+          "flex": {
+            "length": 0.51,
+            "pin": 0.08
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              2.0,
+              -1.22,
+              0.0
+            ],
+            [
+              2.08,
+              -0.31,
+              0.12
+            ],
+            [
+              2.0,
+              0.86,
+              0.06
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.043,
+                  0.27,
+                  0.34
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.17,
+                  0.68,
+                  0.62
+                ]
+              ],
+              [
+                1,
+                [
+                  0.68,
+                  0.92,
+                  0.98
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "东",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "study",
+      "id": "seed",
+      "label": "絮",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 6,
+        "start_tick": 6,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 1.0,
+            "parent": "middle",
+            "tangent": true
+          },
+          "count": 6,
+          "drives": [
+            {
+              "gain": 0.38,
+              "motion": "sway"
+            }
+          ],
+          "flex": {
+            "length": 0.51,
+            "pin": 0.08
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.21,
+              0.42,
+              -0.04
+            ],
+            [
+              0.57,
+              0.71,
+              -0.13
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.98,
+                  0.64,
+                  0.24
+                ]
+              ],
+              [
+                0.53,
+                [
+                  1.0,
+                  0.965,
+                  0.81
+                ]
+              ],
+              [
+                1,
+                [
+                  0.985,
+                  0.997,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "絮",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "groups": [
+    {
+      "id": "study",
+      "label": "风的方向",
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.23,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "id": "sync78",
+  "label": "同起同落",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "stroke_motions": [
+    {
+      "id": "sway",
+      "keys": [
+        {
+          "delta": [
+            0,
+            0,
+            0
+          ],
+          "tick": 0
+        },
+        {
+          "delta": [
+            0,
+            0,
+            0
+          ],
+          "tick": 45
+        },
+        {
+          "delta": [
+            0.98,
+            -0.41,
+            0.21
+          ],
+          "tick": 102
+        },
+        {
+          "delta": [
+            -0.31,
+            0.15,
+            0.13
+          ],
+          "tick": 147
+        },
+        {
+          "delta": [
+            0,
+            0,
+            0
+          ],
+          "tick": 193
+        }
+      ],
+      "label": "摇曳",
+      "markers": {
+        "crest": 102
+      }
+    }
+  ],
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

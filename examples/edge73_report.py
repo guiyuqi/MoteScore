@@ -146,12 +146,12 @@ def baseline(folder, fish, commands):
     return result
 
 
-def check_receipts(directory, ids, shots):
+def check_receipts(directory, ids, shots, *, exact_only=False):
     """Bind every original file to the last verified profile checkpoint."""
     checkpoint = read(directory/"checkpoint.json")
     status = read(directory/"verified.json")
     runs = {f"{k}/{v}/{phase}" for k in "ABC"[:len(ids)]
-            for v in VIEWS for phase in ("exact", "live-1")}
+            for v in VIEWS for phase in (("exact",) if exact_only else ("exact", "live-1"))}
     if (status["pending"] or status["needsRollback"] or status["verified"] != len(runs)
             or set(checkpoint["passes"]) != runs
             or not all(checkpoint[k] for k in ("timing", "avoid_save", "quiet", "compact"))
@@ -310,27 +310,42 @@ def report(folder=HOME):
     print("重复告警", clock["repeated"])
 
 
-def gallery_sha256(gallery, groups):
+def gallery_sha256(gallery, groups, shaded=None):
     """Only sign gallery files still byte-identical to the verified capture."""
-    expected = {}
+    expected, shader = {}, {}
     for group in groups:
         passes = read(gallery.parent/group["name"]/"checkpoint.json")["passes"]
+        if shaded is not None:
+            shots = shaded["shots"][group["name"]]
+            if len(set(shots)) != len(shots) or not set(shots) <= set(group["shots"]):
+                raise ValueError("光影定格没有匹配的原版画面")
+            extra = read(gallery.parent/"shader"/group["name"]/"checkpoint.json")["passes"]
         for slot, item in zip("ABC", group["ids"]):
             for view in VIEWS:
                 source_files = passes[f"{slot}/{view}/exact"]["files"]
                 for tick in group["shots"]:
                     file = f"{tick:04}.png"
                     expected[gallery/group["folder"]/item["id"]/view/file] = source_files[file]
-    files = sorted(gallery.rglob("*.png"))
-    if set(files) != expected.keys():
+                if shaded is not None:
+                    source_files = extra[f"{slot}/{view}/exact"]["files"]
+                    for tick in shots:
+                        file = f"{tick:04}.png"
+                        shader[gallery/"shaded"/item["id"]/view/file] = source_files[file]
+    if set(gallery.rglob("*.png")) != expected.keys() | shader.keys():
         raise ValueError("画廊含未列入计划的 PNG 或缺少原始画面")
-    combined = sha256()
-    for path in files:
-        checksum = digest(path)
-        if checksum != expected[path]:
-            raise ValueError(f"{path} 与首采原图不同")
-        combined.update(f"{path.relative_to(gallery).as_posix()}/{checksum}\n".encode("utf-8"))
-    return combined.hexdigest()
+
+    def signed(files):
+        combined = sha256()
+        for path in sorted(files):
+            checksum = digest(path)
+            if checksum != files[path]:
+                raise ValueError(f"{path} 与首采原图不同")
+            combined.update(f"{path.relative_to(gallery).as_posix()}/{checksum}\n".encode("utf-8"))
+        return combined.hexdigest()
+
+    if shaded is not None and (len(shader) != shaded["images"] or signed(shader) != shaded["sha256"]):
+        raise ValueError("光影定格与采集摘要不一致")
+    return signed(expected)
 
 
 def ledger(folder):

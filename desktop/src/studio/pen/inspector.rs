@@ -642,6 +642,14 @@ impl Panel {
         let old = s.clone();
         let linked = s.bind.as_ref().is_some_and(|b| b.master.is_some());
         match self.page {
+            Page::Motion => {
+                if self.mode == Mode::Edit {
+                    self.motion.inspect(app, ui, &s, duration);
+                } else {
+                    ui.small("先画一笔，再选「编辑已有」绑定共享动作。");
+                }
+                return;
+            }
             Page::Link => {
                 if links::inspect(self, app, ui, &mut s, duration) {
                     return;

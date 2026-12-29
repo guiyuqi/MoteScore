@@ -44,6 +44,8 @@ pub struct Bind {
     pub tangent: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub release: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cue: Option<ReleaseCue>,
     pub inherit: f64,
     pub gravity: Vec3,
     pub spin: f64,
@@ -60,6 +62,7 @@ impl Default for Bind {
             scale: 1.,
             tangent: true,
             release: None,
+            cue: None,
             inherit: 1.,
             gravity: [0., -0.001, 0.],
             spin: 0.,
@@ -95,6 +98,7 @@ impl Stroke {
                     && (0.0..=2.).contains(&b.inherit)
                     && b.offset.iter().all(|v| v.abs() <= 1024.)
                     && b.gravity.iter().all(|v| v.abs() <= 1.)
+                    && (b.release.is_none() || b.cue.is_none())
                     && b.release.is_none_or(|t| t < d),
                 "挂接位置、缩放、角度、离枝时间或速度无效"
             );
@@ -112,41 +116,48 @@ impl Stroke {
     }
 }
 const N: usize = 32;
+pub(super) fn curve(keys: &[Bend], t: f64, rebound: f64, gain: f64) -> Vec3 {
+    let i = keys.partition_point(|k| k.tick as f64 <= t);
+    if i == 0 {
+        return [0.; 3];
+    }
+    let a = &keys[i - 1];
+    let Some(b) = keys.get(i) else {
+        return mul(a.delta, gain);
+    };
+    let u = (t - a.tick as f64) / (b.tick - a.tick) as f64;
+    let ease = u * u * (3. - 2. * u);
+    let swing =
+        rebound * 0.65 * libm::sin(std::f64::consts::PI * u).powi(2) * libm::sin(TAU * (u - 0.5));
+    lerp(mul(a.delta, gain), mul(b.delta, gain), ease + swing)
+}
 impl Flex {
     /// The authored key time is the tip time. Sections nearer the pinned root lead it.
     pub fn value(&self, t: f64) -> Vec3 {
-        let i = self.keys.partition_point(|k| k.tick as f64 <= t);
-        if i == 0 {
-            return [0.; 3];
-        }
-        let a = &self.keys[i - 1];
-        let Some(b) = self.keys.get(i) else {
-            return a.delta;
-        };
-        let u = (t - a.tick as f64) / (b.tick - a.tick) as f64;
-        let ease = u * u * (3. - 2. * u);
-        let swing = self.rebound
-            * 0.65
-            * libm::sin(std::f64::consts::PI * u).powi(2)
-            * libm::sin(TAU * (u - 0.5));
-        lerp(a.delta, b.delta, ease + swing)
+        curve(&self.keys, t, self.rebound, 1.)
     }
     pub fn set(&mut self, tick: u32, delta: Vec3) {
-        let i = self.keys.partition_point(|k| k.tick < tick);
-        if self.keys.get(i).is_some_and(|k| k.tick == tick) {
-            self.keys[i].delta = delta;
-        } else {
-            self.keys.insert(i, Bend { tick, delta })
-        }
+        motion::set_key(&mut self.keys, tick, delta);
     }
-    fn frame(&self, rest: &[Vec3; N + 1], t: u32) -> [Vec3; N + 1] {
+    fn frame(
+        &self,
+        rest: &[Vec3; N + 1],
+        t: u32,
+        sample: &mut impl FnMut(u32, f64, f64, Vec3) -> Result<Vec3>,
+    ) -> Result<[Vec3; N + 1]> {
         let mut result = [[0.; 3]; N + 1];
         let mut prev = [0.; 3];
         for i in 1..=N {
             let u = i as f64 / N as f64;
+            let time = t as f64 + (1. - u) * self.delay as f64;
+            let arc = self.pin + u * (1. - self.pin);
             let target = mul(
-                self.value(t as f64 + (1. - u) * self.delay as f64),
+                add(self.value(time), sample(t, arc, time, rest[i])?),
                 self.weight * u * u,
+            );
+            ensure!(
+                target.iter().all(|x| x.is_finite() && x.abs() <= 16384.),
+                "动作位移超出可用范围，请降低权重或检查图层缩放"
             );
             let step = sub(rest[i], rest[i - 1]);
             let displaced = add(step, sub(target, prev));
@@ -161,7 +172,7 @@ impl Flex {
             );
             prev = target;
         }
-        result
+        Ok(result)
     }
 }
 pub(super) struct Field {
@@ -169,12 +180,22 @@ pub(super) struct Field {
     frames: Vec<[Vec3; N + 1]>,
 }
 impl Field {
-    pub(super) fn new(f: &Flex, path: &Path, range: std::ops::Range<u32>) -> Self {
+    pub(super) fn new(f: &Flex, path: &Path, range: std::ops::Range<u32>) -> Result<Self> {
+        Self::solve(f, path, range, |_, _, _, _| Ok([0.; 3]))
+    }
+    pub(super) fn solve(
+        f: &Flex,
+        path: &Path,
+        range: std::ops::Range<u32>,
+        mut sample: impl FnMut(u32, f64, f64, Vec3) -> Result<Vec3>,
+    ) -> Result<Self> {
         let rest = std::array::from_fn(|i| path.at(f.pin + (1. - f.pin) * i as f64 / N as f64));
-        Self {
+        Ok(Self {
             pin: f.pin,
-            frames: range.map(|t| f.frame(&rest, t)).collect(),
-        }
+            frames: range
+                .map(|t| f.frame(&rest, t, &mut sample))
+                .collect::<Result<Vec<_>>>()?,
+        })
     }
     pub(super) fn at(&self, t: usize, s: f64) -> Vec3 {
         let u = ((s - self.pin) / (1. - self.pin)).clamp(0., 1.) * N as f64;
@@ -207,7 +228,101 @@ impl Baked {
         }
     }
 }
+/// A pose at the first copy, before emission thinning. The tip displacement
+/// excludes translation/rotation of the whole plant and motion of its parent.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct StrokePose {
+    pub tick: u32,
+    pub root: Vec3,
+    pub tip: Vec3,
+    pub rest_tip: Vec3,
+    pub bend: f64,
+}
+
 impl crate::effect::Effect {
+    /// Read several frames from an already solved stroke. No per-particle work
+    /// and no rescanning the entire layer list at each marker.
+    pub fn stroke_trace(&self, id: &str, ticks: &[u32]) -> Option<Vec<StrokePose>> {
+        if ticks.len() > 4096 || ticks.iter().any(|&t| t >= self.duration) {
+            return None;
+        }
+        let layer = self.emitters.iter().find(|e| e.id == id)?;
+        let pen = layer.geometry.stroke.as_ref()?;
+        if !pen.frames.is_empty() {
+            return None;
+        }
+        let rest = pen.path.at(1.);
+        Some(
+            ticks
+                .iter()
+                .map(|&t| {
+                    let map =
+                        crate::effect::kinematics::world(layer, &self.parents, &self.offsets, 0, t)
+                            .0;
+                    let root = map.point(pen.anchor(t, 0.));
+                    let tip = map.point(pen.anchor(t, 1.));
+                    let rest_tip = map.point(rest);
+                    StrokePose {
+                        tick: t,
+                        root,
+                        tip,
+                        rest_tip,
+                        bend: distance(tip, rest_tip),
+                    }
+                })
+                .collect(),
+        )
+    }
+
+    /// Equally spaced in rest arc, in the layer's local coordinates. This uses
+    /// resolved master geometry and the compiled field, even between emissions.
+    pub fn stroke_line(&self, id: &str, tick: u32, count: usize) -> Option<Vec<Vec3>> {
+        if tick >= self.duration || !(2..=16384).contains(&count) {
+            return None;
+        }
+        let pen = self
+            .emitters
+            .iter()
+            .find(|e| e.id == id)?
+            .geometry
+            .stroke
+            .as_ref()?;
+        if !pen.frames.is_empty() {
+            return None;
+        }
+        Some(
+            (0..count)
+                .map(|i| pen.anchor(tick, i as f64 / (count - 1) as f64))
+                .collect(),
+        )
+    }
+
+    /// Last attached tick after named markers, instance timing and wind have been solved.
+    pub fn stroke_release(&self, id: &str) -> Option<u32> {
+        self.attachments
+            .iter()
+            .find(|(key, _)| key == id)?
+            .1
+            .release
+    }
+    /// Undeformed world position used to evaluate a drive's spatial clock.
+    pub fn stroke_rest(&self, id: &str, tick: u32, arc: f64) -> Option<Vec3> {
+        if tick >= self.duration || !(0.0..=1.).contains(&arc) {
+            return None;
+        }
+        let pen = self
+            .emitters
+            .iter()
+            .find(|e| e.id == id)?
+            .geometry
+            .stroke
+            .as_ref()?;
+        if !pen.frames.is_empty() {
+            return None;
+        }
+        Some(self.layer_map(id, tick)?.point(pen.path.at(arc)))
+    }
+
     /// Geometric socket before any sampling, including the effect's motion.
     pub fn stroke_anchor(&self, id: &str, tick: u32, arc: f64) -> Option<Vec3> {
         if tick >= self.duration || !(0.0..=1.).contains(&arc) {
@@ -227,7 +342,11 @@ impl crate::effect::Effect {
     }
 }
 pub(in crate::effect) type Links = Vec<(String, Bind)>;
-pub(in crate::effect) fn resolve(layers: &mut [Emitter], duration: u32) -> Result<Links> {
+pub(in crate::effect) fn resolve(
+    layers: &mut [Emitter],
+    duration: u32,
+    gestures: &mut motion::Bank<'_>,
+) -> Result<Links> {
     let mut pens = BTreeMap::new();
     let mut pending = BTreeMap::new();
     let mut cost = 0usize;
@@ -237,8 +356,10 @@ pub(in crate::effect) fn resolve(layers: &mut [Emitter], duration: u32) -> Resul
         {
             let pen: Stroke = serde_json::from_value(settings.clone())?;
             pen.validate(duration)?;
+            gestures.register(&e.id, &pen, duration)?;
             cost += duration as usize
-                * (usize::from(pen.flex.is_some()) * 4 + usize::from(pen.bind.is_some()));
+                * (usize::from(pen.flex.is_some() || !pen.drives.is_empty()) * 4
+                    + usize::from(pen.bind.is_some()));
             ensure!(cost <= 600_000, "柔性与挂接缓存超限，请减少时长或关联数量");
             if let Some(b) = &pen.bind {
                 pending.insert(e.id.clone(), (i, b.clone()));
@@ -313,11 +434,20 @@ fn turn(a: Vec3, b: Vec3) -> LayerMap {
 pub(in crate::effect) fn install(
     layers: &mut Vec<EmitterIR>,
     parents: &Parents,
-    links: &Links,
+    links: &mut Links,
     d: u32,
+    gestures: &motion::Bank<'_>,
+    offsets: &[Vec3],
 ) -> Result<()> {
     let mut hidden = HashSet::new();
+    // Solve a parent in world space before reading its animated sockets.
+    for layer in layers.iter_mut() {
+        if !links.iter().any(|(id, _)| id == &layer.id) {
+            gestures.bake(layer, parents, offsets, d)?;
+        }
+    }
     for (id, b) in links {
+        let id = &*id;
         let Some(i) = layers.iter().position(|e| e.id == *id) else {
             continue;
         };
@@ -357,6 +487,11 @@ pub(in crate::effect) fn install(
                 orientation.compose(rot),
             ));
         }
+        if let Some(cue) = &b.cue {
+            b.release = gestures.release(id, cue, &frames, offsets);
+        }
+        let release = b.release.unwrap_or(d - 1);
+        frames.truncate(release as usize + 1);
         let (last, orient) = frames[release as usize];
         let v = mul(
             sub(
@@ -365,12 +500,26 @@ pub(in crate::effect) fn install(
             ),
             b.inherit,
         );
+        let mut drift = [0.; 3];
+        let mut velocity = [0.; 3];
         for t in release + 1..d {
             let age = (t - release) as f64;
-            frames.push((
-                last.shift(add(mul(v, age), mul(b.gravity, 0.5 * age * age))),
-                orient,
-            ));
+            let base = add(mul(v, age), mul(b.gravity, 0.5 * age * age));
+            if let Some(c) = &b.cue
+                && c.drift > 0.
+            {
+                let prev = (t - 1) as usize;
+                let p = add(
+                    frames[prev].0.point([0.; 3]),
+                    offsets.get(prev).copied().unwrap_or_default(),
+                );
+                let acc = gestures.acceleration(id, c, t - 1, p);
+                drift = add(drift, add(velocity, mul(acc, 0.5)));
+                velocity = add(velocity, acc);
+            }
+            let delta = add(base, drift);
+            ensure!(delta.iter().all(|x| x.is_finite()), "离枝位移超出范围");
+            frames.push((last.shift(delta), orient));
         }
         let layer = &mut layers[i];
         let pen = layer.geometry.stroke.as_mut().context("请挂接笔触图层")?;
@@ -383,6 +532,7 @@ pub(in crate::effect) fn install(
             *base = m.shift(mul(m.vector(pen.anchor(t as u32, 0.)), -1.));
         }
         layer.placement.bound = frames;
+        gestures.bake(layer, parents, offsets, d)?;
     }
     layers.retain(|e| !hidden.contains(&e.id));
     Ok(())

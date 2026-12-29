@@ -3,18 +3,44 @@ param([Parameter(Mandatory=$true)][string]$Source)
 $ErrorActionPreference = 'Stop'
 $spec = Get-Content -LiteralPath "$Source\launch.json" -Encoding UTF8 -Raw | ConvertFrom-Json
 $game = Join-Path $env:LOCALAPPDATA "MCFX-Observer\$($spec.version)"
+$ordinary = $game
+if ($spec.isolated) {
+    if (!$spec.experiment) { throw 'Missing isolated experiment' }
+    $game = "$ordinary-isolate"
+}
 $other = "$game-complementary"
 $credentials = $Source
 if ($spec.shaders) {
     $other, $game = $game, $other
     $credentials = Join-Path $Source 'complementary'
 }
-if ((Test-Path "$other\observer.pid") -and (Get-Process -Id ([int](Get-Content "$other\observer.pid")) -ErrorAction SilentlyContinue)) {
-    throw 'Close the other Observer profile before switching renderers'
+foreach ($profileDir in @($ordinary,"$ordinary-complementary","$ordinary-isolate","$ordinary-isolate-complementary")) {
+    if ($profileDir -ne $game -and (Test-Path "$profileDir\observer.pid") -and
+        (Get-Process -Id ([int](Get-Content "$profileDir\observer.pid")) -ErrorAction SilentlyContinue)) {
+        throw 'Close the other Observer profile before switching renderers'
+    }
 }
 $java = (Get-Command javaw.exe).Source
 if ((Test-Path "$game\observer.pid") -and (Get-Process -Id ([int](Get-Content "$game\observer.pid")) -ErrorAction SilentlyContinue)) {
     throw "Observer is already running. See $game\logs\latest.log"
+}
+if ($spec.isolated) {
+    foreach ($folder in @($game,"$game\mods","$game\config","$game\shaderpacks","$game\options.txt")) {
+        if ((Test-Path -LiteralPath $folder) -and ((Get-Item -LiteralPath $folder).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Isolated Observer does not use linked inputs'
+        }
+    }
+    $allowed = @($spec.mods | ForEach-Object { $_.name }) + @($spec.shaders | Where-Object { $_ } | ForEach-Object { $_.name })
+    foreach ($sub in @('mods','config','shaderpacks')) {
+        if (Test-Path -LiteralPath "$game\$sub") {
+            foreach ($item in Get-ChildItem -Force -LiteralPath "$game\$sub") {
+                if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                    ($sub -eq 'mods' -and $allowed -cnotcontains $item.Name)) {
+                    throw 'Unexpected mod or link in isolated Observer'
+                }
+            }
+        }
+    }
 }
 New-Item -ItemType Directory -Force -Path "$game\mods","$game\config" | Out-Null
 foreach ($file in $spec.mods) {
@@ -40,7 +66,7 @@ if ($spec.shaders) {
 }
 Copy-Item -LiteralPath "$credentials\mcinspector.json" -Destination "$game\config"
 Copy-Item -LiteralPath "$credentials\mcfx-observer.token" -Destination "$game\config"
-if (!(Test-Path "$game\options.txt")) { Copy-Item -LiteralPath "$Source\options.txt" -Destination $game }
+if ($spec.isolated -or !(Test-Path "$game\options.txt")) { Copy-Item -Force -LiteralPath "$Source\options.txt" -Destination $game }
 # Keep the dedicated observer at the same frame cap during unattended runs.
 $options = [IO.File]::ReadAllLines("$game\options.txt") | Where-Object { $_ -notmatch '^(inactivityFpsLimit|maxFps):' }
 [IO.File]::WriteAllLines("$game\options.txt", ($options + @('inactivityFpsLimit:"minimized"','maxFps:120')))

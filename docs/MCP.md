@@ -1,6 +1,59 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.77.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.78.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.78 用 Agent 试一阵风
+
+先在只读模式打开示例工程。用 `motion_read` 查看第 142 刻三根苇的受风程度。`world_arc` 是包含组变换和挂点的九个弧长位置。`tip_samples` 给出各动作在梢点的源时刻、传播偏移、遮罩、覆盖率和约束前的位移。`release_tick` 表示最后一刻保持挂接。离枝条件没达到时，`cue_unreached` 为真。这些值来自几何求解，画面仍需在游戏里确认。
+
+```json
+{"name":"motion_read","arguments":{"id":"snow78","tick":142,"trace":{"layer":"rush","ticks":[83,108,142,169,199]}}}
+```
+
+`trace` 可选，传一笔的图层 ID 和 1 至 32 个不重复的刻，按请求顺序返回根点、梢点、未弯曲的梢点与弯曲距离。试算和预览时也可以这样比较动作。
+
+下面的候选将峰值推迟 8 刻，中心在第 170 刻移到新位置，并减弱一根苇梢受到的风。`tools/call` 中替换 `revision` 为上一步的值。也可预览 Studio 的未保存草稿，把 `id` 和 `revision` 一起换成复制来的 `draft` 对象。
+
+```json
+{"name":"motion_edit","arguments":{"id":"snow78","revision":"原稿修订号","tick":150,"edits":[
+  {"op":"key","motion":"breeze","from":142,"tick":150,"delta":[1.17,-0.41,-0.26]},
+  {"op":"origin","motion":"breeze","tick":170,"point":[0.25,3.4,0.1]},
+  {"op":"mask","layer":"bank","motion":"breeze","arc":0.92,"weight":0.55,"radius":0.16}
+]}}
+```
+
+```json
+{"name":"motion_preview","arguments":{"proposal":"motion_edit 返回的编号","tick":150,"include_document":true}}
+```
+
+检查 `affected`、`motion_review`、`metrics` 和 `blocked`。再用 `viewport_capture` 看同一候选的画面。单次试算的 `affected` 包括受影响的子笔触，逐层负载详情最多 16 层，超出时 `metrics_truncated` 为真。总预算始终计算整件作品。继续试验时可把父候选的 `proposal` 传给 `motion_edit`，更换分支后需要重新预览。传入的 `id`、`proposal`、`draft`、`document` 四选一。
+
+多笔作品用 `id` 取景时需要明确给出 `emitters`。下面两次均选择九笔、使用同一相机和相同余辉窗口，第二次替换 `proposal` 即可。返回的是离线投影，无法代替原版或光影实测。
+
+```json
+{"name":"viewport_capture","arguments":{"id":"snow78","emitters":["rush","bank","pool","edge","slip","snow","ice","glint","fluff"],"tick":150,"camera":0,"history_ticks":6}}
+```
+
+```json
+{"name":"viewport_capture","arguments":{"proposal":"motion_edit 返回的编号","emitters":["rush","bank","pool","edge","slip","snow","ice","glint","fluff"],"tick":150,"camera":0,"history_ticks":6}}
+```
+
+用随附工程演练这组调用，`fluff` 的最后挂接刻应当从 133 变为 141。峰值、发射总量和文件修订号可以在提交前单独复核。试算本身不会修改工程。
+
+| `edits` 中的操作 | 输入和作用 |
+| --- | --- |
+| `put`、`remove` | 传完整 `clip` 新建或替换，按 `motion` 删除不再引用的动作 |
+| `extract` | 传 `layer` 和新 `motion`。`matching` 同时提取严格成比例的曲线，`link_releases` 把固定刻改成相对标记 |
+| `key`、`delete_key`、`marker` | 传 `motion` 和 `tick`。`key` 另传 `delta`，可用 `from` 移动已有帧和标记。`marker` 另传 `name`，省略 `tick` 则删除标记 |
+| `switch`、`field`、`origin` | 传 `motion`。调整 `enabled` 或 `solo`，用完整 `field` 设置风场，省略时移除。`origin` 用 `tick` 和作品坐标 `point` 记录中心 |
+| `bind`、`unbind`、`mask` | 传 `layer`。`bind` 以完整 `drive` 替换这一笔的参与参数。解绑与绘制使用 `motion`，绘制另传 `arc`、`radius`、`weight` |
+| `release`、`local` | 传 `layer`。已有挂点才能用 `cue` 或固定 `tick`，两者都不传时保持挂接。`local` 用完整 `flex` 替换本笔修正，省略时清空 |
+
+每批 1 至 128 步，整批检查引用和参数。`edits` 的 `bind`、`field`、`put` 和 `local` 都是完整替换，局部修改时先读当前值。`schema_get` 的 `kind` 选 `pattern` 可看作品格式，选 `gesture` 可看工程动作格式。`motion_library` 不传参数列出动作 ID，传 `id` 得到 `clip` 和资产修订号。导入时给副本分配新 ID，再用 `put` 与 `bind`。
+
+Studio 草稿和内联文档只在内存里试验。草稿即使显示 `eligible=false` 也能在预算允许时生成 `studio_patch`。把它粘回同一窗口，点「预览候选」，检查参数和画面，再点「采纳动作候选」。Ctrl+Z 可撤销。补丁仅允许修改共享动作、参与参数、局部柔性、已有挂点的离枝条件以及节奏字段。
+
+对已保存的作品，只有开启写入的服务可在作者确认后使用 `motion_apply`。必须传入同一会话已预览的 `proposal`、对应原稿的 `revision` 和 `approve=true`。预算超限、原稿或依赖变化都会拒绝。`motion_undo` 传上次返回的 `undo` 和新 `revision` 还原保存前的原始字节。保存后仍需重新构建。`motion_store` 只写工程动作资产，传 `clip` 和 `revision`，首次为 `new`，后续使用 `motion_library` 返回的资产修订号。它不会改动已导入的副本，也不在作品撤销历史里。
 
 ## 0.77 按机位和时刻定向复测
 
@@ -466,12 +519,16 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 读取 `scene_get` 后，编辑 `cues` 和各片段 `link` 时同时更新 `start`。它必须等于事件的 `tick` 加相对 `offset`，关联片段不能再设独立的 `window`。片段 `quality_keys` 按单次片段内的 `tick` 严格递增，`quality: null` 恢复基础画质。用 `scene_plan` 校验草稿，再用 `scene_frame` 比较节点前后。`resonance` 的地阵和星翼分别在片段内 35 t 和 22 t 切换，对应同一全局时刻。实机采样在 Studio 或本机 CLI 显式启动，内置 MCP 不执行外部命令。
 
-## 三十个内置只读工具
+## 三十四个内置只读工具
 
 | 默认工具 | 输入与返回 |
 |---|---|
 | `project_list` | 空对象。返回工程、命名空间、版本、Pattern、场景、飞行和战斗 ID 列表、写权限 |
-| `schema_get` | `kind` 取 `pattern`、`scene`、`battle`、`flight`、`skill`、`style` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
+| `schema_get` | `kind` 取 `pattern`、`gesture`、`scene`、`battle`、`flight`、`skill`、`style` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
+| `motion_read` | 读共享动作、参与笔触、空间取样和离枝时刻 |
+| `motion_edit` | 在内存中批量试验动作，返回影响范围与预算 |
+| `motion_preview` | 复核候选、逐层姿态和指定刻的发射点，草稿可返回 Studio 补丁 |
+| `motion_library` | 列举工程中的动作或读取指定 ID 的资产和修订号 |
 | `selection_read` | 查看草稿选中层、复制时刻、机位和可编辑参数 |
 | `viewport_capture` | 获取指定刻的近景投影 PNG 和可见点数 |
 | `contour_analyze` | 查看运动与屏幕缺口，建议需要复核的时间和弧段 |
@@ -509,8 +566,9 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 ## 授权编辑
 
-在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加六个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
+在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加九个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
 
+- `motion_apply` 和 `motion_undo` 采纳或撤销已预览的动作方案。`motion_store` 将完整动作写入工程库。
 - `cadence_apply` 和 `cadence_undo` 用于采纳与撤销当前会话里的节奏方案。
 - `pattern_put` 和 `scene_put` 接收完整的 `document` 与 `revision`。新建传 `"new"` 并使用未占用的 ID，更新需传对应 get 工具返回的原文件 SHA-256。单效果预算文件保持不变。场景中的各个 `effect` 必须已经保存在同一工程。
 - `project_build` 接收空对象。它重建工程中受 MCFX 管理的函数、清单与加载和每 tick 的标签，再检查结果。它不会安装到游戏或执行服务器命令。

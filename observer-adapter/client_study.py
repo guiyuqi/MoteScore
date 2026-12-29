@@ -103,6 +103,14 @@ def graceful_stop():
             signal.signal(sig, handler)
 
 
+def treatment_for(mode):
+    if mode in ("idle-record", "idle"):
+        return 0, "record" if mode == "idle-record" else "local"
+    if mode not in ("warmup", *MODES):
+        raise ValueError("未知的客户端处理模式")
+    return int(mode != "blank"), mode if mode in ("local", "record", "receive") else None
+
+
 def measure(out, plan, deployment, builds, check_stop):
     view, aim, length = plan["view"], plan["aim"], plan["length"]
     review.connect(view, aim)
@@ -127,21 +135,22 @@ def measure(out, plan, deployment, builds, check_stop):
     dimensions = None
     for n, mode in enumerate(["warmup", *plan["sequence"]]):
         check_stop()
-        i = int(mode != "blank")
+        i, treatment = treatment_for(mode)
         path, info = builds[i]
         receipt = deployment.select(path, info)
         if receipt["reloaded"] or receipt["changed"]:
             raise RuntimeError("播放中出现重载或部署变化")
         dest = out/f"live-{n:03}"
-        treatment = mode if mode in ("local", "record", "receive") else None
         data = sampling.capture_pass(view, aim, info, [], length, dest, True, treatment=treatment)
-        if mode != "local":
+        if treatment != "local":
             residency.annotate(data, receipt, dest)
         dimensions = dimensions or (data["width"], data["height"])
         if dimensions != (data["width"], data["height"]):
             raise ValueError("分辨率变化")
-        result = check(data, mode, oracle[i])
-        incidents.record(dest, data, mode, info["sha256"])
+        result = check(data, treatment or mode, oracle[i])
+        if i == 0 and any(s["alive"] for s in data["samples"]):
+            raise ValueError("空场基准出现非预期粒子")
+        incidents.record(dest, data, treatment or mode, info["sha256"])
         checkpoint.save(dest/"checked.json", dict(mode=mode, source=info["sha256"],
             raw=checkpoint.sha(dest/"raw.json"), stats=result))
         server.progress(f'{n}/{len(plan["sequence"])} {mode} {result["count"]} 帧，'
@@ -211,6 +220,9 @@ def session(root, plan, check_stop):
                 checkpoint.save(out/"startup.json", vm)
                 with client.visible_observer(), presentation.monitor(vm, out, server.progress) as display:
                     measure(out, plan, deployment, builds, check_stop)
+                    if plan.get("protocol") == "isolation-1":
+                        import isolation
+                        checkpoint.save(out/"renderer.json", isolation.renderer(vm, plan["render"]))
             finally:
                 cj.archive(vm, out)
             checkpoint.save(root/f"ok-{i:02}.json", dict(session=folder.name,

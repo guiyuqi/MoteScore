@@ -4,13 +4,27 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.77.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.78.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.77.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.78.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.78 · 共享动作与空间风场
+
+打开「同起同落」，把第 102 刻的标记拖到第 112 刻，观察三株草如何同时改节奏。再切到「风过草低」，这一次，风先吹到最左边的草梢。选「借风而去」，看一小簇絮在风力达到阈值后离开。
+
+「墨境 · 芦雪」将一条动作分给三茎、两叶、三穗和一簇白絮。用「一穗」练习更简洁的构图。旧作「风竹」提供原版、提取共享动作和加入空间风场三个版本。共享动作、单笔修正和风场路径可以在时间轴上分别修改。Agent 也能试算动作并交回 Studio 预览。
+
+[动作编辑](docs/MOTION.md) · [八件作品](examples/SNOW78.md) · [芦雪原版与光影](dist/studies/snow78/gallery/index.html) · [MCP 动作编辑](docs/MCP.md) · [安装独立画廊](docs/DISTRIBUTION.md)
+
+「芦雪」与三个风竹版本每刻最多 45 条、全程 9,138 条。「一穗」每刻最多 12 条、全程 2,022 条。原版 32 轮实时播放均未触发间隔或长帧告警。「芦雪」实测同时在场最多 501 颗，超过预算 488。[八件作品的实测峰值和余量试算](examples/SNOW78.md) · [0.78 实机与宿主记录](docs/playback-0780.json)
+
+## 0.77.1 · 播放稳定性与运行环境隔离
+
+在独立世界和专用客户端中对照本地空场、零粒子计时、只收包、回放和正常播放。每次换配置都启动新的双端 JVM。Studio 的预算页可读取逐轮记录，预热与中断试验单列。详细步骤见[运行环境对照](docs/ISOLATION.md)。
 
 ## 0.77 · 笔触关联与柔性动画
 

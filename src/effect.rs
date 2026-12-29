@@ -61,6 +61,8 @@ struct Document {
     timeline: Timeline,
     motion: Option<motion::Motion>,
     #[serde(default)]
+    stroke_motions: Vec<stroke::StrokeMotion>,
+    #[serde(default)]
     transform: Transform,
     #[serde(default)]
     pivot: Vec3,
@@ -621,7 +623,9 @@ impl Effect {
                 );
             }
         }
-        let links = stroke::flex::resolve(&mut doc.emitters, duration)?;
+        let motion_assets = std::mem::take(&mut doc.stroke_motions);
+        let mut gestures = stroke::motion::Bank::new(&motion_assets)?;
+        let mut links = stroke::flex::resolve(&mut doc.emitters, duration, &mut gestures)?;
         let mut mounted = std::collections::HashMap::new();
         let mut rig_work = 80_000_000usize;
         let mut rig_samples = 1_000_000usize;
@@ -760,7 +764,14 @@ impl Effect {
                 emitters.push(emitter);
             }
         }
-        stroke::flex::install(&mut emitters, &parents, &links, duration)?;
+        stroke::flex::install(
+            &mut emitters,
+            &parents,
+            &mut links,
+            duration,
+            &gestures,
+            &offsets,
+        )?;
         for (i, emitter) in emitters.iter_mut().enumerate() {
             let follow = mounted.remove(&emitter.id);
             emitter

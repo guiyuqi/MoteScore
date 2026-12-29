@@ -4,7 +4,7 @@ use super::*;
 use egui::DragValue;
 use mcfx::effect::stroke::{Bind, Flex};
 
-fn xyz(ui: &mut Ui, name: &str, p: &mut Point, speed: f64, limit: f64) {
+pub(super) fn xyz(ui: &mut Ui, name: &str, p: &mut Point, speed: f64, limit: f64) {
     ui.label(name);
     ui.horizontal_wrapped(|ui| {
         for (x, axis) in p.iter_mut().zip(["X", "Y", "Z"]) {
@@ -167,9 +167,24 @@ pub(super) fn inspect(
                 }
             });
         });
-        let mut release = b.release.is_some();
-        if hit(ui.checkbox(&mut release, "离枝动画"), "离枝动画") {
-            b.release = release.then_some(tick);
+        if let Some(c) = &b.cue {
+            let at = app
+                .effect
+                .stroke_release(app.doc["emitters"][i]["id"].as_str().unwrap_or_default());
+            ui.small(format!(
+                "由「动作 · 本笔」的 {} 控制离枝 · {}",
+                c.motion,
+                at.map_or("未触发".to_string(), |t| format!("t{t}"))
+            ));
+            if button(ui, "改为固定离枝刻") {
+                b.release = Some(at.unwrap_or(tick));
+                b.cue = None;
+            }
+        } else {
+            let mut release = b.release.is_some();
+            if hit(ui.checkbox(&mut release, "离枝动画"), "离枝动画") {
+                b.release = release.then_some(tick);
+            }
         }
         if let Some(t) = &mut b.release {
             ui.horizontal(|ui| {
@@ -181,6 +196,8 @@ pub(super) fn inspect(
                     app.jump(*t)
                 }
             });
+        }
+        if b.cue.is_some() || b.release.is_some() {
             inspector::scalar(ui, "继承速度", &mut b.inherit, 0.0..=2.);
             ui.add(
                 DragValue::new(&mut b.spin)

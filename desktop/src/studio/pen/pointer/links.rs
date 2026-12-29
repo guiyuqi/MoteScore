@@ -6,14 +6,14 @@ pub(super) fn start(
     s: &Stroke,
     t: u32,
     mods: egui::Modifiers,
-    pos: impl Fn(Point) -> Pos2,
+    line: Vec<Pos2>,
     mouse: Pos2,
 ) -> Option<Action> {
     if s.rig.is_some() {
         return None;
     }
-    let line: Vec<_> = s.centerline_at(t, 96).into_iter().map(pos).collect();
-    if mouse.distance(line[0]) <= 12. || (mods.alt && nearest(&line, mouse)?.2 <= 12.) {
+    let root = *line.first()?;
+    if mouse.distance(root) <= 12. || (mods.alt && nearest(&line, mouse)?.2 <= 12.) {
         return Some(Action::Socket {
             copy: mods.alt,
             cursor: mouse,
@@ -31,10 +31,15 @@ pub(super) fn start(
         None
     }
 }
-fn project_arc(app: &Studio, rect: Rect, id: &str, t: u32) -> Vec<Pos2> {
-    (0..=96)
-        .filter_map(|i| app.effect.stroke_anchor(id, t, i as f64 / 96.))
-        .map(|p| app.camera.project(rect, f32x(p)).0)
+pub(super) fn project_arc(app: &Studio, rect: Rect, id: &str, t: u32) -> Vec<Pos2> {
+    let Some(pts) = app.effect.stroke_line(id, t, 97) else {
+        return vec![];
+    };
+    let Some(map) = app.effect.layer_map(id, t) else {
+        return vec![];
+    };
+    pts.into_iter()
+        .map(|p| project(app.camera, rect, map, p))
         .collect()
 }
 fn snap(app: &Studio, rect: Rect, pos: Pos2) -> Option<(String, f64, Pos2)> {
@@ -107,7 +112,7 @@ pub(super) fn paint(app: &Studio, rect: Rect, p: &Painter) {
             let pos = app.camera.project(rect, f32x(q)).0;
             p.circle_stroke(pos, 9., (1., GOLD));
         }
-        if let Some(t) = b.release {
+        if let Some(t) = app.effect.stroke_release(id) {
             l(
                 (t..(t + 80).min(app.effect_duration()))
                     .filter_map(|k| app.effect.stroke_anchor(id, k, 0.))
@@ -120,11 +125,15 @@ pub(super) fn paint(app: &Studio, rect: Rect, p: &Painter) {
     for t in [app.tick.saturating_sub(6), app.tick + 6] {
         l(project_arc(app, rect, id, t), MINT.gamma_multiply(0.26));
     }
-    let line: Vec<_> = stroke
-        .centerline_at(app.tick, 96)
-        .into_iter()
-        .map(|x| project(app.camera, rect, map, x))
-        .collect();
+    let line: Vec<_> = if !s.drives.is_empty() {
+        project_arc(app, rect, id, app.tick)
+    } else {
+        stroke
+            .centerline_at(app.tick, 96)
+            .into_iter()
+            .map(|x| project(app.camera, rect, map, x))
+            .collect()
+    };
     if let (Some(&a), Some(&b)) = (line.first(), line.last()) {
         l(line, MINT);
         p.circle_filled(a, 5., GOLD);

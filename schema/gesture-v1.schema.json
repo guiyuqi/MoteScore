@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mc-particle-engine:gesture-v1",
+  "title": "MoteScore · Shared stroke motion snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "motion"],
+  "properties": {
+    "format": {"const": "mcfx-gesture-v1"},
+    "motion": {"$ref": "urn:mc-particle-engine:effect-v1#/$defs/strokeMotion"}
+  }
+}

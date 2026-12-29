@@ -1,5 +1,6 @@
 //! Bounded, process-local alternatives. Only a revision-checked apply or undo
 //! may save a pattern. Never replace a linked snapshot with its resolved form.
+mod gestures;
 mod metrics;
 mod optimize;
 mod workflow;
@@ -53,6 +54,10 @@ pub(super) fn definitions(write: bool) -> Vec<V> {
         ),
     ];
     defs.extend(workflow::definitions(&defs[0]["inputSchema"]["properties"]));
+    defs.extend(gestures::definitions(
+        &defs[0]["inputSchema"]["properties"],
+        write,
+    ));
     if write {
         defs.push(definition("cadence_apply",
             "Apply one eligible proposal based on a saved pattern. Screen trials require cadence_preview and approve=true after explicit approval. Checks the raw source, resolved dependencies, budget and revision. Returns undo and revision. No build.",
@@ -433,7 +438,8 @@ impl Trials {
                     .iter()
                     .any(|field| {
                         report["near"][*field].as_u64() > baseline["near"][*field].as_u64()
-                    }) {
+                    }) && !blocked.contains(&"near_budget")
+                    {
                         blocked.push("near_budget");
                     }
                     if blocked.is_empty() {
@@ -517,6 +523,18 @@ impl Trials {
         let mut out = json!({"id":src.id,"eligible":trial.eligible,
             "revision":trial.origin.as_ref().map(|s|&s.resolved),
             "metrics":metrics::measure(p,src,&trial.touched,tick)?});
+        if args["proposal"]
+            .as_str()
+            .is_some_and(|s| s.starts_with("motion-"))
+        {
+            out["motion_review"] = self.motion_review(p, args)?;
+            out["affected"] = trial.summary["affected"].clone();
+            out["metrics_truncated"] = json!(
+                trial.summary["affected"]
+                    .as_array()
+                    .is_some_and(|v| v.len() > LAYERS)
+            );
+        }
         if trial.requires_preview {
             let document: V = serde_json::from_slice(&src.bytes)?;
             let edits: Vec<_> = document["emitters"]
@@ -554,7 +572,15 @@ impl Trials {
     }
 
     pub(super) fn commit(&mut self, p: &mut Project, name: &str, args: &V) -> Result<V> {
-        let applying = name == "cadence_apply";
+        let applying = name.ends_with("_apply");
+        let motion = name.starts_with("motion_");
+        let key = if applying { "proposal" } else { "undo" };
+        ensure!(
+            args[key]
+                .as_str()
+                .is_some_and(|s| s.starts_with("motion-") == motion),
+            "use the matching motion or cadence tool for this token"
+        );
         let (next, expected) = if applying {
             let trial = self.get(&args["proposal"])?;
             ensure!(
@@ -563,7 +589,7 @@ impl Trials {
             );
             ensure!(
                 !trial.requires_preview || (trial.previewed && args["approve"] == true),
-                "screen candidates require cadence_preview and explicit approval (approve=true)"
+                "candidates require cadence_preview or motion_preview and explicit approval (approve=true)"
             );
             (
                 &trial.source,
@@ -588,7 +614,7 @@ impl Trials {
         let mut out = json!({"id":next.id,"revision":next.stamp.resolved,"built":false});
         if applying {
             let expected = next.stamp.clone();
-            let token = self.token("undo", &old);
+            let token = self.token(if motion { "motion-undo" } else { "undo" }, &old);
             out["undo"] = json!(token);
             self.history.push_back((
                 token,

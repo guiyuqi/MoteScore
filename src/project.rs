@@ -8,6 +8,7 @@ pub use rigs::{MapAsset, MountAsset, RigAsset};
 mod behaviors;
 pub use actions::{ActionClip, PoseAsset};
 mod cache;
+mod gestures;
 mod patterns;
 mod pens;
 use crate::{
@@ -48,6 +49,7 @@ pub struct Project {
     pub behaviors: Vec<String>,
     pub styles: Vec<String>,
     pub pens: Vec<String>,
+    pub gestures: Vec<String>,
     pub items: Vec<String>,
     pub poses: Vec<String>,
     pub legacy: Vec<String>,
@@ -189,6 +191,7 @@ impl Project {
             skills: list(&root, "content/mcfx-skills", ".skill.json")?,
             behaviors: list(&root, "content/mcfx-behaviors", ".behavior.json")?,
             styles: list(&root, "content/mcfx-styles", ".style.json")?,
+            gestures: list(&root, "content/mcfx-gestures", ".gesture.json")?,
             pens: list(&root, "content/mcfx-pens", ".pen.json")?,
             label: c.label.unwrap_or(c.id),
             namespace: c.namespace,

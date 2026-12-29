@@ -1,7 +1,10 @@
 //! A clipboard roundtrip scoped to one Studio copy. No local paths, edits
-//! outside emitter cadence, automatic writes, or authority to save a project.
+//! outside cadence or motion fields, automatic writes, or authority to save a project.
+#[path = "motion_patch.rs"]
+mod motion_patch;
 use crate::{effect::cadence::Settings, quality::Policy};
 use anyhow::{Context, Result, ensure};
+use motion_patch::MotionPatch;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -52,6 +55,8 @@ struct Patch {
     base: String,
     result: String,
     changes: Vec<Change>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    motion: Option<MotionPatch>,
 }
 
 pub struct Candidate {
@@ -127,8 +132,15 @@ impl Draft {
                 });
             }
         }
+        let motion = MotionPatch::diff(&original, edited)?;
         let patch = Patch {
-            format: "mcfx-cadence-patch-v1".into(),
+            format: if motion.is_some() {
+                "mcfx-motion-patch-v1"
+            } else {
+                "mcfx-cadence-patch-v1"
+            }
+            .into(),
+            motion,
             id: original["id"].as_str().context("缺少作品 ID")?.into(),
             base: digest(&serde_json::to_vec(self)?),
             result: digest(&serde_json::to_vec(edited)?),
@@ -147,14 +159,19 @@ impl Draft {
         );
         self.validate()?;
         let patch: Patch = serde_json::from_str(text)
-            .context("请粘贴 cadence_preview 返回的 studio_patch 对象")?;
+            .context("请粘贴 motion_preview 或 cadence_preview 返回的 studio_patch 对象")?;
         ensure!(
-            patch.format == "mcfx-cadence-patch-v1"
+            patch.format
+                == if patch.motion.is_some() {
+                    "mcfx-motion-patch-v1"
+                } else {
+                    "mcfx-cadence-patch-v1"
+                }
                 && patch.base == digest(&serde_json::to_vec(self)?),
             "候选不属于这次复制的草稿，请重新试算"
         );
         ensure!(
-            (1..=LAYERS).contains(&patch.changes.len()),
+            patch.changes.len() <= LAYERS && (patch.motion.is_some() || !patch.changes.is_empty()),
             "需要 1 至 {LAYERS} 个实际变更的图层"
         );
         let mut doc: Value = serde_json::from_str(&self.document)?;
@@ -177,6 +194,9 @@ impl Draft {
             ensure!(row["cadence"] != cadence, "节奏没有变化");
             ensure!(ids.insert(emitter), "同一图层重复修改");
             row["cadence"] = cadence;
+        }
+        if let Some(motion) = patch.motion {
+            ids.extend(motion.apply(&mut doc)?);
         }
         let bytes = serde_json::to_vec(&doc)?;
         ensure!(

@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>墨境 · 芦雪 — 星尘谱 0.78 实机画廊</title>
+<style>
+:root {
+  --paper:#e6ede5;--shade:#a8bcb6;--pine:#0c1919;--rule:#2a414c;
+  --mint:#a8d9e8;--gold:#ebc591;--warn:#ffad94;
+  font:15px/1.65 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  color:var(--paper);background:#081319;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse 90% 600px at top left,#152d39,transparent)}
+header,main,footer{width:min(1280px,92%);margin:auto}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:.26em}
+nav,.brand,header,footer,.row,.tabs,.controls,.caption,.intro,.series,.flags,figcaption,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row,.intro,figcaption{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid var(--rule)}
+nav{gap:clamp(14px,3vw,40px)}
+nav a{font-size:.94rem;color:var(--paper)}
+nav a::before{content:attr(data-idx);font:12px Consolas,monospace;color:var(--gold);margin-right:.6em}
+.brand{font-size:1.05rem;letter-spacing:.13em;gap:.55em}
+.brand small{letter-spacing:.06em;font-size:.82rem;color:var(--shade)}
+.brand svg{width:35px;height:35px;color:var(--mint)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font-family:"Songti SC","STSong","SimSun",serif;font-weight:500;letter-spacing:.1em;line-height:1.18}
+h1{font-size:clamp(38px,4.9vw,66px)}
+h2{font-size:clamp(27px,3.6vw,43px)}
+h3{font-size:1rem;letter-spacing:.08em;font-weight:500}
+section{padding:42px 0;border-bottom:1px solid var(--rule)}
+.intro{align-items:end;gap:18px;margin-bottom:24px}
+.intro p{max-width:470px;color:var(--shade);text-wrap:pretty}
+.index{font:12px/1.55 Consolas,monospace;color:var(--gold);letter-spacing:.18em;margin-bottom:11px}
+code,.digits,output,table,figcaption,.tags{font-variant-numeric:tabular-nums}
+output{color:var(--mint)}
+.tabs,.flags{gap:5px}
+button,select{font:inherit;font-size:.92rem;cursor:pointer;color:var(--paper);background:#11252e;border:1px solid #34504d;border-radius:5px;white-space:nowrap;padding:6px 13px}
+button:hover,select:hover{border-color:var(--mint)}
+button:disabled{opacity:.37;cursor:default}
+button[aria-pressed="true"],#play{background:var(--mint);color:#0c2d20;border-color:var(--mint)}
+input:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+input{accent-color:var(--mint);cursor:pointer}
+input[type="range"]{margin:0;min-width:48px;flex:1}
+input[type="checkbox"]{vertical-align:-1px;margin-right:6px}
+#movie{padding-top:32px}
+.viewer{max-width:min(100%,124vh);margin:auto}
+#screen{position:relative;width:100%;aspect-ratio:16/9;isolation:isolate;overflow:hidden;border-radius:7px;background:#091113;--divider:50%}
+video,.labels,#split{position:absolute;inset:0;width:100%;height:100%}
+#shade{clip-path:inset(0 0 0 var(--divider))}
+#cut{position:absolute;left:var(--divider);height:100%;width:1px;background:#fcfff9a6}
+#cut::after{content:"‹　›";position:absolute;top:50%;left:0;translate:-50% -50%;background:#0b191ccc;color:#fff;border:1px solid #ebf3e9c0;border-radius:99px;font:23px/1 Georgia,serif;padding:4px 8px;white-space:pre}
+#split{opacity:0;cursor:ew-resize;touch-action:pan-y}
+#screen:focus-within{outline:2px solid var(--gold)}
+.labels{display:flex;justify-content:space-between;align-items:start;padding:15px;pointer-events:none}
+.labels span{background:#0c191be5;border:1px solid #b3dac337;padding:3px 11px;border-radius:4px;font-size:.88rem}
+#screen[data-mode="plain"]{--divider:100%!important}
+#screen[data-mode="shade"]{--divider:0%!important}
+#screen[data-mode="plain"] .labels span:last-child,#screen[data-mode="shade"] .labels span:first-child,
+#screen:not([data-mode="wipe"]) :is(#cut,#split){visibility:hidden}
+.controls{padding:13px 0;gap:10px}
+#play{min-width:5em}
+#timestamp{min-width:5.4em;text-align:center}
+.caption{font-size:.88rem;color:var(--shade);align-items:baseline}
+.caption p{flex:1;min-width:260px}
+.note,figcaption,footer,.legend,summary{font-size:.9rem;color:var(--shade)}
+.note{margin-top:10px}
+.warn{color:var(--warn)}.gold{color:var(--gold)}.good{color:var(--mint)}
+#moments{margin:16px 0 10px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#moments button,.flags button{font-size:.89rem;color:var(--gold);padding:3px 9px;background:transparent;border-color:#b59b723f}
+#moments button:hover,.flags button:hover{border-color:var(--gold)}
+#moments button[aria-pressed=true]{background:#ebc5911b;border-color:var(--gold)}
+#samples{display:grid;grid-template-columns:repeat(var(--count,2),minmax(0,1fr));gap:14px}
+figure{min-width:0}
+#samples .pair{min-width:0;display:flex;flex-direction:column;gap:12px}
+#renderInfo{max-width:46em}
+figure a{display:block;overflow:hidden;border-radius:5px}
+#samples.inspect a{cursor:crosshair}
+#samples.inspect img{transform:scale(2);transform-origin:var(--aim-x,50%) var(--aim-y,50%)}
+#samples.inspect.zoom a{max-width:142.222vh;margin-inline:auto}
+#lensGuide{color:var(--gold);margin-top:6px;font-size:.89rem}
+figure img{display:block;width:100%;aspect-ratio:16/9;background:#12211f;object-fit:contain;border-radius:5px}
+figcaption{padding:8px 3px 0;gap:4px}
+figcaption b{font-weight:500;color:var(--paper)}figcaption span{white-space:nowrap}
+#samples.zoom{grid-template-columns:1fr}
+#samples.zoom img{max-height:80vh}
+#hint{border-left:2px solid var(--gold);padding:6px 12px;margin:4px 0 20px;color:#d9e1d6;background:#f1cb7c06}
+#curve{padding:17px 18px;background:var(--pine);border-radius:7px}
+#timeline{width:100%;height:104px;display:block;cursor:crosshair;margin-top:10px;touch-action:pan-y}
+.legend{gap:14px}
+.legend span::before{content:"";display:inline-block;width:10px;height:2px;margin-right:6px;vertical-align:middle;background:currentColor}
+.wrap{overflow-x:auto;margin-top:14px}
+table{border-spacing:0;border-collapse:collapse;width:100%;white-space:nowrap;font-size:.9rem}
+th,td{text-align:right;padding:11px;border-bottom:1px solid var(--rule);font-weight:400}
+th:first-child,td:first-child{text-align:left}
+th{background:#112421;color:var(--shade)}
+tr:hover td{background:#102221}
+.recordTop{margin-top:34px}
+#count{color:var(--mint)}
+#overview{margin:14px 0;padding:12px 16px;background:var(--pine);border-radius:5px}
+#records td:last-child{text-align:left;min-width:180px;white-space:normal}
+#records th:last-child{text-align:left}
+footer{padding:25px 0 48px}
+@media(max-width:880px){
+  section,#movie{padding:28px 0}.intro{margin-bottom:18px}.intro p{max-width:100%}
+  nav{gap:12px}header{padding:12px 0}nav a::before{display:none}
+  #time,#shot{flex-basis:100%;order:5}button,select{font-size:13px;padding:5px 9px}
+  .controls,.series{gap:7px}#samples{grid-template-columns:1fr}#samples.zoom img{max-height:none}
+  #zoom{display:none}.labels{padding:6px}.labels span{font-size:12px;padding:2px 7px}
+  #curve{padding:12px}th,td{padding:9px}
+}
+@media(max-width:530px){
+  nav a{font-size:.86rem}.intro{gap:10px}.intro p{font-size:.92rem}
+  #movie .controls{justify-content:space-between}#time{order:3}#timestamp{order:4}
+  #back,#forward{font-size:12px}.caption p{flex-basis:100%}
+  #previous,#next{padding:4px 10px}#speed{order:2}#steps{order:4}
+  #moments{gap:6px}.legend{gap:8px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
+      <path d="M8 38Q13 24 22 14L26 8Q16 14 6 36ZM16 20Q3 13 4 4Q13 8 16 20ZM20 16Q25 3 37 4Q30 12 20 16ZM19 17Q32 15 37 28Q26 24 19 17Z"/>
+      <circle cx="25" cy="31" r="2" fill="#ebc591"/><circle cx="31" cy="35" r="1.2"/>
+    </svg>
+    星尘谱 <small>MoteScore · 0.78</small>
+  </div>
+  <nav><a data-idx="01" href="#movie">双版实录</a><a data-idx="02" href="#frames">逐刻对照</a><a data-idx="03" href="#runs">播放记录</a></nav>
+</header>
+<main>
+<section id="movie">
+  <div class="intro">
+    <div><div class="index">01　/　MINECRAFT JAVA 1.21.8</div><h1>墨境 · 芦雪</h1></div>
+    <p>三丛芦苇共用一段动作。看风从左岸掠过水面，带走一小簇白絮。拖动画面中的竖线，对照原版与光影。</p>
+  </div>
+  <div class="viewer">
+    <div id="screen" data-mode="wipe">
+      <video id="plain" muted playsinline preload="auto" aria-label="原版近景"></video>
+      <video id="shade" muted playsinline preload="auto" aria-label="光影近景"></video>
+      <div class="labels"><span>原版</span><span>Complementary Reimagined</span></div>
+      <div id="cut"></div><input id="split" type="range" min="0" max="100" value="50" aria-label="拖动原版与光影分界线">
+    </div>
+    <div class="controls">
+      <button id="play">播放</button>
+      <div class="tabs" id="modes" aria-label="影片版本"><button data-value="wipe">对照</button><button data-value="plain">原版</button><button data-value="shade">光影</button></div>
+      <input type="range" id="time" min="0" max="319" value="154" aria-label="影片刻">
+      <output id="timestamp">154 / 319</output>
+      <div class="tabs" id="steps"><button id="back" aria-label="上一刻">−1</button><button id="forward" aria-label="下一刻">+1</button></div>
+      <select id="speed" aria-label="播放速度"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select>
+    </div>
+    <div class="caption" id="filmnote">
+      <p>每版在同一近景机位独立录制 10 轮，每轮取连续 32 帧，按每秒 20 帧拼合。随机粒子寿命和光影历史会影响画面。播放流畅度请看下方原版实时数据。</p>
+      <a id="vanillaFile" href="snow78.mp4">原版 MP4 ↗</a><a id="shaderFile" href="snow78-shader.mp4">光影 MP4 ↗</a>
+    </div>
+    <p id="mediaError" class="note warn" role="status" hidden>无法同步播放两路 H.264，请用上面的链接分别打开本地视频。</p>
+  </div>
+</section>
+<section id="frames">
+  <div class="intro">
+    <div><div class="index">02　/　OBSERVER</div><h2>风从哪一笔起</h2></div>
+    <p>任选一个机位看原版定格，或在六个关键时刻上下对照原版与光影。每张图标出该刻的发射量和客户端在场量。点击画面查看原尺寸截图。</p>
+  </div>
+  <div class="row">
+    <div class="tabs" id="works"><button data-value="leap">芦雪与一穗</button><button data-value="practice">三个练习</button><button data-value="rush">风竹三版</button></div>
+    <div class="series">
+      <select id="round" aria-label="风竹轮次" hidden></select>
+      <div class="tabs" id="views"><button data-value="front">正面</button><button data-value="side">侧面</button><button data-value="detail">近景</button><button data-value="top">俯视</button></div>
+      <button id="lens" aria-pressed="false" aria-controls="samples" aria-describedby="lensGuide">同步放大 2×</button>
+      <button id="zoom" aria-pressed="false">大图</button>
+    </div>
+  </div>
+  <div class="row">
+    <div id="stillMode" class="tabs" aria-label="定格渲染器">
+      <button data-value="plain">原版</button><button data-value="shaded">光影</button><button data-value="both">上下对照</button>
+    </div>
+    <span class="note" id="renderInfo"></span>
+  </div>
+  <div id="moments"></div>
+  <p id="lensGuide" hidden>移动指针，或在放大按钮上按方向键调整查看位置。按 Home 回到中心，Esc 退出放大。点击截图可打开原图。</p>
+  <div id="samples"></div>
+  <div class="controls">
+    <button id="previous">上一张</button><input type="range" min="0" value="0" id="shot" aria-label="逐刻截图序号"><button id="next">下一张</button><output id="which"></output>
+  </div>
+  <p id="hint" class="note"></p>
+  <div id="curve">
+    <div class="row"><h3>逐刻在场粒子</h3><div class="legend" id="legend"></div></div>
+    <svg id="timeline" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-label="客户端逐刻在场量曲线，点击定位最近的定格画面"></svg>
+    <div class="row caption"><span>起笔</span><span id="graphLabel"></span><span>尾段结束</span></div>
+  </div>
+</section>
+<section id="runs">
+  <div class="intro">
+    <div><div class="index">03　/　PERFORMANCE</div><h2>在场预算与播放记录</h2></div>
+    <p>三列实测分别取四个机位的最高值。原版含逐刻和实时首测，光影仅逐刻。金色表示超过寿命预测上界，橙红色的 ↑ 表示超过在场预算。随机寿命可能让实测偏高，发射命令数保持不变。</p>
+  </div>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>作品</th><th>命令峰值</th><th>总命令</th><th>数据包 / KiB</th><th>预计在场</th><th>90% 预测区间</th><th>在场预算</th><th>原版逐刻</th><th>光影逐刻</th><th>原版实时</th></tr></thead>
+      <tbody id="cost"></tbody>
+    </table>
+  </div>
+  <div class="row recordTop">
+    <h3 id="count"></h3>
+    <div class="series">
+      <select aria-label="筛选作品" id="filter"><option value="">全部作品</option></select>
+      <select aria-label="筛选机位" id="camera"><option value="">全部机位</option></select>
+      <label><input id="alerts" type="checkbox" checked>仅超限</label>
+    </div>
+  </div>
+  <p id="overview" class="note"></p>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>作品</th><th>机位</th><th>轮次</th><th>收包最长 / ms</th><th>客户端最长帧 / ms</th><th>服务端最长刻 / ms</th><th>告警点</th></tr></thead>
+      <tbody id="records"></tbody>
+    </table>
+  </div>
+  <p class="note">记录收包间隔超过 100 毫秒、客户端帧长超过 50 毫秒的事件。点击告警点可查看对应机位最接近的逐刻定格。实时测量和定格分开采集，定格无法还原当次停顿。<a href="report.json">查看完整记录 ↗</a></p>
+</section>
+</main>
+<footer><span>星尘谱 · 0.78　/　墨境系列</span><a href="#movie">返回顶部 ↑</a></footer>
+<script type="application/json" id="payload">__LEAP_REPORT__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {groups,schedules,runs,films,shaderStills} = JSON.parse($('payload').textContent);
+const names = {front:'正面',side:'侧面',detail:'近景',top:'俯视'};
+const fmt = n => n.toLocaleString('zh-CN');
+function node(tag,text,cls){
+  const n = document.createElement(tag);
+  if(text!=null) n.textContent=text;
+  if(cls) n.className=cls;
+  return n;
+}
+function row(id,cells){
+  const tr=node('tr');
+  for(const cell of cells){
+    const td=node('td');
+    td.append(cell instanceof Node ? cell : String(cell));
+    tr.append(td);
+  }
+  $(id).append(tr);
+}
+function press(id,value){
+  for(const button of $(id).querySelectorAll('button')){
+    button.setAttribute('aria-pressed',String(button.dataset.value===value));
+  }
+}
+function tabs(id,value,change){
+  press(id,value);
+  for(const button of $(id).querySelectorAll('button')){
+    button.onclick=()=>{press(id,button.dataset.value);change(button.dataset.value)};
+  }
+}
+
+// The recorded tick, rather than wall-clock time, drives both decoders.
+const videos=[$('plain'),$('shade')], [main,shader]=videos;
+const last=films.vanilla.frames-1, fps=films.vanilla.fps;
+let frame=154, raf=0, started=false, playing=false, session=0;
+function clock(t){
+  frame=Math.min(last,Math.max(0,t));
+  $('time').value=frame;
+  $('timestamp').textContent=frame+' / '+last;
+  $('back').disabled=frame===0; $('forward').disabled=frame===last;
+}
+function pause(){
+  ++session;
+  playing=false;
+  cancelAnimationFrame(raf);
+  videos.forEach(v=>v.pause());
+  $('play').textContent='播放';
+}
+function seek(t){
+  pause(); started=true;
+  clock(t);
+  for(const v of videos) if(v.readyState>=1) v.currentTime=(frame+.25)/fps;
+}
+function follow(){
+  if(!playing)return;
+  if(main.ended||shader.ended){seek(last);return}
+  if(!shader.seeking && Math.abs(main.currentTime-shader.currentTime)>.9/fps) shader.currentTime=main.currentTime;
+  clock(Math.floor(main.currentTime*fps));
+  raf=requestAnimationFrame(follow);
+}
+for(const [v,kind] of [[main,'vanilla'],[shader,'shader']]){
+  v.onloadedmetadata=()=>{if(!playing)v.currentTime=(frame+.25)/fps};
+  v.onended=()=>seek(last);
+  v.onerror=()=>{pause();$('mediaError').hidden=false};
+  v.src=$(kind+'File').href=films[kind].file;
+}
+$('time').max=last;
+clock(frame);
+$('play').onclick=async()=>{
+  if(playing){seek(frame);return}
+  if(frame===last||!started)seek(0);
+  const ticket=++session;
+  playing=true; $('play').textContent='暂停';
+  try{
+    await Promise.all(videos.map(v=>v.play()));
+    if(playing&&session===ticket)follow();
+  }catch(err){
+    if(session===ticket){pause();$('mediaError').hidden=false}
+  }
+};
+$('time').oninput=e=>seek(+e.target.value);
+$('back').onclick=()=>seek(frame-1);
+$('forward').onclick=()=>seek(frame+1);
+$('speed').onchange=e=>videos.forEach(v=>v.playbackRate=+e.target.value);
+$('split').oninput=e=>$('screen').style.setProperty('--divider',e.target.value+'%');
+tabs('modes','wipe',mode=>{$('screen').dataset.mode=mode});
+
+// Each shot index refers to the actual capture list of its own group.
+const bamboo=['rush','echo','reprise'].filter(n=>groups.some(g=>g.name===n));
+const labels={rush:'风竹 1',echo:'风竹 2',reprise:'风竹 3',leap:'芦雪',practice:'练习'};
+const milestones={
+  leap:[[49,'立苇'],[81,'点穗'],[124,'风至'],[135,'飞絮'],[142,'风峰'],[199,'回摆']],
+  practice:[[45,'风起'],[92,'借风'],[102,'中峰'],[124,'过境'],[151,'回摆'],[217,'归静']],
+  rush:[[94,'起风'],[135,'过风 · 露'],[142,'原版 · 露'],[164,'原版 · 阳'],[177,'过风 · 阳'],[210,'飘落']]
+};
+const hints={
+  leap:'三根苇梢在第 59、66、79 刻先后弯曲。白絮最后挂接到第 133 刻。简版只留一茎、一叶和一穗。选俯视，观察前后层次。',
+  practice:'每刻最多 12 条粒子命令。同起同落共用一段动作，风过草低让西侧先动，借风而去再为中间的小穗加风力阈值，最后挂接到第 92 刻。',
+  rush:'A 为风竹原版，B 提取共享动作。两版与 0.77 原作的 9,138 条粒子命令逐刻相同。C 仅加入从左往右传播的空间风场。原版的两次离枝分别在 142 和 164 刻，过风版改为 135 和 177 刻。'
+};
+const colors=['#a8d9e8','#edc78a','#a2b5f6'];
+let work='leap', view='front', tick=142, stillMode='plain';
+for(const [i,n] of bamboo.entries()){
+  const g=groups.find(v=>v.name===n);
+  const order=g.ids.map(j=>j.id.slice(-1).toUpperCase()).join('');
+  $('round').add(new Option('第 '+(i+1)+' 轮 · '+order,n));
+}
+function current(){
+  const g=groups.find(g=>g.name===(work==='rush'?$('round').value:work));
+  return stillMode==='plain'?g:{...g,shots:shaderStills.shots[g.name]};
+}
+function nearest(shots,t){
+  return shots.reduce((best,x,i)=>Math.abs(x-t)<Math.abs(shots[best]-t)?i:best,0);
+}
+function graph(items,shots){
+  const svg=$('timeline'), both=stillMode==='both';
+  const plain=items.map(j=>j.views[view].alive);
+  const shade=items.map(j=>shaderStills.samples[j.id][view].alive);
+  const lines=stillMode==='shaded'?shade:plain;
+  const peak=Math.max(1,...lines.flat(),...(both?shade.flat():[])), end=lines[0].length-1;
+  svg.replaceChildren(); $('legend').replaceChildren();
+  const x=t=>t*1000/end, y=n=>104-98*n/peak;
+  function line(path,color,width){
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d',path); p.setAttribute('fill','none'); p.setAttribute('stroke',color);
+    p.setAttribute('stroke-width',width);p.setAttribute('vector-effect','non-scaling-stroke');
+    svg.append(p);
+    return p;
+  }
+  [6,55,104].forEach(a=>line('M0 '+a+' H1000','#25413b',1));
+  lines.forEach((series,i)=>{
+    const path=counts=>counts.map((v,t)=>(t?'L':'M')+x(t)+' '+y(v)).join(' ');
+    line(path(series),colors[i],both?1.15:1.6);
+    if(both)line(path(shade[i]),colors[i],2.1).setAttribute('stroke-dasharray','5 5');
+    const key=node('span',items[i].title+' · '+fmt(series[tick])+(both?' / '+fmt(shade[i][tick]):''));
+    key.style.color=colors[i];$('legend').append(key);
+  });
+  for(const shot of shots)line('M'+x(shot)+' 105 v5','#709480',1);
+  line('M'+x(tick)+' 0 V110','#f6f2dc',1);
+  const high=both?'原版 '+fmt(Math.max(...plain.flat()))+' / 光影 '+fmt(Math.max(...shade.flat())):
+    (stillMode==='shaded'?'光影 ':'原版 ')+fmt(peak);
+  $('graphLabel').textContent='最高在场量　'+high+'　·　点击曲线定位定格';
+}
+function draw(){
+  const g=current(), n=nearest(g.shots,tick);
+  tick=g.shots[n];
+  const items=g.ids.slice();
+  if(work==='rush')items.sort((a,b)=>a.id.localeCompare(b.id));
+  $('round').hidden=work!=='rush'||bamboo.length<2;
+  $('shot').max=g.shots.length-1; $('shot').value=n;
+  $('previous').disabled=!n; $('next').disabled=n===g.shots.length-1;
+  $('which').textContent='第 '+tick+' 刻　'+(n+1)+' / '+g.shots.length;
+  $('moments').replaceChildren();
+  for(const [target,title] of milestones[work]){
+    const at=g.shots[nearest(g.shots,target)], btn=node('button',title+' · '+at);
+    btn.setAttribute('aria-pressed',String(at===tick));
+    btn.onclick=()=>{tick=at;draw()};
+    $('moments').append(btn);
+  }
+  const samples=$('samples');
+  samples.style.setProperty('--count',items.length); samples.replaceChildren();
+  $('renderInfo').textContent=stillMode==='plain'?'原版全部定格 · 切换光影时定位到最近的共同刻。':
+    (stillMode==='both'?'上图和实线为原版，下图和虚线为光影。图例按原版 / 光影显示。':'光影六刻，曲线显示光影。')+'同包同机位分次录制，随机寿命会改变在场量。';
+  for(const item of items){
+    const host=stillMode==='both'?node('div',null,'pair'):samples;
+    for(const mode of stillMode==='both'?['plain','shaded']:[stillMode]){
+      const shaded=mode==='shaded', label=shaded?'光影':'原版';
+      const fig=node('figure'), a=node('a'), img=node('img');
+      const file=[shaded?'shaded':g.folder,item.id,view,String(tick).padStart(4,'0')+'.png'].join('/');
+      img.src=file; img.alt=item.title+' · '+label+' · '+names[view]+' · 第 '+tick+' 刻';
+      a.href=file; a.target='_blank'; a.rel='noopener'; a.append(img);
+      const cap=node('figcaption'), at=(shaded?shaderStills.samples[item.id]:item.views)[view];
+      cap.append(node('b',item.title+(stillMode==='both'?' · '+label:'')),node('span',fmt(item.packets[tick])+' 条命令 · '+fmt(at.alive[tick])+' 粒在场'));
+      fig.append(a,cap);host.append(fig);
+    }
+    if(host!==samples)samples.append(host);
+  }
+  $('hint').textContent=tick===1?'空场参考。':hints[work];
+  graph(items,g.shots);
+}
+// A single normalized inspection point keeps every camera-matched still aligned.
+const board=$('samples'), lens=$('lens');
+let lensPoint=[.5,.5];
+function inspectAt(x=.5,y=.5){
+  lensPoint=[x,y].map(v=>Math.max(0,Math.min(1,v)));
+  board.style.setProperty('--aim-x',(lensPoint[0]*100)+'%');
+  board.style.setProperty('--aim-y',(lensPoint[1]*100)+'%');
+}
+function inspect(enabled){
+  board.classList.toggle('inspect',enabled);
+  lens.setAttribute('aria-pressed',String(enabled));
+  $('lensGuide').hidden=!enabled;
+  inspectAt();
+}
+lens.onclick=()=>inspect(!board.classList.contains('inspect'));
+board.onpointermove=e=>{
+  const link=e.target.closest('a');
+  if(!link||!board.classList.contains('inspect')||e.pointerType==='touch')return;
+  const rect=link.getBoundingClientRect();
+  inspectAt((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height);
+};
+lens.onkeydown=e=>{
+  if(!board.classList.contains('inspect'))return;
+  const steps={ArrowLeft:[-.05,0],ArrowRight:[.05,0],ArrowUp:[0,-.05],ArrowDown:[0,.05]};
+  if(e.key==='Home')inspectAt();
+  else if(steps[e.key])inspectAt(lensPoint[0]+steps[e.key][0],lensPoint[1]+steps[e.key][1]);
+  else return;
+  e.preventDefault();
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && board.classList.contains('inspect'))inspect(false);
+});
+tabs('works',work,k=>{work=k;tick={leap:164,practice:96,rush:132}[k];inspectAt();draw()});
+tabs('views',view,k=>{view=k;inspectAt();draw()});
+tabs('stillMode',stillMode,k=>{stillMode=k;draw()});
+$('round').onchange=draw;
+$('shot').oninput=e=>{tick=current().shots[+e.target.value];draw()};
+$('previous').onclick=()=>{tick=current().shots[+$('shot').value-1];draw()};
+$('next').onclick=()=>{tick=current().shots[+$('shot').value+1];draw()};
+$('zoom').onclick=()=>$('zoom').setAttribute('aria-pressed',String($('samples').classList.toggle('zoom')));
+$('timeline').onclick=e=>{
+  const r=$('timeline').getBoundingClientRect();
+  tick=Math.round((e.clientX-r.left)/r.width*(current().ids[0].views[view].alive.length-1));draw();
+};
+
+// Keep nominal load, exact captures and live frames separate.
+const catalog=new Map();
+for(const g of groups)for(const item of g.ids){
+  const live=Math.max(...Object.values(item.views).map(v=>v['live-1']));
+  const previous=catalog.get(item.id);
+  catalog.set(item.id,{item,live:Math.max(live,previous?.live??0)});
+}
+for(const [id,{item,live}] of catalog){
+  const {after,lifetime,limit}=schedules[id];
+  const exact=Math.max(...Object.values(item.views).map(v=>v.exact));
+  const shaded=Math.max(...Object.values(shaderStills.samples[id]).map(v=>Math.max(...v.alive)));
+  const peak=value=>node('span',fmt(value)+(value>limit?' ↑':''),value>limit?'warn':value>lifetime.upper?'gold':'good');
+  row('cost',[item.title,after.peak,fmt(after.total),(item.bytes/1024).toFixed(1),
+    fmt(after.alive),lifetime.lower+' – '+lifetime.upper,fmt(limit),peak(exact),peak(shaded),peak(live)]);
+  $('filter').add(new Option(item.title,id));
+}
+for(const [key,name] of Object.entries(names))$('camera').add(new Option(name,key));
+const stages={profile:'首采',recheck:'复测',quiet:'追加复测'};
+function openShot(run,t){
+  stillMode='plain';press('stillMode',stillMode);
+  if(bamboo.includes(run.group)){
+    work='rush'; $('round').value=run.group;
+  }else work=run.group;
+  view=run.view; tick=t; press('works',work); press('views',view);draw();
+  $('frames').scrollIntoView();
+}
+function records(){
+  const selected=runs.filter(x=>(!$('filter').value||x.id===$('filter').value)&&(!$('camera').value||x.view===$('camera').value));
+  const issues=selected.filter(x=>x.stalls.length||x.longFrames.length);
+  const sum=k=>selected.reduce((n,x)=>n+x[k].length,0);
+  const longest=k=>selected.length?Math.max(...selected.map(x=>x[k])).toFixed(2)+' ms':'—';
+  $('count').textContent=selected.length+' 轮实时播放 · '+issues.length+' 轮超限';
+  $('overview').textContent='收包告警 '+sum('stalls')+' 次，最长间隔 '+longest('gap')+'。长帧 '+sum('longFrames')+' 次，最长帧 '+longest('frame')+'。';
+  $('records').replaceChildren();
+  for(const r of ($('alerts').checked?issues:selected)){
+    const flags=node('div',null,'flags');
+    for(const [kind,list] of [['收包',r.stalls],['长帧',r.longFrames]]){
+      for(const e of list){
+        const b=node('button',kind+' · '+e.t+' ↗');
+        b.title=(e.stage||kind)+'　查看最近定格'; b.onclick=()=>openShot(r,e.t);
+        flags.append(b);
+      }
+    }
+    row('records',[catalog.get(r.id).item.title,names[r.view],
+      labels[r.group]+' / '+(stages[r.series]||r.series)+' '+r.trial,
+      node('span',r.gap.toFixed(2),r.gap>100?'warn':''),
+      node('span',r.frame.toFixed(2),r.frame>50?'warn':''),
+      r.tick.toFixed(2),flags.childElementCount?flags:'—']);
+  }
+  if(!$('records').childElementCount)row('records',[selected.length?'未见超限':'无对应记录','—','—','—','—','—','—']);
+}
+$('filter').onchange=$('camera').onchange=$('alerts').onchange=records;
+draw(); records();
+</script>
+</body>
+</html>

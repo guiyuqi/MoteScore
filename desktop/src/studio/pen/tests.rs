@@ -1148,3 +1148,158 @@ fn links77_gesture_rehearsal_from_empty_canvas() -> Result<()> {
     }
     Ok(())
 }
+
+fn motion78_cursor(r: &Session, arc: f64) -> Pos2 {
+    let id = r.app.doc["emitters"][r.app.selected]["id"]
+        .as_str()
+        .unwrap();
+    let v = r.app.effect.stroke_anchor(id, r.app.tick, arc).unwrap();
+    r.app
+        .camera
+        .project(r.app.editor.rect.unwrap(), v.map(|x| x as f32))
+        .0
+}
+
+fn motion78_at(r: &Session, t: u32, track: f32) -> Pos2 {
+    let lane = field(r, "书写时间轴");
+    let width = lane.width() - 126.;
+    let x = r.app.tools.view.x(t, lane.left() + 116., width);
+    Pos2::new(x, lane.top() + track)
+}
+
+#[test]
+fn motion78_tip_mask_and_local_correction_from_blank() -> Result<()> {
+    let mut r = write_session()?;
+    trace(&mut r);
+    r.click("笔触修线");
+    r.click("书写笔动作");
+    let before = r.app.snapshot.clone();
+    r.click("新建动作");
+    assert_ne!(r.app.snapshot, before, "{}", r.app.message);
+    let start = r.app.snapshot.clone();
+    let t = motion78_at(&r, 27, 10.);
+    drag(&mut r, &[t], Modifiers::default());
+    assert_eq!(r.app.tick, 27);
+    let p = motion78_cursor(&r, 1.);
+    let q = p + vec2(16., -32.);
+    motion41_drag(&mut r, p, q, true);
+    assert_eq!(r.app.snapshot, start);
+    r.time += 0.8;
+    drag(&mut r, &[p, q], Modifiers::default());
+    let keys = &r.app.doc["stroke_motions"][0]["keys"];
+    assert_eq!(keys[1]["tick"], 27, "{}", r.app.message);
+    assert!(motion78_cursor(&r, 1.).distance(q) < 1.);
+    let moved = r.app.snapshot.clone();
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, start);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, moved);
+    let bank = r.app.doc["stroke_motions"].clone();
+    r.click("动作本笔");
+    let p = motion78_cursor(&r, 1.);
+    drag(&mut r, &[p, p + vec2(-29., -18.)], Modifiers::SHIFT);
+    assert!(settings(&r, 0).flex.is_some(), "{}", r.app.message);
+    assert_eq!(r.app.doc["stroke_motions"], bank);
+    r.click("动作遮罩");
+    let a = motion78_cursor(&r, 0.39);
+    let b = motion78_cursor(&r, 0.71);
+    drag(&mut r, &[a, b], Modifiers::default());
+    let masked = settings(&r, 0).drives[0].clone();
+    assert!(masked.weight(0.54) < 0.1 && masked.weight(0.07) > 0.97);
+    let a = motion78_cursor(&r, 0.39);
+    let b = motion78_cursor(&r, 0.71);
+    drag(&mut r, &[a, b], Modifiers::CTRL);
+    assert!(settings(&r, 0).drives[0].weight(0.54) > 0.92);
+    assert_eq!(r.app.doc["stroke_motions"], bank);
+    Ok(())
+}
+
+#[test]
+fn motion78_field_drag_path_and_retime_rehearsal() -> Result<()> {
+    let mut r = write_session()?;
+    trace(&mut r);
+    r.click("笔触修线");
+    r.click("笔触动作");
+    r.click("新建动作");
+    r.click("动作风场");
+    r.click("启用空间风场");
+    r.click("风场过境");
+    let t = motion78_at(&r, 34, 10.);
+    drag(&mut r, &[t], Modifiers::default());
+    let zone = |r: &Session| -> mcfx::effect::stroke::WindZone {
+        serde_json::from_value(r.app.doc["stroke_motions"][0]["field"].clone()).unwrap()
+    };
+    let center = |r: &Session| {
+        r.app
+            .camera
+            .project(
+                r.app.editor.rect.unwrap(),
+                zone(r).origin(f64::from(r.app.tick)).map(|v| v as f32),
+            )
+            .0
+    };
+    assert_eq!(zone(&r).kind, mcfx::effect::stroke::WindKind::Front);
+    let start = r.app.snapshot.clone();
+    let camera = r.app.camera;
+    r.click("取景风场");
+    assert!(r.app.editor.rect.unwrap().center().distance(center(&r)) < 1.);
+    assert!(zone(&r).radius as f32 * r.app.camera.zoom <= 3.11);
+    r.click("还原镜头");
+    assert_eq!(r.app.camera.target, camera.target);
+    assert_eq!(r.app.camera.zoom, camera.zoom);
+    assert_eq!(r.app.snapshot, start);
+    let p = center(&r);
+    motion41_drag(&mut r, p, p + vec2(-31., 12.), true);
+    assert_eq!(r.app.snapshot, start);
+    r.time += 0.8;
+    let q = p - vec2(24., 34.);
+    drag(&mut r, &[p, q], Modifiers::default());
+    assert!(center(&r).distance(q) < 1., "{}", r.app.message);
+    assert!(zone(&r).path.is_empty());
+    let origin = zone(&r).center;
+    r.click("移动时记录路径");
+    let p = center(&r);
+    drag(&mut r, &[p, p + vec2(47., 11.)], Modifiers::default());
+    assert_eq!(zone(&r).center, origin);
+    assert_eq!(zone(&r).path[1].tick, 34);
+    let a = motion78_at(&r, 34, 50.);
+    let b = motion78_at(&r, 51, 50.);
+    drag(&mut r, &[a, b], Modifiers::default());
+    assert_eq!(zone(&r).path[1].tick, 51, "{}", r.app.message);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(zone(&r).path[1].tick, 34);
+    Ok(())
+}
+
+#[test]
+fn motion78_extract_and_drag_a_named_crest_keeps_release_offsets() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("reed77")?)?;
+    r.click("笔触动作");
+    r.click("提取同形动作");
+    assert_eq!(
+        r.app.doc["stroke_motions"][0]["markers"]["crest"], 146,
+        "{}",
+        r.app.message
+    );
+    let before = r.app.snapshot.clone();
+    let a = motion78_at(&r, 146, 30.);
+    let b = motion78_at(&r, 161, 30.);
+    motion41_drag(&mut r, a, b, true);
+    assert_eq!(r.app.snapshot, before);
+    r.time += 0.8;
+    drag(&mut r, &[a, b], Modifiers::default());
+    assert_eq!(
+        r.app.doc["stroke_motions"][0]["markers"]["crest"], 161,
+        "{}",
+        r.app.message
+    );
+    assert_eq!(r.app.effect.stroke_release("dew"), Some(157));
+    assert_eq!(r.app.effect.stroke_release("sun"), Some(179));
+    let c = motion78_at(&r, 171, 30.);
+    let after = r.app.snapshot.clone();
+    drag(&mut r, &[b, c], Modifiers::default());
+    assert_eq!(r.app.snapshot, after, "must refuse a duplicate key");
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, before);
+    Ok(())
+}

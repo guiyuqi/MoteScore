@@ -12,6 +12,7 @@ mod edge;
 mod kite;
 mod leap;
 mod reed;
+mod snow;
 mod swift;
 mod willow;
 
@@ -376,11 +377,13 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     let s = &first["source"]["settings"];
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
+            "一笔起线",
+            "芦雪立苇",
+            "一穗起笔",
             "风竹立竿",
             "一枝起笔",
             "风柳起枝",
             "柳梢起枝",
-            "一笔起线",
             "纸鸢立骨",
             "牵丝立骨",
             "跃鲤起笔",
@@ -395,7 +398,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
             "幽兰起势",
         ],
         ("bark", _) if doc["groups"][0]["id"] == "willow" => reed::willow_offer(l),
-        ("culm", _) if doc["groups"][0]["id"] == "bamboo" => reed::offer(l),
+        ("culm", _) if doc["groups"][0]["id"] == "bamboo" => snow::offer(doc, l),
+        ("rush", _) if doc["groups"][0]["id"] == "marsh" => snow::offer(doc, l),
         ("keel", n)
             if first["group"] == "kite"
                 && doc["groups"][0]["id"] == "kite"
@@ -533,13 +537,16 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("silk_sky", 5) => &["描金"],
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
+            "提按收锋",
+            "同起同落",
+            "风过草低",
+            "借风而去",
             "定根弯梢",
             "一枝三叶",
             "风过叶落",
             "徐行",
             "折返",
             "借墨有度",
-            "提按收锋",
             "一线不断",
             "双翼齐展",
             "断墨留白",
@@ -659,12 +666,21 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
             (_, false) => "更多练习",
         };
         let menu = ui.menu_button(title, |ui| {
-            for &name in overflow {
-                if button(ui, name) {
-                    step = Some(name);
-                    ui.close();
-                }
-            }
+            // A single column of all lessons extends past a 640 px window.
+            let columns = if overflow.len() > 14 { 2 } else { 1 };
+            eframe::egui::Grid::new(("pen_steps", title))
+                .num_columns(columns)
+                .show(ui, |ui| {
+                    for row in overflow.chunks(columns) {
+                        for &name in row {
+                            if button(ui, name) {
+                                step = Some(name);
+                                ui.close();
+                            }
+                        }
+                        ui.end_row();
+                    }
+                });
         });
         hit(menu.response, title);
     }
@@ -680,7 +696,15 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let (tick, index) = reed::apply(name, &mut self.doc)
+            let action = match snow::apply(name, &mut self.doc) {
+                Ok(step) => step,
+                Err(e) => {
+                    self.message = format!("无法继续步骤 · {e:#}");
+                    return;
+                }
+            };
+            let (tick, index) = action
+                .or_else(|| reed::apply(name, &mut self.doc))
                 .or_else(|| willow::apply(name, &mut self.doc))
                 .or_else(|| kite::apply(name, &mut self.doc))
                 .or_else(|| leap::apply(name, &mut self.doc))
@@ -716,7 +740,9 @@ impl Studio {
                 self.open_pen();
                 self.jump(tick);
                 let s = &self.doc["emitters"][index]["source"]["settings"];
-                if s["flex"].is_object() || s["bind"].is_object() {
+                if s["drives"].is_array() {
+                    self.pen.motions();
+                } else if s["flex"].is_object() || s["bind"].is_object() {
                     self.pen.links();
                 } else if self.doc["emitters"][index]["cadence"]["screen"]["balance"].is_string()
                     || (name == "鱼尾守形" && self.doc["id"] == "liu_a")

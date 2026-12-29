@@ -20,6 +20,7 @@ pub(super) mod cadence;
 mod inspector;
 mod lane;
 mod links;
+mod motion;
 mod pointer;
 mod screen;
 mod temporal;
@@ -54,9 +55,10 @@ enum Page {
     Screen,
     Asset,
     Link,
+    Motion,
 }
 
-const PAGES: [(Page, &str); 8] = [
+const PAGES: [(Page, &str); 9] = [
     (Page::Shape, "造型"),
     (Page::Style, "笔形"),
     (Page::Write, "书写"),
@@ -64,6 +66,7 @@ const PAGES: [(Page, &str); 8] = [
     (Page::Cadence, "节奏"),
     (Page::Screen, "补笔"),
     (Page::Link, "关联"),
+    (Page::Motion, "动作"),
     (Page::Asset, "画笔库"),
 ];
 
@@ -71,6 +74,7 @@ const PAGES: [(Page, &str); 8] = [
 pub(super) struct Panel {
     agent: agent::Exchange,
     screen: screen::Desk,
+    motion: motion::Desk,
     pub open: bool,
     mode: Mode,
     page: Page,
@@ -216,6 +220,11 @@ impl Panel {
         self.point = 0;
         self.key = 0;
     }
+    pub(super) fn motions(&mut self) {
+        self.reset_drag();
+        self.mode = Mode::Edit;
+        self.page = Page::Motion;
+    }
     pub(super) fn links(&mut self) {
         self.mode = Mode::Edit;
         self.page = Page::Link;
@@ -238,6 +247,9 @@ impl Panel {
     pub(super) fn continuity(&mut self) {
         self.screen();
         self.screen.guard();
+    }
+    pub(super) fn motion_tracks(&self) -> bool {
+        self.mode == Mode::Edit && self.page == Page::Motion
     }
     pub(super) fn risk_tracks(&self) -> bool {
         self.mode == Mode::Edit && self.page == Page::Screen && self.screen.in_guard()
@@ -269,12 +281,18 @@ impl Panel {
                 Page::Screen
             }
             "link" => Page::Link,
+            "motion" => Page::Motion,
+            "motion-wind" => {
+                self.motion.tool = motion::Tool::Field;
+                Page::Motion
+            }
             "asset" => Page::Asset,
             _ => Page::Shape,
         };
     }
     pub(super) fn reset_drag(&mut self) {
         self.screen.cancel_drag();
+        self.motion.reset_drag();
         self.gesture = None;
         self.timing = None;
         self.space_tap = false;
@@ -306,6 +324,7 @@ impl Studio {
         self.pen_open()
             && (self.pen.gesture.is_some()
                 || self.pen.timing.is_some()
+                || self.pen.motion.dragging()
                 || (self.pen.page == Page::Screen && self.pen.screen.dragging()))
     }
     // Pick a stroke that actually emits at this tick. Adjacent strokes can
@@ -368,6 +387,12 @@ impl Studio {
                     let row = k.frames.get(tick as usize)?;
                     row.active.then_some((
                         (
+                            // Start shared-motion examples on a participating
+                            // stem instead of whichever child saved most sites.
+                            l["source"]["settings"]["drives"]
+                                .as_array()
+                                .is_some_and(|d| !d.is_empty())
+                                && !l["source"]["settings"]["bind"].is_object(),
                             row.after > 0,
                             k.screen.is_some(),
                             k.empty_before.saturating_sub(k.empty_after),
@@ -384,7 +409,13 @@ impl Studio {
         let settings = &self.doc["emitters"][self.selected]["cadence"]["screen"];
         // The first study deliberately keeps the 0.74 schedule. Open all
         // three fish on the same inspection page even when the pass is off.
-        if self.doc["emitters"].as_array().unwrap().iter().any(|l| {
+        if self.doc["stroke_motions"]
+            .as_array()
+            .is_some_and(|v| !v.is_empty())
+        {
+            self.pen.motions();
+            self.message = "动作 · 拖梢点调整共享曲线，点时间轴上的笔触行可单独修正".into();
+        } else if self.doc["emitters"].as_array().unwrap().iter().any(|l| {
             let s = &l["source"]["settings"];
             l["source"]["kind"] == KIND && (s["flex"].is_object() || s["bind"].is_object())
         }) || self.doc["id"] == "liu77_a"
@@ -398,6 +429,13 @@ impl Studio {
             || (self.doc["id"] == "fin_a" && settings.is_object())
         {
             self.pen.continuity();
+        } else if settings.is_object() {
+            self.pen.screen();
+        } else if self.effect.cadence_report().is_some() {
+            self.pen.rhythm();
+        } else if self.doc["emitters"][self.selected]["source"]["settings"]["temporal"].is_object()
+        {
+            self.pen.sampling();
         }
         self.jump(tick);
         true
@@ -459,6 +497,10 @@ impl Studio {
                     ui.selectable_value(&mut self.pen.page, page, title),
                     &format!("笔触{title}"),
                 ) {
+                    self.pen.reset_drag();
+                    if page == Page::Motion {
+                        self.pen.motions()
+                    }
                     if page == Page::Screen {
                         self.pen.screen();
                     }
@@ -505,6 +547,10 @@ impl Studio {
                     ui.selectable_value(&mut self.pen.page, page, title),
                     &format!("书写笔{title}"),
                 ) {
+                    self.pen.reset_drag();
+                    if page == Page::Motion {
+                        self.pen.motions()
+                    }
                     if page == Page::Screen {
                         self.pen.screen();
                     }
@@ -518,7 +564,9 @@ impl Studio {
         let mut pen = std::mem::take(&mut self.pen);
         pen.inspect(self, ui, duration);
         self.pen = pen;
-        if matches!(self.pen.page, Page::Cadence | Page::Screen) && self.pen.mode == Mode::Edit {
+        if matches!(self.pen.page, Page::Cadence | Page::Screen | Page::Motion)
+            && self.pen.mode == Mode::Edit
+        {
             self.agent_cadence_panel(ui);
         }
     }

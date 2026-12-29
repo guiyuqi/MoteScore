@@ -95,7 +95,7 @@ fn tools(write: bool) -> Vec<V> {
         definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","scene","budget","battle","flight","skill","style","behavior","accord","melee","trial"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","gesture","scene","budget","battle","flight","skill","style","behavior","accord","melee","trial"]}}),
             &["kind"],
             false,
         ),
@@ -209,14 +209,20 @@ fn call(
     let mut p = project.fresh()?;
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
+        "motion_read" | "motion_library" | "motion_edit" | "motion_preview" => {
+            trials.gestures(&mut p, name, args)?
+        }
+        "motion_store" if write => trials.gestures(&mut p, name, args)?,
         "cadence_compare" => trials.compare(&p, args)?,
         "cadence_preview" => trials.preview(&p, args)?,
         "selection_read" | "viewport_capture" | "contour_analyze" | "contour_optimize"
         | "stroke_repair" | "candidate_compare" | "candidate_render" | "experiment_history"
         | "observer_review" | "observer_plan" => trials.workflow(&p, name, args)?,
-        "cadence_apply" | "cadence_undo" if write => trials.commit(&mut p, name, args)?,
+        "cadence_apply" | "cadence_undo" | "motion_apply" | "motion_undo" if write => {
+            trials.commit(&mut p, name, args)?
+        }
         "project_list" => {
-            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"behaviors":p.behaviors,"writable":write})
+            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"behaviors":p.behaviors,"stroke_motions":p.gestures,"writable":write})
         }
         "particle_catalog" => {
             use mcfx::particle::{Kind, QUEUES, catalog};
@@ -261,6 +267,7 @@ fn call(
         }
         "schema_get" => {
             let s = match args["kind"].as_str() {
+                Some("gesture") => include_str!("../schema/gesture-v1.schema.json"),
                 Some("behavior") => include_str!("../schema/behavior-v1.schema.json"),
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
                 Some("pattern") => include_str!("../schema/effect-v1.schema.json"),
