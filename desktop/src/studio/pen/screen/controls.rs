@@ -424,6 +424,7 @@ impl Desk {
                 for (tab, label) in [
                     (Tab::Rules, "局部"),
                     (Tab::Guard, "连续"),
+                    (Tab::Segments, "分段"),
                     (Tab::Cameras, "镜头"),
                     (Tab::Budget, "预算"),
                     (Tab::Report, "检查"),
@@ -440,6 +441,7 @@ impl Desk {
                     quick = self.diagnostics(app, ui, original.screen.as_deref());
                 }
                 Tab::Cameras => self.edit_camera(ui),
+                Tab::Segments => self.segment_panel(app, ui, duration, original.screen.as_deref()),
                 Tab::Budget => self.budget(ui),
                 Tab::Report => self.report(app, ui, original.screen.as_deref()),
             }

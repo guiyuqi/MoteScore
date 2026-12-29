@@ -228,6 +228,8 @@ def record(info, mode, shots, length, dest, *, treatment=None):
                     raise ValueError("客户端截图格式或尺寸异常")
                 image.verify()
             (dest / f"{t:04}.png").write_bytes(png)
+        if plan["mode"] == "live":
+            data["frameJoin"] = 2
         (dest / "raw.json").write_text(json.dumps(data, separators=(",", ":")))
         return data
     finally:

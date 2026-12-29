@@ -620,7 +620,7 @@ fn check_environment_timing(
         | "red69" | "xing71" | "lan_a" | "join71" | "dian_c" | "yan72" | "dash72" | "swift_a"
         | "swift_b" | "swift_c" | "hui73" | "thin73" | "edge_a" | "edge_b" | "edge_c" | "yue74"
         | "line74" | "fish_a" | "fish_b" | "fish_c" | "kite75" | "line75" | "fin_a" | "fin_b"
-        | "fin_c" => {
+        | "fin_c" | "willow" | "slow76" | "liu_a" | "liu_b" | "liu_c" => {
             return check_stream_timing(folder, report, packs, views);
         }
         "deng66" | "bin_a" => {
@@ -894,6 +894,11 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
             | "fin_a"
             | "fin_b"
             | "fin_c"
+            | "willow"
+            | "slow76"
+            | "liu_a"
+            | "liu_b"
+            | "liu_c"
     ) {
         check_environment_timing(folder, &report, &packs)?;
     } else if packs
@@ -1271,7 +1276,10 @@ fn validate_release_study<const N: usize>(
             | "edge"
             | "leap"
     );
-    let four_view_tail = matches!(env, "MCFX_LEAP_STUDY" | "MCFX_KITE_STUDY");
+    let four_view_tail = matches!(
+        env,
+        "MCFX_LEAP_STUDY" | "MCFX_KITE_STUDY" | "MCFX_WILLOW_STUDY"
+    );
     let dual = four_view_tail || env == "MCFX_EDGE_STUDY";
     for (name, a, b) in pairs {
         let folder = dir.join(name);
@@ -1319,7 +1327,17 @@ fn validate_release_study<const N: usize>(
             for pack in &plan.packs {
                 assert_eq!(pack.duration + 80, plan.length);
             }
-            if fish {
+            if fish && env == "MCFX_WILLOW_STUDY" {
+                let expected = [1, 139]
+                    .into_iter()
+                    .chain(154..=159)
+                    .chain([165, 173])
+                    .chain(182..=187)
+                    .chain([191, 233])
+                    .chain(245..=258)
+                    .collect::<Vec<_>>();
+                assert_eq!(plan.shots, expected);
+            } else if fish {
                 assert_eq!(
                     plan.shots,
                     [
@@ -1429,6 +1447,10 @@ fn validate_release_study<const N: usize>(
         let b_bytes = fs::read(format!("examples/{b}.mcfx.json"))?;
         let paint = format!("{b}_p");
         let middle = match (env, name) {
+            ("MCFX_WILLOW_STUDY", "practice") => Some("turn76"),
+            ("MCFX_WILLOW_STUDY", "rush") => Some("liu_b"),
+            ("MCFX_WILLOW_STUDY", "echo") => Some("liu_c"),
+            ("MCFX_WILLOW_STUDY", "reprise") => Some("liu_a"),
             ("MCFX_KITE_STUDY", "practice") => Some("pair75"),
             ("MCFX_KITE_STUDY", "rush") => Some("fin_b"),
             ("MCFX_KITE_STUDY", "echo") => Some("fin_c"),
@@ -1527,6 +1549,7 @@ fn validate_release_study<const N: usize>(
             | "MCFX_EDGE_STUDY"
             | "MCFX_LEAP_STUDY"
             | "MCFX_KITE_STUDY"
+            | "MCFX_WILLOW_STUDY"
     ) {
         assert_eq!(movie["view"], "detail");
         assert_eq!(movie["fps"], 20);
@@ -1535,7 +1558,8 @@ fn validate_release_study<const N: usize>(
         (
             _,
             "MCFX_INK_STUDY" | "MCFX_BRUSH_STUDY" | "MCFX_PEN_STUDY" | "MCFX_CLOUD_STUDY"
-            | "MCFX_SWIFT_STUDY" | "MCFX_EDGE_STUDY" | "MCFX_LEAP_STUDY" | "MCFX_KITE_STUDY",
+            | "MCFX_SWIFT_STUDY" | "MCFX_EDGE_STUDY" | "MCFX_LEAP_STUDY" | "MCFX_KITE_STUDY"
+            | "MCFX_WILLOW_STUDY",
         ) => 10,
         (true, _) => 8,
         (_, "MCFX_CHOREO_STUDY") => 9,
@@ -2737,8 +2761,77 @@ fn kite75_matches_five_capture_groups_and_two_renderers() -> Result<()> {
     };
     let root = PathBuf::from(folder);
     let ledger = "docs/playback-0750.json";
-    check_study_ledger(
+    let fast = (154..=161)
+        .chain(182..=189)
+        .chain(250..=258)
+        .collect::<Vec<_>>();
+    check_tail_study(
         &root,
+        ledger,
+        "kite75",
+        "0.75.0",
+        ["fin_a", "fin_b", "fin_c"],
+        &fast,
+    )?;
+    validate_release_study(
+        "MCFX_KITE_STUDY",
+        [
+            ("leap", "silk75", "kite75"),
+            ("practice", "line75", "blank75"),
+            ("rush", "fin_a", "fin_c"),
+            ("echo", "fin_b", "fin_a"),
+            ("reprise", "fin_c", "fin_b"),
+        ],
+        if root.join("leap/legacy/kite75-1.21.8.zip").is_file() {
+            "leap/legacy/kite75-1.21.8.zip"
+        } else {
+            "../../kite75-1.21.8.zip"
+        },
+    )
+}
+
+#[test]
+fn willow76_matches_five_capture_groups_and_two_renderers() -> Result<()> {
+    let Some(folder) = std::env::var_os("MCFX_WILLOW_STUDY") else {
+        return Ok(());
+    };
+    let root = PathBuf::from(folder);
+    // Four samples move from the early swings to the approach to 250.
+    let fast = (154..=159)
+        .chain(182..=187)
+        .chain(246..=258)
+        .collect::<Vec<_>>();
+    check_tail_study(
+        &root,
+        "docs/playback-0760.json",
+        "willow76",
+        "0.76.0",
+        ["liu_a", "liu_b", "liu_c"],
+        &fast,
+    )?;
+    validate_release_study(
+        "MCFX_WILLOW_STUDY",
+        [
+            ("leap", "twig76", "willow"),
+            ("practice", "slow76", "lend76"),
+            ("rush", "liu_a", "liu_c"),
+            ("echo", "liu_b", "liu_a"),
+            ("reprise", "liu_c", "liu_b"),
+        ],
+        "../../willow-1.21.8.zip",
+    )
+}
+
+fn check_tail_study(
+    root: &std::path::Path,
+    ledger: &str,
+    study: &str,
+    version: &str,
+    fish: [&str; 3],
+    fast: &[u64],
+) -> Result<()> {
+    check_study_ledger(
+        root,
         &[
             ("leap", 16),
             ("practice", 24),
@@ -2748,12 +2841,12 @@ fn kite75_matches_five_capture_groups_and_two_renderers() -> Result<()> {
         ],
         ledger,
     )?;
-    check_film_pair(&root, "kite75")?;
+    check_film_pair(root, study)?;
     // Validate the two predetermined instants against all three ordered
     // rotations. A poor take must remain in the record, not disappear in
     // a cross-camera average. Quality goals are separate from trace validity.
     let record: Value = serde_json::from_slice(&fs::read(ledger)?)?;
-    assert_eq!(record["version"], "0.75.0");
+    assert_eq!(record["version"], version);
     let data = fs::read(root.join("gallery/report.json"))?;
     assert_eq!(
         record["sourceSha256"]["gallery/report.json"],
@@ -2761,12 +2854,8 @@ fn kite75_matches_five_capture_groups_and_two_renderers() -> Result<()> {
     );
     let report: Value = serde_json::from_slice(&data)?;
     let pixels = &report["pixels"];
-    let fast = (154..=161)
-        .chain(182..=189)
-        .chain(250..=258)
-        .collect::<Vec<_>>();
     assert_eq!(pixels["method"]["fast"], json!(fast));
-    for id in ["fin_a", "fin_b", "fin_c"] {
+    for id in fish {
         let mut vanished = 0;
         let mut worst = [0_f64; 2];
         let mut seen = std::collections::BTreeSet::new();
@@ -2793,15 +2882,5 @@ fn kite75_matches_five_capture_groups_and_two_renderers() -> Result<()> {
         assert_eq!(summary["critical"]["250"], worst[0]);
         assert_eq!(summary["critical"]["258"], worst[1]);
     }
-    validate_release_study(
-        "MCFX_KITE_STUDY",
-        [
-            ("leap", "silk75", "kite75"),
-            ("practice", "line75", "blank75"),
-            ("rush", "fin_a", "fin_c"),
-            ("echo", "fin_b", "fin_a"),
-            ("reprise", "fin_c", "fin_b"),
-        ],
-        "../../kite75-1.21.8.zip",
-    )
+    Ok(())
 }

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星尘谱 · 播放诊断</title>
+<style>
+:root{color-scheme:dark;--ink:#e3ecf8;--muted:#a4b5ca;--gold:#ffc579;--teal:#6cdbc7;--line:#29394c}
+*{box-sizing:border-box}body{background:#101723;color:var(--ink);font:15px/1.6 system-ui,sans-serif;margin:auto;max-width:1220px;padding:4vw 3vw;font-variant-numeric:tabular-nums}
+header,footer{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}header,a,b,.teal{color:var(--teal)}small,p,summary,footer{color:var(--muted)}small{font-size:14px}
+h1{font-size:clamp(30px,4vw,52px);font-weight:550;letter-spacing:.04em;margin:14px 0 0}h2{font-size:22px;font-weight:550;margin:32px 0 5px}p{margin:5px 0 14px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:12px}article,section{border:1px solid var(--line);background:#151f2d;border-radius:10px;padding:16px}article strong{font-size:28px;display:block;font-weight:550}
+.grid{display:grid;grid-template-columns:minmax(260px,.92fr) minmax(320px,1.8fr);gap:14px}button,select{background:#192536;color:var(--ink);font:inherit;border:1px solid transparent;border-radius:7px;cursor:pointer;padding:8px 12px}
+button{display:block;width:100%;text-align:left;margin-bottom:6px}button[aria-pressed=true],button:hover,select{border-color:var(--teal)}button[aria-pressed=true]{background:#18343e}button span{display:block;font-size:13px;color:var(--muted)}
+.amber{color:var(--gold)}.track{position:relative;background:repeating-linear-gradient(90deg,#213041 0 1px,transparent 1px 25%);height:20px;margin-bottom:8px}.bar{position:absolute;height:12px;top:4px;background:var(--gold);border-radius:4px}.frame{background:var(--teal)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:var(--muted)}
+code,pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#bfcee1;font-size:13px}summary{cursor:pointer}details{margin-top:12px}footer{margin-top:32px}label{display:inline-block;margin:4px 8px 12px 0}
+@media(max-width:760px){.grid{grid-template-columns:1fr}#choices{max-height:220px;overflow:auto}}
+</style>
+<header><span>MoteScore　/　Observer　0.75.1</span><span id="study"></span></header>
+<h1>播放诊断与重复测量</h1><p>客户端接收标记间隔超过 100 ms 或帧间隔超过 50 ms 即保留。只合并同一轮中实际重叠的区间。</p>
+<div id="stats"></div>
+<h2>01　告警时间窗</h2><p>点击左侧查看同一轮的时间线。服务端按自身完成回调匹配 GC，客户端按经过时间对齐长帧。交换区间包含等待，不能单独判定显卡瓶颈。</p>
+<div class="grid"><nav id="choices" aria-label="告警列表"></nav><section id="issue" aria-live="polite"></section></div>
+<h2>02　同一版本的重复波动</h2><p>每一行只比较同包、同机位、同背景的独立轮次。缺口率先合计缺失点和采样点再相除。极差以百分点计，仅反映观测波动，不能直接判断优化有效。</p>
+<label>机位　<select id="view"></select></label><label>片段　<select id="segment"></select></label>
+<section><div id="ranges" class="scroll"></div><p id="ticks"></p><details><summary>每轮分子、分母与纳入条件</summary><pre id="rows"></pre></details></section>
+<h2>03　同命令对照与换序复测</h2><section><div id="control"></div><details><summary>相同条件的下一组计划（未执行）</summary><pre id="plan"></pre></details></section>
+<footer><span>原始事件、全部轮次和原档 SHA-256 保存在本地报告中。</span><a href="pulse.json">打开 pulse.json</a></footer>
+<script type="application/json" id="raw">__PULSE__</script>
+<script>
+const $=id=>document.getElementById(id), d=JSON.parse($('raw').textContent), c=d.counts;
+const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const name=x=>({all:'四机位汇总',detail:'近景',front:'正面',side:'侧面',top:'俯视',fast:'快段',slow:'慢段'}[x]||x);
+const fmt=x=>x==null?'未采集':x.toFixed(2)+' ms', pct=x=>(x*100).toFixed(2)+'%';
+$('study').textContent=d.study;
+$('stats').innerHTML=[['实时轮次',c.runs],['精确轮次',c.captures],['原始告警',c.alerts],['独立窗口',c.windows],['收包超限',c.receives],['长帧',c.frames],['重叠长帧',c.overlappingFrames]].map(([k,v])=>'<article><small>'+k+'</small><strong>'+v+'</strong></article>').join('');
+function render(i){
+ const w=d.windows[i];Array.from($('choices').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ let h='<b>'+esc(w.label)+'</b><p>'+fmt(w.startMs)+' — '+fmt(w.endMs)+'　'+(w.overlapMs?'两路重叠 '+fmt(w.overlapMs):'仅一路超限')+'</p>';
+ for(const e of w.events){
+  const r=e.kind==='receive', scale=100/(w.endMs-w.startMs);
+  h+='<span class="'+(r?'amber':'teal')+'">'+(r?'接收标记 t'+e.tick:'客户端帧 t'+e.tag)+'　'+fmt(e.endMs-e.startMs)+'</span>　'+esc(e.stage)+'<div class="track"><div class="bar '+(r?'':'frame')+'" style="left:'+Math.max(0,(e.startMs-w.startMs)*scale)+'%;width:'+((e.endMs-e.startMs)*scale)+'%"></div></div>';
+ }
+ for(const e of w.events){
+  if(e.kind==='receive'){
+   h+='<p>该刻 '+e.packets+' 包 · 服务端完成间隔 '+fmt(e.completionGapMs)+' · 客户端网络回调间隔 '+fmt(e.intervals.networkMs)+'</p>';
+   h+='<p>排队 '+fmt(e.queueBeforeMs)+' → '+fmt(e.queueMs)+' · 随后 20 ms 又处理 '+e.catchUp+' 刻'+(e.queueMs>20?(e.recoveryTick?' · t'+e.recoveryTick+' 回到 20 ms 内':' · 观测结束仍有积压'):'')+'</p>';
+   for(const gc of e.serverGc||[])h+='<p>服务端 GC('+gc.id+') 重叠 '+fmt(gc.overlapMs)+'<br>'+Object.entries(gc.phasesMs||{}).map(([k,v])=>esc(k)+' '+fmt(v)).join(' · ')+'</p>';
+  }else{
+   h+='<p>窗口交换 '+fmt(e.swapMs)+' · 渲染 '+fmt(e.parts['渲染'])+' · 帧内处理 '+e.arrivals+' 刻</p>';
+   for(const p of e.clientPauses||[])h+='<p>客户端 '+esc(p.name)+' 重叠 '+fmt(p.overlapMs)+'</p>';
+  }
+ }
+ $('issue').innerHTML=h+'<details><summary>展开原始告警和逐帧关联</summary><pre>'+esc(JSON.stringify(w,null,2))+'</pre></details>';
+}
+d.windows.forEach((w,i)=>{const b=document.createElement('button');b.innerHTML=esc(w.label)+'<span>'+esc([w.group,w.test+' #'+w.trial,w.id,name(w.view),'t'+w.ticks.join(' / ')].join(' · '))+'</span>';b.onclick=()=>render(i);$('choices').append(b)});
+if(c.windows)render(d.windows.reduce((n,w,i)=>w.endMs-w.startMs>d.windows[n].endMs-d.windows[n].startMs?i:n,0));else $('issue').textContent='本轮没有超限窗口。';
+function ranges(){
+ let rows=d.baseline.filter(r=>r.view===$('view').value&&r.segment===$('segment').value);
+ $('ranges').innerHTML=rows.length?'<table><thead><tr><th>作品</th><th>轮次</th><th>合计缺口率</th><th>最低 — 最高</th><th>极差</th><th>最长断线</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.id)+'</td><td>'+r.rounds+'</td><td class="teal">'+pct(r.mean)+'</td><td>'+pct(r.min)+' — '+pct(r.max)+'</td><td>'+(r.spread*100).toFixed(2)+'</td><td>'+Math.max(...r.samples.map(s=>s.longestPx)).toFixed(1)+' px</td></tr>').join('')+'</tbody></table>':'缺少可配对的独立样本。';
+ $('ticks').textContent=rows.map(r=>r.id+' · t'+r.ticks.join(', ')).join('　');
+ $('rows').textContent=JSON.stringify({rows,excluded:d.excluded},null,2);
+}
+for(const k of ['view','segment']){for(const v of new Set(d.baseline.map(r=>r[k])))$(k).add(new Option(name(v),v));$(k).onchange=ranges}ranges();
+const x=d.control;
+$('control').textContent='从第 0 刻起，共 '+x.prefixTicks+' 刻、'+x.prefixCommands+' 条粒子命令逐行相同。'+(x.firstChange==null?'':('最早变化在 t'+x.firstChange+'。'))+'未采到的改动刻为 '+(x.missedChanges.join('、')||'无')+'。前缀内的视觉波动不能归因于后续调度差异。';
+$('plan').textContent='在引擎根目录核对 ZIP 哈希并依次运行。每轮保留独立目录。\n'+JSON.stringify(x.packs,null,2)+'\n'+d.plan.map(p=>p.argv.join(' ')).join('\n');
+</script></html>

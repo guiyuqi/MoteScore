@@ -42,7 +42,7 @@ fn merit(tr: &Track, t: usize, m: Metrics) -> f64 {
     tr.weight(t, arc) * (risk(tr.c, m) + boost)
 }
 
-fn candidates(tr: &Track, fx: &Effect, t: usize, m: Metrics) -> Vec<Target> {
+pub(super) fn candidates(tr: &Track, fx: &Effect, t: usize, m: Metrics) -> Vec<Target> {
     let pen = tr.e.geometry.stroke.as_ref().unwrap();
     let map = kinematics::world(tr.e, &fx.parents, &fx.offsets, 0, t as u32).0;
     let sample = &tr.samples[t];
@@ -208,7 +208,7 @@ pub(super) fn refine(
         }
         for (t, m) in Row::timeline(&tr.rows, fx.looping).into_iter().enumerate() {
             let score = merit(tr, t, m);
-            if score > 0. && tr.stats.frames[t].removed == 0 {
+            if score > 0. && !tr.zones.hold(t) && tr.stats.frames[t].removed == 0 {
                 tasks.push((score, i, t));
             }
         }

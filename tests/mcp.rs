@@ -87,7 +87,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 35 } else { 29 }
+            if write { 36 } else { 30 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -704,6 +704,54 @@ fn optimize_workflow(
             call("contour_optimize", request)?["result"]["isError"],
             true,
             "{bad}"
+        );
+    }
+    let mut request = json!({"slow":[8,12],"fast":[19,20],"critical":[20]});
+    if write {
+        request["id"] = json!("line74");
+    } else {
+        request["draft"] = json!(draft);
+    }
+    let plan = ok(call("observer_plan", request.clone())?);
+    assert_eq!(plan["evidence"], "offline_plan");
+    assert_eq!(plan["items"][0]["near"]["particle_commands"], 60);
+    assert_eq!(plan["passes"], 72);
+    assert!(plan.get("texts").is_none());
+    request["proposals"] = plan["proposals"].clone();
+    request["include_inputs"] = json!(true);
+    let inputs = ok(call("observer_plan", request.clone())?);
+    assert_eq!(inputs["plan_sha256"], plan["plan_sha256"]);
+    assert_eq!(
+        inputs["lines"]["19"]["practice"].as_array().unwrap().len(),
+        256
+    );
+    for (i, mode) in [(1, "even"), (2, "joint")] {
+        let variant: Value = serde_json::from_str(inputs["texts"][i].as_str().unwrap())?;
+        assert_eq!(variant["emitters"][0]["cadence"]["screen"]["balance"], mode);
+        assert_eq!(
+            variant["emitters"][0]["source"],
+            doc["emitters"][0]["source"]
+        );
+    }
+    for (field, invalid) in [
+        ("critical", json!([21])),
+        ("slow", json!([8, 8])),
+        ("slow", json!([8, 19])),
+        ("slow", json!([1])),
+        ("slow", json!([42])),
+        (
+            "proposals",
+            json!([plan["proposals"][0], plan["proposals"][0]]),
+        ),
+        ("proposals", json!([a, b])),
+        ("approve", json!(true)),
+    ] {
+        let mut bad = request.clone();
+        bad[field] = invalid;
+        assert_eq!(
+            call("observer_plan", bad)?["result"]["isError"],
+            true,
+            "{field}"
         );
     }
     assert_eq!(fs::read(&path)?, original);

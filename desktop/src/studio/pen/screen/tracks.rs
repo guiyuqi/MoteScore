@@ -88,6 +88,20 @@ impl Desk {
                     jump = Some((view.time(pos.x, bar.left(), bar.width()), None));
                 }
             }
+            if self.tab == Tab::Segments
+                && let Some(report) = output
+            {
+                for p in &report.phases {
+                    if p.end <= view.first || p.start > view.end {
+                        continue;
+                    }
+                    let start = x(p.start.max(view.first)) - width * 0.5;
+                    let end = x((p.end - 1).min(view.end)) + width * 0.5;
+                    let r =
+                        Rect::from_min_max(pos2(start, y - 9.), pos2(end.max(start + 1.), y - 6.));
+                    strips.rect_filled(r, 0., segment::color(p.policy));
+                }
+            }
             let (Some(report), Some(target)) = (output, target) else {
                 strips.text(
                     pos2(bar.left() + 6., y),

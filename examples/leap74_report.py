@@ -46,6 +46,12 @@ class Series(NamedTuple):
     key: str
     version: str
     ledger: str
+    windows: tuple = tuple(WINDOWS)
+
+    @property
+    def shots(self):
+        from leap_pixels import SLOW
+        return sorted([1, *SLOW, *(t for lo, hi in self.windows for t in range(lo, hi+1))])
 
     @property
     def names(self):
@@ -88,12 +94,31 @@ def screen_summary(name, row, layers, duration, series=LEAP_SERIES):
     def mean(k):
         return round(sum(f[k] for f in active)/len(active), 6)
 
-    return dict(profile=layers[key]["screen"]["profile"], received=taken, donated=sent,
+    details = {}
+    if series.key == "willow76":
+        settings = layers[key]["screen"]
+        phases = data.get("phases", [])
+        balance = settings.get("balance", "off")
+        covered = []
+        for phase in phases:
+            lo, hi = phase["start"], phase["end"]
+            if (not 0 <= lo < hi <= duration or phase["policy"] not in ("hold", "motion", "detail")
+                    or phase["retained"] != phase["initial"] + phase["received"] - phase["donated"]
+                    or not 0 <= phase["floor"] <= 1
+                    or phase["retained"] + 1e-9 < phase["floor"] * phase["initial"]
+                    or not 0 <= phase["mean_after"] <= phase["mean_before"] + 1e-7
+                    or phase["loss_px"] > settings.get("max_loss_px", 12) + 1e-6):
+                raise ValueError(f"{name}/{key} 分段预算或轮廓保护越界")
+            covered.extend(range(lo, hi))
+        if covered != ([i for i, f in enumerate(frames) if f["active"]] if balance != "off" else []):
+            raise ValueError(f"{name}/{key} 分段与生效刻不符")
+        details = dict(balance=balance, phases=phases)
+    return dict(**details, profile=layers[key]["screen"]["profile"], received=taken, donated=sent,
                 before=mean("before"), after=mean("after"), frames=len(active),
                 added=sum(added.values()), removed=sum(removed.values()),
                 interpolated=data["interpolated"], warning=data.get("warning",""),
                 at={str(t): frames[t] for t in ART_SHOTS.get(
-                    next(g for g, ids in series.groups if name in ids), SHOTS)})
+                    next(g for g, ids in series.groups if name in ids), series.shots)})
 
 
 def schedules(versions, series=LEAP_SERIES):
@@ -144,7 +169,7 @@ def schedules(versions, series=LEAP_SERIES):
             if delta:
                 raise ValueError(f"{name}/{key} 调配后图层总量与跨层账目不符")
             if name in series.fish and (set(layers) != set(TAILS) or not all(
-                    any(lo <= t <= hi for t in row["peaks"][:3]) for lo, hi in WINDOWS)):
+                    any(lo <= t <= hi for t in row["peaks"][:3]) for lo, hi in series.windows)):
                 raise ValueError(f"{name}/{key} 鱼尾速度峰与预选采样段不符")
             contour = row["contour"]
             transfers = contour["transfers"]
@@ -220,7 +245,7 @@ def baseline(folder, fish, commands):
 def load_group(folder, name, ids, forecasts, cameras, commands, series=LEAP_SERIES):
     directory = folder/name
     path = directory/"profile.zip"
-    shots = ART_SHOTS.get(name, SHOTS)
+    shots = ART_SHOTS.get(name, series.shots)
     check_receipts(directory, ids, shots)
     frame_dir = name if name in ("echo", "reprise") else "frames"
     group = corpus(name, ids, path, home=folder, titles={key: forecasts[key]["title"] for key in ids},
@@ -328,7 +353,7 @@ def page(folder, series=LEAP_SERIES):
     (folder/"gallery/index.html").write_text(html, encoding="utf-8")
 
 
-def report(folder=HOME, series=LEAP_SERIES, baseline_fn=baseline, extra=None):
+def report(folder=HOME, series=LEAP_SERIES, baseline_fn=baseline, extra=None, enrich=None):
     forecasts = schedules(json.loads(gzip.decompress((folder/"schedules.json.gz").read_bytes())), series)
     cameras, commands = {}, {}
     groups = [load_group(folder, name, ids, forecasts, cameras, commands, series) for name, ids in series.groups]
@@ -336,7 +361,7 @@ def report(folder=HOME, series=LEAP_SERIES, baseline_fn=baseline, extra=None):
     movies = films(folder, groups[0]["ids"][0], cameras["detail"], series)
     clock = playback(folder, groups)
     runs = compact_runs(clock["runs"], series)
-    pixels = measure(folder, groups, cameras, commands, series.fish)
+    pixels = measure(folder, groups, cameras, commands, series.fish, series.windows)
     if extra is not None:
         extra(pixels)
     write(folder/"art.json", groups[:3])
@@ -344,6 +369,8 @@ def report(folder=HOME, series=LEAP_SERIES, baseline_fn=baseline, extra=None):
     data = dict(groups=groups, schedules=forecasts, pixels=pixels, runs=runs,
                 blocked=clock["blocked"], repeated=clock["repeated"], films=movies,
                 baseline=reference, schedulesSha256=digest(folder/"schedules.json.gz"))
+    if enrich is not None:
+        enrich(folder, data)
     write(folder/"gallery/report.json", data)
     page(folder, series)
     for key in series.fish:
@@ -414,14 +441,20 @@ def ledger(folder, series=LEAP_SERIES):
     sums = {k: digest(folder/k) for k in (
         "gaps.json", "server-clock/SHA256SUMS", "playback.csv", "gallery/report.json",
         "repeats.json", "schedules.json.gz", "diagnosis.json", "art.json", "film.json", "shader/film.json")}
-    if series.key == "kite75":
+    if series.key in ("kite75", "willow76"):
         sums["incidents.json"] = digest(folder/"incidents.json")
+    if series.key == "willow76":
+        sums["pulse.json"] = digest(folder/"pulse.json")
     count = sum(r["packets"] for r in runs) + sum(r["packets"] for r in primary)
     data = dict(version=series.version, minecraft="1.21.8",
                 liveTicksPerRun={g: n+80 for g, n in LENGTH.items()}, exactRuns=total,
                 liveRuns=len(runs), totalPacketsIncludingExact=count, sourceSha256=sums,
                 gallerySha256=gallery_sha256(folder/"gallery", report["groups"]),
                 runs=rows, excludedAttempts=records["unpaired"])
+    interruption = folder/"server-clock/interruption.json"
+    if series.key == "willow76" and interruption.is_file():
+        data["interruption"] = read(interruption)
+        data["sourceSha256"]["server-clock/interruption.json"] = digest(interruption)
     write(ROOT/series.ledger, data)
     print(ROOT/series.ledger, count, "包", len(rows), "轮实时")
 
@@ -446,7 +479,10 @@ def entries(folder=HOME, series=LEAP_SERIES):
         pack = pack_path(folder/group, key)
         yield root+"examples/"+source(key).name, source(key)
         yield root+"dist/"+pack.name, pack
-    if series.key == "kite75":
+    if series.key == "willow76":
+        base = folder.parent/"kite75/rush"
+        project, pack = source("fin_c"), pack_path(base, "fin_c")
+    elif series.key == "kite75":
         base = folder.parent/"leap74/rush"
         project, pack = source("fish_c"), pack_path(base, "fish_c")
     else:
@@ -455,6 +491,16 @@ def entries(folder=HOME, series=LEAP_SERIES):
     yield target+"legacy/"+pack.name, pack
     yield target+"plan.json", base/"plan.json"
     yield root+"examples/"+project.name, project
+    if series.key == "willow76":
+        for module in ("incidents.py", "pulse.py", "pulse_baseline.py", "pulse.html", "test_pulse.py"):
+            yield "servers/observer/"+module, ROOT.parent/"servers/observer"/module
+        for key in ("examples/willow76_report.py", "examples/willow76_gallery.html",
+                    "tests/test_willow76.py", "tests/art76.rs", "docs/playback-0751.json",
+                    "docs/playback-0750.json", "docs/playback-0740.json"):
+            yield root+key, ROOT/key
+        for key in ("tests/screen76.rs", "examples/WILLOW76.md", "docs/SEGMENTS.md", "docs/images/willow76.png"):
+            if (ROOT/key).is_file():
+                yield root+key, ROOT/key
     if series.key == "kite75":
         yield "servers/observer/incidents.py", ROOT.parent/"servers/observer/incidents.py"
         for key in ("examples/kite75_report.py", "examples/KITE75.md", "examples/kite75_gallery.html",
@@ -491,6 +537,8 @@ def archive_text(path, series=LEAP_SERIES):
         manuals = {"SCREEN.md", "SCREEN-ENGINE.md", "LEAP74.md"}
         if series.key == "kite75":
             manuals = {"KITE75.md", "CONTINUITY.md", "SCREEN.md", "SCREEN-ENGINE.md"}
+        if series.key == "willow76":
+            manuals = {"WILLOW76.md", "SEGMENTS.md", "SCREEN.md", "SCREEN-ENGINE.md"}
         def chapter(m):
             return m[0] if Path(m[2]).name in manuals else m[1]
 

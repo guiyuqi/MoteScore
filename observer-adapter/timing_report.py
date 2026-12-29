@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from zipfile import ZipFile
 
-from clocktrace import analyze
+from clocktrace import replay
 from stalls import trace
 
 
@@ -23,7 +23,7 @@ def audit(archive, label):
                     d=json.loads(z.read(f'{directory}/live-{n}/raw.json'))
                     if trace(d,'live',plan)!=counts:
                         raise ValueError(f"{p['id']} 第 {n} 轮逐刻负载不一致")
-                    c=analyze(d,p['duration'])
+                    c=replay(d,p['duration'])
                     fs=d['fences']
                     if not c or not c['server'] or not c['network']:
                         raise ValueError('需要完整的双端原始数据')

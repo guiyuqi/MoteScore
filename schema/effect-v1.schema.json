@@ -1114,6 +1114,16 @@
       "properties":{
         "profile":{"enum":["screen","repair"],"default":"screen"},
         "continuity":{"enum":["off","balanced","contour","expressive"],"default":"off"},
+        "balance":{"enum":["off","even","joint"],"default":"off"},
+        "max_loss_px":{"type":"number","minimum":0,"maximum":256,"default":12},
+        "segments":{"type":"array","maxItems":32,"items":{
+          "type":"object","additionalProperties":false,"required":["start","end"],
+          "properties":{
+            "start":{"type":"integer","minimum":0},"end":{"type":"integer","minimum":1},
+            "policy":{"enum":["auto","detail","motion","hold"],"default":"auto"},
+            "floor":{"type":"number","minimum":0,"maximum":1,"default":0.9}
+          }
+        }},
         "max_break_px":{"type":"number","minimum":4,"maximum":2048,"default":120},
         "max_missing_ticks":{"type":"integer","minimum":1,"maximum":32,"default":2},
         "spacing_px":{"type":"number","minimum":1,"maximum":128,"default":10},
@@ -1679,6 +1689,16 @@
       "properties":{
         "profile":{"enum":["screen","repair"],"default":"screen"},
         "continuity":{"enum":["off","balanced","contour","expressive"],"default":"off"},
+        "balance":{"enum":["off","even","joint"],"default":"off"},
+        "max_loss_px":{"type":"number","minimum":0,"maximum":256,"default":12},
+        "segments":{"type":"array","maxItems":32,"items":{
+          "type":"object","additionalProperties":false,"required":["start","end"],
+          "properties":{
+            "start":{"type":"integer","minimum":0},"end":{"type":"integer","minimum":1},
+            "policy":{"enum":["auto","detail","motion","hold"],"default":"auto"},
+            "floor":{"type":"number","minimum":0,"maximum":1,"default":0.9}
+          }
+        }},
         "max_break_px":{"type":"number","minimum":4,"maximum":2048,"default":120},
         "max_missing_ticks":{"type":"integer","minimum":1,"maximum":32,"default":2},
         "spacing_px":{"type":"number","minimum":1,"maximum":128,"default":10},

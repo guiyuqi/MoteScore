@@ -75,7 +75,11 @@ def attention(rows, tick=250, fish=FISH):
             for name, data in summarize(near, [tick], fish).items()}
 
 
-def measure(home, groups, cameras, commands, fish=FISH):
+def measure(home, groups, cameras, commands, fish=FISH, windows=WINDOWS):
+    fast = [t for lo, hi in windows for t in range(lo, hi+1)]
+    shots = sorted([1, *fast, *SLOW])
+    if len(fast) != 25 or len(set(shots)) != 32:
+        raise ValueError("快速窗口应包含 25 个独立刻，不能与慢刻或空场重叠")
     if (tuple(g.get("name") for g in groups) != ("leap", "practice", *ROUNDS)
             or set(cameras) != set(VIEWS)):
         raise ValueError("需要两组作品、三轮鱼尾和四个相同机位")
@@ -83,16 +87,16 @@ def measure(home, groups, cameras, commands, fish=FISH):
     for i, (tag, group) in enumerate(zip(ROUNDS, runs, strict=True)):
         if tuple(item["id"] for item in group["ids"]) != fish[i:]+fish[:i]:
             raise ValueError(f"{tag} 未按三版轮换次序采集")
-        if group["shots"] != SHOTS:
+        if group["shots"] != shots:
             raise ValueError(f"{tag} 需要第 1 刻空场、25 个快刻和 6 个慢刻")
     raw = load_centers(home)
     observe, overlay = capture()
     records, blanks, errors, _ = exposures(
-        home, runs, cameras, commands, json.loads(raw)["dian_c"], SHOTS, ROUNDS, fish,
+        home, runs, cameras, commands, json.loads(raw)["dian_c"], shots, ROUNDS, fish,
         on_tail=observe)
     info = method(blanks, raw)
     info.update(blank=dict(tick=1, sha256=blanks), aperturePixels=DISC,
-                fast=FAST, slow=SLOW, maxError=ALIGNMENT_LIMIT, intervals=INTERVALS,
+                fast=fast, slow=SLOW, maxError=ALIGNMENT_LIMIT, intervals=INTERVALS,
                 primary="三轮换序、四个机位。快段和六个固定慢刻分别按去重后的尾线投影点数汇总。",
                 secondary="近景第 250 刻单独比较三轮。相邻波动只统计同一窗口中前后两刻的缺口率绝对差。",
                 continuity="两根尾线各有 255 个区间。逐段检查投影中点的最近前景。breaks 记录缺失区间的起止编号，"
@@ -102,13 +106,13 @@ def measure(home, groups, cameras, commands, fish=FISH):
         return summarize(rows, ticks, fish)
 
     panels = {}
-    for label, field, keys, ticks in (("view", "view", VIEWS, FAST),
+    for label, field, keys, ticks in (("view", "view", VIEWS, fast),
                                       ("slowView", "view", VIEWS, SLOW),
-                                      ("group", "group", ROUNDS, FAST),
+                                      ("group", "group", ROUNDS, fast),
                                       ("slowGroup", "group", ROUNDS, SLOW)):
         panels[label] = {k: aggregate([r for r in records if r[field] == k], ticks) for k in keys}
-    panels["window"] = {f"{lo}–{hi}": aggregate(records, range(lo, hi+1)) for lo, hi in WINDOWS}
-    panels["tick"] = {t: aggregate(records, [t]) for t in SHOTS[1:]}
-    return dict(method=info, calibration=errors, fast=aggregate(records, FAST),
+    panels["window"] = {f"{lo}–{hi}": aggregate(records, range(lo, hi+1)) for lo, hi in windows}
+    panels["tick"] = {t: aggregate(records, [t]) for t in shots[1:]}
+    return dict(method=info, calibration=errors, fast=aggregate(records, fast),
                 slow=aggregate(records, SLOW), panels=panels, frames=records,
                 overlay=overlay, near250=attention(records, 250, fish))

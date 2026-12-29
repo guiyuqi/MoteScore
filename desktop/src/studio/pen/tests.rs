@@ -1051,3 +1051,29 @@ fn screen75_box_tools_keep_whitespace_and_continuity_in_a_single_edit() -> Resul
     assert_eq!(r.app.snapshot, original);
     Ok(())
 }
+
+#[test]
+fn screen76_drag_reveals_one_draft_and_one_undo() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("line74")?)?;
+    let old = r.app.snapshot.clone();
+    r.click("补笔分段");
+    r.draw(vec![]);
+    let bar = field(&r, "分段选区");
+    let at = |q: f32| Pos2::new(bar.left() + bar.width() * q, bar.center().y);
+    motion41_drag(&mut r, at(0.6), at(0.4), false);
+    r.draw(vec![]);
+    r.click("分段锁定");
+    r.click("分段行笔");
+    r.click("试算补笔");
+    assert_eq!(r.app.snapshot, old);
+    r.click("应用补笔");
+    let s = &r.app.doc["emitters"][0]["cadence"]["screen"];
+    assert_eq!(s["balance"], "joint");
+    let q = &s["segments"][0];
+    assert_eq!(q["policy"], "hold");
+    assert!((95..=97).contains(&q["start"].as_u64().unwrap()));
+    assert!((144..=146).contains(&q["end"].as_u64().unwrap()));
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, old);
+    Ok(())
+}

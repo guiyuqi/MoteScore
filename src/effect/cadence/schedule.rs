@@ -256,6 +256,10 @@ pub(super) fn build(
         // Keep the entire cycle, including quiet ticks, on the authored
         // clock if physics has taken ownership of any material sample.
         if step > boundary - t
+            || cfg
+                .screen
+                .as_ref()
+                .is_some_and(|c| (t..t + step).any(|k| c.held(k)))
             || fx.contacts.as_ref().is_some_and(|plan| {
                 (t..t + step).any(|tick| plan.cadence_locks.contains(&(layer, tick)))
             })

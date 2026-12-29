@@ -169,6 +169,34 @@ impl Row {
         }
         row
     }
+    // Sample matching material coordinates in each reference view. Screen
+    // travel includes a moving camera, but ignores points clipped in either frame.
+    pub fn travel(&self, prev: &Self) -> f64 {
+        let mut distance = 0.;
+        let mut weight = 0.;
+        for v in &self.views {
+            let Some(old) = prev.views.iter().find(|a| a.camera == v.camera) else {
+                continue;
+            };
+            let mut cursor = 0;
+            for p in &v.probes {
+                let s = (p.arc[0] + p.arc[1]) * 0.5;
+                while cursor < old.probes.len() && old.probes[cursor].arc[1] < s {
+                    cursor += 1;
+                }
+                let Some(q) = old.probes.get(cursor) else {
+                    break;
+                };
+                if q.arc[0] > s {
+                    continue;
+                }
+                let w = v.weight * p.length;
+                distance += w * (p.p[0] - q.p[0]).hypot(p.p[1] - q.p[1]);
+                weight += w;
+            }
+        }
+        distance / weight.max(1e-9)
+    }
     fn cover(&mut self, mut dot: Dot, c: &Settings, age: u32, life: f64, change: i32) -> f64 {
         if life <= 0. {
             return 0.;

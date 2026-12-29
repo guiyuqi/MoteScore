@@ -213,7 +213,7 @@ fn call(
         "cadence_preview" => trials.preview(&p, args)?,
         "selection_read" | "viewport_capture" | "contour_analyze" | "contour_optimize"
         | "stroke_repair" | "candidate_compare" | "candidate_render" | "experiment_history"
-        | "observer_review" => trials.workflow(&p, name, args)?,
+        | "observer_review" | "observer_plan" => trials.workflow(&p, name, args)?,
         "cadence_apply" | "cadence_undo" if write => trials.commit(&mut p, name, args)?,
         "project_list" => {
             json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"behaviors":p.behaviors,"writable":write})

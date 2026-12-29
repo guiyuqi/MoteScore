@@ -1,6 +1,7 @@
 //! A selection travels in the explicit clipboard envelope. In-memory trials
 //! never reach into the Studio window, start a game, or create project files.
 mod compare;
+mod plan;
 mod proof;
 mod render;
 
@@ -108,6 +109,22 @@ pub(super) fn definitions(common: &V) -> Vec<V> {
             "List up to 12 recent in-memory trials, newest first, including parent, preview state, budget blocks and any supplied Observer summary. Optional proposal filters by source. Revalidate before preview or apply.",
             json!({"proposal":tok}),
             &[],
+            false,
+        ),
+        definition(
+            "observer_plan",
+            "Plan a non-looping Observer A/B/C trial for 1–4 fully written strokes. Use id, document or Studio draft. Provide two proposals or omit them to try even and joint. Pick 1–31 slow and fast ticks in total, each after the empty background at tick 1, and a critical subset. Read only. No capture or project edits.",
+            base(
+                &["draft", "document", "id", "revision", "emitters"],
+                json!({
+                    "proposals":{"type":"array","minItems":2,"maxItems":2,"uniqueItems":true,"items":tok},
+                    "slow":{"type":"array","minItems":1,"maxItems":30,"uniqueItems":true,"items":tick},
+                    "fast":{"type":"array","minItems":1,"maxItems":30,"uniqueItems":true,"items":tick},
+                    "critical":{"type":"array","minItems":1,"maxItems":8,"uniqueItems":true,"items":tick},
+                    "include_inputs":{"type":"boolean","description":"For the local capture bridge. Return resolved UTF-8 texts and shared 256-point reference curves."}
+                }),
+            ),
+            &["slow", "fast", "critical"],
             false,
         ),
         definition(
@@ -352,6 +369,7 @@ impl Trials {
                     "policy":src.policy,"draft":src.studio.is_some()}),
                 )
             }
+            "observer_plan" => self.plan(p, args, &input, &s),
             "contour_optimize" => {
                 let (search, request) = super::optimize::Search::prepare(&s, args)?;
                 self.audition(p, &request, input, Some(search))

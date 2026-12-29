@@ -168,7 +168,18 @@ def wait_window(path, length):
     return dict(status="timeout", before=until)
 
 
-def analyze(data, duration, threshold=100):
+def replay(data, duration, threshold=100):
+    """Rebuild the original sealed report. New independent audits call analyze."""
+    return analyze(data, duration, threshold, legacy_labels=data.get("frameJoin", 1) == 1)
+
+
+def overlap_ms(start, end, frame):
+    """Intersection in client elapsed time. The final tick tag may be several ticks late."""
+    last = frame["elapsedMs"]
+    return max(0, min(end, last) - max(start, last - frame["intervalMs"]))
+
+
+def analyze(data, duration, threshold=100, *, legacy_labels=False):
     """Attribute a late marker to the largest new delay; never label it packet loss."""
     import math
     fs = data["fences"]
@@ -204,7 +215,11 @@ def analyze(data, duration, threshold=100):
             where=names[delay.index(max(delay))]
             if where == "服务端推进" and a.get("autoSaveMs",0) >= max(25,delay[0]/2):
                 where="服务端自动存档"
-        longest_frame=max([r["intervalMs"] for r in data["frames"] if "intervalMs" in r and r["tick"]==i-1] or [0])
+        # Keep tick matching only for frozen receipts and clients without timestamps.
+        matched = [r for r in data["frames"] if (
+            r["tick"] == i-1 if legacy_labels or "elapsedMs" not in r or "intervalMs" not in r
+            else overlap_ms(a["elapsedMs"], b["elapsedMs"], r) > 0)]
+        longest_frame = max((r.get("intervalMs", 0) for r in matched), default=0)
         if where=="写包至网络回调" and longest_frame>=100:
             where+="（同刻长帧）"
         gaps.append(dict(tick=i, phase="播放" if i<duration else "尾段",stage=where,
@@ -213,7 +228,7 @@ def analyze(data, duration, threshold=100):
                          longestFrameMs=round(longest_frame,3),
                          autoSaveMs=round(a["autoSaveMs"],3) if "autoSaveMs" in a else None,
                          catchUp=sum(f["elapsedMs"]-b["elapsedMs"]<=20 for f in fs[i+1:]),
-                         frames=sum(r["tick"]==i-1 for r in data["frames"])))
+                         frames=len(matched)))
     import frames
     result = dict(server=server,network=client,longest=longest,stalls=gaps,clientFrames=frames.report(data,duration),
                 window=data.get("saveWindow"),maxGcMs=max_gc if gc else None,

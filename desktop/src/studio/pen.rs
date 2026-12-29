@@ -223,6 +223,10 @@ impl Panel {
         self.page = Page::Screen;
         self.reset_drag();
     }
+    pub(super) fn segments(&mut self) {
+        self.screen();
+        self.screen.segments();
+    }
     pub(super) fn continuity(&mut self) {
         self.screen();
         self.screen.guard();
@@ -244,6 +248,10 @@ impl Panel {
             "temporal" => Page::Temporal,
             "cadence" => Page::Cadence,
             "screen" => Page::Screen,
+            "screen-segment" => {
+                self.screen.segments();
+                Page::Screen
+            }
             "screen-continuity" => {
                 self.screen.guard();
                 Page::Screen
@@ -367,7 +375,10 @@ impl Studio {
         let settings = &self.doc["emitters"][self.selected]["cadence"]["screen"];
         // The first study deliberately keeps the 0.74 schedule. Open all
         // three fish on the same inspection page even when the pass is off.
-        if settings["continuity"].is_string() || (self.doc["id"] == "fin_a" && settings.is_object())
+        if settings["balance"].is_string() || (self.doc["id"] == "liu_a" && settings.is_object()) {
+            self.pen.segments();
+        } else if settings["continuity"].is_string()
+            || (self.doc["id"] == "fin_a" && settings.is_object())
         {
             self.pen.continuity();
         }

@@ -1,0 +1,7018 @@
+{
+  "emitters": [
+    {
+      "density": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 0,
+            "value": 0.49
+          },
+          {
+            "easing": "smooth",
+            "tick": 23,
+            "value": 0.86
+          },
+          {
+            "easing": "smooth",
+            "tick": 52,
+            "value": 0.8
+          },
+          {
+            "easing": "smooth",
+            "tick": 79,
+            "value": 0.0
+          }
+        ]
+      },
+      "id": "pool",
+      "label": "落墨 · 水心",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.575,
+              0.858,
+              0.942
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 1,
+                "value": 0.64
+              },
+              {
+                "easing": "smooth",
+                "tick": 62,
+                "value": 0.96
+              },
+              {
+                "easing": "smooth",
+                "tick": 79,
+                "value": 0.19
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 80,
+        "interval_ticks": 2,
+        "start_tick": 2,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 19
+          },
+          "radius": {
+            "const": 1.0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                24.0,
+                7.0,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 78,
+              "value": [
+                38.0,
+                9.0,
+                226.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 1,
+              "value": [
+                2.87,
+                2.87,
+                2.87
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 34,
+              "value": [
+                1.34,
+                1.34,
+                1.34
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 61,
+              "value": [
+                0.21,
+                0.21,
+                0.21
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 79,
+              "value": [
+                0.06,
+                0.06,
+                0.06
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 0,
+              "value": [
+                0.0,
+                3.66,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 57,
+              "value": [
+                -1.53,
+                3.12,
+                0.29
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "density": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 40,
+            "value": 0.04
+          },
+          {
+            "easing": "smooth",
+            "tick": 59,
+            "value": 0.58
+          },
+          {
+            "easing": "smooth",
+            "tick": 78,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 252,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 296,
+            "value": 0.0
+          }
+        ]
+      },
+      "id": "silk",
+      "label": "双眼与胸鳍",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 40,
+                "value": 0.53
+              },
+              {
+                "easing": "smooth",
+                "tick": 83,
+                "value": 1.08
+              },
+              {
+                "easing": "smooth",
+                "tick": 248,
+                "value": 1.04
+              },
+              {
+                "easing": "smooth",
+                "tick": 298,
+                "value": 0.33
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 295,
+        "interval_ticks": 2,
+        "start_tick": 43,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "skeleton",
+        "settings": {
+          "actions": [
+            {
+              "amplitude": [
+                0.0,
+                7.0,
+                16.0
+              ],
+              "delay": 0.137,
+              "end": null,
+              "mode": "wave",
+              "period": 38,
+              "phase": 0.0,
+              "start": 0
+            }
+          ],
+          "edges": [],
+          "gap": 0.18,
+          "joints": [
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 0.11,
+              "parent": null,
+              "pivot": [
+                0.64,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 0.21,
+              "parent": 0,
+              "pivot": [
+                0.19,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 0.42,
+              "parent": 1,
+              "pivot": [
+                -0.42,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 0.61,
+              "parent": 2,
+              "pivot": [
+                -0.91,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            },
+            {
+              "bias": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "gain": 0.88,
+              "parent": 3,
+              "pivot": [
+                -1.28,
+                0.0,
+                0.0
+              ],
+              "poses": []
+            }
+          ],
+          "points": [
+            {
+              "at": [
+                1.125,
+                0.096,
+                -0.238
+              ],
+              "color": [
+                0.3,
+                0.43,
+                0.51
+              ],
+              "grain": 1.05,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.49,
+                -0.23,
+                -0.24
+              ],
+              "color": [
+                0.82,
+                0.92,
+                1.0
+              ],
+              "grain": 0.72,
+              "joint": 1,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.18,
+                -0.49,
+                -0.46
+              ],
+              "color": [
+                0.82,
+                0.92,
+                1.0
+              ],
+              "grain": 0.64,
+              "joint": 1,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.17,
+                -0.71,
+                -0.59
+              ],
+              "color": [
+                0.82,
+                0.92,
+                1.0
+              ],
+              "grain": 0.61,
+              "joint": 1,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                1.125,
+                0.096,
+                0.238
+              ],
+              "color": [
+                0.3,
+                0.43,
+                0.51
+              ],
+              "grain": 1.05,
+              "joint": 0,
+              "pin": true,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.49,
+                0.23,
+                0.24
+              ],
+              "color": [
+                0.82,
+                0.92,
+                1.0
+              ],
+              "grain": 0.72,
+              "joint": 1,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                0.18,
+                0.49,
+                0.46
+              ],
+              "color": [
+                0.82,
+                0.92,
+                1.0
+              ],
+              "grain": 0.64,
+              "joint": 1,
+              "pin": false,
+              "weight": 1.0
+            },
+            {
+              "at": [
+                -0.17,
+                0.71,
+                0.59
+              ],
+              "color": [
+                0.82,
+                0.92,
+                1.0
+              ],
+              "grain": 0.61,
+              "joint": 1,
+              "pin": false,
+              "weight": 1.0
+            }
+          ],
+          "views": [
+            false,
+            false,
+            false
+          ]
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                21.0,
+                0.0,
+                185.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 68,
+              "value": [
+                37.0,
+                6.0,
+                104.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 85,
+              "value": [
+                24.0,
+                5.0,
+                19.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 117,
+              "value": [
+                12.0,
+                -4.0,
+                -3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                -15.0,
+                -7.0,
+                -8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 169,
+              "value": [
+                -28.0,
+                2.0,
+                -93.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 191,
+              "value": [
+                -12.0,
+                6.0,
+                -173.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 223,
+              "value": [
+                26.0,
+                -6.0,
+                -184.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 243,
+              "value": [
+                39.0,
+                8.0,
+                -239.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 261,
+              "value": [
+                15.0,
+                6.0,
+                -335.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 299,
+              "value": [
+                -15.0,
+                0.0,
+                -346.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 42,
+              "value": [
+                0.17,
+                0.17,
+                0.17
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 74,
+              "value": [
+                1.05,
+                1.05,
+                1.05
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 118,
+              "value": [
+                1.53,
+                1.53,
+                1.53
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 168,
+              "value": [
+                1.08,
+                1.08,
+                1.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 214,
+              "value": [
+                1.33,
+                1.33,
+                1.33
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 256,
+              "value": [
+                1.06,
+                1.06,
+                1.06
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 296,
+              "value": [
+                1.32,
+                1.32,
+                1.32
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                -0.25,
+                3.15,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 76,
+              "value": [
+                -2.76,
+                2.86,
+                0.5
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 115,
+              "value": [
+                -1.55,
+                3.55,
+                0.79
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                1.3,
+                3.97,
+                0.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 170,
+              "value": [
+                2.54,
+                3.4,
+                -0.42
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 195,
+              "value": [
+                1.28,
+                2.35,
+                -0.94
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 231,
+              "value": [
+                -1.8,
+                2.66,
+                0.13
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 254,
+              "value": [
+                -2.36,
+                3.24,
+                0.57
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 292,
+              "value": [
+                4.6,
+                5.07,
+                -0.24
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "density": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 40,
+            "value": 0.04
+          },
+          {
+            "easing": "smooth",
+            "tick": 59,
+            "value": 0.58
+          },
+          {
+            "easing": "smooth",
+            "tick": 78,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 252,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 296,
+            "value": 0.0
+          }
+        ]
+      },
+      "id": "belly",
+      "label": "鱼腹",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 40,
+                "value": 0.53
+              },
+              {
+                "easing": "smooth",
+                "tick": 83,
+                "value": 1.08
+              },
+              {
+                "easing": "smooth",
+                "tick": 248,
+                "value": 1.04
+              },
+              {
+                "easing": "smooth",
+                "tick": 298,
+                "value": 0.33
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 295,
+        "interval_ticks": 2,
+        "start_tick": 43,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 10,
+          "points": [
+            [
+              1.52,
+              0.0,
+              0.0
+            ],
+            [
+              1.37,
+              -0.19,
+              0.03
+            ],
+            [
+              1.09,
+              -0.36,
+              0.05
+            ],
+            [
+              0.78,
+              -0.475,
+              0.03
+            ],
+            [
+              0.45,
+              -0.49,
+              0.0
+            ],
+            [
+              0.1,
+              -0.45,
+              -0.03
+            ],
+            [
+              -0.2,
+              -0.37,
+              -0.07
+            ],
+            [
+              -0.49,
+              -0.25,
+              -0.06
+            ],
+            [
+              -0.77,
+              -0.15,
+              0.0
+            ],
+            [
+              -1.05,
+              -0.094,
+              0.02
+            ]
+          ],
+          "protect": [
+            0.0,
+            1.0
+          ],
+          "rig": {
+            "actions": [
+              {
+                "amplitude": [
+                  0.0,
+                  7.0,
+                  16.0
+                ],
+                "delay": 0.137,
+                "end": null,
+                "mode": "wave",
+                "period": 38,
+                "phase": 0.0,
+                "start": 0
+              }
+            ],
+            "edges": [],
+            "gap": 0.18,
+            "joints": [
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.11,
+                "parent": null,
+                "pivot": [
+                  0.64,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.21,
+                "parent": 0,
+                "pivot": [
+                  0.19,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.42,
+                "parent": 1,
+                "pivot": [
+                  -0.42,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.61,
+                "parent": 2,
+                "pivot": [
+                  -0.91,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.88,
+                "parent": 3,
+                "pivot": [
+                  -1.28,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              }
+            ],
+            "points": [
+              {
+                "at": [
+                  1.52,
+                  0.0,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.92,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  -0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  -0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  -0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  -0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  -0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  -0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  -0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  -0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  -0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  -0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  -0.23,
+                  -0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  -0.49,
+                  -0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  -0.71,
+                  -0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.25187,
+                  -0.07371000000000001,
+                  -0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5033750000000001,
+                  -0.29484000000000005,
+                  -0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.77675,
+                  -0.51597,
+                  -0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.08293,
+                  -0.6423300000000001,
+                  -0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.4219150000000003,
+                  -0.7581600000000001,
+                  -0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  -0.273,
+                  -0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  0.23,
+                  0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  0.49,
+                  0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  0.71,
+                  0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.2570000000000001,
+                  0.09100000000000001,
+                  0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5675,
+                  0.36400000000000005,
+                  0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.905,
+                  0.637,
+                  0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.2829999999999995,
+                  0.793,
+                  0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.7015000000000002,
+                  0.9359999999999999,
+                  0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  0.273,
+                  0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.74,
+                  0.107,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.32,
+                  0.017,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.036,
+                  -0.082,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.42,
+                  -0.061,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              }
+            ],
+            "views": [
+              false,
+              false,
+              false
+            ]
+          },
+          "smooth": 0.82,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.98,
+                  0.93,
+                  1.0
+                ]
+              ],
+              [
+                0.48,
+                [
+                  0.75,
+                  0.84,
+                  1.0
+                ]
+              ],
+              [
+                1,
+                [
+                  0.34,
+                  0.75,
+                  0.95
+                ]
+              ]
+            ],
+            "grain": [
+              [
+                0,
+                0.61
+              ],
+              [
+                0.4,
+                0.82
+              ],
+              [
+                1,
+                0.48
+              ]
+            ],
+            "name": "鱼腹",
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.98,
+            "continuity": 0.96,
+            "mode": "smart",
+            "persistence": 0.72,
+            "phases": 4
+          },
+          "write": {
+            "duration": 32,
+            "ease": 0.52,
+            "glow": 0.97,
+            "start": 43
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                21.0,
+                0.0,
+                185.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 68,
+              "value": [
+                37.0,
+                6.0,
+                104.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 85,
+              "value": [
+                24.0,
+                5.0,
+                19.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 117,
+              "value": [
+                12.0,
+                -4.0,
+                -3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                -15.0,
+                -7.0,
+                -8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 169,
+              "value": [
+                -28.0,
+                2.0,
+                -93.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 191,
+              "value": [
+                -12.0,
+                6.0,
+                -173.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 223,
+              "value": [
+                26.0,
+                -6.0,
+                -184.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 243,
+              "value": [
+                39.0,
+                8.0,
+                -239.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 261,
+              "value": [
+                15.0,
+                6.0,
+                -335.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 299,
+              "value": [
+                -15.0,
+                0.0,
+                -346.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 42,
+              "value": [
+                0.17,
+                0.17,
+                0.17
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 74,
+              "value": [
+                1.05,
+                1.05,
+                1.05
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 118,
+              "value": [
+                1.53,
+                1.53,
+                1.53
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 168,
+              "value": [
+                1.08,
+                1.08,
+                1.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 214,
+              "value": [
+                1.33,
+                1.33,
+                1.33
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 256,
+              "value": [
+                1.06,
+                1.06,
+                1.06
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 296,
+              "value": [
+                1.32,
+                1.32,
+                1.32
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                -0.25,
+                3.15,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 76,
+              "value": [
+                -2.76,
+                2.86,
+                0.5
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 115,
+              "value": [
+                -1.55,
+                3.55,
+                0.79
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                1.3,
+                3.97,
+                0.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 170,
+              "value": [
+                2.54,
+                3.4,
+                -0.42
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 195,
+              "value": [
+                1.28,
+                2.35,
+                -0.94
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 231,
+              "value": [
+                -1.8,
+                2.66,
+                0.13
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 254,
+              "value": [
+                -2.36,
+                3.24,
+                0.57
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 292,
+              "value": [
+                4.6,
+                5.07,
+                -0.24
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "density": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 40,
+            "value": 0.04
+          },
+          {
+            "easing": "smooth",
+            "tick": 59,
+            "value": 0.58
+          },
+          {
+            "easing": "smooth",
+            "tick": 78,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 252,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 296,
+            "value": 0.0
+          }
+        ]
+      },
+      "id": "back",
+      "label": "金背",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 40,
+                "value": 0.53
+              },
+              {
+                "easing": "smooth",
+                "tick": 83,
+                "value": 1.08
+              },
+              {
+                "easing": "smooth",
+                "tick": 248,
+                "value": 1.04
+              },
+              {
+                "easing": "smooth",
+                "tick": 298,
+                "value": 0.33
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 295,
+        "interval_ticks": 2,
+        "start_tick": 43,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 10,
+          "points": [
+            [
+              1.52,
+              0.0,
+              0.0
+            ],
+            [
+              1.37,
+              0.19,
+              0.03
+            ],
+            [
+              1.09,
+              0.36,
+              0.05
+            ],
+            [
+              0.78,
+              0.475,
+              0.03
+            ],
+            [
+              0.45,
+              0.49,
+              0.0
+            ],
+            [
+              0.1,
+              0.45,
+              -0.03
+            ],
+            [
+              -0.2,
+              0.37,
+              -0.07
+            ],
+            [
+              -0.49,
+              0.25,
+              -0.06
+            ],
+            [
+              -0.77,
+              0.15,
+              0.0
+            ],
+            [
+              -1.05,
+              0.094,
+              0.02
+            ]
+          ],
+          "protect": [
+            0.0,
+            1.0
+          ],
+          "rig": {
+            "actions": [
+              {
+                "amplitude": [
+                  0.0,
+                  7.0,
+                  16.0
+                ],
+                "delay": 0.137,
+                "end": null,
+                "mode": "wave",
+                "period": 38,
+                "phase": 0.0,
+                "start": 0
+              }
+            ],
+            "edges": [],
+            "gap": 0.18,
+            "joints": [
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.11,
+                "parent": null,
+                "pivot": [
+                  0.64,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.21,
+                "parent": 0,
+                "pivot": [
+                  0.19,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.42,
+                "parent": 1,
+                "pivot": [
+                  -0.42,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.61,
+                "parent": 2,
+                "pivot": [
+                  -0.91,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.88,
+                "parent": 3,
+                "pivot": [
+                  -1.28,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              }
+            ],
+            "points": [
+              {
+                "at": [
+                  1.52,
+                  0.0,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.92,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  -0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  -0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  -0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  -0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  -0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  -0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  -0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  -0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  -0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  -0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  -0.23,
+                  -0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  -0.49,
+                  -0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  -0.71,
+                  -0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.25187,
+                  -0.07371000000000001,
+                  -0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5033750000000001,
+                  -0.29484000000000005,
+                  -0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.77675,
+                  -0.51597,
+                  -0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.08293,
+                  -0.6423300000000001,
+                  -0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.4219150000000003,
+                  -0.7581600000000001,
+                  -0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  -0.273,
+                  -0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  0.23,
+                  0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  0.49,
+                  0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  0.71,
+                  0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.2570000000000001,
+                  0.09100000000000001,
+                  0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5675,
+                  0.36400000000000005,
+                  0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.905,
+                  0.637,
+                  0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.2829999999999995,
+                  0.793,
+                  0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.7015000000000002,
+                  0.9359999999999999,
+                  0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  0.273,
+                  0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.74,
+                  0.107,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.32,
+                  0.017,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.036,
+                  -0.082,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.42,
+                  -0.061,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              }
+            ],
+            "views": [
+              false,
+              false,
+              false
+            ]
+          },
+          "smooth": 0.82,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  1.0,
+                  0.95,
+                  0.52
+                ]
+              ],
+              [
+                0.48,
+                [
+                  1.0,
+                  0.64,
+                  0.12
+                ]
+              ],
+              [
+                1,
+                [
+                  0.96,
+                  0.46,
+                  0.08
+                ]
+              ]
+            ],
+            "grain": [
+              [
+                0,
+                0.61
+              ],
+              [
+                0.4,
+                1.04
+              ],
+              [
+                1,
+                0.48
+              ]
+            ],
+            "name": "金背",
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.98,
+            "continuity": 0.96,
+            "mode": "smart",
+            "persistence": 0.72,
+            "phases": 4
+          },
+          "write": {
+            "duration": 38,
+            "ease": 0.52,
+            "glow": 0.97,
+            "start": 49
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                21.0,
+                0.0,
+                185.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 68,
+              "value": [
+                37.0,
+                6.0,
+                104.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 85,
+              "value": [
+                24.0,
+                5.0,
+                19.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 117,
+              "value": [
+                12.0,
+                -4.0,
+                -3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                -15.0,
+                -7.0,
+                -8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 169,
+              "value": [
+                -28.0,
+                2.0,
+                -93.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 191,
+              "value": [
+                -12.0,
+                6.0,
+                -173.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 223,
+              "value": [
+                26.0,
+                -6.0,
+                -184.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 243,
+              "value": [
+                39.0,
+                8.0,
+                -239.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 261,
+              "value": [
+                15.0,
+                6.0,
+                -335.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 299,
+              "value": [
+                -15.0,
+                0.0,
+                -346.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 42,
+              "value": [
+                0.17,
+                0.17,
+                0.17
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 74,
+              "value": [
+                1.05,
+                1.05,
+                1.05
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 118,
+              "value": [
+                1.53,
+                1.53,
+                1.53
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 168,
+              "value": [
+                1.08,
+                1.08,
+                1.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 214,
+              "value": [
+                1.33,
+                1.33,
+                1.33
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 256,
+              "value": [
+                1.06,
+                1.06,
+                1.06
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 296,
+              "value": [
+                1.32,
+                1.32,
+                1.32
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                -0.25,
+                3.15,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 76,
+              "value": [
+                -2.76,
+                2.86,
+                0.5
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 115,
+              "value": [
+                -1.55,
+                3.55,
+                0.79
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                1.3,
+                3.97,
+                0.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 170,
+              "value": [
+                2.54,
+                3.4,
+                -0.42
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 195,
+              "value": [
+                1.28,
+                2.35,
+                -0.94
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 231,
+              "value": [
+                -1.8,
+                2.66,
+                0.13
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 254,
+              "value": [
+                -2.36,
+                3.24,
+                0.57
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 292,
+              "value": [
+                4.6,
+                5.07,
+                -0.24
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "cadence": {
+        "contour": 0.38,
+        "end": 259,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "group": "fish",
+          "lend": 0.1,
+          "max_break_px": 120.0,
+          "profile": "repair"
+        },
+        "sensitivity": 0.34,
+        "start": 133,
+        "window": 32
+      },
+      "density": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 40,
+            "value": 0.04
+          },
+          {
+            "easing": "smooth",
+            "tick": 59,
+            "value": 0.58
+          },
+          {
+            "easing": "smooth",
+            "tick": 78,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 252,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 296,
+            "value": 0.0
+          }
+        ]
+      },
+      "id": "tail_high",
+      "label": "上尾",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 40,
+                "value": 0.53
+              },
+              {
+                "easing": "smooth",
+                "tick": 83,
+                "value": 1.08
+              },
+              {
+                "easing": "smooth",
+                "tick": 248,
+                "value": 1.04
+              },
+              {
+                "easing": "smooth",
+                "tick": 298,
+                "value": 0.33
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 295,
+        "interval_ticks": 2,
+        "start_tick": 43,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 5,
+          "points": [
+            [
+              -1.05,
+              0.094,
+              0.02
+            ],
+            [
+              -1.2570000000000001,
+              0.09100000000000001,
+              0.0058
+            ],
+            [
+              -1.5675,
+              0.36400000000000005,
+              0.0725
+            ],
+            [
+              -1.905,
+              0.637,
+              0.145
+            ],
+            [
+              -2.2829999999999995,
+              0.793,
+              0.22619999999999998
+            ],
+            [
+              -2.7015000000000002,
+              0.9359999999999999,
+              0.3161
+            ]
+          ],
+          "protect": [
+            0.0,
+            1.0
+          ],
+          "rig": {
+            "actions": [
+              {
+                "amplitude": [
+                  0.0,
+                  7.0,
+                  16.0
+                ],
+                "delay": 0.137,
+                "end": null,
+                "mode": "wave",
+                "period": 38,
+                "phase": 0.0,
+                "start": 0
+              }
+            ],
+            "edges": [],
+            "gap": 0.18,
+            "joints": [
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.11,
+                "parent": null,
+                "pivot": [
+                  0.64,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.21,
+                "parent": 0,
+                "pivot": [
+                  0.19,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.42,
+                "parent": 1,
+                "pivot": [
+                  -0.42,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.61,
+                "parent": 2,
+                "pivot": [
+                  -0.91,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.88,
+                "parent": 3,
+                "pivot": [
+                  -1.28,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              }
+            ],
+            "points": [
+              {
+                "at": [
+                  1.52,
+                  0.0,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.92,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  -0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  -0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  -0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  -0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  -0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  -0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  -0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  -0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  -0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  -0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  -0.23,
+                  -0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  -0.49,
+                  -0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  -0.71,
+                  -0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.25187,
+                  -0.07371000000000001,
+                  -0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5033750000000001,
+                  -0.29484000000000005,
+                  -0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.77675,
+                  -0.51597,
+                  -0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.08293,
+                  -0.6423300000000001,
+                  -0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.4219150000000003,
+                  -0.7581600000000001,
+                  -0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  -0.273,
+                  -0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  0.23,
+                  0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  0.49,
+                  0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  0.71,
+                  0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.2570000000000001,
+                  0.09100000000000001,
+                  0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5675,
+                  0.36400000000000005,
+                  0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.905,
+                  0.637,
+                  0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.2829999999999995,
+                  0.793,
+                  0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.7015000000000002,
+                  0.9359999999999999,
+                  0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  0.273,
+                  0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.74,
+                  0.107,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.32,
+                  0.017,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.036,
+                  -0.082,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.42,
+                  -0.061,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              }
+            ],
+            "views": [
+              false,
+              false,
+              false
+            ]
+          },
+          "smooth": 0.82,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.69,
+                  1.0,
+                  0.87
+                ]
+              ],
+              [
+                0.48,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                1,
+                [
+                  0.34,
+                  0.75,
+                  0.95
+                ]
+              ]
+            ],
+            "grain": [
+              [
+                0,
+                0.61
+              ],
+              [
+                0.4,
+                0.82
+              ],
+              [
+                1,
+                0.48
+              ]
+            ],
+            "name": "上尾",
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.98,
+            "continuity": 0.96,
+            "mode": "smart",
+            "persistence": 0.72,
+            "phases": 4
+          },
+          "write": {
+            "duration": 26,
+            "ease": 0.52,
+            "glow": 0.97,
+            "start": 81
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                21.0,
+                0.0,
+                185.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 68,
+              "value": [
+                37.0,
+                6.0,
+                104.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 85,
+              "value": [
+                24.0,
+                5.0,
+                19.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 117,
+              "value": [
+                12.0,
+                -4.0,
+                -3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                -15.0,
+                -7.0,
+                -8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 169,
+              "value": [
+                -28.0,
+                2.0,
+                -93.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 191,
+              "value": [
+                -12.0,
+                6.0,
+                -173.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 223,
+              "value": [
+                26.0,
+                -6.0,
+                -184.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 243,
+              "value": [
+                39.0,
+                8.0,
+                -239.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 261,
+              "value": [
+                15.0,
+                6.0,
+                -335.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 299,
+              "value": [
+                -15.0,
+                0.0,
+                -346.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 42,
+              "value": [
+                0.17,
+                0.17,
+                0.17
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 74,
+              "value": [
+                1.05,
+                1.05,
+                1.05
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 118,
+              "value": [
+                1.53,
+                1.53,
+                1.53
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 168,
+              "value": [
+                1.08,
+                1.08,
+                1.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 214,
+              "value": [
+                1.33,
+                1.33,
+                1.33
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 256,
+              "value": [
+                1.06,
+                1.06,
+                1.06
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 296,
+              "value": [
+                1.32,
+                1.32,
+                1.32
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                -0.25,
+                3.15,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 76,
+              "value": [
+                -2.76,
+                2.86,
+                0.5
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 115,
+              "value": [
+                -1.55,
+                3.55,
+                0.79
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                1.3,
+                3.97,
+                0.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 170,
+              "value": [
+                2.54,
+                3.4,
+                -0.42
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 195,
+              "value": [
+                1.28,
+                2.35,
+                -0.94
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 231,
+              "value": [
+                -1.8,
+                2.66,
+                0.13
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 254,
+              "value": [
+                -2.36,
+                3.24,
+                0.57
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 292,
+              "value": [
+                4.6,
+                5.07,
+                -0.24
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "cadence": {
+        "contour": 0.38,
+        "end": 259,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "group": "fish",
+          "lend": 0.1,
+          "max_break_px": 120.0,
+          "profile": "repair"
+        },
+        "sensitivity": 0.34,
+        "start": 133,
+        "window": 32
+      },
+      "density": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 40,
+            "value": 0.04
+          },
+          {
+            "easing": "smooth",
+            "tick": 59,
+            "value": 0.58
+          },
+          {
+            "easing": "smooth",
+            "tick": 78,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 252,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 296,
+            "value": 0.0
+          }
+        ]
+      },
+      "id": "tail_low",
+      "label": "下尾",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 40,
+                "value": 0.53
+              },
+              {
+                "easing": "smooth",
+                "tick": 83,
+                "value": 1.08
+              },
+              {
+                "easing": "smooth",
+                "tick": 248,
+                "value": 1.04
+              },
+              {
+                "easing": "smooth",
+                "tick": 298,
+                "value": 0.33
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 295,
+        "interval_ticks": 2,
+        "start_tick": 43,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 5,
+          "points": [
+            [
+              -1.05,
+              -0.094,
+              0.02
+            ],
+            [
+              -1.25187,
+              -0.07371000000000001,
+              -0.0058
+            ],
+            [
+              -1.5033750000000001,
+              -0.29484000000000005,
+              -0.0725
+            ],
+            [
+              -1.77675,
+              -0.51597,
+              -0.145
+            ],
+            [
+              -2.08293,
+              -0.6423300000000001,
+              -0.22619999999999998
+            ],
+            [
+              -2.4219150000000003,
+              -0.7581600000000001,
+              -0.3161
+            ]
+          ],
+          "protect": [
+            0.0,
+            1.0
+          ],
+          "rig": {
+            "actions": [
+              {
+                "amplitude": [
+                  0.0,
+                  7.0,
+                  16.0
+                ],
+                "delay": 0.137,
+                "end": null,
+                "mode": "wave",
+                "period": 38,
+                "phase": 0.0,
+                "start": 0
+              }
+            ],
+            "edges": [],
+            "gap": 0.18,
+            "joints": [
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.11,
+                "parent": null,
+                "pivot": [
+                  0.64,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.21,
+                "parent": 0,
+                "pivot": [
+                  0.19,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.42,
+                "parent": 1,
+                "pivot": [
+                  -0.42,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.61,
+                "parent": 2,
+                "pivot": [
+                  -0.91,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.88,
+                "parent": 3,
+                "pivot": [
+                  -1.28,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              }
+            ],
+            "points": [
+              {
+                "at": [
+                  1.52,
+                  0.0,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.92,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  -0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  -0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  -0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  -0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  -0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  -0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  -0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  -0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  -0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  -0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  -0.23,
+                  -0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  -0.49,
+                  -0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  -0.71,
+                  -0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.25187,
+                  -0.07371000000000001,
+                  -0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5033750000000001,
+                  -0.29484000000000005,
+                  -0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.77675,
+                  -0.51597,
+                  -0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.08293,
+                  -0.6423300000000001,
+                  -0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.4219150000000003,
+                  -0.7581600000000001,
+                  -0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  -0.273,
+                  -0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  0.23,
+                  0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  0.49,
+                  0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  0.71,
+                  0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.2570000000000001,
+                  0.09100000000000001,
+                  0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5675,
+                  0.36400000000000005,
+                  0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.905,
+                  0.637,
+                  0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.2829999999999995,
+                  0.793,
+                  0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.7015000000000002,
+                  0.9359999999999999,
+                  0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  0.273,
+                  0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.74,
+                  0.107,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.32,
+                  0.017,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.036,
+                  -0.082,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.42,
+                  -0.061,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              }
+            ],
+            "views": [
+              false,
+              false,
+              false
+            ]
+          },
+          "smooth": 0.82,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.34,
+                  0.75,
+                  0.95
+                ]
+              ],
+              [
+                0.48,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                1,
+                [
+                  0.69,
+                  1.0,
+                  0.87
+                ]
+              ]
+            ],
+            "grain": [
+              [
+                0,
+                0.61
+              ],
+              [
+                0.4,
+                0.82
+              ],
+              [
+                1,
+                0.48
+              ]
+            ],
+            "name": "下尾",
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.98,
+            "continuity": 0.96,
+            "mode": "smart",
+            "persistence": 0.72,
+            "phases": 4
+          },
+          "write": {
+            "duration": 27,
+            "ease": 0.52,
+            "glow": 0.97,
+            "start": 89
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                21.0,
+                0.0,
+                185.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 68,
+              "value": [
+                37.0,
+                6.0,
+                104.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 85,
+              "value": [
+                24.0,
+                5.0,
+                19.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 117,
+              "value": [
+                12.0,
+                -4.0,
+                -3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                -15.0,
+                -7.0,
+                -8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 169,
+              "value": [
+                -28.0,
+                2.0,
+                -93.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 191,
+              "value": [
+                -12.0,
+                6.0,
+                -173.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 223,
+              "value": [
+                26.0,
+                -6.0,
+                -184.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 243,
+              "value": [
+                39.0,
+                8.0,
+                -239.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 261,
+              "value": [
+                15.0,
+                6.0,
+                -335.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 299,
+              "value": [
+                -15.0,
+                0.0,
+                -346.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 42,
+              "value": [
+                0.17,
+                0.17,
+                0.17
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 74,
+              "value": [
+                1.05,
+                1.05,
+                1.05
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 118,
+              "value": [
+                1.53,
+                1.53,
+                1.53
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 168,
+              "value": [
+                1.08,
+                1.08,
+                1.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 214,
+              "value": [
+                1.33,
+                1.33,
+                1.33
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 256,
+              "value": [
+                1.06,
+                1.06,
+                1.06
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 296,
+              "value": [
+                1.32,
+                1.32,
+                1.32
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                -0.25,
+                3.15,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 76,
+              "value": [
+                -2.76,
+                2.86,
+                0.5
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 115,
+              "value": [
+                -1.55,
+                3.55,
+                0.79
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                1.3,
+                3.97,
+                0.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 170,
+              "value": [
+                2.54,
+                3.4,
+                -0.42
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 195,
+              "value": [
+                1.28,
+                2.35,
+                -0.94
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 231,
+              "value": [
+                -1.8,
+                2.66,
+                0.13
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 254,
+              "value": [
+                -2.36,
+                3.24,
+                0.57
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 292,
+              "value": [
+                4.6,
+                5.07,
+                -0.24
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "density": {
+        "keyframes": [
+          {
+            "easing": "smooth",
+            "tick": 40,
+            "value": 0.04
+          },
+          {
+            "easing": "smooth",
+            "tick": 59,
+            "value": 0.58
+          },
+          {
+            "easing": "smooth",
+            "tick": 78,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 252,
+            "value": 1.0
+          },
+          {
+            "easing": "smooth",
+            "tick": 296,
+            "value": 0.0
+          }
+        ]
+      },
+      "id": "scale_line",
+      "label": "鳞光",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 40,
+                "value": 0.53
+              },
+              {
+                "easing": "smooth",
+                "tick": 83,
+                "value": 1.08
+              },
+              {
+                "easing": "smooth",
+                "tick": 248,
+                "value": 1.04
+              },
+              {
+                "easing": "smooth",
+                "tick": 298,
+                "value": 0.33
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 295,
+        "interval_ticks": 2,
+        "start_tick": 43,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 4,
+          "points": [
+            [
+              0.74,
+              0.107,
+              0.0
+            ],
+            [
+              0.32,
+              0.017,
+              0.0
+            ],
+            [
+              -0.036,
+              -0.082,
+              0.0
+            ],
+            [
+              -0.42,
+              -0.061,
+              0.0
+            ]
+          ],
+          "protect": [
+            0.0,
+            1.0
+          ],
+          "rig": {
+            "actions": [
+              {
+                "amplitude": [
+                  0.0,
+                  7.0,
+                  16.0
+                ],
+                "delay": 0.137,
+                "end": null,
+                "mode": "wave",
+                "period": 38,
+                "phase": 0.0,
+                "start": 0
+              }
+            ],
+            "edges": [],
+            "gap": 0.18,
+            "joints": [
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.11,
+                "parent": null,
+                "pivot": [
+                  0.64,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.21,
+                "parent": 0,
+                "pivot": [
+                  0.19,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.42,
+                "parent": 1,
+                "pivot": [
+                  -0.42,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.61,
+                "parent": 2,
+                "pivot": [
+                  -0.91,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              },
+              {
+                "bias": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "gain": 0.88,
+                "parent": 3,
+                "pivot": [
+                  -1.28,
+                  0.0,
+                  0.0
+                ],
+                "poses": []
+              }
+            ],
+            "points": [
+              {
+                "at": [
+                  1.52,
+                  0.0,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.92,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  -0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  -0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  -0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  -0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  -0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  -0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  -0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  -0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  -0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  -0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  -0.23,
+                  -0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  -0.49,
+                  -0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  -0.71,
+                  -0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.25187,
+                  -0.07371000000000001,
+                  -0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5033750000000001,
+                  -0.29484000000000005,
+                  -0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.77675,
+                  -0.51597,
+                  -0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.08293,
+                  -0.6423300000000001,
+                  -0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.4219150000000003,
+                  -0.7581600000000001,
+                  -0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  -0.273,
+                  -0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.37,
+                  0.19,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.77,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.09,
+                  0.36,
+                  0.05
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.78,
+                  0.475,
+                  0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.85,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.45,
+                  0.49,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.82,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.1,
+                  0.45,
+                  -0.03
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.78,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.2,
+                  0.37,
+                  -0.07
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.73,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.49,
+                  0.25,
+                  -0.06
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.71,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.77,
+                  0.15,
+                  0.0
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.65,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.05,
+                  0.094,
+                  0.02
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 3,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  1.125,
+                  0.096,
+                  0.238
+                ],
+                "color": [
+                  0.3,
+                  0.43,
+                  0.51
+                ],
+                "grain": 1.05,
+                "joint": 0,
+                "pin": true,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.49,
+                  0.23,
+                  0.24
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.72,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.18,
+                  0.49,
+                  0.46
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.64,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.17,
+                  0.71,
+                  0.59
+                ],
+                "color": [
+                  0.82,
+                  0.92,
+                  1.0
+                ],
+                "grain": 0.61,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.2570000000000001,
+                  0.09100000000000001,
+                  0.0058
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.5675,
+                  0.36400000000000005,
+                  0.0725
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.82,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.905,
+                  0.637,
+                  0.145
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.77,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.2829999999999995,
+                  0.793,
+                  0.22619999999999998
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.67,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -2.7015000000000002,
+                  0.9359999999999999,
+                  0.3161
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.54,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -1.9455,
+                  0.273,
+                  0.08
+                ],
+                "color": [
+                  0.575,
+                  0.858,
+                  0.942
+                ],
+                "grain": 0.65,
+                "joint": 4,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.74,
+                  0.107,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 0,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  0.32,
+                  0.017,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.036,
+                  -0.082,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 1,
+                "pin": false,
+                "weight": 1.0
+              },
+              {
+                "at": [
+                  -0.42,
+                  -0.061,
+                  0.0
+                ],
+                "color": [
+                  1.0,
+                  0.929,
+                  0.771
+                ],
+                "grain": 0.81,
+                "joint": 2,
+                "pin": false,
+                "weight": 1.0
+              }
+            ],
+            "views": [
+              false,
+              false,
+              false
+            ]
+          },
+          "smooth": 0.82,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  1.0,
+                  0.64,
+                  0.12
+                ]
+              ],
+              [
+                0.48,
+                [
+                  1.0,
+                  0.85,
+                  0.42
+                ]
+              ],
+              [
+                1,
+                [
+                  0.69,
+                  1.0,
+                  0.87
+                ]
+              ]
+            ],
+            "grain": [
+              [
+                0,
+                0.61
+              ],
+              [
+                0.4,
+                0.82
+              ],
+              [
+                1,
+                0.48
+              ]
+            ],
+            "name": "鳞光",
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.32,
+                0.08
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.98,
+            "continuity": 0.96,
+            "mode": "smart",
+            "persistence": 0.72,
+            "phases": 4
+          },
+          "write": {
+            "duration": 19,
+            "ease": 0.52,
+            "glow": 0.97,
+            "start": 110
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                21.0,
+                0.0,
+                185.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 68,
+              "value": [
+                37.0,
+                6.0,
+                104.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 85,
+              "value": [
+                24.0,
+                5.0,
+                19.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 117,
+              "value": [
+                12.0,
+                -4.0,
+                -3.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                -15.0,
+                -7.0,
+                -8.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 169,
+              "value": [
+                -28.0,
+                2.0,
+                -93.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 191,
+              "value": [
+                -12.0,
+                6.0,
+                -173.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 223,
+              "value": [
+                26.0,
+                -6.0,
+                -184.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 243,
+              "value": [
+                39.0,
+                8.0,
+                -239.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 261,
+              "value": [
+                15.0,
+                6.0,
+                -335.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 299,
+              "value": [
+                -15.0,
+                0.0,
+                -346.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 42,
+              "value": [
+                0.17,
+                0.17,
+                0.17
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 74,
+              "value": [
+                1.05,
+                1.05,
+                1.05
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 118,
+              "value": [
+                1.53,
+                1.53,
+                1.53
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 168,
+              "value": [
+                1.08,
+                1.08,
+                1.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 214,
+              "value": [
+                1.33,
+                1.33,
+                1.33
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 256,
+              "value": [
+                1.06,
+                1.06,
+                1.06
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 296,
+              "value": [
+                1.32,
+                1.32,
+                1.32
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 40,
+              "value": [
+                -0.25,
+                3.15,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 76,
+              "value": [
+                -2.76,
+                2.86,
+                0.5
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 115,
+              "value": [
+                -1.55,
+                3.55,
+                0.79
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 148,
+              "value": [
+                1.3,
+                3.97,
+                0.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 170,
+              "value": [
+                2.54,
+                3.4,
+                -0.42
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 195,
+              "value": [
+                1.28,
+                2.35,
+                -0.94
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 231,
+              "value": [
+                -1.8,
+                2.66,
+                0.13
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 254,
+              "value": [
+                -2.36,
+                3.24,
+                0.57
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 292,
+              "value": [
+                4.6,
+                5.07,
+                -0.24
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "liu_c",
+  "label": "点睛 · 行笔",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 300,
+    "loop": false
+  },
+  "vision": {
+    "brushes": [
+      {
+        "color": [
+          1.0,
+          0.072,
+          0.037
+        ],
+        "emitter": "silk",
+        "fade_in": 6,
+        "glow": 0.94,
+        "grain": 0.78,
+        "locks": {
+          "emission": true
+        },
+        "name": "眼 · 点睛",
+        "start": 84,
+        "weights": {
+          "0": 1.0,
+          "4": 1.0
+        }
+      }
+    ],
+    "budget": 260,
+    "history": 40,
+    "mode": "crisp",
+    "strength": 0.29
+  }
+}

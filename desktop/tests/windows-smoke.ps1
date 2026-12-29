@@ -5,6 +5,7 @@ $cli = Join-Path $root 'mcfx.exe'
 $studio = Join-Path $root 'mcfx-studio.exe'
 if (!$WindowOnly) {
 $brushSamples = @('dian69','bai69','koi_a','koi_b','koi_c','red69','tri69','mist69','moon69')
+$willowSamples = @('willow','twig76','slow76','turn76','lend76','liu_a','liu_b','liu_c')
 $kiteSamples = @('kite75','silk75','line75','pair75','blank75','fin_a','fin_b','fin_c')
 $leapSamples = @('yue74','yi74','line74','dash74','share74','fish_a','fish_b','fish_c')
 $edgeSamples = @('hui73','hua73','thin73','tip73','loan73','edge_a','edge_b','edge_c')
@@ -21,7 +22,7 @@ $bambooSamples = @('tingzhu','yiqing','slip_a','slip_b','slip_c','edge62','spin6
 $eavesSamples = @('yanyu','yudi','pond_a','pond_b','pond_c','wall61','slip61','leaf61')
 $contactSamples = @('dianbo','yidi','xy_a','xy_b','xy_c','spark60','rain60','veil60')
 $previousSamples = @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'huifeng', 'breeze', 'orbs', 'orbs_a', 'orbs_b', 'wind58', 'leaf58', 'pull58', 'yuyu', 'shuyu', 'beads', 'beads_a', 'beads_b', 'pop57', 'ember57', 'edge57', 'luoyu', 'yiling', 'tuzhu', 'tuzhu_a', 'tuzhu_b', 'liuyu', 'yihen', 'orb', 'orb_a', 'orb_b', 'luan', 'suling', 'whelp', 'whelp_a', 'whelp_b', 'crane', 'egret', 'glanceb', 'glance', 'coil', 'warning', 'petal', 'petal_s', 'wing', 'airwing', 'flora', 'glow', 'glint', 'pollen', 'fan', 'silk', 'halo', 'gilt', 'fleck', 'scales', 'firefly', 'ember', 'stars', 'river', 'reed', 'home', 'drift')
-foreach ($name in ($kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + $previousSamples)) {
+foreach ($name in ($willowSamples + $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + $previousSamples)) {
     $source = Join-Path $root "examples\$name.mcfx.json"
     & $cli frame $source 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
@@ -30,6 +31,14 @@ foreach ($name in ($kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + 
 
 # Exercise every tick with the Windows compiler, including the two controls.
 $plumeCosts = @{
+    willow = @(45,9138,488)
+    twig76 = @(12,2022,114)
+    slow76 = @(12,948,54)
+    turn76 = @(12,948,54)
+    lend76 = @(12,948,54)
+    liu_a = @(42,4546,248)
+    liu_b = @(42,4546,248)
+    liu_c = @(42,4546,248)
     kite75 = @(45,9138,488)
     silk75 = @(12,2022,114)
     line75 = @(12,948,54)
@@ -198,8 +207,9 @@ $plumeCosts = @{
 }
 foreach ($name in $plumeCosts.Keys) {
     $cost = & $cli analyze (Join-Path $root "examples\$name.mcfx.json") | ConvertFrom-Json
-    $current = $kiteSamples -contains $name
-    if (($edgeSamples -contains $name) -or ($leapSamples -contains $name) -or $current) {
+    $current = $willowSamples -contains $name
+    $continuity = $current -or ($kiteSamples -contains $name)
+    if (($edgeSamples -contains $name) -or ($leapSamples -contains $name) -or $continuity) {
         if ($LASTEXITCODE -ne 0) { throw "Analyze failed: $name" }
         $range = & $cli lifetime (Join-Path $root "examples\$name.mcfx.json") | ConvertFrom-Json
         if ($LASTEXITCODE -ne 0 -or $range.confidence_percent -ne 90 -or
@@ -211,9 +221,9 @@ foreach ($name in $plumeCosts.Keys) {
     }
     $expected = $plumeCosts[$name]
     $peakMismatch = $cost.single.peak_sites -ne $expected[0]
-    if (($leapSamples -contains $name) -or $current) {
+    if (($leapSamples -contains $name) -or $continuity) {
         # A conserved total may move from a crowded tick to a quieter one.
-        if (!$current) { $peakMismatch = $cost.single.peak_sites -gt $expected[0] }
+        if ($kiteSamples -notcontains $name) { $peakMismatch = $cost.single.peak_sites -gt $expected[0] }
         if ($range.expected -gt $expected[2]) { throw "Lifetime cap exceeded: $name" }
         $cadence = & $cli cadence (Join-Path $root "examples\$name.mcfx.json") | ConvertFrom-Json
         if ($LASTEXITCODE -ne 0 -or $cadence.warning -or $cadence.before.total -ne $expected[1] -or
@@ -235,13 +245,27 @@ foreach ($name in $plumeCosts.Keys) {
                     !($layer.screen.frames | Where-Object { $_.active } | Select-Object -First 1)) {
                     throw "Missing visible frame for $name / $($layer.id)"
                 }
-                if ($current) {
+                if ($continuity) {
                     $active = $layer.screen.frames | Where-Object { $_.active } | Select-Object -First 1
                     if ($null -eq $active.original_px -or $null -eq $active.longest_px -or
                         $null -eq $active.missing_ticks -or $null -eq $active.vanished) {
                         throw "Missing continuity diagnostics: $name / $($layer.id)"
                     }
-                    if ($name -like 'fin_*' -and $layer.id -eq 'tail_high') {
+                    if ($current) {
+                        $phases = @($layer.screen.phases)
+                        if ($layer.screen.warning -or ($name -ne 'liu_a' -and $phases.Count -eq 0)) {
+                            throw "Missing segment diagnostics: $name / $($layer.id)"
+                        }
+                        if ($name -eq 'lend76' -and $layer.id -eq 'echo') {
+                            $held = @($phases | Where-Object { $_.policy -eq 'hold' })
+                            if ($held.Count -ne 2 -or $layer.screen.donated -eq 0) { throw 'No controlled lending on echo' }
+                            foreach ($tick in ((0..77) + (141..239))) {
+                                $frame = $layer.frames[$tick]
+                                if ($frame.after -lt $frame.before) { throw "Echo lent during hold at tick $tick" }
+                            }
+                        }
+                    }
+                    if (($name -like 'fin_*' -or $name -like 'liu_*') -and $layer.id -eq 'tail_high') {
                         $turn = $layer.screen.frames[250]
                         $end = $layer.screen.frames[258]
                         if (!$turn.active -or !$end.active -or
@@ -268,16 +292,16 @@ Write-Output "Verified all $($plumeCosts.Count) particle budgets"
 # Identical counts do not catch a different launch position or rotation.
 # Compare every file of each new capture against a native Windows compilation.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$checkedSamples = $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
+$checkedSamples = $willowSamples + $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
 foreach ($name in $checkedSamples) {
     $sample = Join-Path $root "samples\$name-1.21.8.zip"
     $source = Join-Path $root "examples\$name.mcfx.json"
     $scratch = Join-Path ([IO.Path]::GetTempPath()) ("mcfx-check-" + [guid]::NewGuid().ToString('N'))
     try {
         [IO.Compression.ZipFile]::ExtractToDirectory($sample, $scratch)
-        if ($name -eq 'fin_a') {
-            $finManifest = Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $scratch 'mcfx-manifest.json') | ConvertFrom-Json
-            $finHash = (Get-FileHash -LiteralPath $sample).Hash.ToLowerInvariant()
+        if ($name -eq 'liu_a') {
+            $liuManifest = Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $scratch 'mcfx-manifest.json') | ConvertFrom-Json
+            $liuHash = (Get-FileHash -LiteralPath $sample).Hash.ToLowerInvariant()
         }
         & $cli build $source --namespace "fx$name" --out $scratch --check | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Emission data differs on Windows: $name" }
@@ -484,8 +508,8 @@ try {
 }
 $demo = Join-Path $root 'demo-project'
 $preview = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $demo 'mcfx-preview.json') | ConvertFrom-Json
-if ($preview.format -ne 'mcfx-preview-v1' -or $preview.effect -ne 'kite75') { throw 'Wrong Studio preview' }
-foreach ($name in ($kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples)) {
+if ($preview.format -ne 'mcfx-preview-v1' -or $preview.effect -ne 'willow') { throw 'Wrong Studio preview' }
+foreach ($name in ($willowSamples + $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples)) {
     $source = Get-FileHash -LiteralPath (Join-Path $root "examples\$name.mcfx.json")
     $copy = Get-FileHash -LiteralPath (Join-Path $demo "content\mcfx\$name.mcfx.json")
     if ($source.Hash -ne $copy.Hash) { throw "Stale physics example in demo project: $name" }
@@ -504,7 +528,9 @@ foreach ($name in ($kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + 
         if ($frames.Count -ne 27) { throw "Missing physics frames: $name $view" }
     }
 }
-foreach ($relative in 'docs\CONTINUITY.md','docs\images\kite75.png','examples\KITE75.md','tests\screen75.rs',
+foreach ($relative in 'docs\SEGMENTS.md','docs\images\willow76.png','examples\WILLOW76.md','tests\screen76.rs','tests\art76.rs',
+                      'docs\PULSE.md','docs\playback-0751.json','observation\pulse751\index.html','observation\willow76\pulse.json',
+                      'docs\CONTINUITY.md','docs\images\kite75.png','examples\KITE75.md','tests\screen75.rs',
                       'docs\SCREEN.md','docs\SCREEN-ENGINE.md','docs\images\leap74.png','examples\LEAP74.md','docs\TRANSPORT.md','observation\transport731\index.html') {
     if ((Get-Item -LiteralPath (Join-Path $root $relative)).Length -le 0) { throw "Empty file: $relative" }
 }
@@ -514,8 +540,13 @@ if ($transport.version -ne '0.73.1' -or $transport.legacy.stalls -ne 3 -or $tran
     (Get-FileHash -LiteralPath (Join-Path $root 'observation\transport731\transport.json')).Hash -ne $transport.transportSha256) {
     throw 'Incomplete transport diagnosis'
 }
-# The legacy ledger describes the ZIP deployed in 0.74. Its sources have
-# since been rebuilt, so only compare the installed ZIP on the new capture.
+$pulse = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root 'docs\playback-0751.json') | ConvertFrom-Json
+if ($pulse.version -ne '0.75.1' -or $pulse.counts.runs -ne 86 -or $pulse.counts.alerts -ne 11 -or
+    $pulse.windows.Count -ne 7 -or (Get-FileHash -LiteralPath (Join-Path $root 'observation\pulse751\pulse.json')).Hash -ne $pulse.pulseSha256) {
+    throw 'Incomplete playback baseline or incident windows'
+}
+# Older ledgers bind the compiler used during capture. Only compare installed
+# ZIPs directly against the receipts produced by the current compiler.
 function Test-ProjectionStudy {
     param([string]$StudyName, [string]$Version, [string]$LedgerPath, [string[]]$SampleIds, [switch]$Current)
     $study = Join-Path $root "observation\$StudyName"
@@ -524,7 +555,7 @@ function Test-ProjectionStudy {
         $play.runs.Count -ne $play.liveRuns -or (Get-Item -LiteralPath (Join-Path $study 'index.html')).Length -le 0) {
         throw "Incomplete projection archive: $StudyName"
     }
-    if ($Current) {
+    if ($Current -or $StudyName -eq 'kite75') {
         $incidentPath = Join-Path $study 'incidents.json'
         if ((Get-FileHash -LiteralPath $incidentPath).Hash -ne $play.sourceSha256.'incidents.json') {
             throw "Incident archive checksum mismatch: $StudyName"
@@ -586,7 +617,8 @@ function Test-ProjectionStudy {
     Write-Output "Verified $StudyName with 1,692 frames, three fish rotations, both films and the playback ledger"
 }
 Test-ProjectionStudy 'leap74' '0.74.0' 'docs\playback-0740.json' $leapSamples
-Test-ProjectionStudy 'kite75' '0.75.0' 'docs\playback-0750.json' $kiteSamples -Current
+Test-ProjectionStudy 'kite75' '0.75.0' 'docs\playback-0750.json' $kiteSamples
+Test-ProjectionStudy 'willow76' '0.76.0' 'docs\playback-0760.json' $willowSamples -Current
 foreach ($relative in 'observation\edge73\edge73.mp4','observation\edge73\edge73-shader.mp4','observation\edge73\index.html','observation\edge73\report.json','examples\EDGE73.md','docs\playback-0730.json','MCP.md') {
     if ((Get-Item -LiteralPath (Join-Path $root $relative)).Length -le 0) { throw "Empty file: $relative" }
 }
@@ -634,22 +666,22 @@ $beforeMcp = (Get-FileHash -LiteralPath $source).Hash
 $lineSource = Join-Path $demo 'content\mcfx\line74.mcfx.json'
 $beforeLine = (Get-FileHash -LiteralPath $lineSource).Hash
 # Match the installed example's manifest and observed ZIP to its real playback rows.
-$finSource = Join-Path $demo 'content\mcfx\fin_a.mcfx.json'
-$beforeFin = (Get-FileHash -LiteralPath $finSource).Hash
-$ledger = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root 'docs\playback-0750.json') | ConvertFrom-Json
-$finRows = @($ledger.runs | Where-Object { $_.id -eq 'fin_a' -and $_.test -eq 'profile' })
-if ($finRows.Count -ne 12) { throw 'Missing fin_a live receipts' }
+$liuSource = Join-Path $demo 'content\mcfx\liu_a.mcfx.json'
+$beforeLiu = (Get-FileHash -LiteralPath $liuSource).Hash
+$ledger = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root 'docs\playback-0760.json') | ConvertFrom-Json
+$liuRows = @($ledger.runs | Where-Object { $_.id -eq 'liu_a' -and $_.test -eq 'profile' })
+if ($liuRows.Count -ne 12) { throw 'Missing liu_a live receipts' }
 $receipt = @{
     manifest = @{
-        id=$finManifest.id; compiler_version=$finManifest.compiler_version; minecraft_version=$finManifest.minecraft_version
-        input_sha256=$finManifest.input_sha256; loop=$finManifest.loop; duration_ticks=$finManifest.duration_ticks
-        stats=@{deployment=$finManifest.stats.deployment;particle_commands=$finManifest.stats.particle_commands;peak_sites=$finManifest.stats.peak_sites}
+        id=$liuManifest.id; compiler_version=$liuManifest.compiler_version; minecraft_version=$liuManifest.minecraft_version
+        input_sha256=$liuManifest.input_sha256; loop=$liuManifest.loop; duration_ticks=$liuManifest.duration_ticks
+        stats=@{deployment=$liuManifest.stats.deployment;particle_commands=$liuManifest.stats.particle_commands;peak_sites=$liuManifest.stats.peak_sites}
     }
     pack = @{
-        id='fin_a';duration=300;loop=$false;sha256=$finHash
-        costs=@{particle_commands=$finManifest.stats.particle_commands;peak_sites=$finManifest.stats.peak_sites}
+        id='liu_a';duration=300;loop=$false;sha256=$liuHash
+        costs=@{particle_commands=$liuManifest.stats.particle_commands;peak_sites=$liuManifest.stats.peak_sites}
     }
-    id='fin_a';runs=$finRows
+    id='liu_a';runs=$liuRows
 }
 $requests = @(
     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}'
@@ -664,6 +696,7 @@ $requests = @(
     '{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"experiment_history","arguments":{}}}'
     (@{jsonrpc='2.0';id=10;method='tools/call';params=@{name='observer_review';arguments=$receipt}} | ConvertTo-Json -Compress -Depth 16)
     '{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"contour_optimize","arguments":{"id":"fin_a","emitters":["tail_high","tail_low"],"ticks":[250,258],"max_trials":3,"target_px":120,"max_missing_ticks":2,"limits":{"peak":42,"total":4546}}}}'
+    '{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"observer_plan","arguments":{"id":"liu_a","emitters":["tail_high","tail_low"],"slow":[139,245],"fast":[246,250,258],"critical":[250,258]}}}'
 )
 $previousEncoding = [Console]::OutputEncoding
 try {
@@ -674,7 +707,7 @@ try {
     $mcpExit = $LASTEXITCODE
     # List capabilities on the write-enabled endpoint without sending a write operation.
     $writeMessages = @($requests[0,1,4] | & $cli mcp --project $demo --write | ForEach-Object { $_ | ConvertFrom-Json })
-    if ($LASTEXITCODE -ne 0 -or $writeMessages.Count -ne 2 -or $writeMessages[1].result.tools.Count -ne 35 -or
+    if ($LASTEXITCODE -ne 0 -or $writeMessages.Count -ne 2 -or $writeMessages[1].result.tools.Count -ne 36 -or
         $writeMessages[1].result.tools.name -notcontains 'cadence_apply') {
         throw 'Unexpected write-enabled MCP tool catalog'
     }
@@ -682,7 +715,7 @@ try {
     [Console]::OutputEncoding = $previousEncoding
     $OutputEncoding = $previousPipeEncoding
 }
-if ($mcpExit -ne 0 -or $messages.Count -ne 11 -or $messages[1].result.isError -ne $false -or
+if ($mcpExit -ne 0 -or $messages.Count -ne 12 -or $messages[1].result.isError -ne $false -or
     $messages[2].error.code -ne -32602 -or (Get-FileHash -LiteralPath $source).Hash -ne $beforeMcp) {
     throw 'Read-only MCP handshake, planning or write guard failed'
 }
@@ -698,11 +731,11 @@ foreach ($candidate in $variants) {
 }
 Write-Output 'Verified lifetime ranges and read-only MCP contour comparison'
 $tools = $messages[3].result.tools
-if ($tools.Count -ne 29 -or $tools.name -contains 'cadence_apply') { throw 'Unexpected read-only MCP tool count' }
-foreach ($name in 'selection_read','viewport_capture','contour_analyze','contour_optimize','stroke_repair','candidate_compare','candidate_render','experiment_history','observer_review') {
+if ($tools.Count -ne 30 -or $tools.name -contains 'cadence_apply') { throw 'Unexpected read-only MCP tool count' }
+foreach ($name in 'selection_read','viewport_capture','contour_analyze','contour_optimize','stroke_repair','candidate_compare','candidate_render','experiment_history','observer_review','observer_plan') {
     if ($tools.name -notcontains $name) { throw "Missing MCP tool: $name" }
 }
-foreach ($msg in $messages[4..10]) {
+foreach ($msg in $messages[4..11]) {
     if ($msg.result.isError -ne $false) { throw "MCP failed: $($msg.id) $($msg.result.content[0].text)" }
 }
 $selection = $messages[4].result.structuredContent
@@ -716,11 +749,11 @@ if ($selection.tick -ne 254 -or $selection.layers.Count -ne 2 -or
     $measured.evidence -ne 'offline_estimate' -or $measured.layers[0].screen.active_ticks -lt 1 -or
     $trials.Count -ne 2 -or !$trials[0].requires_preview -or !$trials[1].requires_preview -or
     $history.Count -ne 4 -or $history[0].proposal -ne $trials[1].proposal -or
-    $feedback.evidence -ne 'supplied_receipts' -or $feedback.id -ne 'fin_a' -or $feedback.runs -ne 12 -or
-    $feedback.expected_near_packets -ne 4546 -or $feedback.pack_sha256 -ne $finHash -or
-    $feedback.stalls -ne @($finRows | ForEach-Object { $_.stalls }).Count -or
-    $feedback.client_incidents -ne @($finRows | ForEach-Object { $_.clientIncidents }).Count -or
-    (Get-FileHash -LiteralPath $finSource).Hash -ne $beforeFin -or
+    $feedback.evidence -ne 'supplied_receipts' -or $feedback.id -ne 'liu_a' -or $feedback.runs -ne 12 -or
+    $feedback.expected_near_packets -ne 4546 -or $feedback.pack_sha256 -ne $liuHash -or
+    $feedback.stalls -ne @($liuRows | ForEach-Object { $_.stalls }).Count -or
+    $feedback.client_incidents -ne @($liuRows | ForEach-Object { $_.clientIncidents }).Count -or
+    (Get-FileHash -LiteralPath $liuSource).Hash -ne $beforeLiu -or
     $feedback.packet_differences -ne 0 -or $feedback.archive_verified -ne $false -or
     (Get-FileHash -LiteralPath $lineSource).Hash -ne $beforeLine) {
     throw 'MCP screen proof, branch history or receipt mismatch'
@@ -742,7 +775,14 @@ if ($baseline.checkpoints.Count -ne 4 -or $optimized.checkpoints.Count -ne 4 -or
     $optimized.watched.missing_ticks -gt $baseline.watched.missing_ticks) {
     throw 'MCP optimized tail did not preserve both rapid checkpoints'
 }
-Write-Output 'Verified MCP projection, repairs, continuity optimizer and twelve matching fin_a receipts'
+$plan = $messages[11].result.structuredContent
+if ($plan.evidence -ne 'offline_plan' -or $plan.id -ne 'liu_a' -or $plan.passes -ne 72 -or
+    ($plan.rotations -join ',') -ne 'ABC,BCA,CAB' -or $plan.items.Count -ne 3 -or
+    ($plan.critical -join ',') -ne '250,258' -or $plan.proposals.Count -ne 2 -or
+    @($plan.items | Where-Object { $_.near.particle_commands -ne 4546 -or $_.near.peak_sites -gt 42 }).Count -ne 0) {
+    throw 'MCP failed to prepare a budget-neutral three-way Observer plan'
+}
+Write-Output 'Verified MCP projection, repairs, continuity optimizer, Observer plan and twelve matching liu_a receipts'
 
 $zip = Join-Path $root 'publication\constellation-twins-smart-1.21.8.zip'
 $report = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'publication\report.json') | ConvertFrom-Json

@@ -35,6 +35,62 @@ pub enum Continuity {
     Contour,
     Expressive,
 }
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Balance {
+    #[default]
+    Off,
+    Even,
+    Joint,
+}
+impl Balance {
+    fn disabled(&self) -> bool {
+        *self == Self::Off
+    }
+}
+fn default_loss(v: &f64) -> bool {
+    *v == 12.
+}
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Policy {
+    #[default]
+    Auto,
+    Detail,
+    Motion,
+    Hold,
+}
+fn default_floor() -> f64 {
+    0.9
+}
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Segment {
+    pub start: u32,
+    pub end: u32,
+    #[serde(default)]
+    pub policy: Policy,
+    #[serde(default = "default_floor")]
+    pub floor: f64,
+}
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct Phase {
+    pub start: u32,
+    pub end: u32,
+    pub policy: Policy,
+    pub manual: bool,
+    pub speed_px: f64,
+    pub floor: f64,
+    pub initial: usize,
+    pub retained: usize,
+    pub donated: u32,
+    pub received: u32,
+    pub mean_before: f64,
+    pub mean_after: f64,
+    pub worst_before: f64,
+    pub worst_after: f64,
+    pub loss_px: f64,
+}
 fn is_off(v: &Continuity) -> bool {
     *v == Continuity::Off
 }
@@ -76,6 +132,12 @@ impl Default for Rule {
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {
     pub profile: Profile,
+    #[serde(skip_serializing_if = "Balance::disabled")]
+    pub balance: Balance,
+    #[serde(skip_serializing_if = "default_loss")]
+    pub max_loss_px: f64,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub segments: Vec<Segment>,
     #[serde(skip_serializing_if = "is_off")]
     pub continuity: Continuity,
     #[serde(skip_serializing_if = "default_break")]
@@ -96,6 +158,9 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             profile: Profile::Screen,
+            balance: Balance::Off,
+            max_loss_px: 12.,
+            segments: vec![],
             continuity: Continuity::Off,
             max_break_px: 120.,
             max_missing_ticks: 2,
@@ -112,7 +177,32 @@ impl Default for Settings {
     }
 }
 impl Settings {
+    pub(super) fn held(&self, t: u32) -> bool {
+        !self.balance.disabled()
+            && self
+                .segments
+                .iter()
+                .any(|p| p.policy == Policy::Hold && p.start <= t && t < p.end)
+    }
     pub(super) fn validate(&self, duration: u32) -> Result<()> {
+        ensure!(
+            (0.0..=256.).contains(&self.max_loss_px),
+            "分段最长断口允许退步 0–256 像素"
+        );
+        ensure!(
+            self.segments.len() <= 32
+                && self
+                    .segments
+                    .iter()
+                    .enumerate()
+                    .all(|(i, r)| r.start < r.end
+                        && r.end <= duration
+                        && (0.0..=1.).contains(&r.floor)
+                        && self.segments[..i]
+                            .iter()
+                            .all(|p| r.start >= p.end || r.end <= p.start)),
+            "分段最多 32 个，起止刻不能重叠或越界，保留比例 0–1"
+        );
         ensure!(
             (4.0..=2048.).contains(&self.max_break_px)
                 && (1..=32).contains(&self.max_missing_ticks),
@@ -156,6 +246,8 @@ impl Settings {
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Stats {
     pub frames: Vec<Metrics>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub phases: Vec<Phase>,
     pub moves: Vec<Move>,
     pub interpolated: u32,
     pub received: u32,

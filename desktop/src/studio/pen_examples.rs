@@ -12,6 +12,7 @@ mod edge;
 mod kite;
 mod leap;
 mod swift;
+mod willow;
 
 type V = [f64; 3];
 const ROOT: V = [-0.52, 0.72, 0.04];
@@ -37,6 +38,23 @@ fn line(id: &str, name: &str, points: &[V], count: u32, write: [u32; 3], colors:
         }},
         "output":{"particle":"minecraft:dust","config":{"color":{"const":[1,1,1]},"scale":{"const":0.72}}}
     })
+}
+
+fn keyed(keys: &[(u32, V)]) -> Value {
+    json!({"keyframes":keys.iter().map(|(tick,value)|json!({"tick":tick,"value":value})).collect::<Vec<_>>()})
+}
+fn stroke(id: &str, name: &str, path: &[V], count: u32, times: [u32; 3], colors: [V; 3]) -> Value {
+    let mut p = line(id, name, path, count, times, colors);
+    let s = &mut p["source"]["settings"];
+    s["write"]["tip"] = json!(0);
+    s["style"]["width"] = json!([[0, 0], [0.5, 0.038], [1, 0]]);
+    s["style"]["scatter"] = json!(0.002);
+    s["style"]["grain"] = json!([[0, 0.84], [0.32, 1.03], [0.59, 0.95], [1, 0.63]]);
+    s["temporal"] = json!({"mode":"smart","phases":4,"continuity":0.92,"compensation":0.95});
+    p["cadence"] = json!({"mode":"contour","window":18,"minimum":2,"alive_limit":54,
+      "sensitivity":0.91,"screen":{"profile":"repair","continuity":"contour","max_break_px":80.,"max_missing_ticks":2}});
+    p["output"]["config"]["scale"]["const"] = json!(0.78);
+    p
 }
 
 fn breeze(layer: &mut Value, amount: f64, phase: f64) {
@@ -357,9 +375,11 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     let s = &first["source"]["settings"];
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
+            "风柳起枝",
+            "柳梢起枝",
+            "一笔起线",
             "纸鸢立骨",
             "牵丝立骨",
-            "一笔起线",
             "跃鲤起笔",
             "一跃起笔",
             "回锋起笔",
@@ -371,6 +391,7 @@ fn offer(doc: &Value) -> &'static [&'static str] {
             "一叶起势",
             "幽兰起势",
         ],
+        ("bark", _) if doc["groups"][0]["id"] == "willow" => willow::offer(l),
         ("keel", n)
             if first["group"] == "kite"
                 && doc["groups"][0]["id"] == "kite"
@@ -486,16 +507,35 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         {
             &["鱼尾连锋", "鱼尾守形"]
         }
+        ("pool", 7)
+            if l[4]["id"] == "tail_high"
+                && l[5]["id"] == "tail_low"
+                && l[4..=5].iter().all(|line| {
+                    let s = &line["cadence"]["screen"];
+                    line["cadence"]["mode"] == "contour"
+                        && s["profile"] == "repair"
+                        && s["continuity"] == "contour"
+                        && s["max_break_px"] == 120.
+                        && s.get("balance").is_none()
+                        && s.get("segments").is_none()
+                        && s.get("max_loss_px").is_none()
+                }) =>
+        {
+            &["鱼尾匀锋", "鱼尾行笔"]
+        }
         ("single_leaf", 1) if s.get("wind").is_none() => &["清风拂叶"],
         ("silk_sky", 1) if s["count"] == 30 => &["卷云头"],
         ("silk_sky", 3) => &["舒云尾"],
         ("silk_sky", 5) => &["描金"],
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
+            "徐行",
+            "折返",
+            "借墨有度",
+            "提按收锋",
             "一线不断",
             "双翼齐展",
             "断墨留白",
-            "提按收锋",
             "断线重连",
             "疾笔留形",
             "主次分明",
@@ -579,8 +619,10 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
         ui.spacing_mut().button_padding.x = 4.;
         ui.spacing_mut().item_spacing.x = 3.;
     }
-    let visible = if choices.len() <= 3 || width >= 1800. {
+    let visible = if choices.len() <= 3 || width >= 2100. {
         choices.len()
+    } else if width >= 1800. {
+        choices.len().min(14)
     } else if width >= 1480. {
         choices.len().min(8)
     } else if width >= 1220. {
@@ -591,7 +633,7 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
     let (inline, overflow) = choices.split_at(visible);
     let mut step = None;
     if inline.len() > 9 {
-        // Keep the export controls in the window even in the fifteen-item
+        // Keep the export controls in the window even in a long
         // practice row. A smaller window uses the overflow menu below.
         ui.spacing_mut().item_spacing.x = 2.;
         ui.spacing_mut().button_padding.x = 2.;
@@ -631,7 +673,8 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let (tick, index) = kite::apply(name, &mut self.doc)
+            let (tick, index) = willow::apply(name, &mut self.doc)
+                .or_else(|| kite::apply(name, &mut self.doc))
                 .or_else(|| leap::apply(name, &mut self.doc))
                 .or_else(|| edge::apply(name, &mut self.doc))
                 .or_else(|| swift::apply(name, &mut self.doc))
@@ -664,7 +707,12 @@ impl Studio {
                 self.focus_node(Node::Layer(index));
                 self.open_pen();
                 self.jump(tick);
-                if self.doc["emitters"][index]["cadence"]["screen"]["continuity"].is_string() {
+                if self.doc["emitters"][index]["cadence"]["screen"]["balance"].is_string()
+                    || (name == "鱼尾守形" && self.doc["id"] == "liu_a")
+                {
+                    self.pen.segments();
+                } else if self.doc["emitters"][index]["cadence"]["screen"]["continuity"].is_string()
+                {
                     self.pen.continuity();
                 } else if self.doc["emitters"][index]["cadence"]["screen"].is_object() {
                     self.pen.screen();

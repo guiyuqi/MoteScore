@@ -13,6 +13,7 @@ use anyhow::Result;
 use std::{collections::BTreeMap, sync::Arc};
 
 mod continuity;
+mod segments;
 
 struct Track<'a> {
     id: usize,
@@ -25,6 +26,7 @@ struct Track<'a> {
     slots: Vec<Vec<usize>>,
     windows: Vec<(usize, usize)>,
     stats: Stats,
+    zones: segments::Zones,
     quota: u32,
 }
 #[derive(Clone, Copy)]
@@ -46,6 +48,7 @@ impl Track<'_> {
     fn fixed(&self, t: usize, i: usize) -> bool {
         let sample = &self.samples[t];
         self.windows[t].1 == 0
+            || self.c.held(t as u32)
             || self.policy(t, self.marks[i].0).0.locked()
             || sample.order[..sample.locked]
                 .iter()
@@ -157,10 +160,20 @@ impl Track<'_> {
         }
         best
     }
-    fn donors(&mut self, fx: &Effect, layer: usize, b: &Births, pool: &mut [Vec<Source>]) {
+    fn donors(
+        &mut self,
+        fx: &Effect,
+        layer: usize,
+        b: &Births,
+        pool: &mut [Vec<Source>],
+        adaptive: bool,
+    ) {
         for (t, slots) in self.slots.iter().enumerate() {
             let sample = &self.samples[t];
-            if slots.len() <= sample.floor || self.windows[t].1 == 0 || !self.stats.frames[t].active
+            if (!adaptive && slots.len() <= sample.floor)
+                || self.c.held(t as u32)
+                || self.windows[t].1 == 0
+                || !self.stats.frames[t].active
             {
                 continue;
             }
@@ -231,9 +244,10 @@ fn arrange(fx: &Effect, tracks: &mut [Track<'_>], points: &[Births], cap: usize)
     let mut donors = vec![vec![]; load.len()];
     let mut demand = vec![];
     for (i, tr) in tracks.iter_mut().enumerate() {
-        tr.donors(fx, i, &points[i], &mut donors);
+        tr.donors(fx, i, &points[i], &mut donors, false);
         for (t, m) in tr.stats.frames.iter().enumerate() {
             if m.active
+                && !tr.c.held(t as u32)
                 && m.longest_px >= tr.c.gap_px
                 && tr.windows[t].1 > 0
                 && tr.slots[t].len() < tr.samples[t].order.len()
@@ -401,6 +415,7 @@ fn frozen_phases(
     for (time, changes) in fx.temporal.rows.iter().enumerate() {
         if !tracks.iter().any(|tr| {
             tr.windows[time].1 == 0
+                || tr.c.held(time as u32)
                 || tr.samples[time].locked > 0
                 || !tr.c.rules.is_empty()
                 || !tr.timing.pins.is_empty()
@@ -517,6 +532,7 @@ pub(in crate::effect::cadence) fn refine(
             slots,
             windows,
             stats: Stats::default(),
+            zones: segments::Zones::default(),
             quota,
         });
     }
@@ -527,6 +543,7 @@ pub(in crate::effect::cadence) fn refine(
     for (tr, b) in tracks.iter_mut().zip(&before) {
         tr.replay(fx, b);
         tr.stats.frames = Row::timeline(&tr.rows, fx.looping);
+        tr.zones = segments::Zones::build(tr);
     }
 
     let cap = cap.min(report.after.peak);
@@ -654,10 +671,18 @@ pub(in crate::effect::cadence) fn refine(
     }
     // The coverage pass can roll back individual transfers at admission time.
     // Search the accepted plan, not the optimistic pre-admission forecast.
-    if tracks
-        .iter()
-        .any(|t| t.c.continuity != super::Continuity::Off)
-    {
+    // Keep the legacy continuity bake as the exact comparator. A rejected
+    // adaptive trial must revert to it, including its repaired arc positions.
+    for adaptive in [false, true] {
+        if !tracks.iter().any(|t| {
+            if adaptive {
+                !t.c.balance.disabled()
+            } else {
+                t.c.continuity != super::Continuity::Off
+            }
+        }) {
+            continue;
+        }
         if result.is_none() {
             swaps.clear();
             bake(fx, &mut tracks, &swaps);
@@ -673,14 +698,21 @@ pub(in crate::effect::cadence) fn refine(
             .collect();
         for (i, (tr, b)) in tracks.iter_mut().zip(&current).enumerate() {
             tr.replay(src, b);
-            tr.donors(src, i, b, &mut donors);
+            if adaptive {
+                tr.zones.capture(&tr.stats, &tr.slots);
+            }
+            tr.donors(src, i, b, &mut donors, adaptive);
         }
         for d in &mut donors {
             d.sort_by(|a, b| a.loss.total_cmp(&b.loss));
         }
         let keep = swaps.len();
         let snapshot: Vec<_> = tracks.iter().map(|tr| tr.stats.clone()).collect();
-        continuity::refine(src, &mut tracks, &donors, &mut load, cap, &mut swaps);
+        if adaptive {
+            segments::refine(src, &mut tracks, &donors, &mut load, cap, &mut swaps);
+        } else {
+            continuity::refine(src, &mut tracks, &donors, &mut load, cap, &mut swaps);
+        }
         let mut accepted = false;
         for round in 0..6 {
             if swaps.len() <= keep {
@@ -695,20 +727,28 @@ pub(in crate::effect::cadence) fn refine(
             let ok = trial.counts.within_limits()
                 && cost.total == report.after.total
                 && cost.peak <= cap
-                && cost.alive <= ceiling;
+                && cost.alive <= ceiling
+                && (!adaptive || cost.alive <= report.after.alive);
             if ok {
                 let after = births(&trial, &names)?;
                 let mut better = false;
-                let mut safe = true;
+                let mut rejected = vec![false; tracks.len()];
                 for (i, tr) in tracks.iter_mut().enumerate() {
+                    let mut safe = true;
                     tr.replay(&trial, &after[i]);
                     let timeline = Row::timeline(&tr.rows, fx.looping);
                     let prev = &snapshot[i].frames;
                     let delta = continuity::cost(tr.c, prev) - continuity::cost(tr.c, &timeline);
                     let mut mean = 0.;
                     let mut count = 0;
-                    better |= delta > 1e-7;
-                    safe &= delta >= -1e-7;
+                    if !adaptive || tr.c.balance.disabled() {
+                        better |= delta > 1e-7;
+                        safe &= delta >= -1e-7;
+                    } else {
+                        let (guard, gain) = tr.zones.verify(tr, &timeline);
+                        safe &= guard;
+                        better |= gain;
+                    }
                     for (t, (old, new)) in prev.iter().zip(timeline).enumerate() {
                         let m = &tr.stats.frames[t];
                         let b = &before[i][t];
@@ -732,14 +772,37 @@ pub(in crate::effect::cadence) fn refine(
                         };
                     }
                     safe &= mean <= f64::from(count) * 0.005 + 1e-7;
+                    rejected[i] = !safe;
                 }
-                if safe && better {
+                if !rejected.contains(&true) && better {
                     report.after = cost;
                     result = Some(trial);
                     warning = "";
                     accepted = true;
                     break;
                 }
+                // Admission and final dust lifetime may invalidate a single
+                // layer. Keep the other layers' proposals and replay them.
+                if adaptive
+                    && rejected.contains(&true)
+                    && swaps[keep..].iter().any(|op| !rejected[op.to])
+                {
+                    let n = swaps.len();
+                    let proposals = swaps.split_off(keep);
+                    swaps.extend(proposals.into_iter().filter(|op| !rejected[op.to]));
+                    if swaps.len() < n {
+                        continue;
+                    }
+                }
+            } else if adaptive
+                && swaps[keep..].iter().any(|op| op.d.time == op.t)
+                && swaps[keep..].iter().any(|op| op.d.time != op.t)
+            {
+                // At the live cap, prefer conserving each exposure's
+                // particle count before dropping unrelated layers.
+                let proposals = swaps.split_off(keep);
+                swaps.extend(proposals.into_iter().filter(|op| op.d.time == op.t));
+                continue;
             }
             // Retry the most severe problems first, retaining both sides of
             // every transfer. Never remove an already accepted 0.74 transfer.
@@ -754,6 +817,8 @@ pub(in crate::effect::cadence) fn refine(
             swaps.truncate(keep + count);
         }
         if !accepted {
+            swaps.truncate(keep);
+            bake(fx, &mut tracks, &swaps);
             for (tr, saved) in tracks.iter_mut().zip(snapshot) {
                 tr.stats = saved;
             }
@@ -777,6 +842,7 @@ pub(in crate::effect::cadence) fn refine(
         if !stats.moves.is_empty() {
             report.layers[tr.id].note.clear();
         }
+        tr.zones.finish(&mut stats);
         report.layers[tr.id].screen = Some(stats);
     }
     Ok(result)

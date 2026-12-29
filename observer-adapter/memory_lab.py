@@ -244,7 +244,7 @@ def checked(data, plan, i, oracle):
             or data["serverProbe"]["dropped"]
             or data["deployment"]["sourceSha256"] != info["sha256"]):
         raise ValueError("缺少完整的主线程、发射或来源凭证")
-    report = clocktrace.analyze(data, info["duration"])
+    report = clocktrace.replay(data, info["duration"])
     return dict(id=info["id"], nonce=data["plan"]["id"],
                 packets=sum(f["packets"] for f in fs), **report)
 

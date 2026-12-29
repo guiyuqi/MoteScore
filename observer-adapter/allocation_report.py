@@ -195,7 +195,7 @@ def analyze(flight, runs):
                 or spans and spans[-1][1] > a):
             raise ValueError("服务端录制未覆盖本轮、进程不符、窗口重叠或时钟漂移")
         spans.append((a, b))
-        clock = clocktrace.analyze(data, pack["duration"])
+        clock = clocktrace.replay(data, pack["duration"])
         gap_peak = max(gap_peak, clock["longest"]["elapsedMs"])
         gaps = clock["stalls"]
         if pages:

@@ -1,0 +1,1075 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "group": "spring",
+          "lend": 0.0,
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 50,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "willow",
+      "id": "bark",
+      "label": "斜枝",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 264,
+        "interval_ticks": 3,
+        "start_tick": 4,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 4,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -1.54,
+              1.89,
+              -0.27
+            ],
+            [
+              -0.34,
+              1.72,
+              0.03
+            ],
+            [
+              0.85,
+              1.94,
+              0.34
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.07,
+                  0.36,
+                  0.48
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.95,
+                  0.74
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "斜枝",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.16
+              ],
+              [
+                0.46,
+                0.052
+              ],
+              [
+                1,
+                0.011
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 32,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 188,
+            "start": 4,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "group": "spring",
+          "lend": 0.0,
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 95,
+          "profile": "repair",
+          "rules": [
+            {
+              "action": "essential",
+              "arc": [
+                0.79,
+                1.0
+              ]
+            }
+          ]
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "willow",
+      "id": "deep",
+      "label": "深碧 · 垂丝",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.83
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 268,
+        "interval_ticks": 3,
+        "start_tick": 26,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 8,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.12,
+              -0.42,
+              0.01
+            ],
+            [
+              -0.06,
+              -0.91,
+              0.09
+            ],
+            [
+              -0.16,
+              -1.49,
+              0.11
+            ],
+            [
+              -0.33,
+              -2.41,
+              0.1
+            ],
+            [
+              -0.12,
+              -3.12,
+              0.14
+            ],
+            [
+              0.14,
+              -4.23,
+              0.22
+            ]
+          ],
+          "protect": [
+            0.14,
+            0.35,
+            0.54,
+            0.78
+          ],
+          "smooth": 0.48,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.07,
+                  0.36,
+                  0.48
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                1,
+                [
+                  0.68,
+                  1.0,
+                  0.21
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "深碧 · 垂丝",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.29,
+                0.044
+              ],
+              [
+                0.5,
+                0.021
+              ],
+              [
+                0.85,
+                0.086
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 58,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 144,
+            "start": 26,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 79,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 105,
+              "value": [
+                -4.0,
+                0.0,
+                7.0
+              ]
+            },
+            {
+              "tick": 132,
+              "value": [
+                -9.0,
+                0.0,
+                24.0
+              ]
+            },
+            {
+              "tick": 143,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 153,
+              "value": [
+                10.0,
+                0.0,
+                -21.0
+              ]
+            },
+            {
+              "tick": 163,
+              "value": [
+                3.0,
+                0.0,
+                -17.0
+              ]
+            },
+            {
+              "tick": 187,
+              "value": [
+                -5.0,
+                0.0,
+                12.0
+              ]
+            },
+            {
+              "tick": 212,
+              "value": [
+                4.0,
+                0.0,
+                -4.0
+              ]
+            },
+            {
+              "tick": 239,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            -1.54,
+            1.89,
+            -0.27
+          ]
+        }
+      }
+    },
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "group": "spring",
+          "lend": 0.0,
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 95,
+          "profile": "repair",
+          "rules": [
+            {
+              "action": "essential",
+              "arc": [
+                0.79,
+                1.0
+              ]
+            }
+          ]
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "willow",
+      "id": "pale",
+      "label": "新绿 · 垂丝",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.83
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 268,
+        "interval_ticks": 3,
+        "start_tick": 30,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 8,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.12,
+              -0.42,
+              0.01
+            ],
+            [
+              -0.06,
+              -0.91,
+              0.09
+            ],
+            [
+              -0.16,
+              -1.49,
+              0.11
+            ],
+            [
+              -0.33,
+              -2.41,
+              0.1
+            ],
+            [
+              -0.12,
+              -3.12,
+              0.14
+            ],
+            [
+              0.63,
+              -3.82,
+              -0.54
+            ]
+          ],
+          "protect": [
+            0.14,
+            0.35,
+            0.54,
+            0.78
+          ],
+          "smooth": 0.48,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.68,
+                  1.0,
+                  0.21
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.95,
+                  0.74
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "新绿 · 垂丝",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.29,
+                0.044
+              ],
+              [
+                0.5,
+                0.021
+              ],
+              [
+                0.85,
+                0.086
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 58,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 140,
+            "start": 30,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 88,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 114,
+              "value": [
+                -4.0,
+                0.0,
+                6.3
+              ]
+            },
+            {
+              "tick": 141,
+              "value": [
+                -9.0,
+                0.0,
+                21.6
+              ]
+            },
+            {
+              "tick": 152,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 162,
+              "value": [
+                10.0,
+                0.0,
+                -18.900000000000002
+              ]
+            },
+            {
+              "tick": 172,
+              "value": [
+                3.0,
+                0.0,
+                -15.3
+              ]
+            },
+            {
+              "tick": 196,
+              "value": [
+                -5.0,
+                0.0,
+                10.8
+              ]
+            },
+            {
+              "tick": 221,
+              "value": [
+                4.0,
+                0.0,
+                -3.6
+              ]
+            },
+            {
+              "tick": 248,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            0.85,
+            1.94,
+            0.34
+          ]
+        }
+      }
+    },
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "group": "spring",
+          "lend": 0.0,
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 80,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "willow",
+      "id": "gold",
+      "label": "金叶",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 292,
+        "interval_ticks": 3,
+        "start_tick": 61,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 8,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.16,
+              -1.49,
+              0.11
+            ],
+            [
+              -0.42,
+              -1.65,
+              0.18
+            ],
+            [
+              -0.68,
+              -1.98,
+              0.35
+            ],
+            [
+              -0.76,
+              -2.29,
+              0.48
+            ],
+            [
+              -0.47,
+              -2.06,
+              0.32
+            ],
+            [
+              -0.32,
+              -1.81,
+              0.22
+            ],
+            [
+              -0.16,
+              -1.49,
+              0.11
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  1.0,
+                  0.95,
+                  0.74
+                ]
+              ],
+              [
+                0.53,
+                [
+                  1.0,
+                  0.64,
+                  0.12
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.29,
+                  0.03
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "金叶",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.26,
+                0.11
+              ],
+              [
+                0.54,
+                0.0
+              ],
+              [
+                0.78,
+                0.07
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 43,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 148,
+            "start": 61,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 79,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 105,
+              "value": [
+                -4.0,
+                0.0,
+                7.0
+              ]
+            },
+            {
+              "tick": 132,
+              "value": [
+                -9.0,
+                0.0,
+                24.0
+              ]
+            },
+            {
+              "tick": 143,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "tick": 164,
+              "value": [
+                -13.0,
+                19.0,
+                -14.0
+              ]
+            },
+            {
+              "tick": 189,
+              "value": [
+                6.0,
+                -26.0,
+                24.0
+              ]
+            },
+            {
+              "tick": 214,
+              "value": [
+                18.0,
+                9.0,
+                -8.0
+              ]
+            },
+            {
+              "tick": 249,
+              "value": [
+                -19.0,
+                33.0,
+                42.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                -1.54,
+                1.89,
+                -0.27
+              ]
+            },
+            {
+              "tick": 143,
+              "value": [
+                -1.54,
+                1.89,
+                -0.27
+              ]
+            },
+            {
+              "tick": 164,
+              "value": [
+                -0.31,
+                0.37,
+                0.31
+              ]
+            },
+            {
+              "tick": 189,
+              "value": [
+                1.29,
+                -0.41,
+                -0.63
+              ]
+            },
+            {
+              "tick": 214,
+              "value": [
+                0.53,
+                -0.76,
+                -1.32
+              ]
+            },
+            {
+              "tick": 249,
+              "value": [
+                1.91,
+                -0.68,
+                -1.61
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "groups": [
+    {
+      "id": "willow",
+      "label": "临水",
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.23,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "id": "twig76",
+  "label": "墨境 · 柳梢",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

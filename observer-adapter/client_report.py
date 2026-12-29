@@ -155,7 +155,7 @@ def summarize(root, plan, index, servers):
         cj.attach(data, report)
         diag = data["diagnostics"]
         start = diag["startEpochMs"]
-        clock = clocktrace.analyze(data, pack["duration"]) if mode != "local" else None
+        clock = clocktrace.replay(data, pack["duration"]) if mode != "local" else None
         if clock:
             receipt = data["deployment"]
             if (receipt["changed"] or receipt["reloaded"] or receipt["sha256"] != plan["resident"]

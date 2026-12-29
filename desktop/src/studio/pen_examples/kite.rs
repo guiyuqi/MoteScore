@@ -1,6 +1,6 @@
 //! The two kites share the same bent bamboo spars and flight. The two
 //! streamers are articulated ribbons, with their roots tied to the keel.
-use super::{GOLD, V, Value, json, line};
+use super::{GOLD, V, Value, json, keyed, stroke};
 
 const IVORY: V = [1., 0.94, 0.74];
 const TEAL: V = [0.05, 0.86, 0.87];
@@ -11,25 +11,8 @@ const KNOT: V = [0., 0.31, 0.16];
 const FOOT: V = [0., -1.44, 0.];
 const TIP: V = [2.52, 0.41, -0.53];
 
-fn keyed(keys: &[(u32, V)]) -> Value {
-    json!({"keyframes":keys.iter().map(|(tick,value)|json!({"tick":tick,"value":value})).collect::<Vec<_>>()})
-}
 fn mirror(path: &[V], side: f64) -> Vec<V> {
     path.iter().map(|&[x, y, z]| [side * x, y, z]).collect()
-}
-
-fn stroke(id: &str, name: &str, path: &[V], count: u32, times: [u32; 3], colors: [V; 3]) -> Value {
-    let mut p = line(id, name, path, count, times, colors);
-    let s = &mut p["source"]["settings"];
-    s["write"]["tip"] = json!(0);
-    s["style"]["width"] = json!([[0, 0], [0.5, 0.038], [1, 0]]);
-    s["style"]["scatter"] = json!(0.002);
-    s["style"]["grain"] = json!([[0, 0.84], [0.32, 1.03], [0.59, 0.95], [1, 0.63]]);
-    s["temporal"] = json!({"mode":"smart","phases":4,"continuity":0.92,"compensation":0.95});
-    p["cadence"] = json!({"mode":"contour","window":18,"minimum":2,"alive_limit":54,
-      "sensitivity":0.91,"screen":{"profile":"repair","continuity":"contour","max_break_px":80.,"max_missing_ticks":2}});
-    p["output"]["config"]["scale"]["const"] = json!(0.78);
-    p
 }
 
 fn on_kite(mut p: Value, light: bool, priority: u32, direction: V) -> Value {

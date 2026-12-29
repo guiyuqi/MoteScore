@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.75.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.76.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.75.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.76.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.76 · 分段视觉保真与自适应预算
+
+从「徐行」开始，在「形状 → 书写笔 → 编辑已有 → 补笔 → 分段」里拖出一段慢笔。选择「细节」后试算，对照平均缺口和最长断口。切到「折返」观察转弯，再用「借墨有度」查看两条线如何共享有限的点数。
+
+打开「墨境 · 风柳」与「墨境 · 柳梢」，看第 143 刻金叶离枝和第 164 刻枝条回摆。用「点睛 · 守形、匀锋、行笔」比较相同 4,546 条粒子命令下的三种调配方式。性能面板可以读入 Observer 的同包复测和停顿窗口，Agent 也能建立候选并对比实测回执。
+
+[分段操作](docs/SEGMENTS.md) · [从空白重做八件作品](examples/WILLOW76.md) · [实机自动优化](docs/MCP.md) · [0.75.1 停顿与基线](docs/PULSE.md) · [上版完整告警](docs/playback-0750.json)
 
 ## 0.75 · 关键轮廓保护与视觉连续性
 

@@ -17,6 +17,7 @@ mod controls;
 mod guard;
 mod pane;
 mod report;
+mod segment;
 mod tracks;
 
 pub(super) fn legend(ui: &mut Ui) {
@@ -37,6 +38,7 @@ enum Tab {
     #[default]
     Rules,
     Guard,
+    Segments,
     Cameras,
     Budget,
     Report,
@@ -57,6 +59,8 @@ pub(super) struct Desk {
     remove: bool,
     alternate: bool,
     tab: Tab,
+    part: usize,
+    anchor: Option<u32>,
     camera: usize,
     selected: usize,
     tool: Action,
@@ -75,11 +79,14 @@ fn stats<'a>(fx: &'a Effect, id: &str) -> Option<&'a Stats> {
 }
 
 impl Desk {
+    pub(super) fn segments(&mut self) {
+        self.tab = Tab::Segments;
+    }
     pub(super) fn guard(&mut self) {
         self.tab = Tab::Guard;
     }
     pub(super) fn in_guard(&self) -> bool {
-        self.tab == Tab::Guard && !self.remove
+        matches!(self.tab, Tab::Guard | Tab::Segments) && !self.remove
     }
     #[cfg(test)]
     pub(super) fn inspect_report(&mut self) {
@@ -95,7 +102,7 @@ impl Desk {
     fn reset(&mut self, app: &Studio) {
         let row = &app.doc["emitters"][app.selected];
         let draft = cadence::read(row).screen.map(|s| *s).unwrap_or_default();
-        let camera = if self.tab == Tab::Guard {
+        let camera = if matches!(self.tab, Tab::Guard | Tab::Segments) {
             draft
                 .cameras
                 .iter()
@@ -107,7 +114,7 @@ impl Desk {
         *self = Self {
             original: app.snapshot.clone(),
             layer: app.selected,
-            tab: if self.original.is_empty() || self.tab == Tab::Guard {
+            tab: if self.original.is_empty() || matches!(self.tab, Tab::Guard | Tab::Segments) {
                 self.tab
             } else {
                 Tab::Rules

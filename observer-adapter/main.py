@@ -17,6 +17,9 @@ import review
 
 
 def main():
+    if sys.argv[1:2] == ["pulse-report"]:
+        import pulse
+        return pulse.main(sys.argv[2:])
     if sys.argv[1:2] == ["transport-report"]:
         import transport_report
         return transport_report.main(sys.argv[2:])

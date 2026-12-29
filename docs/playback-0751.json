@@ -1,0 +1,1573 @@
+{
+  "schema": 1,
+  "version": "0.75.1",
+  "study": "kite75",
+  "counts": {
+    "runs": 86,
+    "captures": 56,
+    "alerts": 11,
+    "windows": 7,
+    "receives": 6,
+    "frames": 5,
+    "serverPauses": 3,
+    "overlappingFrames": 4
+  },
+  "windows": [
+    {
+      "group": "rush",
+      "test": "profile",
+      "id": "fin_a",
+      "view": "top",
+      "trial": 1,
+      "run": "f5513b31faf0154b",
+      "label": "客户端长帧",
+      "ticks": [
+        262
+      ],
+      "events": [
+        {
+          "index": 1564,
+          "tick": 262,
+          "ms": 83.526,
+          "phase": "播放",
+          "stage": "其他或混合",
+          "hostMs": 93,
+          "gcMs": 0,
+          "watchdogMs": 5.95,
+          "cpuMs": 15.62,
+          "parts": {
+            "渲染": 0.622,
+            "窗口交换": 0.166,
+            "建粒": 0.0,
+            "粒子更新": 0.967
+          },
+          "arrivals": 1,
+          "elapsedMs": 13192.96,
+          "kind": "frame",
+          "startMs": 13109.4303,
+          "endMs": 13192.9566,
+          "tag": 262,
+          "swapMs": 0.166,
+          "clientPauses": []
+        }
+      ],
+      "links": [],
+      "startMs": 13109.43,
+      "endMs": 13192.957,
+      "receiveMs": null,
+      "queueMs": null,
+      "frameMs": 83.526,
+      "swapMs": 0.166,
+      "serverPauseMs": null,
+      "overlapMs": null
+    },
+    {
+      "group": "rush",
+      "test": "profile",
+      "id": "fin_b",
+      "view": "front",
+      "trial": 1,
+      "run": "d1489afd174392a7",
+      "label": "服务端 GC · 客户端安全点",
+      "ticks": [
+        0,
+        1
+      ],
+      "events": [
+        {
+          "tick": 1,
+          "phase": "播放",
+          "stage": "服务端推进",
+          "intervals": {
+            "serverMs": 129.634,
+            "enqueueMs": 129.377,
+            "writeMs": 129.328,
+            "networkMs": 128.803,
+            "elapsedMs": 126.784
+          },
+          "clientGcMs": 54,
+          "clientGcCount": 1,
+          "longestFrameMs": 61.986,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 10,
+          "completionGapMs": 129.406,
+          "serverPauseMs": 109.594,
+          "evidence": [
+            "服务端安全点 G1PauseRemark 重叠 109.594 ms",
+            "记录线程心跳间隔 117.905 ms"
+          ],
+          "ticksInFrame": 1,
+          "main": {
+            "tickMs": 3.784546,
+            "beforeMarkerMs": 0.929689,
+            "markerMs": 0.366303,
+            "particleMs": 0.0,
+            "commands": 0,
+            "cpuMs": 3.757846,
+            "allocatedBytes": 86312,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "kind": "receive",
+          "startMs": 8.2991,
+          "endMs": 135.0828,
+          "packets": 0,
+          "queueBeforeMs": 3.692,
+          "queueMs": 1.673,
+          "queueDeltaMs": -2.02,
+          "serverGc": [
+            {
+              "endMs": 128.783015,
+              "ms": 108.823,
+              "source": "[4080668148099ns] GC(140) Pause Remark 359M->353M(654M) 108.823ms",
+              "id": 140,
+              "overlapMs": 108.823,
+              "phasesMs": {
+                "Reference Processing": 2.665,
+                "Class Unloading": 100.145
+              }
+            }
+          ],
+          "recoveryTick": null,
+          "recoveryMs": null
+        },
+        {
+          "index": 4,
+          "tick": 0,
+          "ms": 61.986,
+          "phase": "播放",
+          "stage": "G1PauseRemark 重合 53.8 ms",
+          "hostMs": 0,
+          "gcMs": 54,
+          "watchdogMs": 56.61,
+          "cpuMs": 0.0,
+          "parts": {
+            "渲染": 0.468,
+            "窗口交换": 0.137,
+            "建粒": 0.0,
+            "粒子更新": 0.002
+          },
+          "arrivals": 0,
+          "elapsedMs": 95.48,
+          "kind": "frame",
+          "startMs": 33.490300000000005,
+          "endMs": 95.4765,
+          "tag": 0,
+          "swapMs": 0.137,
+          "clientPauses": [
+            {
+              "end": 92,
+              "ms": 53.774,
+              "name": "G1PauseRemark",
+              "overlapMs": 53.774
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "receive": 1,
+          "frame": 4,
+          "tag": 0,
+          "ms": 61.986
+        }
+      ],
+      "startMs": 8.299,
+      "endMs": 135.083,
+      "receiveMs": 126.784,
+      "queueMs": 1.673,
+      "frameMs": 61.986,
+      "swapMs": 0.137,
+      "serverPauseMs": 109.594,
+      "overlapMs": 61.986
+    },
+    {
+      "group": "rush",
+      "test": "profile",
+      "id": "fin_b",
+      "view": "side",
+      "trial": 1,
+      "run": "d75d8cc1b720159f",
+      "label": "服务端 GC",
+      "ticks": [
+        122
+      ],
+      "events": [
+        {
+          "tick": 122,
+          "phase": "播放",
+          "stage": "服务端写包",
+          "intervals": {
+            "serverMs": 50.102,
+            "enqueueMs": 50.303,
+            "writeMs": 141.314,
+            "networkMs": 140.7,
+            "elapsedMs": 142.888
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 11.115,
+          "autoSaveMs": 0.0,
+          "catchUp": 2,
+          "frames": 18,
+          "completionGapMs": 140.781,
+          "serverPauseMs": 89.903,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 89.903 ms",
+            "记录线程心跳间隔 108.068 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 85.54564,
+            "beforeMarkerMs": 0.613821,
+            "markerMs": 0.148241,
+            "particleMs": 0.0,
+            "commands": 0,
+            "cpuMs": 2.263374,
+            "allocatedBytes": 84176,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "kind": "receive",
+          "startMs": 6082.4509,
+          "endMs": 6225.3387,
+          "packets": 0,
+          "queueBeforeMs": 5.059,
+          "queueMs": 7.247,
+          "queueDeltaMs": 2.188,
+          "serverGc": [
+            {
+              "endMs": 6184.691872,
+              "ms": 82.884,
+              "source": "[4107524082646ns] GC(141) Pause Young (Prepare Mixed) (G1 Evacuation Pause) 404M->211M(654M) 82.884ms",
+              "id": 141,
+              "overlapMs": 82.884,
+              "phasesMs": {
+                "Pre Evacuate Collection Set": 0.65,
+                "Evacuate Collection Set": 67.94,
+                "Post Evacuate Collection Set": 11.96,
+                "Reference Processing": 0.63
+              }
+            }
+          ],
+          "recoveryTick": null,
+          "recoveryMs": null
+        }
+      ],
+      "links": [],
+      "startMs": 6082.451,
+      "endMs": 6225.339,
+      "receiveMs": 142.888,
+      "queueMs": 7.247,
+      "frameMs": null,
+      "swapMs": null,
+      "serverPauseMs": 89.903,
+      "overlapMs": null
+    },
+    {
+      "group": "rush",
+      "test": "profile",
+      "id": "fin_c",
+      "view": "side",
+      "trial": 1,
+      "run": "2bab5c2b53c7352f",
+      "label": "服务端 GC",
+      "ticks": [
+        6
+      ],
+      "events": [
+        {
+          "tick": 6,
+          "phase": "播放",
+          "stage": "发射与调度",
+          "intervals": {
+            "serverMs": 49.839,
+            "enqueueMs": 94.077,
+            "writeMs": 94.027,
+            "networkMs": 94.332,
+            "elapsedMs": 100.315
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 9.975,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 13,
+          "completionGapMs": 94.215,
+          "serverPauseMs": 43.74,
+          "evidence": [
+            "服务端安全点 G1CollectForAllocation 重叠 43.740 ms",
+            "记录线程心跳间隔 59.461 ms"
+          ],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 46.033474,
+            "beforeMarkerMs": 0.821023,
+            "markerMs": 44.180047,
+            "particleMs": 0.041398,
+            "commands": 10,
+            "beforeParticleMs": 0.177255,
+            "particleSpanMs": 0.059923,
+            "afterParticleMs": 0.583845,
+            "cpuMs": 2.18303,
+            "allocatedBytes": 92856,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "kind": "receive",
+          "startMs": 261.1663,
+          "endMs": 361.4812,
+          "packets": 10,
+          "queueBeforeMs": 2.253,
+          "queueMs": 8.236,
+          "queueDeltaMs": 5.983,
+          "serverGc": [
+            {
+              "endMs": 344.623603,
+              "ms": 43.534,
+              "source": "[4182984014501ns] GC(143) Pause Young (Mixed) (G1 Evacuation Pause) 471M->202M(654M) 43.534ms",
+              "id": 143,
+              "overlapMs": 43.534,
+              "phasesMs": {
+                "Pre Evacuate Collection Set": 0.36,
+                "Evacuate Collection Set": 39.86,
+                "Post Evacuate Collection Set": 2.04,
+                "Reference Processing": 0.63
+              }
+            }
+          ],
+          "recoveryTick": null,
+          "recoveryMs": null
+        }
+      ],
+      "links": [],
+      "startMs": 261.166,
+      "endMs": 361.481,
+      "receiveMs": 100.315,
+      "queueMs": 8.236,
+      "frameMs": null,
+      "swapMs": null,
+      "serverPauseMs": 43.74,
+      "overlapMs": null
+    },
+    {
+      "group": "rush",
+      "test": "profile",
+      "id": "fin_c",
+      "view": "detail",
+      "trial": 1,
+      "run": "73b7864853826bfc",
+      "label": "客户端积压 · 窗口交换",
+      "ticks": [
+        14,
+        17
+      ],
+      "events": [
+        {
+          "tick": 14,
+          "phase": "播放",
+          "stage": "客户端排队",
+          "intervals": {
+            "serverMs": 49.989,
+            "enqueueMs": 50.126,
+            "writeMs": 50.117,
+            "networkMs": 49.92,
+            "elapsedMs": 205.912
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 187.839,
+          "autoSaveMs": 0.0,
+          "catchUp": 3,
+          "frames": 4,
+          "completionGapMs": 49.968,
+          "serverPauseMs": 0,
+          "evidence": [],
+          "ticksInFrame": 4,
+          "main": {
+            "tickMs": 1.553158,
+            "beforeMarkerMs": 0.484156,
+            "markerMs": 0.124555,
+            "particleMs": 0.080832,
+            "commands": 14,
+            "beforeParticleMs": 0.163219,
+            "particleSpanMs": 0.104036,
+            "afterParticleMs": 0.216901,
+            "cpuMs": 1.547758,
+            "allocatedBytes": 92232,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "kind": "receive",
+          "startMs": 686.3523,
+          "endMs": 892.2646,
+          "packets": 14,
+          "queueBeforeMs": 6.943,
+          "queueMs": 162.935,
+          "queueDeltaMs": 155.993,
+          "serverGc": [],
+          "recoveryTick": 17,
+          "recoveryMs": 0.098
+        },
+        {
+          "index": 77,
+          "tick": 17,
+          "ms": 187.839,
+          "phase": "播放",
+          "stage": "窗口交换区间",
+          "hostMs": 109,
+          "gcMs": 0,
+          "watchdogMs": 5.99,
+          "cpuMs": 31.25,
+          "parts": {
+            "渲染": 0.372,
+            "窗口交换": 179.864,
+            "建粒": 0.048,
+            "粒子更新": 0.468
+          },
+          "arrivals": 4,
+          "elapsedMs": 899.79,
+          "kind": "frame",
+          "startMs": 711.9498000000001,
+          "endMs": 899.7888,
+          "tag": 17,
+          "swapMs": 179.864,
+          "clientPauses": []
+        }
+      ],
+      "links": [
+        {
+          "receive": 14,
+          "frame": 77,
+          "tag": 17,
+          "ms": 180.315
+        }
+      ],
+      "startMs": 686.352,
+      "endMs": 899.789,
+      "receiveMs": 205.912,
+      "queueMs": 162.935,
+      "frameMs": 187.839,
+      "swapMs": 179.864,
+      "serverPauseMs": 0,
+      "overlapMs": 180.315
+    },
+    {
+      "group": "rush",
+      "test": "profile",
+      "id": "fin_c",
+      "view": "detail",
+      "trial": 1,
+      "run": "73b7864853826bfc",
+      "label": "客户端积压 · 客户端长帧",
+      "ticks": [
+        101,
+        102
+      ],
+      "events": [
+        {
+          "tick": 101,
+          "phase": "播放",
+          "stage": "客户端排队",
+          "intervals": {
+            "serverMs": 49.992,
+            "enqueueMs": 49.927,
+            "writeMs": 49.914,
+            "networkMs": 49.732,
+            "elapsedMs": 117.366
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 115.372,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 4,
+          "completionGapMs": 49.645,
+          "serverPauseMs": 0,
+          "evidence": [],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 1.917929,
+            "beforeMarkerMs": 0.85114,
+            "markerMs": 0.1054,
+            "particleMs": 0.070082,
+            "commands": 33,
+            "beforeParticleMs": 0.282895,
+            "particleSpanMs": 0.200349,
+            "afterParticleMs": 0.367896,
+            "cpuMs": 1.915905,
+            "allocatedBytes": 97456,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "kind": "receive",
+          "startMs": 5045.461,
+          "endMs": 5162.8273,
+          "packets": 33,
+          "queueBeforeMs": 15.467,
+          "queueMs": 83.101,
+          "queueDeltaMs": 67.634,
+          "serverGc": [],
+          "recoveryTick": 103,
+          "recoveryMs": 21.064
+        },
+        {
+          "index": 403,
+          "tick": 102,
+          "ms": 115.372,
+          "phase": "播放",
+          "stage": "其他或混合",
+          "hostMs": 61,
+          "gcMs": 0,
+          "watchdogMs": 5.78,
+          "cpuMs": 15.62,
+          "parts": {
+            "渲染": 0.705,
+            "窗口交换": 1.891,
+            "建粒": 0.195,
+            "粒子更新": 0.915
+          },
+          "arrivals": 2,
+          "elapsedMs": 5179.36,
+          "kind": "frame",
+          "startMs": 5063.9834,
+          "endMs": 5179.3558,
+          "tag": 102,
+          "swapMs": 1.891,
+          "clientPauses": []
+        }
+      ],
+      "links": [
+        {
+          "receive": 101,
+          "frame": 403,
+          "tag": 102,
+          "ms": 98.844
+        }
+      ],
+      "startMs": 5045.461,
+      "endMs": 5179.356,
+      "receiveMs": 117.366,
+      "queueMs": 83.101,
+      "frameMs": 115.372,
+      "swapMs": 1.891,
+      "serverPauseMs": 0,
+      "overlapMs": 98.844
+    },
+    {
+      "group": "rush",
+      "test": "recheck",
+      "id": "fin_b",
+      "view": "front",
+      "trial": 2,
+      "run": "78ca49937cee6c72",
+      "label": "客户端积压 · 窗口交换",
+      "ticks": [
+        311,
+        312
+      ],
+      "events": [
+        {
+          "tick": 311,
+          "phase": "尾段",
+          "stage": "客户端排队",
+          "intervals": {
+            "serverMs": 50.278,
+            "enqueueMs": 51.067,
+            "writeMs": 70.332,
+            "networkMs": 87.758,
+            "elapsedMs": 128.447
+          },
+          "clientGcMs": 0,
+          "clientGcCount": 0,
+          "longestFrameMs": 69.173,
+          "autoSaveMs": 0.0,
+          "catchUp": 1,
+          "frames": 9,
+          "completionGapMs": 72.037,
+          "serverPauseMs": 0,
+          "evidence": [],
+          "ticksInFrame": 2,
+          "main": {
+            "tickMs": 22.528154,
+            "beforeMarkerMs": 0.180541,
+            "markerMs": 0.548919,
+            "particleMs": 0.0,
+            "commands": 0,
+            "cpuMs": 22.52587,
+            "allocatedBytes": 37848,
+            "blockedMs": 0,
+            "waitedMs": 0
+          },
+          "kind": "receive",
+          "startMs": 15506.648,
+          "endMs": 15635.095,
+          "packets": 0,
+          "queueBeforeMs": 0.218,
+          "queueMs": 40.907,
+          "queueDeltaMs": 40.689,
+          "serverGc": [],
+          "recoveryTick": 312,
+          "recoveryMs": 0.011
+        },
+        {
+          "index": 1856,
+          "tick": 312,
+          "ms": 69.173,
+          "phase": "尾段",
+          "stage": "窗口交换区间",
+          "hostMs": 85,
+          "gcMs": 0,
+          "watchdogMs": 11.18,
+          "cpuMs": 0.0,
+          "parts": {
+            "渲染": 0.876,
+            "窗口交换": 65.352,
+            "建粒": 0.0,
+            "粒子更新": 0.053
+          },
+          "arrivals": 2,
+          "elapsedMs": 15637.98,
+          "kind": "frame",
+          "startMs": 15568.8085,
+          "endMs": 15637.9813,
+          "tag": 312,
+          "swapMs": 65.352,
+          "clientPauses": []
+        }
+      ],
+      "links": [
+        {
+          "receive": 311,
+          "frame": 1856,
+          "tag": 312,
+          "ms": 66.287
+        }
+      ],
+      "startMs": 15506.648,
+      "endMs": 15637.981,
+      "receiveMs": 128.447,
+      "queueMs": 40.907,
+      "frameMs": 69.173,
+      "swapMs": 65.352,
+      "serverPauseMs": 0,
+      "overlapMs": 66.287
+    }
+  ],
+  "sources": {
+    "echo/profile.zip": "f85077abeb8afa96147cc555181bc5f347dba202d8b46b2753728263db14c283",
+    "leap/profile.zip": "e893d83a93470fa7b5c0c64656313c6d8d6a01ceaa054bf8177fb626a54cc618",
+    "practice/profile.zip": "32e903b83820df30302565ff86f28f96a75ef4fcce7b383a253f6bcb6c2e114e",
+    "reprise/profile.zip": "652d324fce48587bc1b6b3436092e3a46c03d8755e1a52c775702909a0eed276",
+    "rush/profile.zip": "29d58744a5e5df3c21e8ad3b6eb46645c4d703b93badec174b2c26195b7f5467",
+    "rush/quiet.zip": "7b0ebc45d8029091ec03791c391a3a439ec9bc2dd9455c1e9453905d8d3eb551",
+    "rush/recheck.zip": "8faeb8a5ed3ba5e4a6f27e0fcf50677f1299bdbfe3b11a6ff32949f64380de85",
+    "gallery/report.json": "5e887a9d93f9e5a16474aa2c4164acbc02cd14c3ee0dd87e4bfcd9e0b658e70c",
+    "server-clock/runs.json": "162fbb806274646605e298d2884e59aa4644a7842637956e383cb307fb424034",
+    "server-clock/mcfx-memory.log": "3acbe4088a47fb2aef23be62224646f41811200e5c6a4920502b8326aaa058e4",
+    "gaps.json": "0ccda12da265839cffc91b8581d0962ef11687dc283f33cfb07c790d742f865c",
+    "diagnosis.json": "2848606c37e8f85ee9782a2db592fd0de31362711357d9fde56cf4256d54b140",
+    "incidents.json": "8773022019ae4a9e9f996612f7cecb7b258ea1276652ef3c193aa91275ff739f"
+  },
+  "control": {
+    "reference": "fin_a",
+    "packs": {
+      "fin_a": {
+        "file": "fin_a-1.21.8.zip",
+        "sha256": "5ffdfbcb8de73e8b7d9d3c0fec3885beb1666a7342ae38cdca841baf655c9d9f"
+      },
+      "fin_b": {
+        "file": "fin_b-1.21.8.zip",
+        "sha256": "831eae5588f24517674fa6fdc37c1d3931ce17f5003ce9591ed1f396b7c32473"
+      },
+      "fin_c": {
+        "file": "fin_c-1.21.8.zip",
+        "sha256": "83135616851a315c9f79f2f6793982119ba92baa8552777af82b9b81efb1652e"
+      }
+    },
+    "changed": {
+      "fin_a": [],
+      "fin_b": [
+        247,
+        249,
+        250
+      ],
+      "fin_c": [
+        246,
+        247,
+        248,
+        249,
+        250,
+        254,
+        257
+      ]
+    },
+    "firstChange": 246,
+    "prefixTicks": 246,
+    "prefixCommands": 3954,
+    "prefixSha256": "80d5bf5485b0e935ce1d9813d78e203e2ea8a7eefdc1d84fc45d182749042a03",
+    "missedChanges": [
+      246,
+      247,
+      248,
+      249
+    ],
+    "beforeChange": [
+      139,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      165,
+      173,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      191,
+      233,
+      245
+    ]
+  },
+  "playback": {
+    "blocked": true,
+    "repeated": [
+      {
+        "id": "fin_b",
+        "phase": "播放",
+        "runs": 2
+      },
+      {
+        "id": "fin_c",
+        "phase": "播放",
+        "runs": 2
+      }
+    ],
+    "runs": 86
+  },
+  "baseline": [
+    {
+      "id": "fin_a",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "5ffdfbcb8de73e8b7d9d3c0fec3885beb1666a7342ae38cdca841baf655c9d9f",
+      "segment": "slow",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 1377,
+          "sites": 4863,
+          "rate": 0.28315854410857494,
+          "longestPx": 71.9711
+        },
+        {
+          "group": "echo",
+          "misses": 1356,
+          "sites": 4863,
+          "rate": 0.27884022208513265,
+          "longestPx": 71.2419
+        },
+        {
+          "group": "reprise",
+          "misses": 1297,
+          "sites": 4863,
+          "rate": 0.2667077935430804,
+          "longestPx": 71.2419
+        }
+      ],
+      "ticks": [
+        139,
+        165,
+        173,
+        191,
+        233,
+        245
+      ],
+      "excluded": [],
+      "mean": 0.27623551991226264,
+      "min": 0.2667077935430804,
+      "max": 0.28315854410857494,
+      "spread": 0.016450750565494554
+    },
+    {
+      "id": "fin_a",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "5ffdfbcb8de73e8b7d9d3c0fec3885beb1666a7342ae38cdca841baf655c9d9f",
+      "segment": "fast",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 8008,
+          "sites": 19820,
+          "rate": 0.4040363269424823,
+          "longestPx": 208.0448
+        },
+        {
+          "group": "echo",
+          "misses": 7902,
+          "sites": 19820,
+          "rate": 0.39868819374369324,
+          "longestPx": 208.0448
+        },
+        {
+          "group": "reprise",
+          "misses": 8005,
+          "sites": 19820,
+          "rate": 0.40388496468213925,
+          "longestPx": 208.0448
+        }
+      ],
+      "ticks": [
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189,
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258
+      ],
+      "excluded": [],
+      "mean": 0.40220316178943827,
+      "min": 0.39868819374369324,
+      "max": 0.4040363269424823,
+      "spread": 0.0053481331987890735
+    },
+    {
+      "id": "fin_a",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "5ffdfbcb8de73e8b7d9d3c0fec3885beb1666a7342ae38cdca841baf655c9d9f",
+      "segment": "154-161",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 2061,
+          "sites": 5925,
+          "rate": 0.3478481012658228,
+          "longestPx": 64.6221
+        },
+        {
+          "group": "echo",
+          "misses": 1984,
+          "sites": 5925,
+          "rate": 0.3348523206751055,
+          "longestPx": 62.3202
+        },
+        {
+          "group": "reprise",
+          "misses": 2056,
+          "sites": 5925,
+          "rate": 0.3470042194092827,
+          "longestPx": 64.6818
+        }
+      ],
+      "ticks": [
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161
+      ],
+      "excluded": [],
+      "mean": 0.34323488045007033,
+      "min": 0.3348523206751055,
+      "max": 0.3478481012658228,
+      "spread": 0.012995780590717265
+    },
+    {
+      "id": "fin_a",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "5ffdfbcb8de73e8b7d9d3c0fec3885beb1666a7342ae38cdca841baf655c9d9f",
+      "segment": "182-189",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 2277,
+          "sites": 5970,
+          "rate": 0.38140703517587937,
+          "longestPx": 76.9602
+        },
+        {
+          "group": "echo",
+          "misses": 2304,
+          "sites": 5970,
+          "rate": 0.385929648241206,
+          "longestPx": 80.6938
+        },
+        {
+          "group": "reprise",
+          "misses": 2239,
+          "sites": 5970,
+          "rate": 0.37504187604690115,
+          "longestPx": 76.9602
+        }
+      ],
+      "ticks": [
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189
+      ],
+      "excluded": [],
+      "mean": 0.3807928531546622,
+      "min": 0.37504187604690115,
+      "max": 0.385929648241206,
+      "spread": 0.010887772194304868
+    },
+    {
+      "id": "fin_a",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "5ffdfbcb8de73e8b7d9d3c0fec3885beb1666a7342ae38cdca841baf655c9d9f",
+      "segment": "250-258",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 3670,
+          "sites": 7925,
+          "rate": 0.4630914826498423,
+          "longestPx": 208.0448
+        },
+        {
+          "group": "echo",
+          "misses": 3614,
+          "sites": 7925,
+          "rate": 0.45602523659305993,
+          "longestPx": 208.0448
+        },
+        {
+          "group": "reprise",
+          "misses": 3710,
+          "sites": 7925,
+          "rate": 0.46813880126182966,
+          "longestPx": 208.0448
+        }
+      ],
+      "ticks": [
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258
+      ],
+      "excluded": [],
+      "mean": 0.46241850683491065,
+      "min": 0.45602523659305993,
+      "max": 0.46813880126182966,
+      "spread": 0.012113564668769727
+    },
+    {
+      "id": "fin_b",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "831eae5588f24517674fa6fdc37c1d3931ce17f5003ce9591ed1f396b7c32473",
+      "segment": "slow",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 1375,
+          "sites": 4863,
+          "rate": 0.2827472753444376,
+          "longestPx": 73.7423
+        },
+        {
+          "group": "echo",
+          "misses": 1380,
+          "sites": 4863,
+          "rate": 0.283775447254781,
+          "longestPx": 74.5768
+        },
+        {
+          "group": "reprise",
+          "misses": 1417,
+          "sites": 4863,
+          "rate": 0.29138391939132224,
+          "longestPx": 71.9711
+        }
+      ],
+      "ticks": [
+        139,
+        165,
+        173,
+        191,
+        233,
+        245
+      ],
+      "excluded": [],
+      "mean": 0.2859688806635136,
+      "min": 0.2827472753444376,
+      "max": 0.29138391939132224,
+      "spread": 0.008636644046884634
+    },
+    {
+      "id": "fin_b",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "831eae5588f24517674fa6fdc37c1d3931ce17f5003ce9591ed1f396b7c32473",
+      "segment": "fast",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 7851,
+          "sites": 19820,
+          "rate": 0.39611503531786074,
+          "longestPx": 117.8482
+        },
+        {
+          "group": "echo",
+          "misses": 7909,
+          "sites": 19820,
+          "rate": 0.39904137235116044,
+          "longestPx": 118.7709
+        },
+        {
+          "group": "reprise",
+          "misses": 7984,
+          "sites": 19820,
+          "rate": 0.40282542885973766,
+          "longestPx": 117.8482
+        }
+      ],
+      "ticks": [
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189,
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258
+      ],
+      "excluded": [],
+      "mean": 0.39932727884291963,
+      "min": 0.39611503531786074,
+      "max": 0.40282542885973766,
+      "spread": 0.006710393541876913
+    },
+    {
+      "id": "fin_b",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "831eae5588f24517674fa6fdc37c1d3931ce17f5003ce9591ed1f396b7c32473",
+      "segment": "154-161",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 1983,
+          "sites": 5925,
+          "rate": 0.3346835443037975,
+          "longestPx": 86.1122
+        },
+        {
+          "group": "echo",
+          "misses": 2041,
+          "sites": 5925,
+          "rate": 0.34447257383966245,
+          "longestPx": 56.3705
+        },
+        {
+          "group": "reprise",
+          "misses": 2050,
+          "sites": 5925,
+          "rate": 0.3459915611814346,
+          "longestPx": 84.6951
+        }
+      ],
+      "ticks": [
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161
+      ],
+      "excluded": [],
+      "mean": 0.3417158931082982,
+      "min": 0.3346835443037975,
+      "max": 0.3459915611814346,
+      "spread": 0.011308016877637106
+    },
+    {
+      "id": "fin_b",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "831eae5588f24517674fa6fdc37c1d3931ce17f5003ce9591ed1f396b7c32473",
+      "segment": "182-189",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 2275,
+          "sites": 5970,
+          "rate": 0.38107202680067004,
+          "longestPx": 78.1794
+        },
+        {
+          "group": "echo",
+          "misses": 2285,
+          "sites": 5970,
+          "rate": 0.38274706867671693,
+          "longestPx": 76.78
+        },
+        {
+          "group": "reprise",
+          "misses": 2304,
+          "sites": 5970,
+          "rate": 0.385929648241206,
+          "longestPx": 77.4388
+        }
+      ],
+      "ticks": [
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189
+      ],
+      "excluded": [],
+      "mean": 0.383249581239531,
+      "min": 0.38107202680067004,
+      "max": 0.385929648241206,
+      "spread": 0.004857621440535975
+    },
+    {
+      "id": "fin_b",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "831eae5588f24517674fa6fdc37c1d3931ce17f5003ce9591ed1f396b7c32473",
+      "segment": "250-258",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 3593,
+          "sites": 7925,
+          "rate": 0.45337539432176654,
+          "longestPx": 117.8482
+        },
+        {
+          "group": "echo",
+          "misses": 3583,
+          "sites": 7925,
+          "rate": 0.45211356466876973,
+          "longestPx": 118.7709
+        },
+        {
+          "group": "reprise",
+          "misses": 3630,
+          "sites": 7925,
+          "rate": 0.4580441640378549,
+          "longestPx": 117.8482
+        }
+      ],
+      "ticks": [
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258
+      ],
+      "excluded": [],
+      "mean": 0.4545110410094637,
+      "min": 0.45211356466876973,
+      "max": 0.4580441640378549,
+      "spread": 0.005930599369085188
+    },
+    {
+      "id": "fin_c",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "83135616851a315c9f79f2f6793982119ba92baa8552777af82b9b81efb1652e",
+      "segment": "slow",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 1362,
+          "sites": 4863,
+          "rate": 0.28007402837754475,
+          "longestPx": 74.5768
+        },
+        {
+          "group": "echo",
+          "misses": 1392,
+          "sites": 4863,
+          "rate": 0.2862430598396052,
+          "longestPx": 75.306
+        },
+        {
+          "group": "reprise",
+          "misses": 1373,
+          "sites": 4863,
+          "rate": 0.2823360065803002,
+          "longestPx": 74.4715
+        }
+      ],
+      "ticks": [
+        139,
+        165,
+        173,
+        191,
+        233,
+        245
+      ],
+      "excluded": [],
+      "mean": 0.28288436493248337,
+      "min": 0.28007402837754475,
+      "max": 0.2862430598396052,
+      "spread": 0.006169031462060437
+    },
+    {
+      "id": "fin_c",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "83135616851a315c9f79f2f6793982119ba92baa8552777af82b9b81efb1652e",
+      "segment": "fast",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 8002,
+          "sites": 19820,
+          "rate": 0.4037336024217962,
+          "longestPx": 116.9224
+        },
+        {
+          "group": "echo",
+          "misses": 7902,
+          "sites": 19820,
+          "rate": 0.39868819374369324,
+          "longestPx": 118.7709
+        },
+        {
+          "group": "reprise",
+          "misses": 7876,
+          "sites": 19820,
+          "rate": 0.39737638748738646,
+          "longestPx": 117.8482
+        }
+      ],
+      "ticks": [
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189,
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258
+      ],
+      "excluded": [],
+      "mean": 0.39993272788429196,
+      "min": 0.39737638748738646,
+      "max": 0.4037336024217962,
+      "spread": 0.006357214934409716
+    },
+    {
+      "id": "fin_c",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "83135616851a315c9f79f2f6793982119ba92baa8552777af82b9b81efb1652e",
+      "segment": "154-161",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 1987,
+          "sites": 5925,
+          "rate": 0.3353586497890295,
+          "longestPx": 83.4562
+        },
+        {
+          "group": "echo",
+          "misses": 1949,
+          "sites": 5925,
+          "rate": 0.32894514767932487,
+          "longestPx": 65.21
+        },
+        {
+          "group": "reprise",
+          "misses": 2043,
+          "sites": 5925,
+          "rate": 0.3448101265822785,
+          "longestPx": 66.3485
+        }
+      ],
+      "ticks": [
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161
+      ],
+      "excluded": [],
+      "mean": 0.33637130801687765,
+      "min": 0.32894514767932487,
+      "max": 0.3448101265822785,
+      "spread": 0.01586497890295363
+    },
+    {
+      "id": "fin_c",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "83135616851a315c9f79f2f6793982119ba92baa8552777af82b9b81efb1652e",
+      "segment": "182-189",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 2271,
+          "sites": 5970,
+          "rate": 0.38040201005025126,
+          "longestPx": 77.6027
+        },
+        {
+          "group": "echo",
+          "misses": 2237,
+          "sites": 5970,
+          "rate": 0.3747068676716918,
+          "longestPx": 75.4278
+        },
+        {
+          "group": "reprise",
+          "misses": 2222,
+          "sites": 5970,
+          "rate": 0.37219430485762145,
+          "longestPx": 76.9602
+        }
+      ],
+      "ticks": [
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189
+      ],
+      "excluded": [],
+      "mean": 0.3757677275265215,
+      "min": 0.37219430485762145,
+      "max": 0.38040201005025126,
+      "spread": 0.00820770519262981
+    },
+    {
+      "id": "fin_c",
+      "view": "all",
+      "views": [
+        "detail",
+        "front",
+        "side",
+        "top"
+      ],
+      "sha": "83135616851a315c9f79f2f6793982119ba92baa8552777af82b9b81efb1652e",
+      "segment": "250-258",
+      "rounds": 3,
+      "samples": [
+        {
+          "group": "rush",
+          "misses": 3744,
+          "sites": 7925,
+          "rate": 0.4724290220820189,
+          "longestPx": 116.9224
+        },
+        {
+          "group": "echo",
+          "misses": 3716,
+          "sites": 7925,
+          "rate": 0.4688958990536278,
+          "longestPx": 118.7709
+        },
+        {
+          "group": "reprise",
+          "misses": 3611,
+          "sites": 7925,
+          "rate": 0.4556466876971609,
+          "longestPx": 117.8482
+        }
+      ],
+      "ticks": [
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258
+      ],
+      "excluded": [],
+      "mean": 0.4656572029442692,
+      "min": 0.4556466876971609,
+      "max": 0.4724290220820189,
+      "spread": 0.016782334384858044
+    }
+  ],
+  "pulseSha256": "b7b425d3d2ac613193568096b0f1072bc25bdcce51fe14bed7e15d8db098e950"
+}

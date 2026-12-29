@@ -1,0 +1,245 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair",
+          "segments": [
+            {
+              "end": 141,
+              "floor": 0.95,
+              "policy": "motion",
+              "start": 78
+            }
+          ]
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "mark",
+      "label": "折返",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.83
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 12,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.84,
+              -1.16,
+              -0.31
+            ],
+            [
+              -1.46,
+              0.71,
+              -0.04
+            ],
+            [
+              -0.48,
+              1.06,
+              0.09
+            ],
+            [
+              0.14,
+              0.55,
+              0.19
+            ],
+            [
+              0.94,
+              -0.32,
+              0.41
+            ],
+            [
+              2.62,
+              0.03,
+              0.18
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.07,
+                  0.36,
+                  0.48
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.95,
+                  0.74
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "折返",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                0.0,
+                -24.0,
+                -5.0
+              ]
+            },
+            {
+              "tick": 78,
+              "value": [
+                0.0,
+                9.0,
+                17.0
+              ]
+            },
+            {
+              "tick": 92,
+              "value": [
+                0.0,
+                27.0,
+                44.0
+              ]
+            },
+            {
+              "tick": 110,
+              "value": [
+                -12.0,
+                -7.0,
+                -41.0
+              ]
+            },
+            {
+              "tick": 143,
+              "value": [
+                -3.0,
+                21.0,
+                11.0
+              ]
+            },
+            {
+              "tick": 230,
+              "value": [
+                0.0,
+                2.0,
+                -3.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            0.0,
+            3.23,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "turn76",
+  "label": "折返",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

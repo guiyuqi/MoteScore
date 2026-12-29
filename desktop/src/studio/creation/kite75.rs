@@ -40,23 +40,13 @@ fn gui_only_from_blank_kite75() -> Result<()> {
 }
 
 #[test]
-fn kite75_welcome_shortcuts_open_editable_strokes_at_the_lesson_tick() -> Result<()> {
+fn kite75_examples_still_open_editable_strokes_at_the_lesson_tick() -> Result<()> {
     for (label, id, tick) in [
         ("墨境 · 纸鸢", "kite75", 164),
         ("牵丝", "silk75", 164),
         ("一线不断", "line75", 96),
     ] {
-        let ctx = Context::default();
-        let mut app = Studio::start(&ctx)?;
-        app.workflow(None)?;
-        let mut r = Session {
-            ctx,
-            app,
-            time: 0.,
-            log: vec![],
-        };
-        r.click(label);
-        r.draw(vec![]);
+        let r = motion41_session(flow::builtin_bytes(id)?)?;
         assert_eq!(r.app.doc["id"], id);
         assert_eq!(r.app.tick, tick);
         assert!(r.app.pen_open() && !r.app.dirty());
