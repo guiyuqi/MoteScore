@@ -1,7 +1,7 @@
 use anyhow::Result;
 use std::{fs, io::Read, path::Path};
 
-/// Validate the bytes actually measured with 0.35 through 0.73. Also compare every generated
+/// Validate the bytes actually measured with 0.35 through 0.74. Also compare every generated
 /// function against the new compiler. Only the manifest version may differ.
 pub fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
     let name_of_pack = legacy.file_name().unwrap().to_str().unwrap();
@@ -29,6 +29,8 @@ pub fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
             assert_eq!(
                 x["compiler_version"],
                 match name_of_pack.split('-').next().unwrap() {
+                    "yue74" | "yi74" | "line74" | "dash74" | "share74" | "fish_a" | "fish_b"
+                    | "fish_c" => "0.74.0",
                     "hui73" | "hua73" | "thin73" | "tip73" | "loan73" | "edge_a" | "edge_b"
                     | "edge_c" => "0.73.0",
                     "yan72" | "lue72" | "dash72" | "flick72" | "pace72" | "swift_a" | "swift_b"

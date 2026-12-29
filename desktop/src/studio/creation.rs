@@ -5,6 +5,7 @@ mod contact60;
 mod edge73;
 #[path = "focus/tests.rs"]
 mod focus59;
+mod kite75;
 mod leap74;
 #[path = "pen/tests.rs"]
 mod writing70;
@@ -45,9 +46,26 @@ impl Session {
     }
     fn click(&mut self, label: &str) {
         let id = egui::Id::new(("assembly", label));
-        self.ctx.data_mut(|d| d.remove::<Rect>(id));
+        let menus = ["更多作品", "更多练习"];
+        self.ctx.data_mut(|d| {
+            for key in [label, menus[0], menus[1]] {
+                d.remove::<Rect>(egui::Id::new(("assembly", key)));
+            }
+        });
         self.draw(vec![]);
         self.draw(vec![]);
+        // Exercise older presets through the same overflow menu used on a laptop.
+        if !menus.contains(&label)
+            && self.ctx.data(|d| d.get_temp::<Rect>(id).is_none())
+            && let Some(menu) = menus.into_iter().find(|&m| {
+                self.ctx
+                    .data(|d| d.get_temp::<Rect>(egui::Id::new(("assembly", m))).is_some())
+            })
+        {
+            self.click(menu);
+            self.draw(vec![]);
+            self.draw(vec![]);
+        }
         let p = self
             .ctx
             .data(|d| d.get_temp::<Rect>(id))

@@ -7,20 +7,36 @@ use mcfx::{
         Effect,
         cadence::{
             Mode as Rhythm,
-            screen::{Action, Camera as Lens, Profile, Rule, Settings, Stats},
+            screen::{Action, Camera as Lens, Continuity, Metrics, Profile, Rule, Settings, Stats},
         },
     },
     quality::{Band, Policy, totals},
 };
 
 mod controls;
+mod guard;
 mod pane;
 mod report;
+mod tracks;
+
+pub(super) fn legend(ui: &mut Ui) {
+    use guard::Risk;
+    // Timeline hints use a right-to-left layout.
+    if ui.available_width() >= 153. {
+        for kind in [Risk::Vanished, Risk::Long, Risk::Persistent, Risk::Clear] {
+            ui.colored_label(kind.color(), kind.label());
+        }
+    }
+    if ui.available_width() >= 93. {
+        ui.colored_label(DIM, "点色块定位");
+    }
+}
 
 #[derive(Default, Clone, Copy, PartialEq)]
 enum Tab {
     #[default]
     Rules,
+    Guard,
     Cameras,
     Budget,
     Report,
@@ -47,6 +63,8 @@ pub(super) struct Desk {
     single_tick: bool,
     heat: bool,
     compare: bool,
+    wipe: bool,
+    divide: f32,
     drag: Option<pane::Drag>,
     trial: Option<Box<Trial>>,
     note: String,
@@ -57,6 +75,12 @@ fn stats<'a>(fx: &'a Effect, id: &str) -> Option<&'a Stats> {
 }
 
 impl Desk {
+    pub(super) fn guard(&mut self) {
+        self.tab = Tab::Guard;
+    }
+    pub(super) fn in_guard(&self) -> bool {
+        self.tab == Tab::Guard && !self.remove
+    }
     #[cfg(test)]
     pub(super) fn inspect_report(&mut self) {
         self.tab = Tab::Report;
@@ -71,17 +95,28 @@ impl Desk {
     fn reset(&mut self, app: &Studio) {
         let row = &app.doc["emitters"][app.selected];
         let draft = cadence::read(row).screen.map(|s| *s).unwrap_or_default();
+        let camera = if self.tab == Tab::Guard {
+            draft
+                .cameras
+                .iter()
+                .position(|c| c.name == "近景" && c.weight > 0.)
+                .unwrap_or(0)
+        } else {
+            0
+        };
         *self = Self {
             original: app.snapshot.clone(),
             layer: app.selected,
-            tab: if self.original.is_empty() {
+            tab: if self.original.is_empty() || self.tab == Tab::Guard {
                 self.tab
             } else {
                 Tab::Rules
             },
             draft,
+            camera,
             heat: true,
             compare: true,
+            divide: 0.5,
             ..Self::default()
         };
     }
@@ -223,6 +258,25 @@ impl Desk {
         self.note.clear();
     }
 
+    // A new layer has no screen settings yet. Its untouched defaults should
+    // never block navigation to a different stroke on the risk tracks.
+    fn pending(&self, original: Option<&Settings>) -> bool {
+        self.remove
+            || self.alternate
+            || self.trial.is_some()
+            || original.map_or_else(|| self.draft != Settings::default(), |s| s != &self.draft)
+    }
+
+    pub(super) fn block_switch(&mut self, app: &Studio) -> bool {
+        self.bind(app);
+        let source = cadence::read(&app.doc["emitters"][self.layer]);
+        let locked = self.drag.is_some() || self.pending(source.screen.as_deref());
+        if locked {
+            self.note = "切层前请先应用或还原本层草稿。".into();
+        }
+        locked
+    }
+
     fn add_rules(&mut self, arcs: Vec<[f64; 2]>, tick: u32) {
         if self.remove {
             self.note = "请先取消关闭，再框选笔触。".into();
@@ -239,7 +293,12 @@ impl Desk {
         self.trial = None;
         self.tab = Tab::Rules;
         self.selected = self.draft.rules.len();
-        self.draft.profile = Profile::Repair;
+        if self.tool != Action::Blank {
+            self.draft.profile = Profile::Repair;
+        }
+        if self.tool == Action::Essential && self.draft.continuity == Continuity::Off {
+            self.draft.continuity = Continuity::Contour;
+        }
         self.note = format!("新增 {} 段 · 试算后可对照原稿。", arcs.len());
         self.draft.rules.extend(arcs.into_iter().map(|arc| Rule {
             start: if self.single_tick { tick } else { 0 },

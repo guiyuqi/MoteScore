@@ -36,9 +36,9 @@ def capture():
     return observe, overlay
 
 
-def summarize(rows, ticks):
+def summarize(rows, ticks, fish=FISH):
     allowed = set(ticks)
-    totals = aggregation(rows, allowed, FISH)
+    totals = aggregation(rows, allowed, fish)
     span = {}
     for t in sorted(allowed):
         span[t] = span.get(t-1, 0)+1
@@ -64,31 +64,31 @@ def summarize(rows, ticks):
     return totals
 
 
-def attention(rows):
+def attention(rows, tick=250, fish=FISH):
     """Preselected 0.73 blind spot. Include all three trials, even if all fail."""
-    near = [r for r in rows if r["view"] == "detail" and r["tick"] == 250]
-    if sorted((r["group"], r["id"]) for r in near) != sorted((g, k) for g in ROUNDS for k in FISH):
-        raise ValueError("近景第 250 刻需要三次独立轮换、每轮三件作品")
+    near = [r for r in rows if r["view"] == "detail" and r["tick"] == tick]
+    if sorted((r["group"], r["id"]) for r in near) != sorted((g, k) for g in ROUNDS for k in fish):
+        raise ValueError(f"近景第 {tick} 刻需要三次独立轮换、每轮三件作品")
     return {name: dict(gap=data["tailGap"], longestPx=data["longestPx"],
                        takes={r["group"]: round(r["counts"]["tailMissing"]/r["counts"]["tailSites"], 6)
                               for r in near if r["id"] == name})
-            for name, data in summarize(near, [250]).items()}
+            for name, data in summarize(near, [tick], fish).items()}
 
 
-def measure(home, groups, cameras, commands):
+def measure(home, groups, cameras, commands, fish=FISH):
     if (tuple(g.get("name") for g in groups) != ("leap", "practice", *ROUNDS)
             or set(cameras) != set(VIEWS)):
-        raise ValueError("0.74 需要两组作品、三轮鱼尾和四个相同机位")
+        raise ValueError("需要两组作品、三轮鱼尾和四个相同机位")
     runs = groups[2:]
     for i, (tag, group) in enumerate(zip(ROUNDS, runs, strict=True)):
-        if tuple(item["id"] for item in group["ids"]) != FISH[i:]+FISH[:i]:
+        if tuple(item["id"] for item in group["ids"]) != fish[i:]+fish[:i]:
             raise ValueError(f"{tag} 未按三版轮换次序采集")
         if group["shots"] != SHOTS:
             raise ValueError(f"{tag} 需要第 1 刻空场、25 个快刻和 6 个慢刻")
     raw = load_centers(home)
     observe, overlay = capture()
     records, blanks, errors, _ = exposures(
-        home, runs, cameras, commands, json.loads(raw)["dian_c"], SHOTS, ROUNDS, FISH,
+        home, runs, cameras, commands, json.loads(raw)["dian_c"], SHOTS, ROUNDS, fish,
         on_tail=observe)
     info = method(blanks, raw)
     info.update(blank=dict(tick=1, sha256=blanks), aperturePixels=DISC,
@@ -98,14 +98,17 @@ def measure(home, groups, cameras, commands):
                 continuity="两根尾线各有 255 个区间。逐段检查投影中点的最近前景。breaks 记录缺失区间的起止编号，"
                            "不包括终点。longestPx 取最长连续断线的像素长度。maxRun 跟踪同一区间连续缺失的刻数。"
                            "repeatRate 是相邻两刻均缺失的区间数除以两刻均可见的区间数。跳刻和裁切会中断计数。")
+    def aggregate(rows, ticks):
+        return summarize(rows, ticks, fish)
+
     panels = {}
     for label, field, keys, ticks in (("view", "view", VIEWS, FAST),
                                       ("slowView", "view", VIEWS, SLOW),
                                       ("group", "group", ROUNDS, FAST),
                                       ("slowGroup", "group", ROUNDS, SLOW)):
-        panels[label] = {k: summarize([r for r in records if r[field] == k], ticks) for k in keys}
-    panels["window"] = {f"{lo}–{hi}": summarize(records, range(lo, hi+1)) for lo, hi in WINDOWS}
-    panels["tick"] = {t: summarize(records, [t]) for t in SHOTS[1:]}
-    return dict(method=info, calibration=errors, fast=summarize(records, FAST),
-                slow=summarize(records, SLOW), panels=panels, frames=records,
-                overlay=overlay, near250=attention(records))
+        panels[label] = {k: aggregate([r for r in records if r[field] == k], ticks) for k in keys}
+    panels["window"] = {f"{lo}–{hi}": aggregate(records, range(lo, hi+1)) for lo, hi in WINDOWS}
+    panels["tick"] = {t: aggregate(records, [t]) for t in SHOTS[1:]}
+    return dict(method=info, calibration=errors, fast=aggregate(records, FAST),
+                slow=aggregate(records, SLOW), panels=panels, frames=records,
+                overlay=overlay, near250=attention(records, 250, fish))

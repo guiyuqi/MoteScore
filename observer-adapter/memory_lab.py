@@ -17,6 +17,7 @@ import time
 
 
 import checkpoint
+import incidents
 import client
 import clocktrace
 import lab
@@ -297,6 +298,7 @@ def collect(out, plan, builds, oracle=None, check_stop=None):
             data = sampling.capture_pass(view, aim, info, [], plan["length"], dest, True)
             residency.annotate(data, receipt, dest)
             row = checked(data, plan, i, oracle[i])
+            incidents.record(dest, data, plan["mode"], info["sha256"])
             checkpoint.save(dest/"checked.json", row)
             progress(f'{n+1}/{len(plan["sequence"])} {row["id"]} {row["packets"]} 包 '
                      f'间隔 {row["longest"]["elapsedMs"]} ms，超限 {len(row["stalls"])}，'

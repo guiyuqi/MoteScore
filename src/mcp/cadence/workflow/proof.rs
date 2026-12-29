@@ -105,6 +105,7 @@ pub(super) fn review(src: &Source, bytes: &[u8], args: &V) -> Result<V> {
     Ok(
         json!({"id":src.id,"input_sha256":src.stamp.resolved,"pack_sha256":digest,"runs":runs.len(),
         "evidence":"supplied_receipts","archive_verified":false,
+        "run_keys":keys,"needs_attention":!warnings.is_empty(),
         "expected_near_packets":expected,"packet_differences":mismatches,
         "stalls":stalls,"client_incidents":incidents,"max_frame_ms":max_frame,
         "max_interval_ms":max_interval,"warnings":warnings,

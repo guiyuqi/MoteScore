@@ -142,3 +142,7 @@ MCFX_SHADER=complementary python3 mc-tools/mc.py server lab profile "$pack" \
 两套客户端各用自己的 PID、配置、日志、MC-Inspector 凭据和采样令牌。提示凭据不匹配时，先核对当前窗口与环境变量，勿复制或公开这些文件。首次使用光影时会从 Modrinth 下载三个组件，缓存和校验值见 [shaders.py](shaders.py)。每次启动前检查 SHA-512，复制到 Windows 时再检查 SHA-256。HMCL 只提供游戏库和资源，普通游戏目录与原版 Observer 都不会安装这些组件。
 
 新的光影批次在 `plan.json` 中记录 `"renderer": "complementary"`。续测须沿用该配置，旧版缺少此字段的计划按无光影处理。离线报告和只读进度查询可跨配置使用。
+
+## 0.75 后台异常窗口
+
+`jobs incidents <批次编号>` 会按摘要校验并列出已结束轮次的收包停顿与长帧。配套的 `incidents.py` 保留异常前后 40 刻的数值和原始数据摘要，独立于封存目录。详见[后台任务说明](../docs/JOBS.md)。

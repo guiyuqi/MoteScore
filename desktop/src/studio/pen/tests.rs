@@ -972,3 +972,82 @@ fn screen74_orbit_escape_and_budget_change_require_new_preview() -> Result<()> {
     assert_eq!(r.app.snapshot, old);
     Ok(())
 }
+
+fn screen75_seek(r: &mut Session, layer: usize, tick: u32) {
+    let row = field(r, &format!("风险轨道{layer}"));
+    let x = r
+        .app
+        .tools
+        .view
+        .x(tick, row.left() + 116., row.width() - 126.);
+    let at = Pos2::new(x, row.center().y);
+    r.draw(vec![Event::PointerMoved(at)]);
+    r.draw(vec![down(at, true)]);
+    r.draw(vec![down(at, false)]);
+    r.draw(vec![]);
+}
+
+#[test]
+fn screen75_risks_focus_the_right_stroke_and_quick_fix_is_a_trial() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("fish_c")?)?;
+    let original = r.app.snapshot.clone();
+    r.click("补笔连续");
+    r.draw(vec![]);
+    screen75_seek(&mut r, 4, 250);
+    assert_eq!((r.app.selected, r.app.tick), (4, 250));
+    let report = r
+        .app
+        .effect
+        .cadence_report()
+        .unwrap()
+        .layer("tail_high")
+        .unwrap();
+    let f = report.screen.as_ref().unwrap().frames[250];
+    assert!(f.longest_px > 200.);
+    r.click("连续试修");
+    r.draw(vec![]);
+    let compare = field(&r, "补笔画面");
+    r.click("补笔划屏");
+    r.draw(vec![]);
+    let rect = field(&r, "补笔画面");
+    assert!(rect.width() > compare.width());
+    motion41_drag(&mut r, rect.center(), rect.center() + vec2(53., 4.), false);
+    assert!(!r.app.pen_dragging());
+    screen75_seek(&mut r, 5, 258);
+    assert_eq!((r.app.selected, r.app.tick), (4, 250));
+    assert_eq!(r.app.snapshot, original);
+    r.click("应用补笔");
+    let changed = &r.app.doc["emitters"][4]["cadence"]["screen"];
+    assert_eq!(changed["continuity"], "contour");
+    assert_eq!(changed["rules"][0]["action"], "essential");
+    assert_eq!(changed["rules"][0]["start"], 250);
+    assert_eq!(changed["rules"][0]["end"], 251);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, original);
+    Ok(())
+}
+
+#[test]
+fn screen75_box_tools_keep_whitespace_and_continuity_in_a_single_edit() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("line74")?)?;
+    let original = r.app.snapshot.clone();
+    r.click("框选关键");
+    let pos = screen74_cursor(&r, 0.5);
+    motion41_drag(&mut r, pos - vec2(10., 7.), pos + vec2(10., 7.), false);
+    r.click("框选留白");
+    let pos = screen74_cursor(&r, 0.7);
+    motion41_drag(&mut r, pos - vec2(10., 7.), pos + vec2(10., 7.), false);
+    r.click("补笔连续");
+    r.click("连续意境优先");
+    r.click("试算补笔");
+    assert_eq!(r.app.snapshot, original);
+    r.click("应用补笔");
+    let changed = &r.app.doc["emitters"][0]["cadence"]["screen"];
+    assert_eq!(changed["continuity"], "expressive");
+    let rules = changed["rules"].as_array().unwrap();
+    assert!(rules.iter().any(|r| r["action"] == "essential"));
+    assert!(rules.iter().any(|r| r["action"] == "blank"));
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, original);
+    Ok(())
+}

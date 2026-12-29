@@ -5,6 +5,7 @@ and their follow-ups. A rebuild reads only the local archives and two films.
 """
 import argparse
 from collections import Counter
+from typing import NamedTuple
 import gzip
 from hashlib import sha256
 import json
@@ -38,7 +39,23 @@ CAPS = dict(yue74=(51, 11109, 488), yi74=(15, 2025, 114),
 LEDGER = "docs/playback-0740.json"
 
 
-def screen_summary(name, row, layers, duration):
+class Series(NamedTuple):
+    groups: list
+    fish: tuple
+    caps: dict
+    key: str
+    version: str
+    ledger: str
+
+    @property
+    def names(self):
+        return tuple(name for _, ids in self.groups[:3] for name in ids)
+
+
+LEAP_SERIES = Series(LEAP, FISH, CAPS, "leap74", "0.74.0", LEDGER)
+
+
+def screen_summary(name, row, layers, duration, series=LEAP_SERIES):
     """Count cross-layer points only once. Both ends must contain the move."""
     key, data = row["id"], row["screen"]
     frames = data["frames"]
@@ -76,12 +93,12 @@ def screen_summary(name, row, layers, duration):
                 added=sum(added.values()), removed=sum(removed.values()),
                 interpolated=data["interpolated"], warning=data.get("warning",""),
                 at={str(t): frames[t] for t in ART_SHOTS.get(
-                    next(g for g, ids in LEAP if name in ids), SHOTS)})
+                    next(g for g, ids in series.groups if name in ids), SHOTS)})
 
 
-def schedules(versions):
+def schedules(versions, series=LEAP_SERIES):
     """Keep projected gaps separate from measured pixels in the public report."""
-    if set(versions) != set(NAMES):
+    if set(versions) != set(series.names):
         raise ValueError("预测清单与试验作品不同")
     result = summarize(versions)
     for name, v in versions.items():
@@ -91,9 +108,9 @@ def schedules(versions):
                 or v["warning"] or a["total"] != b["total"] or b["peak"] > a["peak"]
                 or b["alive"] > v["alive_limit"]):
             raise ValueError(f"{name} 工程或调度预算与本轮试验不符")
-        cap, total, live = CAPS[name]
+        cap, total, live = series.caps[name]
         if (b["peak"] > cap or b["total"] > total or b["alive"] > live or
-                name in FISH and (b["peak"], b["total"]) != (cap, total)):
+                name in series.fish and (b["peak"], b["total"]) != (cap, total)):
             raise ValueError(f"{name} 超出原版预算或鱼尾对照成本不同")
         life = v["lifetime"]
         if not (life["confidence_percent"] == 90 and 0 <= life["lower"] <= life["expected"]
@@ -102,7 +119,7 @@ def schedules(versions):
             raise ValueError(f"{name} 在场量预测区间或余量不一致")
         schedule = result[name]
         schedule.update(title=v["title"], lifetime=life, transfers={}, guarded={}, screen={})
-        duration = next(LENGTH[group] for group, ids in LEAP if name in ids)
+        duration = next(LENGTH[group] for group, ids in series.groups if name in ids)
         layers = {e["id"]: e["cadence"] for e in data["emitters"] if "cadence" in e}
         if len(v["layers"]) != len(layers) or set(schedule["peaks"]) != set(layers):
             raise ValueError(f"{name} 参与调度的图层不同")
@@ -115,7 +132,7 @@ def schedules(versions):
                 raise ValueError(f"{name}/{key} 调度模式或时长不同")
             delta = sum(f["after"]-f["before"] for f in frames)
             if "screen" in row:
-                stats = screen_summary(name, row, layers, duration)
+                stats = screen_summary(name, row, layers, duration, series)
                 if stats["warning"]:
                     raise ValueError(f"{name}/{key} 补笔发生回退。{stats['warning']}")
                 schedule["screen"][key] = stats
@@ -126,7 +143,7 @@ def schedules(versions):
                         balances[pair] += m["count"] if key == m["from"] else -m["count"]
             if delta:
                 raise ValueError(f"{name}/{key} 调配后图层总量与跨层账目不符")
-            if name in FISH and (set(layers) != set(TAILS) or not all(
+            if name in series.fish and (set(layers) != set(TAILS) or not all(
                     any(lo <= t <= hi for t in row["peaks"][:3]) for lo, hi in WINDOWS)):
                 raise ValueError(f"{name}/{key} 鱼尾速度峰与预选采样段不符")
             contour = row["contour"]
@@ -149,15 +166,15 @@ def schedules(versions):
     return result
 
 
-def prepare(tool, folder=HOME):
+def prepare(tool, folder=HOME, series=LEAP_SERIES):
     versions = {}
-    for name in NAMES:
+    for name in series.names:
         path = source(name)
         checksum = digest(path)
         cadence, life = (json.loads(subprocess.check_output([str(tool.resolve()), cmd, str(path)]))
                          for cmd in ("cadence", "lifetime"))
         versions[name] = dict(cadence, input=checksum, title=read(path)["label"], lifetime=life)
-    schedules(versions)
+    schedules(versions, series)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder/"schedules.json.gz"
     if path.exists():
@@ -200,7 +217,7 @@ def baseline(folder, fish, commands):
                           costs=original["costs"], shots=plan["shots"])}
 
 
-def load_group(folder, name, ids, forecasts, cameras, commands):
+def load_group(folder, name, ids, forecasts, cameras, commands, series=LEAP_SERIES):
     directory = folder/name
     path = directory/"profile.zip"
     shots = ART_SHOTS.get(name, SHOTS)
@@ -209,7 +226,7 @@ def load_group(folder, name, ids, forecasts, cameras, commands):
     group = corpus(name, ids, path, home=folder, titles={key: forecasts[key]["title"] for key in ids},
                    duration=LENGTH[name], tail=80, shot_count=len(shots), frame_dir=frame_dir)
     group.update(name=name, folder=frame_dir)
-    contact_samples(path, group, timeline=True, probe="leap74", shot_count=len(shots))
+    contact_samples(path, group, timeline=True, probe=series.key, shot_count=len(shots))
     with ZipFile(path) as captured:
         for slot, item in zip("ABC", group["ids"]):
             key = item["id"]
@@ -240,7 +257,7 @@ def check_film(meta, hero, camera, seen):
     if (meta["sha256"] != hero["sha"] or meta["ticks"] != ticks or len(ticks) != 320
             or meta["fps"] != 20 or meta["view"] != "detail" or meta["aim"] != 3.15
             or len(meta["passes"]) != 10):
-        raise ValueError("短片机位、帧数或逐刻发射序列与跃鲤实测不符")
+        raise ValueError("短片机位、帧数或逐刻发射序列与主作品实测不符")
     trace = sha256(json.dumps(ticks).encode()).hexdigest()
     for i, segment in enumerate(meta["passes"]):
         plan, deployment = segment["plan"], segment["deployment"]
@@ -256,9 +273,9 @@ def check_film(meta, hero, camera, seen):
     return trace
 
 
-def films(folder, hero, camera):
+def films(folder, hero, camera, series=LEAP_SERIES):
     result, seen = {}, set()
-    for mode, path in (("vanilla", folder/"leap74.mp4"), ("shader", folder/"shader/leap74-shader.mp4")):
+    for mode, path in (("vanilla", folder/f"{series.key}.mp4"), ("shader", folder/f"shader/{series.key}-shader.mp4")):
         meta = read(path.with_name("film.json"))
         trace = check_film(meta, hero, camera, seen)
         if digest(path) != meta["mp4Sha256"]:
@@ -280,10 +297,10 @@ def films(folder, hero, camera):
     return result
 
 
-def compact_runs(runs):
+def compact_runs(runs, series=LEAP_SERIES):
     # Check each affected view in context. Each recheck plays *all* the
     # group's packs twice. It must never replace one of the first exposures.
-    for group, ids in LEAP:
+    for group, ids in series.groups:
         for stage, repeat in (("profile", "recheck"), ("recheck", "quiet")):
             flagged = {r["view"] for r in runs if r["group"] == group and r["test"] == stage
                        and (r["stalls"] or (r["clientFrames"]["over"][0] if stage == "profile"
@@ -301,8 +318,8 @@ def compact_runs(runs):
             for r in runs]
 
 
-def page(folder):
-    template = Path(__file__).with_name("leap74_gallery.html").read_text(encoding="utf-8")
+def page(folder, series=LEAP_SERIES):
+    template = Path(__file__).with_name(f"{series.key}_gallery.html").read_text(encoding="utf-8")
     if template.count("__LEAP_REPORT__") != 1:
         raise ValueError("画廊模板需要唯一的数据占位符")
     data = json.dumps(read(folder/"gallery/report.json"), ensure_ascii=False,
@@ -311,23 +328,25 @@ def page(folder):
     (folder/"gallery/index.html").write_text(html, encoding="utf-8")
 
 
-def report(folder=HOME):
-    forecasts = schedules(json.loads(gzip.decompress((folder/"schedules.json.gz").read_bytes())))
+def report(folder=HOME, series=LEAP_SERIES, baseline_fn=baseline, extra=None):
+    forecasts = schedules(json.loads(gzip.decompress((folder/"schedules.json.gz").read_bytes())), series)
     cameras, commands = {}, {}
-    groups = [load_group(folder, name, ids, forecasts, cameras, commands) for name, ids in LEAP]
-    reference = baseline(folder, groups[2], commands)
-    movies = films(folder, groups[0]["ids"][0], cameras["detail"])
+    groups = [load_group(folder, name, ids, forecasts, cameras, commands, series) for name, ids in series.groups]
+    reference = baseline_fn(folder, groups[2], commands)
+    movies = films(folder, groups[0]["ids"][0], cameras["detail"], series)
     clock = playback(folder, groups)
-    runs = compact_runs(clock["runs"])
-    pixels = measure(folder, groups, cameras, commands)
+    runs = compact_runs(clock["runs"], series)
+    pixels = measure(folder, groups, cameras, commands, series.fish)
+    if extra is not None:
+        extra(pixels)
     write(folder/"art.json", groups[:3])
     write(folder/"repeats.json", groups[3:])
     data = dict(groups=groups, schedules=forecasts, pixels=pixels, runs=runs,
                 blocked=clock["blocked"], repeated=clock["repeated"], films=movies,
                 baseline=reference, schedulesSha256=digest(folder/"schedules.json.gz"))
     write(folder/"gallery/report.json", data)
-    page(folder)
-    for key in FISH:
+    page(folder, series)
+    for key in series.fish:
         fast, slow = pixels["fast"][key], pixels["slow"][key]
         print(key, "快段缺口", fast["tailGap"], "相邻波动", fast["variation"],
               "连续缺失", fast["repeatRate"], "慢刻缺口", slow["tailGap"])
@@ -337,7 +356,7 @@ def report(folder=HOME):
     print("重复告警", clock["repeated"])
 
 
-def ledger(folder):
+def ledger(folder, series=LEAP_SERIES):
     """Include all live trials and count each exact trace only once, excluding film passes."""
     clock = folder/"server-clock"
     sealed = set()
@@ -353,10 +372,10 @@ def ledger(folder):
         raise ValueError("缺少轮次或场地恢复记录")
     runs = read(folder/"gaps.json")["runs"]
     primary = [r for r in runs if r["test"] == "profile"]
-    total = sum(len(ids)*len(VIEWS) for _, ids in LEAP)
+    total = sum(len(ids)*len(VIEWS) for _, ids in series.groups)
     report = read(folder/"gallery/report.json")
     if (len(primary) != total or primary != read(folder/"diagnosis.json")
-            or compact_runs(runs) != report["runs"] or report["groups"] !=
+            or compact_runs(runs, series) != report["runs"] or report["groups"] !=
             read(folder/"art.json")+read(folder/"repeats.json")
             or report["schedulesSha256"] != digest(folder/"schedules.json.gz")):
         raise ValueError("首轮、复测或图集与实时记录不一致")
@@ -395,20 +414,22 @@ def ledger(folder):
     sums = {k: digest(folder/k) for k in (
         "gaps.json", "server-clock/SHA256SUMS", "playback.csv", "gallery/report.json",
         "repeats.json", "schedules.json.gz", "diagnosis.json", "art.json", "film.json", "shader/film.json")}
+    if series.key == "kite75":
+        sums["incidents.json"] = digest(folder/"incidents.json")
     count = sum(r["packets"] for r in runs) + sum(r["packets"] for r in primary)
-    data = dict(version="0.74.0", minecraft="1.21.8",
+    data = dict(version=series.version, minecraft="1.21.8",
                 liveTicksPerRun={g: n+80 for g, n in LENGTH.items()}, exactRuns=total,
                 liveRuns=len(runs), totalPacketsIncludingExact=count, sourceSha256=sums,
                 gallerySha256=gallery_sha256(folder/"gallery", report["groups"]),
                 runs=rows, excludedAttempts=records["unpaired"])
-    write(ROOT/LEDGER, data)
-    print(ROOT/LEDGER, count, "包", len(rows), "轮实时")
+    write(ROOT/series.ledger, data)
+    print(ROOT/series.ledger, count, "包", len(rows), "轮实时")
 
 
-def entries(folder=HOME):
+def entries(folder=HOME, series=LEAP_SERIES):
     """Reproduce the two import roots without bundling the game or shader files."""
     root = "particle-engine/"
-    study = root+"dist/studies/leap74/"
+    study = root+f"dist/studies/{series.key}/"
     sealed = (folder/"server-clock/SHA256SUMS").is_file()
     for path in sorted(folder.rglob("*")):
         rel = path.relative_to(folder)
@@ -420,24 +441,36 @@ def entries(folder=HOME):
         if (path.suffix in (".json", ".csv", ".zip", ".gz", ".log", ".tsv", ".md", ".html", ".mp4", ".png")
                 or path.name == "SHA256SUMS"):
             yield study+rel.as_posix(), path
-    for key in NAMES:
-        group = next(g for g, ids in LEAP if key in ids)
+    for key in series.names:
+        group = next(g for g, ids in series.groups if key in ids)
         pack = pack_path(folder/group, key)
         yield root+"examples/"+source(key).name, source(key)
         yield root+"dist/"+pack.name, pack
-    base, project, pack = old_input(folder)
-    target = root+"dist/studies/edge73/rush/"
+    if series.key == "kite75":
+        base = folder.parent/"leap74/rush"
+        project, pack = source("fish_c"), pack_path(base, "fish_c")
+    else:
+        base, project, pack = old_input(folder)
+    target = root+f"dist/studies/{base.parent.name}/rush/"
     yield target+"legacy/"+pack.name, pack
     yield target+"plan.json", base/"plan.json"
     yield root+"examples/"+project.name, project
+    if series.key == "kite75":
+        yield "servers/observer/incidents.py", ROOT.parent/"servers/observer/incidents.py"
+        for key in ("examples/kite75_report.py", "examples/KITE75.md", "examples/kite75_gallery.html",
+                    "tests/art75.rs", "tests/screen75.rs", "tests/test_kite75.py", "docs/playback-0740.json",
+                    "docs/CONTINUITY.md", "docs/images/kite75.png"):
+            yield root+key, ROOT/key
     for key in ("observer_accord.py", "examples/edge_pixels.py", "examples/edge73_report.py",
-                "examples/LEAP74.md", "schema/effect-v1.schema.json", "tests/art74.rs",
+                "schema/effect-v1.schema.json", "tests/art74.rs",
                 "tests/test_leap_pixels.py", "examples/leap74_report.py", "examples/leap_pixels.py",
                 "examples/leap74_gallery.html", "examples/swift72_report.py", "examples/swift_pixels.py",
                 "examples/swift_guard.py", "examples/choreo_report.py", "examples/rig_report.py",
                 "examples/cloud71.centerlines.json.gz", "examples/temporal_pixels.py"):
         yield root+key, ROOT/key
-    for key in (LEDGER, "docs/SCREEN.md", "docs/SCREEN-ENGINE.md", "docs/images/leap74.png", "tests/screen74.rs"):
+    if series.key == "leap74":
+        yield root+"examples/LEAP74.md", ROOT/"examples/LEAP74.md"
+    for key in (series.ledger, "docs/SCREEN.md", "docs/SCREEN-ENGINE.md", "docs/images/leap74.png", "tests/screen74.rs"):
         if (ROOT/key).is_file():
             yield root+key, ROOT/key
     for key in ("lib/paths.py", "lib/versions.py", "data/versions.json"):
@@ -449,31 +482,34 @@ def entries(folder=HOME):
         yield key, ROOT.parent/key
 
 
-def archive_text(path):
+def archive_text(path, series=LEAP_SERIES):
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".md":
         # This archive can be reopened independently of the Studio manual.
         # Preserve cross-links between included chapters. Non-bundled manual
         # references remain readable as plain text.
         manuals = {"SCREEN.md", "SCREEN-ENGINE.md", "LEAP74.md"}
+        if series.key == "kite75":
+            manuals = {"KITE75.md", "CONTINUITY.md", "SCREEN.md", "SCREEN-ENGINE.md"}
         def chapter(m):
             return m[0] if Path(m[2]).name in manuals else m[1]
 
         text = re.sub(r"\[([^\]]+)\]\(((?:\.\./(?:docs|examples)/)?[A-Z0-9-]+\.md)(?:#[^)]*)?\)", chapter, text)
-    if not (ROOT/LEDGER).is_file():
-        text = text.replace("](playback-0740.json)", "](../dist/studies/leap74/gaps.json)")
-        text = text.replace("](../docs/playback-0740.json)", "](../dist/studies/leap74/gaps.json)")
+    if not (ROOT/series.ledger).is_file():
+        for parent in ("", "../docs/"):
+            text = text.replace(f"]({parent}{Path(series.ledger).name})",
+                                f"](../dist/studies/{series.key}/gaps.json)")
     return text
 
 
-def archive(folder=HOME):
-    target = DIST/"observer-leap74.zip"
+def archive(folder=HOME, series=LEAP_SERIES):
+    target = DIST/f"observer-{series.key}.zip"
     with TemporaryDirectory(dir=DIST) as tmp:
         path = Path(tmp)/target.name
         with ZipFile(path, "w", ZIP_DEFLATED, compresslevel=3) as z:
-            for name, src in entries(folder):
+            for name, src in entries(folder, series):
                 if src.suffix == ".md":
-                    z.writestr(name, archive_text(src))
+                    z.writestr(name, archive_text(src, series))
                 else:
                     z.write(src, name)
         with ZipFile(path) as z:

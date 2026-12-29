@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>墨境 · 纸鸢 — 星尘谱 0.75</title>
+<style>
+:root{--bg:#081115;--rule:#2a383c;--fg:#edf1ed;--a:#94e3db;--b:#ffbc73;--mute:#a6b7b8;--hot:#ff8f8b;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--fg);background:var(--bg)}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0} main,header,footer{width:min(1320px,93%);margin:auto}
+header,nav,.actions,.line,.switch,.labels,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.line,.labels{justify-content:space-between}
+header{padding:20px 0;border-bottom:1px solid var(--rule)}
+nav{gap:22px}small,.note,figcaption,footer{font-size:.88rem;color:var(--mute)}
+a{color:var(--a);text-decoration:none}a:hover{text-decoration:underline}
+button,select{font:inherit;font-size:.92rem;white-space:nowrap;cursor:pointer;border:1px solid #384b50;background:#112024;color:var(--fg);padding:6px 13px;border-radius:5px}
+button:hover,select:hover{border-color:var(--a)}
+button[aria-pressed=true],.go{color:#092a28;background:var(--a);border-color:var(--a)}
+button:disabled{opacity:.4;cursor:auto}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+input[type=range]{accent-color:var(--a);cursor:pointer;width:100%;min-width:48px;margin:0}
+strong{font-weight:600}.brand{letter-spacing:.12em;color:var(--a)}.brand svg{vertical-align:middle;margin-right:10px}
+h1,h2,p,figure{margin:0} h1,h2{font-family:Georgia,"Songti SC",SimSun,serif;font-weight:500}
+h1{font-size:clamp(34px,5vw,62px);line-height:1.22;letter-spacing:.11em}
+h2{font-size:clamp(25px,3vw,36px);line-height:1.3;letter-spacing:.05em}
+section{padding:40px 0;border-bottom:1px solid var(--rule);scroll-margin:10px}
+.intro{display:grid;grid-template-columns:1fr minmax(270px,440px);align-items:end;gap:20px;margin-bottom:26px}
+.intro p{color:var(--mute);text-wrap:pretty}.index{font:12px/1.5 Consolas,monospace;letter-spacing:.17em;color:var(--b);margin-bottom:9px}
+.switch{gap:5px}.actions{padding-top:13px}.actions input{flex:1}
+#screen{position:relative;isolation:isolate;margin:auto;max-width:min(100%,126vh);background:#070b0d;aspect-ratio:16/9;overflow:hidden;border-radius:8px;--divider:50%}
+video{position:absolute;inset:0;width:100%;height:100%}#shade{clip-path:inset(0 0 0 var(--divider))}
+#cut{position:absolute;top:0;left:var(--divider);height:100%;width:1px;background:#e7ebe5b0}
+#cut::before{content:"◀  ▶";position:absolute;top:50%;left:0;translate:-50% -50%;font-size:11px;white-space:pre;padding:9px;border:1px solid #dce4df80;border-radius:24px;background:#142224ad}
+#split{position:absolute;inset:0;height:100%;width:100%;opacity:0;cursor:ew-resize}
+#screen:focus-within{outline:2px solid var(--b)}.labels{position:absolute;top:14px;left:16px;right:16px;pointer-events:none}
+.labels span,figcaption{padding:4px 10px;border-radius:4px;background:#0e191dcb;color:#e6efeb}
+#screen[data-mode=shade]{--divider:0%!important}#screen[data-mode=plain]{--divider:100%!important}
+#screen[data-mode=shade] .labels span:first-child,#screen[data-mode=plain] .labels span:last-child,#screen:not([data-mode=wipe]) #cut,#screen:not([data-mode=wipe]) #split{visibility:hidden}
+output,b,td{font-variant-numeric:tabular-nums}output{color:var(--a)}
+#filmnote{margin-top:12px}#filmnote a{margin-right:13px}
+.grid{display:grid;grid-template-columns:repeat(var(--count,3),minmax(0,1fr));gap:10px;margin:14px 0}
+figure{position:relative;min-width:0} figure img{width:100%;display:block;aspect-ratio:16/9;background:#0a0f13;object-fit:contain;border-radius:5px}
+figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin-top:5px}figcaption span{color:var(--a)}
+#samples.zoom{grid-template-columns:1fr}
+#samples.zoom img{max-height:72vh}
+.chooser{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.note{margin-top:12px}
+.pill{color:var(--a)}.warn{color:var(--hot)}.gold{color:var(--b)}
+#timeline{margin-top:10px;display:flex;align-items:flex-end;gap:3px;height:78px}
+#timeline button{flex:1;padding:0;border:0;height:100%;min-width:2px;border-radius:0;position:relative;background:#122227}
+#timeline button b{position:absolute;width:24%;bottom:0}
+#timeline button[aria-pressed=true]{outline:1px solid var(--fg);background:#273b40}
+#timeline button:hover{background:#36464c}
+.wrap{overflow-x:auto;margin-top:13px}table{border-spacing:0;border-collapse:collapse;width:100%;white-space:nowrap;font-size:.92rem}
+th,td{padding:11px 14px;text-align:right;border-bottom:1px solid var(--rule);font-weight:400}th{color:var(--mute);background:#111c20;font-size:.88rem}th:first-child,td:first-child{text-align:left}
+td:first-child{color:var(--fg)}tbody tr:hover{background:#152326}details{margin-top:15px}summary{color:var(--a);cursor:pointer}
+footer{padding:28px 0 48px}.spacer{flex:1}.key{font:13px/1.4 Consolas,monospace;color:var(--b)}
+@media(max-width:840px){.intro,.grid{grid-template-columns:1fr}.intro{gap:12px}section{padding:26px 0}button,select{font-size:13px;padding:5px 9px}#time,#shot{order:3;flex-basis:100%}nav{gap:12px}header{padding:12px 0}th,td{padding:8px}#samples.zoom img{max-height:none}.labels{inset:6px 6px auto;font-size:11px}#timeline{gap:1px}}
+#samples a{display:block;position:relative}
+.measured{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.measured path{fill:none;stroke:#ff4b93;stroke-width:3.2;stroke-linecap:round}
+#samples:not(.heat) .measured{visibility:hidden}
+#nearPane{margin-top:24px;padding:16px 18px;background:#0e1d24;border-left:2px solid var(--b)}
+#nearPane .wrap{margin-top:8px}#nearPane th{background:none}
+#links{margin-top:10px;gap:6px}#links button{padding:3px 8px}
+#lens td:nth-child(2){color:var(--a)}
+</style></head>
+<body>
+<header>
+<div class="brand"><svg width="29" height="29" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 21Q10 4 30 6Q16 8 9 19L24 13Q21 18 10 22L3 26Z"/><circle cx="26" cy="22" r="2" fill="#ffbc73"/><circle cx="19" cy="26" r="1.2"/></svg>星尘谱 <small>MoteScore · 0.75</small></div>
+<nav><a href="#movie">双版实录</a><a href="#frames">逐刻对照</a><a href="#tail">鱼尾测量</a><a href="#runs">播放记录</a></nav>
+</header>
+<main>
+<section id="movie">
+<div class="intro"><div><div class="index">01 / 04　 ·　 MINECRAFT JAVA 1.21.8</div><h1>墨境 · 纸鸢</h1></div>
+<p>纸鸢迎风，两翼翻转。等到墨线散开，留意两条尾绫最后的弧线。拖动分界线，对照同一刻的原版渲染和 Complementary Reimagined 光影。</p></div>
+<div id="screen" data-mode="wipe">
+<video id="plain" muted playsinline preload="auto" aria-label="原版近景" src="kite75.mp4"></video>
+<video id="shade" muted playsinline preload="auto" aria-label="光影近景" src="kite75-shader.mp4"></video>
+<div class="labels"><span>原版</span><span>光影</span></div><div id="cut"></div>
+<input aria-label="左右拖动分界线" id="split" type="range" min="0" max="100" value="50">
+</div>
+<div class="actions">
+<button class="go" id="play">播放</button>
+<div class="switch" id="modes"><button data-value="wipe">对照</button><button data-value="plain">原版</button><button data-value="shade">光影</button></div>
+<input type="range" id="time" min="0" max="319" value="164" aria-label="影片刻">
+<output id="timestamp">164 / 319</output>
+<div class="switch"><button id="back" aria-label="上一刻">−1</button><button id="forward" aria-label="下一刻">+1</button></div>
+<select id="speed" aria-label="播放速度"><option value="0.25">¼×</option><option value="0.5">½×</option><option selected value="1">1×</option></select>
+</div>
+<p class="note" id="filmnote"><a href="kite75.mp4">原版 MP4 ↗</a><a href="kite75-shader.mp4">光影 MP4 ↗</a>两次独立录制，机位相同。每版按游戏刻拼合 320 帧，20 帧/秒。随机寿命与光影历史可能不同。此处仅比较观感，性能统计使用下方的原版实时轮次。</p>
+<p id="mediaError" role="status" class="warn" hidden>浏览器无法播放双路 H.264，请通过上方链接打开本地视频。</p>
+</section>
+<section id="frames"><div class="intro"><div><div class="index">02 / 04　 ·　 OBSERVER</div><h2>停在跃起的一刻</h2></div>
+<p>切换机位或点击原图放大。选「点睛三版」并打开断线标记，可以看到每轮实拍中没有前景覆盖的尾线。</p></div>
+<div class="line"><div class="switch" id="works"><button data-value="leap">纸鸢与牵丝</button><button data-value="practice">三件练习</button><button data-value="fish">点睛三版</button></div>
+<div class="chooser"><select id="round" aria-label="鱼尾轮次" hidden><option value="rush">第 1 轮 · 甲乙丙</option><option value="echo">第 2 轮 · 乙丙甲</option><option value="reprise">第 3 轮 · 丙甲乙</option></select>
+<div class="switch" id="views"><button data-value="front">正面</button><button data-value="side">侧面</button><button data-value="detail">近景</button><button data-value="top">俯视</button></div><button id="zoom" aria-pressed="false">大图</button></div></div>
+<div class="chooser" id="links"><button id="marks" aria-pressed="false" hidden>断线标记</button>
+<span class="note" id="markerHint" hidden>玫红线标出实拍缺口，点图打开无标记原图。</span></div>
+<div id="samples" class="grid"></div>
+<div class="actions"><button id="previous">上一张</button><input id="shot" type="range" value="0" min="0" max="26" aria-label="实拍序号"><button id="next">下一张</button><output id="which"></output></div>
+<div id="curve" hidden>
+<div class="line note"><span>本轮此机位的尾线缺口率，柱越低越好。点柱形跳刻。</span><span id="legend"></span></div>
+<div id="timeline" aria-label="逐刻缺口率"></div>
+</div>
+<p class="note" id="hint"></p>
+<details id="lens"><summary>对照这一刻的编译预测</summary>
+<p class="note">下表显示每件作品执行屏幕调配前后的缺口估值，每笔按参考镜头加权，再对本刻能评估的笔触取平均。切换实拍机位不会改变预测。新增和移出按本刻统计，同一刻跨层调配会在两列各计一次。预测只考虑本笔的余辉，实拍还会受其他笔画遮挡。</p>
+<div class="wrap"><table><thead><tr><th>作品</th><th>预测缺口</th><th>新增</th><th>移出</th><th>实收命令</th><th>全程跨层借入</th></tr></thead><tbody id="predicted"></tbody></table></div></details>
+</section>
+<section id="tail">
+<div class="intro"><div><div class="index">03 / 04　 ·　 PEAK 42　·　TOTAL 4,546</div><h2>缺口和波动一起看</h2></div>
+<p>三版共享同一副骨架，两根尾线均可互借至多 10% 的点。比较第 250 刻和第 258 刻时，先看上尾有没有整段消失，再检查下尾是否出现新断口。每轮轮换播放顺序，展示时始终按甲乙丙排列。</p></div>
+<div class="line"><div class="switch" id="periods"><button data-value="fast">25 个快刻</button><button data-value="slow">6 个慢刻</button></div>
+<select id="metricView" aria-label="统计机位"><option value="all">合并四机位</option><option value="front">正面</option><option value="side">侧面</option><option value="detail">近景</option><option value="top">俯视</option></select></div>
+<div class="wrap"><table><thead><tr><th>画法</th><th>尾线缺口</th><th>相邻变化 / 百分点</th><th>最长断线 / 像素</th><th>连续缺失 / 刻</th><th>最差单帧</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<p id="trade" class="note"></p>
+<p class="note">甲版复用上版的智能补笔。乙版加入均衡保护，丙版优先维持关键轮廓。三版沿用同一套动画、10 像素间距与出借上限，每刻最多 42 条命令，合计 4,546 条。</p>
+<div id="nearPane">
+<div class="line"><strong>上尾关键轮廓 · 近景</strong><div><button id="go250">第 250 刻 ↗</button> <button id="go258">第 258 刻 ↗</button></div></div>
+<p class="note">下表取三轮最差的上尾连续断线。目标是两刻都不超过 120 像素。点击长度可直接对照那一轮。整段缺失按近景的 25 个快刻、三轮共 75 次观测统计。</p>
+<div class="wrap"><table><thead><tr><th>画法</th><th>第 250 刻</th><th>第 258 刻</th><th>整段缺失</th><th>快段缺口率 · 四机位</th></tr></thead><tbody id="near"></tbody></table></div>
+</div>
+<details><summary>测量方法与局限</summary>
+<p class="note">三个轮次、四个机位，沿 0.71 的鱼尾中心线测量。以同机位第 1 刻的空场为底，投影位置 6 像素内未找到前景视为缺口。合并按尾线投影点数加权。重叠的鱼身或旧粒子也可能被计入覆盖。</p>
+<p class="note">相邻变化只比较同一连续窗口内的相邻刻。固定沿用上版的六个慢刻，未覆盖本版全部调配。连续缺失跟踪同一段弧长，采样中断时重新计数。点「最差单帧」可回到对应的机位和轮次。玫红线沿每根尾线的 255 个连续区间绘制，检查各区间的中点。裁出画面的区域不做标记。</p></details>
+</section>
+<section id="runs">
+<div class="intro"><div><div class="index">04 / 04　 ·　 PERFORMANCE</div><h2>在场预算与播放记录</h2></div>
+<p>峰值范围按独立寿命模型估计。实测包含客户端收包和更新节奏。金色数值表示实测超过模型上界，未必发生了粒子驱逐。</p></div>
+<div class="wrap"><table><thead><tr><th>作品</th><th>命令峰值</th><th>命令总量</th><th>90% 峰值区间</th><th>建议预留</th><th>合批压力</th><th>实时在场峰值</th></tr></thead><tbody id="cost"></tbody></table></div>
+<div class="line" style="margin-top:24px"><strong id="count"></strong><div class="chooser"><select aria-label="播放作品" id="filter"><option value="">全部作品</option></select><label><input id="alerts" type="checkbox" checked>仅超限</label></div></div>
+<div class="wrap"><table><thead><tr><th>作品</th><th>机位</th><th>采集轮次</th><th>最长收包 / ms</th><th>最长帧 / ms</th><th>超限刻</th></tr></thead><tbody id="records"></tbody></table></div>
+<p class="note">实时收包间隔超过 100 毫秒、客户端帧超过 50 毫秒的记录均保留。逐刻截图、光影短片和实时性能独立统计。<a href="report.json">查看完整记录 ↗</a></p>
+</section>
+</main>
+<footer><span>MoteScore · 0.75　/　独立 Observer 实录</span><a href="#movie">返回顶部 ↑</a></footer>
+<script type="application/json" id="payload">__LEAP_REPORT__</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('payload').textContent);
+const $=id=>document.getElementById(id), all=s=>Array.from(document.querySelectorAll(s));
+const {groups,pixels:p,schedules,runs}=data;
+const names={front:'正面',side:'侧面',detail:'近景',top:'俯视'};
+const seq=['fin_a','fin_b','fin_c'], colors=['#b1c2db','#f4bb6c','#8fe5cd'], titles=['甲 · 智能补笔','乙 · 连锋','丙 · 守形'];
+const pct=x=>x==null?'—':(x*100).toFixed(2)+'%';
+const fmt=x=>Number(x).toLocaleString('zh-CN');
+const press=(id,v)=>all('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===v)));
+function bind(id,v,fn){press(id,v);all('#'+id+' button').forEach(b=>b.onclick=()=>{press(id,b.dataset.value);fn(b.dataset.value)})}
+const videos=[$('plain'),$('shade')], [main,shader]=videos;
+let frame=164,raf=0,playing=false;
+function showTime(t){frame=Math.max(0,Math.min(319,t));$('time').value=frame;$('timestamp').textContent=frame+' / 319'}
+function jump(t){
+  showTime(t);
+  for(const video of videos) if(video.readyState>=1)video.currentTime=(frame+.25)/20
+}
+function pause(){
+  playing=false;cancelAnimationFrame(raf);videos.forEach(v=>v.pause());$('play').textContent='播放'
+}
+function follow(){
+  if(!playing)return;
+  if(main.ended||shader.ended){pause();jump(319);return}
+  if(!shader.seeking && Math.abs(shader.currentTime-main.currentTime)>.045) shader.currentTime=main.currentTime;
+  showTime(Math.floor(main.currentTime*20));raf=requestAnimationFrame(follow)
+}
+for(const v of videos){
+  v.onloadedmetadata=()=>{if(!playing)v.currentTime=(frame+.25)/20};
+  v.onerror=()=>{pause();$('mediaError').hidden=false};
+  v.onended=()=>{pause();jump(319)};
+  if(v.error)$('mediaError').hidden=false
+}
+jump(164);
+$('play').onclick=async()=>{
+ if(playing){pause();jump(frame);return}
+ if(frame===319||!$('play').dataset.started)jump(0);
+ $('play').dataset.started='1';playing=true;$('play').textContent='暂停';
+ try{await Promise.all(videos.map(v=>v.play()));if(playing)follow()}
+ catch(e){if(playing){pause();$('mediaError').hidden=false}}
+};
+const seek=t=>{pause();$('play').dataset.started='1';jump(t)};
+$('time').oninput=e=>seek(+e.target.value);
+$('back').onclick=()=>seek(frame-1);$('forward').onclick=()=>seek(frame+1);
+$('split').oninput=e=>$('screen').style.setProperty('--divider',e.target.value+'%');
+$('speed').onchange=e=>videos.forEach(v=>v.playbackRate=+e.target.value);
+bind('modes','wipe',mode=>{$('screen').dataset.mode=mode});
+let which='leap',view='front',period='fast',t=164;
+const intervals=new Map(p.frames.map(f=>[[f.group,f.view,f.tick,f.id].join('/'),f.arcs]));
+const raw=new Map(p.frames.map(f=>[[f.group,f.view,f.tick,f.id].join('/'),f.counts]));
+function gap(g,v,t,id){
+ const item=raw.get([g,v,t,id].join('/'));
+ return item?.tailSites?item.tailMissing/item.tailSites:null
+}
+function el(tag,txt,cls){
+ const item=document.createElement(tag);if(txt!=null)item.textContent=txt;
+ if(cls)item.className=cls;return item
+}
+function row(dst,cells){
+ const r=el('tr');for(const x of cells){const td=el('td');if(x instanceof Node)td.append(x);else td.textContent=x;r.append(td)}$(dst).append(r)
+}
+function group(){return groups.find(g=>g.name===(which==='fish'?$('round').value:which))}
+function breaks(g,id){
+ const key=[g.name,view,t,id].join('/'), arcs=intervals.get(key);
+ if(!arcs)return;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 1280 720');svg.setAttribute('class','measured');svg.setAttribute('aria-hidden','true');
+ for(const [name,arc] of Object.entries(arcs)){
+  const guide=p.overlay[view][t][name], path=document.createElementNS(ns,'path');
+  path.setAttribute('d',arc.breaks.map(([a,b])=>'M'+guide.slice(a,b+1).join('L')).join(' '));svg.append(path)
+ }
+ return svg
+}
+function compare(item){
+ const layers=Object.values(schedules[item.id].screen);
+ const frames=layers.map(x=>x.at[t]),active=frames.filter(f=>f.active);
+ const avg=k=>active.reduce((n,f)=>n+f[k],0)/active.length;
+ const predicted=active.length?pct(avg('before'))+' → '+pct(avg('after')):(layers.length?'本刻未评估':'沿用衡锋');
+ const sum=k=>layers.length?frames.reduce((n,f)=>n+f[k],0):'—';
+ row('predicted',[item.title,predicted,sum('added'),sum('removed'),item.packets[t],layers.length?layers.reduce((n,x)=>n+x.received,0):'—'])
+}
+$('marks').onclick=()=>{$('marks').setAttribute('aria-pressed',String($('samples').classList.toggle('heat')));draw()};
+function draw(){
+ const g=group(),fish=which==='fish',ids=fish?seq.map(id=>g.ids.find(i=>i.id===id)):g.ids;
+ let n=g.shots.indexOf(t);if(n<0)n=g.shots.reduce((i,a,j)=>Math.abs(a-t)<Math.abs(g.shots[i]-t)?j:i,0);
+ t=g.shots[n];$('round').hidden=!fish;$('curve').hidden=!fish;
+ $('shot').max=g.shots.length-1;$('shot').value=n;$('previous').disabled=!n;$('next').disabled=n===g.shots.length-1;
+ $('which').textContent='第 '+t+' 刻　'+(n+1)+' / '+g.shots.length;
+ $('predicted').replaceChildren();
+ $('marks').hidden=!fish;$('marks').disabled=t===1;
+ $('markerHint').hidden=!fish||t===1||!$('samples').classList.contains('heat');
+ const box=$('samples');box.style.setProperty('--count',ids.length);box.replaceChildren();
+ ids.forEach((item,i)=>{
+  compare(item);
+  const fig=el('figure'), a=el('a'), img=el('img'), path=[g.folder,item.id,view,String(t).padStart(4,'0')+'.png'].join('/');
+  img.src=path;img.alt=item.title+' · '+names[view]+' · 第 '+t+' 刻';
+  a.href=path;a.target='_blank';a.rel='noopener';a.append(img);
+  if(fish&&t!==1&&box.classList.contains('heat'))a.append(breaks(g,item.id));
+  const cap=el('figcaption',fish?titles[i]:item.title);
+  cap.append(el('span',fish&&t!==1?'缺口 '+pct(gap(g.name,view,t,item.id)):item.packets[t]+' 条命令'));
+  fig.append(a,cap);box.append(fig)
+ });
+ $('hint').textContent=fish?(t===1?'空场参考。':p.method.slow.includes(t)?'固定慢刻。对照借点前后，观察轮廓是否还能连起来。':'快速摆尾。比较同一位置连续几刻能否看清。'):which==='leap'?'第 92 刻看纸鸢展开，第 164 刻看弓骨和两侧云纹，第 249 刻看尾带散墨。':'第 96 刻对照单线、双翼和刻意保留的空白。';
+ if(!fish)return;
+ $('timeline').replaceChildren();
+ for(const time of g.shots){
+   const btn=el('button');btn.setAttribute('aria-pressed',String(time===t));
+   const values=seq.map(id=>gap(g.name,view,time,id));
+   btn.title='第 '+time+' 刻　'+values.map(pct).join(' / ');btn.setAttribute('aria-label',btn.title);
+   values.forEach((v,k)=>{const bar=el('b');Object.assign(bar.style,{left:(9+k*29)+'%',height:Math.max(1,(v||0)*100)+'%',background:colors[k]});btn.append(bar)});
+   btn.onclick=()=>{t=time;draw()};$('timeline').append(btn)
+ }
+}
+titles.forEach((s,i)=>{const l=el('span',s+'　');l.style.color=colors[i];$('legend').append(l)});
+bind('works',which,k=>{which=k;t=k==='fish'?254:k==='practice'?96:164;draw()});
+bind('views',view,k=>{view=k;draw()});
+$('round').onchange=draw;$('shot').oninput=e=>{t=group().shots[+e.target.value];draw()};
+$('previous').onclick=()=>{t=group().shots[+$('shot').value-1];draw()};
+$('next').onclick=()=>{t=group().shots[+$('shot').value+1];draw()};
+$('zoom').onclick=()=>{$('zoom').setAttribute('aria-pressed',String($('samples').classList.toggle('zoom')))};
+function showFish(camera,tick,round){
+ which='fish';t=tick;view=camera;$('round').value=round;
+ press('works',which);press('views',view);draw();$('frames').scrollIntoView()
+}
+for(const tick of [250,258]) $('go'+tick).onclick=()=>showFish('detail',tick,$('round').value);
+seq.forEach((id,i)=>{
+ const x=p.fast[id];
+ const takes=[250,258].map(tick=>{
+   const rows=p.frames.filter(f=>f.id===id && f.view==='detail' && f.tick===tick);
+   const worst=rows.sort((a,b)=>b.arcs.tail_high.longestPx-a.arcs.tail_high.longestPx)[0];
+   const btn=el('button',x.critical[tick].toFixed(1)+' px ↗');
+   btn.title=titles[i]+' · 第 '+tick+' 刻';
+   if (x.critical[tick]>120) btn.style.color='#ffaf9c';
+   btn.onclick=()=>showFish('detail',tick,worst.group);return btn
+ });
+ const lab=el('span',titles[i]);lab.style.color=colors[i];
+ row('near',[lab,...takes,x.vanished+' / 75',pct(x.tailGap)])
+});
+function metrics(){
+ const v=$('metricView').value;
+ const section=v==='all'?p[period]:p.panels[period==='fast'?'view':'slowView'][v];$('metrics').replaceChildren();
+ seq.forEach((id,i)=>{
+  const x=section[id],goal=el('button',pct(x.worstGap)+' ↗');
+  goal.title=names[x.worst.view]+' · 第 '+x.worst.tick+' 刻';
+  goal.onclick=()=>showFish(x.worst.view,x.worst.tick,x.worst.group);
+  const lab=el('span',titles[i]);lab.style.color=colors[i];
+  row('metrics',[lab,pct(x.tailGap),x.variation==null?'—':(100*x.variation).toFixed(2),x.longestPx.toFixed(1),x.maxRun,goal])
+ });
+ const diff=100*(section.fin_c.tailGap-section.fin_a.tailGap);
+ $('trade').textContent='与甲版相比，守形版在当前选择下的尾线缺口'+(Math.abs(diff)<.005?'基本持平':(diff<0?'减少':'增加')+Math.abs(diff).toFixed(2)+' 个百分点')+'。'+(period==='slow'?'六个慢刻互不相邻，不计算相邻变化。':'点最后一列可定位对应的实拍图。')
+}
+bind('periods',period,x=>{period=x;metrics()});$('metricView').onchange=metrics;
+for(const g of groups.slice(0,3))for(const item of g.ids){
+ const x=schedules[item.id],l=x.lifetime;
+ const max=Math.max(...groups.flatMap(y=>y.ids.filter(j=>j.id===item.id).flatMap(j=>Object.values(j.views).map(v=>v['live-1']))));
+ row('cost',[item.title,x.after.peak,fmt(x.after.total),l.lower+'–'+l.upper,'+'+l.reserve,l.stress,el('span',max,max>l.upper?'gold':'pill')]);
+ const opt=el('option',item.title);opt.value=item.id;$('filter').append(opt)
+}
+function records(){
+ const filtered=runs.filter(x=>!$('filter').value||x.id===$('filter').value);
+ const issues=filtered.filter(x=>x.stalls.length||x.longFrames.length);
+ $('count').textContent=filtered.length+' 轮实时播放 · '+issues.length+' 轮超限';
+ $('records').replaceChildren();
+ for(const x of ($('alerts').checked?issues:filtered)){
+  const label=['leap','practice'].includes(x.group)?'作品':('鱼尾 '+(['rush','echo','reprise'].indexOf(x.group)+1));
+  const times=[...x.stalls.map(s=>'收包 '+s.t),...x.longFrames.map(f=>'长帧 '+f.t)].join(' · ');
+  row('records',[schedules[x.id].title,names[x.view],label+' / '+x.series+' '+x.trial,el('span',x.gap.toFixed(2),x.gap>100?'warn':''),el('span',x.frame.toFixed(2),x.frame>50?'warn':''),times||'—'])
+ }
+ if(!$('records').children.length)row('records',['未见超限','—','—','—','—','—'])
+}
+$('filter').onchange=$('alerts').onchange=records;
+draw();metrics();records();
+</script>
+</body>
+</html>

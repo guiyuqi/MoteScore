@@ -1,6 +1,7 @@
 //! Bounded, process-local alternatives. Only a revision-checked apply or undo
 //! may save a pattern. Never replace a linked snapshot with its resolved form.
 mod metrics;
+mod optimize;
 mod workflow;
 
 use super::{V, definition, revision};
@@ -290,10 +291,16 @@ impl Trials {
 
     pub(super) fn compare(&mut self, p: &Project, args: &V) -> Result<V> {
         let input = self.input(p, args)?;
-        self.audition(p, args, input)
+        self.audition(p, args, input, None)
     }
 
-    fn audition(&mut self, p: &Project, args: &V, input: Input) -> Result<V> {
+    fn audition(
+        &mut self,
+        p: &Project,
+        args: &V,
+        input: Input,
+        mut search: Option<optimize::Search>,
+    ) -> Result<V> {
         let Input {
             base,
             origin,
@@ -336,8 +343,12 @@ impl Trials {
                     .with_context(|| format!("unknown emitter {id}"))
             })
             .collect::<Result<Vec<_>>>()?;
-        let baseline = metrics::measure(p, &base, &emitters, None)?;
-        if args.get("proposal").is_none() {
+        let (mut baseline, original) =
+            metrics::inspect(p, &base, &emitters, None, search.as_mut())?;
+        if let Some(quality) = &original {
+            baseline["continuity"] = json!(quality);
+        }
+        if search.is_some() || args.get("proposal").is_none() {
             limits = limits.tighten(metrics::Limits::from_baseline(&baseline));
         }
 
@@ -356,7 +367,7 @@ impl Trials {
                     "provide a non-empty cadence patch up to 16 KiB"
                 );
                 let mut doc = base_doc.clone();
-                for &i in &positions {
+                for (&i, id) in positions.iter().zip(&emitters) {
                     let target = &mut doc["emitters"][i]["cadence"];
                     if target.is_null() {
                         *target = json!({});
@@ -377,9 +388,13 @@ impl Trials {
                             }
                         }
                     }
+                    if let (Some(plan), Some(initial)) = (&search, &original) {
+                        plan.focus(index, id, &mut target["screen"], initial)?;
+                    }
                 }
                 let source = base.changed(p, &doc)?;
-                let report = metrics::measure(p, &source, &emitters, None)?;
+                let (report, quality) =
+                    metrics::inspect(p, &source, &emitters, None, search.as_mut())?;
                 let mut blocked = limits.check(&report);
                 for (&i, row) in positions.iter().zip(
                     report["layers"]
@@ -398,11 +413,39 @@ impl Trials {
                         );
                     }
                 }
-                if origin.is_none() {
-                    blocked.push("inline_document");
-                }
                 if doc == base_doc {
                     blocked.push("unchanged");
+                }
+                if let (Some(plan), Some(initial), Some(trial)) = (&mut search, &original, &quality)
+                {
+                    plan.check(initial, trial, &mut blocked);
+                    if report["warning"].as_str().is_some_and(|w| !w.is_empty())
+                        && !blocked.contains(&"compiler_warning")
+                    {
+                        blocked.push("compiler_warning");
+                    }
+                    if [
+                        "peak_sites",
+                        "peak_requested",
+                        "particle_commands",
+                        "requested_particles",
+                    ]
+                    .iter()
+                    .any(|field| {
+                        report["near"][*field].as_u64() > baseline["near"][*field].as_u64()
+                    }) {
+                        blocked.push("near_budget");
+                    }
+                    if blocked.is_empty() {
+                        if let Some(draft) = &base.studio {
+                            draft.patch(&doc)?;
+                        }
+                        plan.retain(index, trial);
+                    }
+                }
+                let retain = search.is_none() || blocked.is_empty();
+                if origin.is_none() {
+                    blocked.push("inline_document");
                 }
                 let requires_preview = requires_preview
                     || positions.iter().any(|&i| {
@@ -410,12 +453,16 @@ impl Trials {
                             .iter()
                             .any(|d| d["emitters"][i]["cadence"]["screen"].is_object())
                     });
-                let summary = workflow::summary(&doc, &emitters, &report, &edit.name, &blocked)?;
+                let mut summary =
+                    workflow::summary(&doc, &emitters, &report, &edit.name, &blocked)?;
+                if let Some(score) = quality {
+                    summary["continuity"] = json!(score);
+                }
                 let row = json!({"index":index,"name":edit.name,"metrics":report,"eligible":blocked.is_empty(),"blocked":blocked,
                     "requires_preview":requires_preview,"summary":summary});
                 Ok((
                     row,
-                    Candidate {
+                    retain.then_some(Candidate {
                         source,
                         origin: origin.clone(),
                         limits,
@@ -428,12 +475,14 @@ impl Trials {
                         summary,
                         requires_preview,
                         previewed: false,
-                    },
+                    }),
                 ))
             })();
             match attempt {
                 Ok((row, candidate)) => {
-                    pending.push((rows.len(), candidate));
+                    if let Some(candidate) = candidate {
+                        pending.push((rows.len(), candidate));
+                    }
                     rows.push(row);
                 }
                 Err(err) => rows.push(json!({"index":index,"error":format!("{err:#}")})),
@@ -448,6 +497,9 @@ impl Trials {
         }
         while self.proposals.len() > 12 {
             self.proposals.pop_front();
+        }
+        if let Some(search) = search {
+            search.finish(&mut out, variants);
         }
         Ok(out)
     }

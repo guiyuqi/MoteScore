@@ -25,6 +25,7 @@ code,#notice,p{overflow-wrap:anywhere}a{color:#96cfee}
 <div class="line"><b id="counts"></b><small id="date"></small></div>
 <p id="notice"></p>
 <h2>进程组</h2>
+<section id="incidents" hidden></section>
 <div id="groups"></div>
 <p>进度统计已封存组和正在测量的连续轮次。预计时长按每秒 20 刻换算，测满两轮后按本组实际速度估计，另需预热、切换和归档时间。中途暂停后，未封存组会从首轮重新测量。</p>
 <h2>任务历史</h2>
@@ -54,6 +55,19 @@ $("counts").textContent=p.completed+" / "+p.total+" 轮　·　"+p.sealed+" / "+
 $("date").textContent="上次更新 "+data.updated;
 $("notice").textContent=data.error||"";
 if(data.etaSeconds!=null) $("eta").textContent="预计剩余播放 "+Math.floor(data.etaSeconds/60)+" 分 "+data.etaSeconds%60+" 秒";
+if(data.incidents?.length){
+ const panel=$("incidents");
+ panel.hidden=false;
+ add(panel,"h2","异常留档 · "+data.incidents.length+" 轮");
+ for(const r of data.incidents){
+  const line=add(panel,"div","","line");
+  add(line,"span",r.attempt+" · "+r.mode+"　收包 "+r.receive+" 次　长帧 "+r.frames+" 次");
+  if(/^incidents\/[0-9a-f]{64}\.json$/.test(r.file)){
+   const a=add(line,"a","最严重发生在第 "+r.worst.tick+" 刻 · "+r.worst.ms+" ms ↗");
+   a.href=r.file;
+  }
+ }
+}
 for(const g of data.groups){
  const card=add($("groups"),"section","");
  const line=add(card,"div","","line");

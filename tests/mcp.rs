@@ -87,7 +87,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 34 } else { 28 }
+            if write { 35 } else { 29 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -97,6 +97,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             v["result"]["structuredContent"].clone()
         };
         screen_workflow(dir, write, &mut call)?;
+        optimize_workflow(dir, write, &mut call)?;
         let project = result(call("project_list", json!({}))?);
         assert_eq!(project["writable"], write);
         assert_eq!(project["styles"], json!(["ivory"]));
@@ -408,6 +409,7 @@ fn screen_workflow(
     assert!(a.is_string() && b.is_string(), "{trial}");
     let compare = ok(call("candidate_compare", json!({"proposals":[a,b]}))?);
     assert_eq!(compare["screen_comparable"], true);
+    assert_eq!(compare["observer_coverage"], "none");
     assert_eq!(compare["trials"][1]["delta_vs_first"]["commands"], 0.0);
     let contact = ok(call(
         "candidate_render",
@@ -536,6 +538,11 @@ fn screen_workflow(
         let review = ok(call("observer_review", request.clone())?);
         assert_eq!(review["evidence"], "supplied_receipts");
         assert_eq!(review["archive_verified"], false);
+        assert_eq!(review["needs_attention"], true);
+        assert_eq!(
+            review["run_keys"],
+            json!([["practice", "profile", "front", 1]])
+        );
         assert_eq!(review["stalls"], 1);
         assert_eq!(review["packet_differences"], 1);
         for (k, v) in [
@@ -566,6 +573,138 @@ fn screen_workflow(
             "cadence_undo",
             json!({"undo":save["undo"],"revision":save["revision"]}),
         )?);
+    }
+    assert_eq!(fs::read(&path)?, original);
+    fs::remove_file(path)?;
+    Ok(())
+}
+
+// A small, fast-moving material line provides a deterministic search budget.
+// Run the complete JSON-RPC flow, including an unsaved Studio copy.
+fn optimize_workflow(
+    dir: &Path,
+    write: bool,
+    call: &mut impl FnMut(&str, Value) -> Result<Value>,
+) -> Result<()> {
+    let ok = |answer: Value| {
+        assert_eq!(answer["result"]["isError"], false, "{answer}");
+        answer["result"]["structuredContent"].clone()
+    };
+    let mut doc: Value = serde_json::from_str(include_str!("../examples/line74.mcfx.json"))?;
+    doc["timeline"]["duration_ticks"] = json!(42);
+    let layer = &mut doc["emitters"][0];
+    layer["schedule"]["end_tick"] = json!(42);
+    layer["schedule"]["interval_ticks"] = json!(4);
+    layer["source"]["settings"]["count"] = json!(6);
+    layer["source"]["settings"]["write"]["hold"] = json!(33);
+    layer["source"]["settings"]["write"]["fade"] = json!(6);
+    layer["cadence"]["screen"]["profile"] = json!("screen");
+    for frame in layer["transform"]["rotation_deg"]["keyframes"]
+        .as_array_mut()
+        .unwrap()
+    {
+        frame["tick"] = json!(frame["tick"].as_u64().unwrap() / 6);
+    }
+    let original = serde_json::to_vec(&doc)?;
+    let path = dir.join("content/mcfx/line74.mcfx.json");
+    fs::write(&path, &original)?;
+    let draft = mcfx::exchange::Draft::copy(&doc, &Default::default())?;
+    let args = if write {
+        json!({"id":"line74","max_trials":3})
+    } else {
+        json!({"draft":draft,"max_trials":3})
+    };
+    let trial = ok(call("contour_optimize", args)?);
+    assert_eq!(trial["ticks"].as_array().unwrap().len(), 4);
+    assert_eq!(trial["variants"].as_array().unwrap().len(), 3);
+    assert_eq!(trial["evidence"], "offline_estimate");
+    let key = &trial["recommended"];
+    assert!(key.is_string(), "{trial}");
+    assert_eq!(*key, trial["ranked"][0]);
+    assert_eq!(*key, trial["observer_shortlist"][0]);
+    assert!(trial["observer_shortlist"].as_array().unwrap().len() <= 2);
+    let row = trial["variants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["proposal"] == *key)
+        .unwrap();
+    assert_eq!(row["eligible"], write);
+    assert_eq!(row["summary"]["commands"], 60);
+    assert_eq!(
+        row["summary"]["continuity"]["checkpoints"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    assert!(row["summary"]["gap"].as_f64() <= trial["baseline"]["continuity"]["gap"].as_f64());
+    assert_eq!(row["requires_preview"], true);
+    assert!(row["summary"]["continuity"]["targets_met"].is_boolean());
+    assert!(row["gap_delta"].as_f64().unwrap() <= 1e-9);
+    if write {
+        let approve = json!({"proposal":key,"revision":trial["revision"],"approve":true});
+        assert_eq!(call("cadence_apply", approve)?["result"]["isError"], true);
+    }
+    let review = ok(call(
+        "cadence_preview",
+        json!({"proposal":key,"include_document":true}),
+    )?);
+    assert_eq!(
+        review["document"]["emitters"][0]["source"],
+        doc["emitters"][0]["source"]
+    );
+    if !write {
+        let candidate = draft.preview(&review["studio_patch"].to_string())?;
+        assert_eq!(candidate.document, review["document"]);
+    }
+    let blocked = ok(call(
+        "contour_optimize",
+        json!({"proposal":key,"ticks":[9,12],
+        "target_px":70.5,"max_missing_ticks":4,"max_trials":2,"limits":{"total":59}}),
+    )?);
+    assert_eq!(blocked["ticks"], json!([9, 12]));
+    assert_eq!(blocked["recommended"], Value::Null);
+    assert_eq!(blocked["ranked"], json!([]));
+    for option in blocked["variants"].as_array().unwrap() {
+        assert!(option.get("proposal").is_none());
+        assert!(
+            option["blocked"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("total"))
+        );
+    }
+    let manual = ok(call(
+        "stroke_repair",
+        json!({"draft":draft,
+        "selection":{"start":12,"end":20,"arc":[0.4,0.8]},
+        "variants":[{"name":"留白","action":"blank"},{"name":"关键","action":"essential"}]}),
+    )?);
+    let a = &manual["variants"][0]["proposal"];
+    let b = &manual["variants"][1]["proposal"];
+    let diff = ok(call("candidate_compare", json!({"proposals":[a,b]}))?);
+    assert_eq!(diff["screen_comparable"], false);
+    assert!(diff["trials"][1]["delta_vs_first"].get("gap").is_none());
+    for bad in [
+        json!({"max_trials":0}),
+        json!({"max_trials":7}),
+        json!({"ticks":[3,3]}),
+        json!({"ticks":[42]}),
+        json!({"ticks":[]}),
+        json!({"ticks":[0]}),
+        json!({"max_missing_ticks":33}),
+        json!({"target_px":3.9}),
+        json!({"gap_tolerance":0.021}),
+        json!({"approve":true}),
+    ] {
+        let mut request = bad.clone();
+        request["draft"] = json!(draft);
+        assert_eq!(
+            call("contour_optimize", request)?["result"]["isError"],
+            true,
+            "{bad}"
+        );
     }
     assert_eq!(fs::read(&path)?, original);
     fs::remove_file(path)?;

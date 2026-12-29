@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from choreo_report import DIST, VIEWS, CHOREO, POSE, FALL, CONTACT, EAVES, BAMBOO, LOTUS, BLOSSOM, BINDI, LANTERNS, STREAMS, INK, BRUSH, PEN, CLOUD, LEAP, EDGE, SWIFT, CONTOUR, pack_path, timing_report
+from choreo_report import DIST, VIEWS, CHOREO, POSE, FALL, CONTACT, EAVES, BAMBOO, LOTUS, BLOSSOM, BINDI, LANTERNS, STREAMS, INK, BRUSH, PEN, CLOUD, KITE, LEAP, EDGE, SWIFT, CONTOUR, pack_path, timing_report
 import lab
 import sampling
 
@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--ink68', action='store_true')
     parser.add_argument('--brush69', action='store_true')
     parser.add_argument('--pen70', action='store_true')
+    parser.add_argument('--kite75', action='store_true')
     parser.add_argument('--leap74', action='store_true')
     parser.add_argument('--edge73', action='store_true')
     parser.add_argument('--swift72', action='store_true')
@@ -35,7 +36,7 @@ def main():
     parser.add_argument('--plume',action='store_true')
     parser.add_argument('--retarget',action='store_true')
     parser.add_argument('--pose',action='store_true')
-    parser.add_argument('group',choices=sorted({g[0] for g in CHOREO+POSE+FALL+CONTACT+EAVES+BAMBOO+LOTUS+BLOSSOM+BINDI+LANTERNS+STREAMS+INK+BRUSH+PEN+CLOUD+SWIFT+CONTOUR+EDGE+LEAP}))
+    parser.add_argument('group',choices=sorted({g[0] for g in CHOREO+POSE+FALL+CONTACT+EAVES+BAMBOO+LOTUS+BLOSSOM+BINDI+LANTERNS+STREAMS+INK+BRUSH+PEN+CLOUD+SWIFT+CONTOUR+EDGE+LEAP+KITE}))
     treatment = parser.add_mutually_exclusive_group()
     treatment.add_argument('--pressure', action='store_true', help='单独保存允许并行构建的压力对照，不计入正式结果')
     treatment.add_argument('--client',action='store_true',help='带客户端 GC 计数的独立复核')
@@ -64,11 +65,13 @@ def main():
         parser.error('--cloud71 复测组为 cloud、orchid、practice 或 rush')
     if args.swift72 and args.group not in dict(SWIFT + CONTOUR):
         parser.error('--swift72 复测组为 swift、practice、rush、echo、reprise、guard 或 reverse')
+    if args.kite75 and args.group not in dict(KITE):
+        parser.error("未知纸鸢分组")
     if args.leap74 and args.group not in dict(LEAP):
         parser.error('--leap74 复测组为 leap、practice、rush、echo 或 reprise')
     if args.edge73 and args.group not in dict(EDGE):
         parser.error('--edge73 复测组为 edge、practice、rush、echo 或 reprise')
-    studies = ("leap74", "edge73", "swift72", "cloud71", "pen70", "brush69", "ink68", "stream67", "lantern66", "twins65", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror",
+    studies = ("kite75", "leap74", "edge73", "swift72", "cloud71", "pen70", "brush69", "ink68", "stream67", "lantern66", "twins65", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror",
                "wind", "fall", "feather", "plume", "retarget", "pose")
     if sum(getattr(args, name) for name in studies) > 1:
         parser.error("每次请选择一个系列复测")
@@ -83,11 +86,11 @@ def main():
     if (home/f'{result}.zip').exists():
         raise FileExistsError(f'{result} 已留档，请使用新目录')
     plan=json.loads((home/'plan.json').read_bytes())
-    if args.pen70 or args.cloud71 or args.swift72 or args.edge73 or args.leap74:
+    if args.pen70 or args.cloud71 or args.swift72 or args.edge73 or args.leap74 or args.kite75:
         with ZipFile(home/'profile.zip') as first:
             if plan != json.loads(first.read('plan.json')):
                 raise ValueError("复测设置与首测留档不一致")
-    expected = {"leap74": LEAP, "edge73": EDGE, "brush69": BRUSH, "pen70": PEN, "cloud71": CLOUD, "swift72": SWIFT + CONTOUR}.get(study)
+    expected = {"kite75": KITE, "leap74": LEAP, "edge73": EDGE, "brush69": BRUSH, "pen70": PEN, "cloud71": CLOUD, "swift72": SWIFT + CONTOUR}.get(study)
     if expected and tuple(p["id"] for p in plan["packs"]) != dict(expected)[args.group]:
         raise ValueError("复测作品顺序与组别不符")
     if len(set(args.views))!=len(args.views) or not set(args.views)<=set(plan['views']):
@@ -104,7 +107,7 @@ def main():
             if info['sha256']!=p['sha256']:
                 raise ValueError(f'{name} 与首测不符')
             builds.append((dest,info))
-        if args.twins65 or args.lantern66 or args.stream67 or args.ink68 or args.brush69 or args.pen70 or args.cloud71 or args.swift72 or args.edge73 or args.leap74:
+        if args.twins65 or args.lantern66 or args.stream67 or args.ink68 or args.brush69 or args.pen70 or args.cloud71 or args.swift72 or args.edge73 or args.leap74 or args.kite75:
             from wings_film import timed_study
             capture = timed_study()
         else:

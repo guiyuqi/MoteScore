@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 mod cloud;
 mod edge;
+mod kite;
 mod leap;
 mod swift;
 
@@ -356,9 +357,11 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     let s = &first["source"]["settings"];
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
+            "纸鸢立骨",
+            "牵丝立骨",
+            "一笔起线",
             "跃鲤起笔",
             "一跃起笔",
-            "一笔起线",
             "回锋起笔",
             "一划起笔",
             "燕回起笔",
@@ -368,6 +371,28 @@ fn offer(doc: &Value) -> &'static [&'static str] {
             "一叶起势",
             "幽兰起势",
         ],
+        ("keel", n)
+            if first["group"] == "kite"
+                && doc["groups"][0]["id"] == "kite"
+                && doc["groups"][0]["transform"]["translation"]
+                    .get("const")
+                    .is_some() =>
+        {
+            match n {
+                1 => &["描金双翼"],
+                2 if l[1]["id"] == "bow" => &["描金双翼"],
+                3 if l[1]["id"] == "left_sail" && l[2]["id"] == "right_sail" => &["风中系绫"],
+                6 if l[1]["id"] == "bow"
+                    && l[2]["id"] == "left_sail"
+                    && l[4]["id"] == "right_sail" =>
+                {
+                    &["风中系绫"]
+                }
+                4 if l[3]["id"] == "silk_red" => &["翻飞散墨"],
+                8 if l[7]["id"] == "silk_blue" => &["翻飞散墨"],
+                _ => &[],
+            }
+        }
         ("amber_back", n)
             if n >= 3
                 && first["group"] == "carp"
@@ -448,12 +473,29 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         {
             &["屏幕描尾", "鱼尾补笔"]
         }
+        ("pool", 7)
+            if l[4]["id"] == "tail_high"
+                && l[5]["id"] == "tail_low"
+                && l[4..=5].iter().all(|line| {
+                    let s = &line["cadence"]["screen"];
+                    line["cadence"]["mode"] == "contour"
+                        && s["profile"] == "repair"
+                        && s.get("continuity").is_none()
+                        && s.get("max_break_px").is_none()
+                }) =>
+        {
+            &["鱼尾连锋", "鱼尾守形"]
+        }
         ("single_leaf", 1) if s.get("wind").is_none() => &["清风拂叶"],
         ("silk_sky", 1) if s["count"] == 30 => &["卷云头"],
         ("silk_sky", 3) => &["舒云尾"],
         ("silk_sky", 5) => &["描金"],
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
+            "一线不断",
+            "双翼齐展",
+            "断墨留白",
+            "提按收锋",
             "断线重连",
             "疾笔留形",
             "主次分明",
@@ -465,7 +507,6 @@ fn offer(doc: &Value) -> &'static [&'static str] {
             "缓急相济",
             "连点成线",
             "疏密有间",
-            "提按收锋",
         ],
         ("practice", 1) if s["style"]["name"] == "提按" && s["write"]["tip"] == 0 => {
             &["笔尖流光"]
@@ -538,8 +579,10 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
         ui.spacing_mut().button_padding.x = 4.;
         ui.spacing_mut().item_spacing.x = 3.;
     }
-    let visible = if choices.len() <= 3 || width >= 1480. {
+    let visible = if choices.len() <= 3 || width >= 1800. {
         choices.len()
+    } else if width >= 1480. {
+        choices.len().min(8)
     } else if width >= 1220. {
         3
     } else {
@@ -548,7 +591,7 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
     let (inline, overflow) = choices.split_at(visible);
     let mut step = None;
     if inline.len() > 9 {
-        // Keep the export controls in the window even in the twelve-item
+        // Keep the export controls in the window even in the fifteen-item
         // practice row. A smaller window uses the overflow menu below.
         ui.spacing_mut().item_spacing.x = 2.;
         ui.spacing_mut().button_padding.x = 2.;
@@ -588,7 +631,8 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let (tick, index) = leap::apply(name, &mut self.doc)
+            let (tick, index) = kite::apply(name, &mut self.doc)
+                .or_else(|| leap::apply(name, &mut self.doc))
                 .or_else(|| edge::apply(name, &mut self.doc))
                 .or_else(|| swift::apply(name, &mut self.doc))
                 .or_else(|| cloud::apply(name, &mut self.doc))
@@ -620,7 +664,9 @@ impl Studio {
                 self.focus_node(Node::Layer(index));
                 self.open_pen();
                 self.jump(tick);
-                if self.doc["emitters"][index]["cadence"]["screen"].is_object() {
+                if self.doc["emitters"][index]["cadence"]["screen"]["continuity"].is_string() {
+                    self.pen.continuity();
+                } else if self.doc["emitters"][index]["cadence"]["screen"].is_object() {
                     self.pen.screen();
                 } else if self.doc["emitters"][index].get("cadence").is_some() {
                     self.pen.rhythm();
@@ -635,4 +681,13 @@ impl Studio {
             }
         }
     }
+}
+
+#[test]
+fn kite75_presets_preserve_hand_edited_tail_limits() {
+    let mut doc: Value =
+        serde_json::from_slice(include_bytes!("../../../examples/fish_c.mcfx.json")).unwrap();
+    assert_eq!(offer(&doc), &["鱼尾连锋", "鱼尾守形"]);
+    doc["emitters"][5]["cadence"]["screen"]["max_break_px"] = json!(82.);
+    assert!(offer(&doc).is_empty());
 }

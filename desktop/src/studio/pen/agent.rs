@@ -137,7 +137,7 @@ impl Exchange {
     }
 
     fn show(&mut self, app: &mut Studio, ui: &mut Ui) -> Result<()> {
-        ui.small("复制作品、预算、选中层和当前刻。Agent 可用 selection_read 检查选区、stroke_repair 试补笔，回传候选由你预览和采纳。");
+        ui.small("复制作品、预算、选中层和当前刻。Agent 可用 contour_optimize 对比连续性方案，或用 stroke_repair 局部补笔。回传候选由你预览和采纳。");
         ui.small("补笔页待试算的内容需要先点「应用」，才会随作品一起复制。");
         if button(ui, "复制本次草稿") {
             ui.ctx().copy_text(self.copy(app)?);

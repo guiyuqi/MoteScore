@@ -3,6 +3,7 @@
 use super::super::{Candidate, check_current, revision};
 use super::{BTreeSet, Project, Selection, Trials, V, VARIANTS};
 use anyhow::{Context, Result, ensure};
+use mcfx::effect::cadence::screen::Action;
 use serde_json::json;
 
 pub(in crate::mcp::cadence) fn summary(
@@ -43,6 +44,11 @@ pub(in crate::mcp::cadence) fn summary(
             settings.spacing_px,
             settings.gap_px,
             settings.min_px,
+            settings
+                .rules
+                .iter()
+                .filter(|r| matches!(r.action, Action::Blank | Action::Essential))
+                .collect::<Vec<_>>(),
             r["activity_sha256"]
         ]));
         layers.push(json!({"id":id,"mode":row["mode"],"note":row["note"],"screen":r,"empty":row["empty_after"]}));
@@ -135,8 +141,23 @@ impl Trials {
             }
             r["delta_vs_first"] = diff;
         }
-        Ok(json!({"id":first.source.id,"screen_comparable":comparable,
-            "note":if comparable{""}else{"Check layers, active intervals, camera rig, coverage parameters and screen availability. No gap deltas."},
-            "trials":rows}))
+        // Matching row keys alone cannot prove identical scene, machine or renderer.
+        let coverage = if rows.iter().all(|r| r["observer"].is_null()) {
+            "none"
+        } else if rows.iter().any(|r| r["observer"].is_null()) {
+            "incomplete"
+        } else if rows
+            .iter()
+            .all(|r| r["observer"]["run_keys"] == rows[0]["observer"]["run_keys"])
+        {
+            "same_row_keys"
+        } else {
+            "different_row_keys"
+        };
+        Ok(
+            json!({"id":first.source.id,"screen_comparable":comparable,"observer_coverage":coverage,
+            "note":if comparable{""}else{"Check layers, active intervals, camera rig, coverage parameters, critical and blank regions, and screen availability. No gap deltas."},
+            "trials":rows}),
+        )
     }
 }

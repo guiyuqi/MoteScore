@@ -1102,7 +1102,7 @@
     "screenRule":{
       "type":"object","additionalProperties":false,
       "properties":{
-        "action":{"enum":["auto","protect","density","thin","retime"]},
+        "action":{"enum":["auto","protect","density","thin","retime","essential","blank"]},
         "arc":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/visionWeight"}},
         "start":{"type":"integer","minimum":0,"maximum":71999},
         "end":{"type":"integer","minimum":0,"maximum":72000},
@@ -1113,6 +1113,9 @@
       "type":"object","additionalProperties":false,
       "properties":{
         "profile":{"enum":["screen","repair"],"default":"screen"},
+        "continuity":{"enum":["off","balanced","contour","expressive"],"default":"off"},
+        "max_break_px":{"type":"number","minimum":4,"maximum":2048,"default":120},
+        "max_missing_ticks":{"type":"integer","minimum":1,"maximum":32,"default":2},
         "spacing_px":{"type":"number","minimum":1,"maximum":128,"default":10},
         "gap_px":{"type":"number","minimum":1,"maximum":160,"default":18},
         "radius_px":{"type":"number","minimum":0,"maximum":32,"default":6},
@@ -1664,7 +1667,7 @@
     "screenRule":{
       "type":"object","additionalProperties":false,
       "properties":{
-        "action":{"enum":["auto","protect","density","thin","retime"]},
+        "action":{"enum":["auto","protect","density","thin","retime","essential","blank"]},
         "arc":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/visionWeight"}},
         "start":{"type":"integer","minimum":0,"maximum":71999},
         "end":{"type":"integer","minimum":0,"maximum":72000},
@@ -1675,6 +1678,9 @@
       "type":"object","additionalProperties":false,
       "properties":{
         "profile":{"enum":["screen","repair"],"default":"screen"},
+        "continuity":{"enum":["off","balanced","contour","expressive"],"default":"off"},
+        "max_break_px":{"type":"number","minimum":4,"maximum":2048,"default":120},
+        "max_missing_ticks":{"type":"integer","minimum":1,"maximum":32,"default":2},
         "spacing_px":{"type":"number","minimum":1,"maximum":128,"default":10},
         "gap_px":{"type":"number","minimum":1,"maximum":160,"default":18},
         "radius_px":{"type":"number","minimum":0,"maximum":32,"default":6},

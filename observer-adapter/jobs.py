@@ -12,6 +12,7 @@ import sys
 import traceback
 
 import checkpoint
+import incidents
 import client_study as study
 import lab
 import memory_lab as server
@@ -223,8 +224,10 @@ def run(job, row):
                 raise study.StopRequested
 
         row.update(state="running")
+        row["incidents"] = incidents.catalog(job)
         try:
-            measure()
+            with incidents.collecting(job, row, root):
+                measure()
         finally:
             # Unsealed fragments are retained in attempts but cannot be reused.
             progress(row, groups(False))
@@ -322,7 +325,7 @@ def main(argv):
     create.add_argument("options", nargs=argparse.REMAINDER)
     commands.add_parser("list", help="显示本机后台任务和历史")
     for action, help_text in [("status", "查看进度和历史"), ("pause", "在轮次边界暂停"),
-                              ("resume", "重启所有未封存组"), ("log", "最近输出")]:
+                              ("resume", "重启所有未封存组"), ("log", "最近输出"), ("incidents", "核验并列出全部异常窗口")]:
         sub = commands.add_parser(action, help=help_text)
         sub.add_argument("job")
         if action == "log":
@@ -340,6 +343,9 @@ def main(argv):
                 rows.append(dict(job=path.parent.name, state="unreadable", error=str(exc)))
         return rows
     job = folder(ROOT, a.job)
+    if a.action == "incidents":
+        read(job)
+        return incidents.catalog(job)
     if a.action == "resume":
         return launch(job)
     value = status(job)

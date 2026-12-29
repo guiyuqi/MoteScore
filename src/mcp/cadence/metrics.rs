@@ -1,6 +1,9 @@
 //! Return small diagnostics even for a long animation. Full per-tick traces
 //! live only for one compilation. Frame samples use the saved near policy.
-use super::Source;
+use super::{
+    Source,
+    optimize::{Search, Snapshot},
+};
 use anyhow::{Context, Result, ensure};
 use mcfx::{
     effect::{Effect, cadence::Layer},
@@ -106,6 +109,22 @@ fn layer_summary(layer: &Layer, tick: Option<usize>) -> V {
             summary["variation"] =
                 json!((transitions > 0).then(|| change / f64::from(transitions)));
             summary["longest_px"] = json!(worst.longest_px);
+            summary["original_px"] = json!(worst.original_px);
+            summary["vanished_frames"] = json!(
+                screen
+                    .frames
+                    .iter()
+                    .filter(|f| f.active && f.vanished)
+                    .count()
+            );
+            summary["missing_ticks"] = json!(
+                screen
+                    .frames
+                    .iter()
+                    .filter(|f| f.active)
+                    .map(|f| f.missing_ticks)
+                    .max()
+            );
             summary["worst_tick"] = json!(t);
             summary["arc"] = json!(worst.arc);
             summary["camera"] = json!(worst.camera);
@@ -168,6 +187,16 @@ fn layer_summary(layer: &Layer, tick: Option<usize>) -> V {
 }
 
 pub(super) fn measure(p: &Project, src: &Source, ids: &[String], tick: Option<usize>) -> Result<V> {
+    inspect(p, src, ids, tick, None).map(|(v, _)| v)
+}
+
+pub(super) fn inspect(
+    p: &Project,
+    src: &Source,
+    ids: &[String],
+    tick: Option<usize>,
+    search: Option<&mut Search>,
+) -> Result<(V, Option<Snapshot>)> {
     let mut fx = Effect::parse(&src.resolve(p)?)?;
     let report = fx.cadence_report();
     let layers: Vec<_> = ids
@@ -183,6 +212,9 @@ pub(super) fn measure(p: &Project, src: &Source, ids: &[String], tick: Option<us
         "source":totals(&fx.predict_source(1,0)?),
         "lifetime":fx.lifetime_range(), "layers":layers,
         "warning":report.map(|r|r.warning.as_str()).unwrap_or_default()});
+    let quality = search
+        .map(|s| s.score(report.context("no cadence report for this source")?, ids))
+        .transpose()?;
     fx.set_output(&src.policy, Band::Near)?;
     result["near"] = if src.policy.active() {
         totals(&fx.predict(1, 0)?)
@@ -198,5 +230,5 @@ pub(super) fn measure(p: &Project, src: &Source, ids: &[String], tick: Option<us
         result["frame"] = json!({"tick":t,"commands":sites.len(),"truncated":sites.len()>128,
             "sites":&sites[..sites.len().min(128)]});
     }
-    Ok(result)
+    Ok((result, quality))
 }

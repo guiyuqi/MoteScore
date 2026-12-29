@@ -223,6 +223,16 @@ impl Panel {
         self.page = Page::Screen;
         self.reset_drag();
     }
+    pub(super) fn continuity(&mut self) {
+        self.screen();
+        self.screen.guard();
+    }
+    pub(super) fn risk_tracks(&self) -> bool {
+        self.mode == Mode::Edit && self.page == Page::Screen && self.screen.in_guard()
+    }
+    pub(super) fn risk_legend(&self, ui: &mut Ui) {
+        screen::legend(ui);
+    }
     fn marking(&self) -> bool {
         self.mode == Mode::Edit && matches!(self.page, Page::Temporal | Page::Cadence)
     }
@@ -234,6 +244,10 @@ impl Panel {
             "temporal" => Page::Temporal,
             "cadence" => Page::Cadence,
             "screen" => Page::Screen,
+            "screen-continuity" => {
+                self.screen.guard();
+                Page::Screen
+            }
             "screen-report" => {
                 self.screen.inspect_report();
                 Page::Screen
@@ -350,6 +364,13 @@ impl Studio {
             self.selected = i;
         }
         self.open_pen();
+        let settings = &self.doc["emitters"][self.selected]["cadence"]["screen"];
+        // The first study deliberately keeps the 0.74 schedule. Open all
+        // three fish on the same inspection page even when the pass is off.
+        if settings["continuity"].is_string() || (self.doc["id"] == "fin_a" && settings.is_object())
+        {
+            self.pen.continuity();
+        }
         self.jump(tick);
         true
     }

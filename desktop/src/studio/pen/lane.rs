@@ -65,6 +65,7 @@ impl Studio {
         let view = self.tools.view;
         let x = |t| view.x(t, bar.left(), bar.width());
         let t = |p: Pos2| view.time(p.x, bar.left(), bar.width());
+        let risks = self.pen.risk_tracks();
         let labels: Vec<_> = self.doc["emitters"]
             .as_array()
             .unwrap()
@@ -96,7 +97,8 @@ impl Studio {
             r.left_top() + vec2(6., 10.),
             Align2::LEFT_CENTER,
             format!(
-                "笔触   {}/{}",
+                "{}   {}/{}",
+                if risks { "风险" } else { "笔触" },
                 (first + count).min(labels.len()),
                 labels.len()
             ),
@@ -122,6 +124,13 @@ impl Studio {
                 font.clone(),
                 MINT,
             );
+        }
+        if risks {
+            self.pen.timing = None;
+            let mut desk = std::mem::take(&mut self.pen.screen);
+            desk.tracks(self, ui, &response, bar, items);
+            self.pen.screen = desk;
+            return;
         }
         let camera = ui.input(|i| i.focused && !i.key_pressed(egui::Key::Escape));
         let press = ui.input(|i| i.pointer.primary_pressed()) && response.contains_pointer();

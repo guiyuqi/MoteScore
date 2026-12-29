@@ -11,6 +11,7 @@ import signal
 import time
 
 import checkpoint
+import incidents
 import client
 import client_jvm as cj
 import frames
@@ -140,6 +141,7 @@ def measure(out, plan, deployment, builds, check_stop):
         if dimensions != (data["width"], data["height"]):
             raise ValueError("分辨率变化")
         result = check(data, mode, oracle[i])
+        incidents.record(dest, data, mode, info["sha256"])
         checkpoint.save(dest/"checked.json", dict(mode=mode, source=info["sha256"],
             raw=checkpoint.sha(dest/"raw.json"), stats=result))
         server.progress(f'{n}/{len(plan["sequence"])} {mode} {result["count"]} 帧，'

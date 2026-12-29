@@ -114,7 +114,11 @@ impl Studio {
                     if ui.available_width() > 105.0 {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if self.pen_open() && !self.tools.load {
-                                if ui.available_width()>218.{ui.colored_label(MINT,"拖动笔画改起点 · 拖笔尖改时长");}
+                                if self.pen.risk_tracks() {
+                                    self.pen.risk_legend(ui);
+                                } else if ui.available_width()>218. {
+                                    ui.colored_label(MINT,"拖动笔画改起点 · 拖笔尖改时长");
+                                }
                                 return;
                             }
                             if plume{

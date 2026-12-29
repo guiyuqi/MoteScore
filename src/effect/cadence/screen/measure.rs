@@ -48,6 +48,7 @@ struct Probe {
     arc: [f64; 2],
     length: f64,
     hits: u32,
+    key: u32,
 }
 struct View {
     camera: usize,
@@ -59,6 +60,7 @@ struct View {
 pub(super) struct Row {
     views: Vec<View>,
     total: f64,
+    threshold: f64,
 }
 pub(super) fn index(e: &EmitterIR, slot: usize) -> usize {
     e.geometry.order.get(slot).copied().unwrap_or(slot)
@@ -96,7 +98,10 @@ impl Row {
             .windows(2)
             .filter(|pair| pen.connects(pair[0].0, pair[1].0))
             .collect();
-        let mut row = Self::default();
+        let mut row = Self {
+            threshold: c.gap_px,
+            ..Self::default()
+        };
         for (camera, cam) in c.cameras.iter().enumerate().filter(|(_, c)| c.weight > 0.) {
             let map = cam.at(t, fx.duration);
             let mut probes = vec![];
@@ -120,12 +125,35 @@ impl Row {
                     if !(0.0..1280.).contains(&xy[0]) || !(0.0..720.).contains(&xy[1]) {
                         continue;
                     }
+                    let s = arc(u);
+                    let mut key = 0;
+                    let mut blank = false;
+                    for (i, r) in c.rules.iter().enumerate() {
+                        if r.strength > 0.
+                            && r.start <= t
+                            && (r.end == 0 || t < r.end)
+                            && r.arc[0] <= s
+                            && s <= r.arc[1]
+                        {
+                            if r.action == super::Action::Blank {
+                                blank = true;
+                                break;
+                            }
+                            if r.action == super::Action::Essential {
+                                key |= 1 << i;
+                            }
+                        }
+                    }
+                    if blank {
+                        continue;
+                    }
                     let len = length / n as f64;
                     probes.push(Probe {
                         p: xy,
                         arc: [arc(j as f64 / n as f64), arc((j + 1) as f64 / n as f64)],
                         length: len,
                         hits: 0,
+                        key,
                     });
                     row.total += len * cam.weight;
                 }
@@ -179,9 +207,13 @@ impl Row {
             ..Metrics::default()
         };
         for v in &self.views {
+            let (mut keys, mut covered, mut any) = (0u32, 0u32, false);
             let (mut start, mut end, mut size) = (0., -1., 0.);
             for p in &v.probes {
+                keys |= p.key;
                 if p.hits > 0 {
+                    any = true;
+                    covered |= p.key;
                     size = 0.;
                     continue;
                 }
@@ -198,10 +230,84 @@ impl Row {
                     m.longest_px = size;
                 }
             }
+            m.vanished |= !any || keys & !covered != 0;
         }
         m.after = (m.after / self.total).min(1.);
         m.before = m.after;
         m
+    }
+    // Measure missing material, not absolute pixels, across successive
+    // exposures. Clipping, lifted ink and cuts reset the corresponding bins.
+    fn step(&self, age: &mut [[u32; 64]; 6]) -> u32 {
+        let mut visible = [0u64; 6];
+        for v in &self.views {
+            let (mut pending, mut size, mut end) = (0u64, 0., -1.);
+            for p in &v.probes {
+                if p.hits > 0 || f64::abs(p.arc[0] - end) > 1e-7 {
+                    pending = 0;
+                    size = 0.;
+                }
+                if p.hits > 0 {
+                    continue;
+                }
+                end = p.arc[1];
+                size += p.length;
+                let a = ((p.arc[0] * 64.).ceil() as u32).min(63);
+                let b = ((p.arc[1] * 64.).floor() as u32).clamp(a + 1, 64);
+                pending |= (u64::MAX << a) & (u64::MAX >> (64 - b));
+                if size >= self.threshold {
+                    visible[v.camera] |= pending;
+                }
+            }
+        }
+        let mut oldest = 0;
+        for (i, row) in age.iter_mut().enumerate() {
+            let mut mask = visible[i];
+            if mask == 0 {
+                row.fill(0);
+                continue;
+            }
+            for count in row {
+                *count = if mask & 1 == 1 { *count + 1 } else { 0 };
+                oldest = oldest.max(*count);
+                mask >>= 1;
+            }
+        }
+        oldest
+    }
+    pub fn timeline(rows: &[Self], looping: bool) -> Vec<Metrics> {
+        let mut age = [[0; 64]; 6];
+        if looping {
+            for row in rows {
+                row.step(&mut age);
+            }
+        }
+        rows.iter()
+            .map(|row| {
+                let mut m = row.metrics();
+                m.missing_ticks = row.step(&mut age).min(rows.len() as u32);
+                m.original_px = m.longest_px;
+                m
+            })
+            .collect()
+    }
+
+    // Find a material coordinate at a fraction of the projected arc length.
+    // In perspective this differs from averaging the two material indices.
+    pub fn split(&self, m: &Metrics, fraction: f64) -> f64 {
+        if let Some(view) = self.views.iter().find(|v| v.camera == m.camera) {
+            let mut remaining = m.longest_px * fraction;
+            for p in &view.probes {
+                if p.arc[0] + 1e-7 < m.arc[0] || p.arc[1] > m.arc[1] + 1e-7 {
+                    continue;
+                }
+                if remaining <= p.length {
+                    return p.arc[0] + (p.arc[1] - p.arc[0]) * remaining / p.length;
+                }
+                remaining -= p.length;
+            }
+        }
+        (m.arc[0] + m.arc[1]) * 0.5
     }
     pub fn clear(&mut self) {
         for v in &mut self.views {

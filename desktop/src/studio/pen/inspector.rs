@@ -615,7 +615,10 @@ impl Panel {
             for row in app.doc["emitters"].as_array().unwrap() {
                 count += usize::from(row["source"]["kind"] == KIND);
             }
-            if let Some(i) = selected {
+            if let Some(i) = selected
+                && i != app.selected
+                && !(self.risk_tracks() && self.screen.block_switch(app))
+            {
                 self.select(app, i);
             }
             if count == 0 {

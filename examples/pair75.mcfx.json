@@ -1,0 +1,489 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "continuity": "balanced",
+          "group": "wings",
+          "lend": 0.2,
+          "max_break_px": 90.0,
+          "priority": 85,
+          "profile": "repair",
+          "rules": [
+            {
+              "action": "essential",
+              "arc": [
+                0.68,
+                1.0
+              ]
+            }
+          ],
+          "spacing_px": 9.0
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "wing_left",
+      "label": "左翼",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.83
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 6,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.0,
+              -0.25,
+              0.0
+            ],
+            [
+              -0.93,
+              0.63,
+              0.16
+            ],
+            [
+              -1.86,
+              0.82,
+              0.25
+            ],
+            [
+              -2.56,
+              0.51,
+              0.18
+            ],
+            [
+              -3.35,
+              1.4,
+              0.02
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  1.0,
+                  0.94,
+                  0.74
+                ]
+              ],
+              [
+                0.53,
+                [
+                  1.0,
+                  0.092,
+                  0.038
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.64,
+                  0.12
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "左翼",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 3,
+              "value": [
+                0.0,
+                54.0,
+                -25.0
+              ]
+            },
+            {
+              "tick": 49,
+              "value": [
+                0.0,
+                11.0,
+                -5.0
+              ]
+            },
+            {
+              "tick": 80,
+              "value": [
+                0.0,
+                -41.0,
+                24.0
+              ]
+            },
+            {
+              "tick": 112,
+              "value": [
+                0.0,
+                -1.0,
+                -8.0
+              ]
+            },
+            {
+              "tick": 145,
+              "value": [
+                0.0,
+                43.0,
+                -28.0
+              ]
+            },
+            {
+              "tick": 193,
+              "value": [
+                0.0,
+                -31.0,
+                21.0
+              ]
+            },
+            {
+              "tick": 239,
+              "value": [
+                0.0,
+                0.0,
+                -3.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            0.0,
+            3.23,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "continuity": "balanced",
+          "group": "wings",
+          "lend": 0.2,
+          "max_break_px": 90.0,
+          "priority": 85,
+          "profile": "repair",
+          "rules": [
+            {
+              "action": "essential",
+              "arc": [
+                0.68,
+                1.0
+              ]
+            }
+          ],
+          "spacing_px": 9.0
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "wing_right",
+      "label": "右翼",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.83
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 6,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              -0.25,
+              0.0
+            ],
+            [
+              0.93,
+              0.63,
+              0.16
+            ],
+            [
+              1.86,
+              0.82,
+              0.25
+            ],
+            [
+              2.56,
+              0.51,
+              0.18
+            ],
+            [
+              3.35,
+              1.4,
+              0.02
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  1.0,
+                  0.94,
+                  0.74
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.05,
+                  0.86,
+                  0.87
+                ]
+              ],
+              [
+                1,
+                [
+                  0.09,
+                  0.39,
+                  0.58
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "右翼",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 3,
+              "value": [
+                0.0,
+                -54.0,
+                25.0
+              ]
+            },
+            {
+              "tick": 49,
+              "value": [
+                0.0,
+                -11.0,
+                5.0
+              ]
+            },
+            {
+              "tick": 80,
+              "value": [
+                0.0,
+                41.0,
+                -24.0
+              ]
+            },
+            {
+              "tick": 112,
+              "value": [
+                0.0,
+                1.0,
+                8.0
+              ]
+            },
+            {
+              "tick": 145,
+              "value": [
+                0.0,
+                -43.0,
+                28.0
+              ]
+            },
+            {
+              "tick": 193,
+              "value": [
+                0.0,
+                31.0,
+                -21.0
+              ]
+            },
+            {
+              "tick": 239,
+              "value": [
+                0.0,
+                0.0,
+                3.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            0.0,
+            3.23,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "pair75",
+  "label": "双翼齐展",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

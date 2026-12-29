@@ -12,6 +12,8 @@ use crate::effect::{
 use anyhow::Result;
 use std::{collections::BTreeMap, sync::Arc};
 
+mod continuity;
+
 struct Track<'a> {
     id: usize,
     e: &'a EmitterIR,
@@ -44,7 +46,7 @@ impl Track<'_> {
     fn fixed(&self, t: usize, i: usize) -> bool {
         let sample = &self.samples[t];
         self.windows[t].1 == 0
-            || self.policy(t, self.marks[i].0).0 == Action::Protect
+            || self.policy(t, self.marks[i].0).0.locked()
             || sample.order[..sample.locked]
                 .iter()
                 .any(|&s| index(self.e, s) == i)
@@ -62,8 +64,8 @@ impl Track<'_> {
                 && r.arc[0] <= s
                 && s <= r.arc[1]
             {
-                if r.action == Action::Protect {
-                    return (Action::Protect, r.strength);
+                if r.action.locked() {
+                    return (r.action, r.strength);
                 }
                 choice = (r.action, r.strength);
             }
@@ -75,7 +77,8 @@ impl Track<'_> {
         let priority = f64::from(self.c.priority) / 50.;
         priority
             * match action {
-                Action::Protect => 0.,
+                Action::Protect | Action::Blank => 0.,
+                Action::Essential => 1. + 6. * a,
                 Action::Density => 1. + 2. * a,
                 Action::Thin => 1. - a,
                 Action::Retime => 1. + a * (1. + self.samples[time].frame.speed.min(1.) * 5.),
@@ -110,14 +113,17 @@ impl Track<'_> {
                 continue;
             }
             let arc = self.marks[i].0;
-            if self.policy(t, arc).0 == Action::Protect {
+            if self.policy(t, arc).0.locked() {
                 continue;
             }
             let dist = (arc - s).abs();
             let interpolate = self.c.profile == Profile::Repair
                 && rank >= sample.locked
                 && dist < closest
-                && !matches!(self.policy(t, s).0, Action::Protect | Action::Retime)
+                && !matches!(
+                    self.policy(t, s).0,
+                    Action::Protect | Action::Blank | Action::Retime
+                )
                 && pen.connects(s.min(arc), s.max(arc));
             if interpolate {
                 closest = dist;
@@ -165,7 +171,7 @@ impl Track<'_> {
                 let i = index(self.e, slot);
                 let Some(&dot) = b[t].get(&i) else { continue };
                 let s = self.marks[i].0;
-                if self.policy(t, s).0 == Action::Protect {
+                if self.policy(t, s).0.locked() {
                     continue;
                 }
                 let loss = footprint(fx, &mut self.rows, self.c, self.timing.forecast, t, dot, -2)
@@ -520,7 +526,7 @@ pub(in crate::effect::cadence) fn refine(
     let before = births(fx, &names)?;
     for (tr, b) in tracks.iter_mut().zip(&before) {
         tr.replay(fx, b);
-        tr.stats.frames = tr.rows.iter().map(Row::metrics).collect();
+        tr.stats.frames = Row::timeline(&tr.rows, fx.looping);
     }
 
     let cap = cap.min(report.after.peak);
@@ -556,8 +562,16 @@ pub(in crate::effect::cadence) fn refine(
         let mut gain = 0.;
         let mut blocked = vec![false; fx.duration as usize];
         let mut deltas = vec![];
+        let mut worse = false;
+        let mut timelines = vec![];
         for (tr, (b, a)) in tracks.iter_mut().zip(before.iter().zip(&after)) {
             tr.replay(&trial, a);
+            let timeline = Row::timeline(&tr.rows, fx.looping);
+            if tr.c.continuity != super::Continuity::Off {
+                worse |= continuity::cost(tr.c, &timeline)
+                    > continuity::cost(tr.c, &tr.stats.frames) + 1e-7;
+            }
+            timelines.push(timeline);
             let mut changes = vec![];
             for (t, (m, row)) in tr.stats.frames.iter().zip(&tr.rows).enumerate() {
                 let new = row.metrics();
@@ -583,17 +597,19 @@ pub(in crate::effect::cadence) fn refine(
                 && tracks[op.d.layer].c.priority == tracks[op.to].c.priority
         };
         if gain > 1e-7
+            && !worse
             && !blocked.contains(&true)
             && cost.alive <= ceiling
             && !swaps.iter().any(unfair)
         {
-            for tr in &mut tracks {
-                for (m, row) in tr.stats.frames.iter_mut().zip(&tr.rows) {
+            for (tr, timeline) in tracks.iter_mut().zip(timelines) {
+                for (m, row) in tr.stats.frames.iter_mut().zip(timeline) {
                     *m = super::Metrics {
                         before: m.before,
                         added: m.added,
                         removed: m.removed,
-                        ..row.metrics()
+                        original_px: m.original_px,
+                        ..row
                     };
                 }
             }
@@ -634,6 +650,113 @@ pub(in crate::effect::cadence) fn refine(
         if n == swaps.len() {
             // Stable demand ordering keeps the most urgent missing arcs.
             swaps.truncate(n / 2);
+        }
+    }
+    // The coverage pass can roll back individual transfers at admission time.
+    // Search the accepted plan, not the optimistic pre-admission forecast.
+    if tracks
+        .iter()
+        .any(|t| t.c.continuity != super::Continuity::Off)
+    {
+        if result.is_none() {
+            swaps.clear();
+            bake(fx, &mut tracks, &swaps);
+        }
+        let src = result.as_ref().unwrap_or(fx);
+        let current = births(src, &names)?;
+        let mut donors = vec![vec![]; fx.duration as usize];
+        let mut load: Vec<_> = src
+            .source_profile()
+            .unwrap()
+            .iter()
+            .map(|p| p.commands as usize)
+            .collect();
+        for (i, (tr, b)) in tracks.iter_mut().zip(&current).enumerate() {
+            tr.replay(src, b);
+            tr.donors(src, i, b, &mut donors);
+        }
+        for d in &mut donors {
+            d.sort_by(|a, b| a.loss.total_cmp(&b.loss));
+        }
+        let keep = swaps.len();
+        let snapshot: Vec<_> = tracks.iter().map(|tr| tr.stats.clone()).collect();
+        continuity::refine(src, &mut tracks, &donors, &mut load, cap, &mut swaps);
+        let mut accepted = false;
+        for round in 0..6 {
+            if swaps.len() <= keep {
+                break;
+            }
+            let mut plan = bake(fx, &mut tracks, &swaps);
+            plan.frozen = frozen.clone();
+            let Ok(trial) = Effect::evaluate(bytes, Some(&plan)) else {
+                break;
+            };
+            let cost = Budget::measure(&trial)?;
+            let ok = trial.counts.within_limits()
+                && cost.total == report.after.total
+                && cost.peak <= cap
+                && cost.alive <= ceiling;
+            if ok {
+                let after = births(&trial, &names)?;
+                let mut better = false;
+                let mut safe = true;
+                for (i, tr) in tracks.iter_mut().enumerate() {
+                    tr.replay(&trial, &after[i]);
+                    let timeline = Row::timeline(&tr.rows, fx.looping);
+                    let prev = &snapshot[i].frames;
+                    let delta = continuity::cost(tr.c, prev) - continuity::cost(tr.c, &timeline);
+                    let mut mean = 0.;
+                    let mut count = 0;
+                    better |= delta > 1e-7;
+                    safe &= delta >= -1e-7;
+                    for (t, (old, new)) in prev.iter().zip(timeline).enumerate() {
+                        let m = &tr.stats.frames[t];
+                        let b = &before[i][t];
+                        let a = &after[i][t];
+                        safe &= b.len() + m.added as usize == a.len() + m.removed as usize
+                            && !b
+                                .iter()
+                                .any(|(&j, d)| tr.fixed(t, j) && a.get(&j) != Some(d));
+                        if new.active {
+                            count += 1;
+                            mean += new.after - old.after;
+                            safe &= !new.vanished || old.vanished;
+                            safe &= new.longest_px <= old.longest_px.max(tr.c.max_break_px) + 1e-6;
+                        }
+                        tr.stats.frames[t] = super::Metrics {
+                            before: old.before,
+                            original_px: old.original_px,
+                            added: m.added,
+                            removed: m.removed,
+                            ..new
+                        };
+                    }
+                    safe &= mean <= f64::from(count) * 0.005 + 1e-7;
+                }
+                if safe && better {
+                    report.after = cost;
+                    result = Some(trial);
+                    warning = "";
+                    accepted = true;
+                    break;
+                }
+            }
+            // Retry the most severe problems first, retaining both sides of
+            // every transfer. Never remove an already accepted 0.74 transfer.
+            let n = swaps.len() - keep;
+            let count = match n {
+                0 | 1 => 0,
+                2 | 3 => n - 1,
+                _ if round >= 4 => 1,
+                _ if round >= 2 => 3,
+                _ => n.div_ceil(2),
+            };
+            swaps.truncate(keep + count);
+        }
+        if !accepted {
+            for (tr, saved) in tracks.iter_mut().zip(snapshot) {
+                tr.stats = saved;
+            }
         }
     }
     for tr in tracks {

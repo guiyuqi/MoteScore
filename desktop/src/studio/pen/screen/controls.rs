@@ -2,7 +2,9 @@ use super::*;
 use egui::{DragValue, Slider};
 use mcfx::effect::cadence::screen::standard_cameras;
 
-const TOOLS: [(Action, &str); 5] = [
+const TOOLS: [(Action, &str); 7] = [
+    (Action::Essential, "关键"),
+    (Action::Blank, "留白"),
     (Action::Auto, "自动"),
     (Action::Protect, "保护"),
     (Action::Density, "加密"),
@@ -13,9 +15,19 @@ const TOOLS: [(Action, &str); 5] = [
 fn tool_picker(ui: &mut Ui, tool: &mut Action, prefix: &str) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 2.;
+        ui.spacing_mut().button_padding.x = 4.;
         for (action, label) in TOOLS {
             hit(
-                ui.selectable_value(tool, action, label),
+                ui.selectable_value(tool, action, label)
+                    .on_hover_text(match action {
+                        Action::Essential => "优先维持这段轮廓。未开启连续性时将选用轮廓优先。",
+                        Action::Blank => "保留原排程，不往这里补点，也不计入缺口风险。",
+                        Action::Protect => "锁住原排程，继续检查这段的缺口。",
+                        Action::Density => "提高局部的补点优先级。",
+                        Action::Thin => "降低局部的补点优先级。",
+                        Action::Retime => "只调配出现时刻，不在弧段内插值。",
+                        Action::Auto => "按本层的默认策略调配。",
+                    }),
                 &format!("{prefix}{label}"),
             );
         }
@@ -121,6 +133,13 @@ impl Desk {
         ui.add_enabled_ui(self.trial.is_some(), |ui| {
             hit(ui.checkbox(&mut self.compare, "对照"), "补笔对照");
         });
+        if self.compare && self.trial.is_some() {
+            hit(
+                ui.checkbox(&mut self.wipe, "划屏")
+                    .on_hover_text("按住左键移动分界线。左侧原稿，右侧试算。取消划屏可继续框选。"),
+                "补笔划屏",
+            );
+        }
     }
 
     fn rules(&mut self, ui: &mut Ui, tick: u32, duration: u32) {
@@ -328,12 +347,21 @@ impl Desk {
         }
         let row = &app.doc["emitters"][self.layer];
         let original = cadence::read(row);
-        if let Some(t) = &self.trial {
-            ui.colored_label(MINT, &t.summary);
-        } else if !self.note.is_empty() {
+        if !self.note.is_empty() {
             ui.colored_label(GOLD, &self.note);
-        } else if original.screen.as_deref() != Some(&self.draft) || self.remove {
-            ui.colored_label(GOLD, "草稿待试算 · 切换图层将丢弃");
+        } else if let Some(t) = &self.trial {
+            ui.colored_label(MINT, &t.summary);
+        } else if self.pending(original.screen.as_deref()) {
+            ui.colored_label(
+                GOLD,
+                if self.in_guard() {
+                    "草稿待试算 · 应用或还原后可切层"
+                } else {
+                    "草稿待试算 · 切换图层将丢弃"
+                },
+            );
+        } else if original.screen.is_none() {
+            ui.small("选择机位和补笔方式后试算。");
         } else {
             ui.colored_label(MINT, "已应用 · 修改后可试算对照");
         }
@@ -341,12 +369,14 @@ impl Desk {
             self.trial.as_ref().map_or(&app.effect, |t| &t.effect),
             row["id"].as_str().unwrap(),
         );
-        if let Some(warning) = current.map(|s| &s.warning).filter(|s| !s.is_empty()) {
+        if (self.trial.is_some() || !self.pending(original.screen.as_deref()))
+            && let Some(warning) = current.map(|s| &s.warning).filter(|s| !s.is_empty())
+        {
             ui.colored_label(GOLD, warning);
         }
         if !self.remove
             && self.tab == Tab::Rules
-            && (self.trial.is_some() || original.screen.as_deref() == Some(&self.draft))
+            && (self.trial.is_some() || !self.pending(original.screen.as_deref()))
             && let Some(metric) = current.and_then(|s| s.frames.get(app.tick as usize))
             && metric.active
             && metric.longest_px > 0.
@@ -362,10 +392,11 @@ impl Desk {
             });
         }
         let before = (self.draft.clone(), self.alternate, self.remove);
+        let mut quick = None;
         ui.horizontal_wrapped(|ui| self.choose_camera(ui));
         ui.horizontal_wrapped(|ui| {
             if original.screen.is_some() {
-                hit(ui.checkbox(&mut self.remove, "关闭"), "关闭补笔");
+                hit(ui.checkbox(&mut self.remove, "关闭补笔"), "关闭补笔");
             }
             ui.add_enabled_ui(!self.remove, |ui| {
                 for (p, label) in [(Profile::Screen, "屏幕保真"), (Profile::Repair, "智能补笔")]
@@ -388,8 +419,11 @@ impl Desk {
                 ui.small("本层逐刻发射。启用隔刻会减少发射总量，可先试算。");
             }
             ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 3.;
+                ui.spacing_mut().button_padding.x = 6.;
                 for (tab, label) in [
                     (Tab::Rules, "局部"),
+                    (Tab::Guard, "连续"),
                     (Tab::Cameras, "镜头"),
                     (Tab::Budget, "预算"),
                     (Tab::Report, "检查"),
@@ -402,6 +436,9 @@ impl Desk {
             });
             match self.tab {
                 Tab::Rules => self.rules(ui, app.tick, duration),
+                Tab::Guard => {
+                    quick = self.diagnostics(app, ui, original.screen.as_deref());
+                }
                 Tab::Cameras => self.edit_camera(ui),
                 Tab::Budget => self.budget(ui),
                 Tab::Report => self.report(app, ui, original.screen.as_deref()),
@@ -409,6 +446,8 @@ impl Desk {
         }
         if before.0 != self.draft || before.1 != self.alternate || before.2 != self.remove {
             self.invalidate();
+        } else if let Some((action, arc)) = quick {
+            self.repair_arc(app, action, arc);
         }
     }
 }

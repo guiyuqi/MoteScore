@@ -37,7 +37,7 @@ pub(super) fn definitions(common: &V) -> Vec<V> {
     let variants = json!({"type":"array","minItems":1,"maxItems":VARIANTS,
        "items":{"type":"object","additionalProperties":false,"required":["name","action"],
        "properties":{"name":{"type":"string","minLength":1,"maxLength":64},
-         "action":{"type":"string","enum":["auto","density","protect","thin","retime"]},"strength":unit}}});
+         "action":{"type":"string","enum":["auto","density","protect","thin","retime","essential","blank"]},"strength":unit}}});
     vec![
         definition(
             "selection_read",
@@ -57,6 +57,22 @@ pub(super) fn definitions(common: &V) -> Vec<V> {
             "contour_analyze",
             "Inspect predicted motion and screen gaps, optionally at a tick. Pass one of id, proposal, document, draft. Each suggested selection targets an active gap; check it before stroke_repair.",
             source(json!({"tick":tick})),
+            &[],
+            false,
+        ),
+        definition(
+            "contour_optimize",
+            "Search up to six continuity alternatives on selected strokes with existing cadence.screen. Pass one of id, proposal, document or Studio draft. Keeps cameras, measurement settings, local rules and total budget fixed. Optional ticks are extra checkpoints, not an edit range. Returns a ranked shortlist of improving in-memory proposals or null recommendation. Inspect with candidate_render, cadence_preview and optionally observer_review. Does not save, build or launch Observer.",
+            source(json!({
+                "ticks":{"type":"array","items":tick,"minItems":1,"maxItems":8,"uniqueItems":true,
+                    "description":"Default: automatically select up to four high-risk ticks from the original."},
+                "max_trials":{"type":"integer","minimum":1,"maximum":VARIANTS,"default":5},
+                "target_px":{"type":"number","minimum":4,"maximum":2048,"description":"Maximum preferred continuous break, in 1280×720 reference pixels."},
+                "max_missing_ticks":{"type":"integer","minimum":1,"maximum":32},
+                "gap_tolerance":{"type":"number","minimum":0,"maximum":0.02,"default":0,
+                    "description":"Explicitly allow up to this absolute increase of estimated mean gap if a higher-priority risk improves. 0.005 means half a percentage point."},
+                "limits":common["limits"]
+            })),
             &[],
             false,
         ),
@@ -160,11 +176,11 @@ pub(super) fn append_rule(target: &mut V, selection: &V, edit: &Map<String, V>) 
     Ok(())
 }
 
-struct Selection<'a> {
-    ids: Vec<String>,
-    layers: Vec<&'a V>,
+pub(super) struct Selection<'a> {
+    pub(super) ids: Vec<String>,
+    pub(super) layers: Vec<&'a V>,
     tick: u32,
-    duration: u32,
+    pub(super) duration: u32,
 }
 
 impl<'a> Selection<'a> {
@@ -218,7 +234,7 @@ impl<'a> Selection<'a> {
         })
     }
 
-    fn settings(layer: &V) -> Result<Settings> {
+    pub(super) fn settings(layer: &V) -> Result<Settings> {
         let v = &layer["cadence"]["screen"];
         if v.is_null() {
             Ok(Settings::default())
@@ -336,7 +352,11 @@ impl Trials {
                     "policy":src.policy,"draft":src.studio.is_some()}),
                 )
             }
-            "stroke_repair" => self.audition(p, &s.repair(args)?, input),
+            "contour_optimize" => {
+                let (search, request) = super::optimize::Search::prepare(&s, args)?;
+                self.audition(p, &request, input, Some(search))
+            }
+            "stroke_repair" => self.audition(p, &s.repair(args)?, input, None),
             "viewport_capture" | "candidate_render" => render::draw(src, &bytes, &s, args),
             "contour_analyze" => {
                 let metrics = metrics::measure(p, src, &s.ids, Some(s.tick as usize))?;

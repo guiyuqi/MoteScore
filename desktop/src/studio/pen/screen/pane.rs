@@ -265,6 +265,8 @@ impl Desk {
                     Action::Thin => DIM,
                     Action::Density => Color32::LIGHT_BLUE,
                     Action::Retime => cadence::GHOST,
+                    Action::Essential => Color32::from_rgb(164, 243, 119),
+                    Action::Blank => Color32::from_rgb(91, 156, 255),
                 };
                 path.line(p, r.arc, if i == self.selected { 4. } else { 2. }, shade);
             }
@@ -389,7 +391,9 @@ impl Desk {
         if frame.width() < 60. || frame.height() < 48. {
             return Ok(());
         }
-        let (left, main) = panes(frame, self.compare && self.trial.is_some());
+        let compare = self.compare && self.trial.is_some();
+        let wipe = compare && self.wipe;
+        let (left, main) = panes(frame, compare && !wipe);
         #[cfg(test)]
         ui.ctx()
             .data_mut(|d| d.insert_temp(egui::Id::new(("assembly", "补笔画面")), main));
@@ -425,13 +429,84 @@ impl Desk {
         } else {
             (&app.effect, "原稿")
         };
+        if wipe {
+            // Hold the same framing at full resolution and only move the clip.
+            self.drag = None;
+            if r.hovered() || r.dragged() {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+            }
+            if (r.clicked() || r.dragged_by(egui::PointerButton::Primary))
+                && let Some(pos) = r.interact_pointer_pos()
+            {
+                app.running = false;
+                self.divide = ((pos.x - main.left()) / main.width()).clamp(0., 1.);
+            }
+            let cut = main.left() + self.divide * main.width();
+            let paint = ui.painter_at(main);
+            paint.rect_filled(main, 0., OCEAN);
+            let mut limited = false;
+            for (clip, fx, heat) in [
+                (
+                    Rect::from_min_max(main.left_top(), Pos2::new(cut, main.bottom())),
+                    &app.effect,
+                    false,
+                ),
+                (
+                    Rect::from_min_max(Pos2::new(cut, main.top()), main.right_bottom()),
+                    effect,
+                    self.heat,
+                ),
+            ] {
+                let p = paint.with_clip_rect(clip);
+                let (_, truncated) = View { heat, ..view }.particles(&p, main, fx)?;
+                limited |= truncated;
+                if heat {
+                    let path = view.path(app, stroke, main)?;
+                    self.overlay(view, fx, &p, &path, stroke, true);
+                }
+            }
+            paint.vline(cut, main.y_range(), (1.5, Color32::WHITE));
+            paint.circle_filled(Pos2::new(cut, main.center().y), 4., Color32::WHITE);
+            let p = ui.painter_at(r.rect);
+            p.text(
+                main.left_top() - vec2(0., 4.),
+                Align2::LEFT_BOTTOM,
+                "原稿",
+                FontId::proportional(13.),
+                DIM,
+            );
+            p.text(
+                main.right_top() - vec2(0., 4.),
+                Align2::RIGHT_BOTTOM,
+                "试算",
+                FontId::proportional(13.),
+                MINT,
+            );
+            p.text(
+                main.left_bottom() + vec2(0., 5.),
+                Align2::LEFT_TOP,
+                format!(
+                    "{} · 第 {} 刻 · 左拖划屏{}",
+                    view.lens.name,
+                    view.tick,
+                    if limited { " · 已限预览" } else { "" }
+                ),
+                FontId::proportional(12.),
+                if limited { GOLD } else { DIM },
+            );
+            return Ok(());
+        }
         view.scene(ui, main, effect, label)?;
         let path = view.path(app, stroke, main)?;
-        let measured = self.trial.is_some() || rhythm.screen.as_deref() == Some(&self.draft);
+        let measured = !self.remove
+            && (self.trial.is_some()
+                || (!self.alternate && rhythm.screen.as_deref() == Some(&self.draft)));
         let p = ui.painter_at(main);
         self.overlay(view, effect, &p, &path, stroke, measured && !orbiting);
         let tip = if self.tab == Tab::Cameras {
             "右拖转动起始机位 · 滚轮调视角"
+        } else if self.in_guard() && self.heat {
+            "橙红标记最长断线 · 绿色关键 · 蓝色留白"
         } else if self.heat {
             "左拖框选 · 橙红标记最长缺口"
         } else {

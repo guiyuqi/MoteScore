@@ -22,6 +22,33 @@ pub enum Action {
     Density,
     Thin,
     Retime,
+    Essential,
+    Blank,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Continuity {
+    #[default]
+    Off,
+    Balanced,
+    Contour,
+    Expressive,
+}
+fn is_off(v: &Continuity) -> bool {
+    *v == Continuity::Off
+}
+fn default_break(v: &f64) -> bool {
+    *v == 120.
+}
+fn default_missing(v: &u32) -> bool {
+    *v == 2
+}
+
+impl Action {
+    pub(super) fn locked(self) -> bool {
+        matches!(self, Self::Protect | Self::Blank)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -49,6 +76,12 @@ impl Default for Rule {
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {
     pub profile: Profile,
+    #[serde(skip_serializing_if = "is_off")]
+    pub continuity: Continuity,
+    #[serde(skip_serializing_if = "default_break")]
+    pub max_break_px: f64,
+    #[serde(skip_serializing_if = "default_missing")]
+    pub max_missing_ticks: u32,
     pub spacing_px: f64,
     pub gap_px: f64,
     pub radius_px: f64,
@@ -63,6 +96,9 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             profile: Profile::Screen,
+            continuity: Continuity::Off,
+            max_break_px: 120.,
+            max_missing_ticks: 2,
             spacing_px: 10.,
             gap_px: 18.,
             radius_px: 6.,
@@ -77,6 +113,11 @@ impl Default for Settings {
 }
 impl Settings {
     pub(super) fn validate(&self, duration: u32) -> Result<()> {
+        ensure!(
+            (4.0..=2048.).contains(&self.max_break_px)
+                && (1..=32).contains(&self.max_missing_ticks),
+            "连续性目标支持 4–2048 像素与 1–32 刻"
+        );
         ensure!(
             (1.0..=128.).contains(&self.spacing_px)
                 && (1.0..=160.).contains(&self.gap_px)
@@ -127,6 +168,9 @@ pub struct Metrics {
     pub before: f64,
     pub after: f64,
     pub longest_px: f64,
+    pub original_px: f64,
+    pub missing_ticks: u32,
+    pub vanished: bool,
     pub camera: usize,
     pub arc: [f64; 2],
     pub added: u32,
