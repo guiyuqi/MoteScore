@@ -1751,6 +1751,36 @@
         }}
       }
     },
+    "penBind": {
+      "type":"object","additionalProperties":false,"required":["parent"],
+      "properties":{
+        "parent":{"type":"string","minLength":1},
+        "master":{"type":"string","minLength":1},
+        "arc":{"$ref":"#/$defs/visionWeight"},
+        "offset":{"$ref":"#/$defs/vec3"},
+        "tangent":{"type":"boolean"},
+        "angle":{"type":"number","minimum":-3600,"maximum":3600},
+        "scale":{"type":"number","minimum":0.01,"maximum":20},
+        "release":{"type":"integer","minimum":0,"maximum":71999},
+        "inherit":{"type":"number","minimum":0,"maximum":2},
+        "spin":{"type":"number","minimum":-360,"maximum":360},
+        "gravity":{"$ref":"#/$defs/vec3"}
+      }
+    },
+    "penFlex": {
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "pin":{"type":"number","minimum":0,"maximum":0.95},
+        "weight":{"$ref":"#/$defs/visionWeight"},
+        "length":{"$ref":"#/$defs/visionWeight"},
+        "delay":{"type":"integer","minimum":0,"maximum":120},
+        "rebound":{"$ref":"#/$defs/visionWeight"},
+        "keys":{"type":"array","maxItems":512,"items":{
+          "type":"object","additionalProperties":false,"required":["tick","delta"],
+          "properties":{"tick":{"type":"integer","minimum":0,"maximum":71999},"delta":{"$ref":"#/$defs/vec3"}}
+        }}
+      }
+    },
     "inkStroke": {
       "type":"object","additionalProperties":false,"required":["points"],
       "if":{"properties":{"closed":{"const":true}},"required":["closed"]},
@@ -1764,6 +1794,8 @@
         "normal":{"$ref":"#/$defs/vec3","default":[0,0,1]},
         "style":{"$ref":"#/$defs/penStyle"},
         "temporal":{"$ref":"#/$defs/penTemporal"},
+        "flex":{"$ref":"#/$defs/penFlex"},
+        "bind":{"$ref":"#/$defs/penBind"},
         "write":{
           "type":"object","additionalProperties":false,
           "properties":{

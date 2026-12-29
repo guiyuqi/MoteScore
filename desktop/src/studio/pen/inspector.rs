@@ -13,7 +13,7 @@ fn axis(ui: &mut Ui, label: &str, axis: &mut f64, bounds: RangeInclusive<f64>) {
     );
 }
 
-fn scalar(ui: &mut Ui, name: &str, value: &mut f64, range: RangeInclusive<f64>) {
+pub(super) fn scalar(ui: &mut Ui, name: &str, value: &mut f64, range: RangeInclusive<f64>) {
     hit(
         ui.add(
             Slider::new(value, range)
@@ -560,7 +560,7 @@ fn color_graph(ui: &mut Ui, keys: &mut Vec<(f64, Point)>, key: &mut usize) {
         });
     }
 }
-fn style(panel: &mut Panel, ui: &mut Ui, s: &mut Style) {
+fn style(panel: &mut Panel, ui: &mut Ui, s: &mut Style, linked: bool) {
     ui.horizontal(|ui| {
         for (i, name) in ["宽度", "颗粒", "密度", "颜色"].into_iter().enumerate() {
             if hit(
@@ -573,6 +573,9 @@ fn style(panel: &mut Panel, ui: &mut Ui, s: &mut Style) {
     });
     ui.small("横轴为沿笔触的行程。点空白处加键，拖动修改。");
     ui.push_id(("pen_curve", panel.curve), |ui| match panel.curve {
+        0 if linked => {
+            ui.small("笔宽与母版同步。在「关联」中编辑母版或转为独立笔形。");
+        }
         0 => profile(ui, &mut s.width, &mut panel.key, 0., 32., 0.5),
         1 => profile(ui, &mut s.grain, &mut panel.key, 0.05, 8., 2.),
         2 => profile(ui, &mut s.density, &mut panel.key, 0., 1., 1.),
@@ -637,9 +640,19 @@ impl Panel {
             return;
         };
         let old = s.clone();
+        let linked = s.bind.as_ref().is_some_and(|b| b.master.is_some());
         match self.page {
+            Page::Link => {
+                if links::inspect(self, app, ui, &mut s, duration) {
+                    return;
+                }
+            }
+            Page::Shape if s.bind.as_ref().is_some_and(|b| b.master.is_some()) => {
+                ui.label("此笔形随母版更新。在「关联」中编辑母版或转为独立笔形。");
+                return;
+            }
             Page::Shape => shape(self, app, ui, &mut s),
-            Page::Style => style(self, ui, &mut s.style),
+            Page::Style => style(self, ui, &mut s.style, linked),
             Page::Write => write(self, app, ui, &mut s, duration),
             Page::Temporal => temporal::inspect(self, app, ui, &mut s),
             Page::Screen => {
@@ -680,7 +693,7 @@ impl Panel {
         if !ui.ctx().wants_keyboard_input() && self.gesture.is_none() {
             let shrink = ui.input(|i| i.key_pressed(Key::OpenBracket));
             let grow = ui.input(|i| i.key_pressed(Key::CloseBracket));
-            if shrink || grow {
+            if !linked && (shrink || grow) {
                 let max = s.style.width.iter().map(|k| k.1).fold(0., f64::max);
                 let width = if shrink {
                     (max / 1.2 - 0.01).max(0.)
@@ -727,6 +740,11 @@ pub(super) fn update_settings(settings: &mut Value, old: &Stroke, new: &Stroke) 
     for (field, value) in after.as_object().unwrap() {
         if before[field] != *value {
             settings[field] = value.clone();
+        }
+    }
+    for key in ["flex", "bind"] {
+        if before.get(key).is_some() && after.get(key).is_none() {
+            settings.as_object_mut().unwrap().remove(key);
         }
     }
     if old.temporal != new.temporal && after.get("temporal").is_none() {

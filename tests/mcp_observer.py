@@ -243,5 +243,153 @@ class Replay(unittest.TestCase):
         self.assertEqual(frame["arcs"]["tail_high"]["longestPx"], 23.7462)
 
 
+class FocusedReplay(unittest.TestCase):
+    def test_partial_grid_requires_every_requested_view_without_recommending_edits(self):
+        plan, items, frames, runs = scene()
+        for views in ([], ["front", "front"], ["outside"], "front"):
+            with self.assertRaises(ValueError):
+                receipts.cameras(dict(views=views))
+        with self.assertRaises(ValueError):
+            receipts.cameras(dict(views=["detail"], passes=72))
+        plan.update(views=["detail"], passes=18)
+        with self.assertRaises(ValueError):
+            receipts.rank(plan, items, frames, runs)
+        frames = [r for r in frames if r["view"] == "detail"]
+        runs = [r for r in runs if r["view"] == "detail"]
+        output = receipts.rank(plan, items, frames, runs)
+        self.assertEqual(output["scope"], "local")
+        self.assertIn("partial_views", output["variants"]["B"]["blocked"])
+        self.assertIsNone(output["recommended"])
+        self.assertEqual((output["frames"], output["live_runs"]), (27, 9))
+        with self.assertRaises(ValueError):
+            receipts.rank(plan, items, frames, runs[:-1])
+
+    def test_retest_worker_preserves_approved_scope_and_progress(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plan = dict(views=["detail"], passes=18, slow=[2], fast=[8, 9], critical=[8],
+                        retest={}, revision=None, deployment="auto", policy={}, plan_sha256="s")
+            checksum = bridge.save(root/"snapshot.json", plan)
+            bridge.save(root/"status.json", dict(phase="queued", completed=0, passes=18, archives={}))
+            order = []
+
+            def inspect(folder, group, packs, shots, views, deployment):
+                progress = bridge.read(folder/"status.json")
+                self.assertEqual(progress["completed"], 6 * len(order))
+                self.assertEqual(shots, [1, 2, 8, 9])
+                self.assertEqual(views, ["detail"])
+                self.assertEqual(deployment, "auto")
+                order.append("".join(packs))
+                return Path(group)
+
+            with patch.object(bridge, "staged_packs", return_value=(list("ABC"), [])), \
+                 patch.object(bridge, "profile", side_effect=inspect), \
+                 patch.object(bridge, "evaluate", return_value=dict(recommended=None, runs=[])):
+                bridge.worker(root, Path("unused"), checksum)
+            self.assertEqual(order, ["ABC", "BCA", "CAB"])
+            state = bridge.read(root/"status.json")
+            self.assertEqual(state["phase"], "complete")
+            self.assertEqual(state["completed"], state["passes"])
+
+    def test_only_changed_outputs_prompt_retests(self):
+        plan, items, frames, runs = scene()
+        for row in frames:
+            if row["id"] == "C" and row["tick"] == 4 and row["view"] == "front":
+                row["arcs"]["line"]["longestPx"] += 18
+        for item in items:
+            item["commands"] = ["same"] * 6
+        items[2]["commands"][5] = "later"
+        self.assertEqual(receipts.rank(plan, items, frames, runs)["retests"], [])
+        items[2]["commands"][4] = "start"
+        pick, = receipts.rank(plan, items, frames, runs)["retests"]
+        self.assertEqual((pick["view"], pick["tick"], pick["layer"]), ("front", 4, "line"))
+        self.assertEqual(pick["paired_px"], [18]*3)
+        self.assertEqual(pick["baseline_range_px"], 0)
+
+    def test_window_never_interpolates_missing_original_frames(self):
+        segments = dict(slow=[5, 10], fast=[16, 18, 19, 20, 21, 22, 23])
+        self.assertEqual(receipts.retest_window(segments, 18),
+                         dict(critical=[18, 19, 20], slow=[10], fast=[18, 19, 20]))
+        self.assertEqual(receipts.retest_window(segments, 20)["critical"], [18, 19, 20, 21, 22])
+        for t in (1, 17, 19.0, True):
+            with self.assertRaises(ValueError):
+                receipts.retest_window(segments, t)
+
+    def test_no_external_paths_and_no_indirect_consent(self):
+        proxy = bridge.Bridge(None, SimpleNamespace(allow_capture=False, project=Path.cwd()))
+        self.assertIn("observer_retest", proxy.extra)
+        for args in (dict(job="../../outside"), dict(study="kite75", job="a"*24), dict(study="kite75", view="front"),
+                     dict(study="kite75", path="pack.zip"), dict(study="kite75", approve=True)):
+            with self.assertRaises(ValueError):
+                proxy.local("observer_retest", args)
+
+    def test_job_approval_binds_history_and_camera(self):
+        plan, items, frames, runs = scene()
+        result = dict(receipts.rank(plan, items, frames, runs), plan_sha256="s")
+        ref = dict(frames=frames, packets=[[0]*6]*3, policy={}, compiler="0.77.0", duration=6,
+                   settings={}, deployment="reload", lines={str(t): {} for t in (3, 4, 5)})
+        with TemporaryDirectory() as tmp, patch.object(bridge, "HOME", Path(tmp)):
+            project = Path.cwd()
+            prior = bridge.locate(project, "a"*24)
+            prior.mkdir(parents=True)
+            bridge.save(prior/"status.json",
+                        dict(phase="complete", plan_sha256="s",
+                             result_sha256=bridge.save(prior/"result.json", result),
+                             reference_sha256=bridge.save(prior/"reference.json", ref)))
+            proxy = bridge.Bridge(None, SimpleNamespace(allow_capture=True, project=project, compiler="mcfx"))
+            args = dict(job=prior.name, view="detail", tick=5)
+            view = proxy.local("observer_retest", args)
+            self.assertNotIn("lines", view)
+            self.assertNotIn("packets", view)
+            self.assertEqual(view["passes"], 18)
+            consent = dict(plan_sha256=view["plan_sha256"], approve=True)
+            with patch.object(bridge, "enqueue") as submit:
+                other = proxy.local("observer_retest", dict(args, view="side"))
+                with self.assertRaises(ValueError):
+                    proxy.local("observer_enqueue", consent)
+                consent.update(plan_sha256=other["plan_sha256"])
+                bridge.save(prior/"reference.json", dict(ref, duration=7))
+                with self.assertRaisesRegex(ValueError, "摘要不同"):
+                    proxy.local("observer_enqueue", consent)
+                submit.assert_not_called()
+                bridge.save(prior/"reference.json", ref)
+                submit.return_value = dict(job="b"*24)
+                proxy.local("observer_enqueue", consent)
+                with self.assertRaises(ValueError):
+                    proxy.local("observer_enqueue", consent)
+                submit.assert_called_once()
+                self.assertEqual(submit.call_args.args[2]["views"], ["side"])
+
+    @unittest.skipUnless((receipts.ROOT/"dist/studies/willow76/rush/profile.zip").is_file(),
+                         "需本地 willow76 实测档案")
+    def test_willow76_replay_uses_original_packs_and_real_local_pixels(self):
+        plan = bridge.retest_plan(Path.cwd(), dict(study="willow76", view="detail", tick=257))
+        self.assertEqual(plan["critical"], [255, 256, 257, 258])
+        self.assertEqual(plan["slow"], [245])
+        prior = plan["retest"]["previous"]
+        self.assertEqual([round(x["checkpoints"]["257"]["contours"]["detail.tail_high"]["longest_px"], 2)
+                          for x in prior.values()], [108.91, 111.36, 115.12])
+        # Decode just the matching shots from the real archives, without
+        # relabelling them as new captures or writing to the original files.
+        with TemporaryDirectory() as tmp:
+            paths, items = bridge.staged_packs(Path(tmp), plan)
+            self.assertEqual([receipts.digest(p.read_bytes()) for p in paths],
+                             [i["sha256"] for i in items])
+            rows = []
+            for i, group in enumerate(receipts.GROUPS):
+                folder = receipts.ROOT/"dist/studies/willow76"/group
+                with ZipFile(folder/"profile.zip") as z:
+                    for slot, item in zip("ABC", receipts.roll(items, i)):
+                        prefix = f"{slot}/detail/exact/"
+                        shots = {t: z.read(prefix+f"{t:04}.png") for t in [1, *plan["slow"], *plan["fast"]]}
+                        camera = json.loads(z.read(prefix+"camera.json"))
+                        for sample in receipts.measure(shots, camera, plan["lines"]):
+                            rows.append(dict(group=group, view="detail", id=item["key"], **sample))
+            self.assertEqual(prior, receipts.subset_metrics(plan, items, rows))
+            with patch.object(bridge, "study_pack", return_value=paths[1]):
+                with self.assertRaisesRegex(ValueError, "原始实测包已变化"):
+                    bridge.staged_packs(Path(tmp), plan)
+
+
 if __name__ == "__main__":
     unittest.main()

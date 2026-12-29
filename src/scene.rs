@@ -240,6 +240,7 @@ impl Clip {
         }
         if p.active() {
             let mut ids = p.select(&sites, b);
+            s.effect.protect_branches(&sites, t, &mut ids);
             quality::retain(&mut sites, &ids);
             if let Some(out) = indices {
                 if density < 1. {

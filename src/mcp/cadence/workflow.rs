@@ -113,7 +113,7 @@ pub(super) fn definitions(common: &V) -> Vec<V> {
         ),
         definition(
             "observer_plan",
-            "Plan a non-looping Observer A/B/C trial for 1–4 fully written strokes. Use id, document or Studio draft. Provide two proposals or omit them to try even and joint. Pick 1–31 slow and fast ticks in total, each after the empty background at tick 1, and a critical subset. Read only. No capture or project edits.",
+            "Plan a non-looping Observer A/B/C trial for 1–4 fully written strokes. Use id, document or Studio draft. Provide two proposals or omit them to try other balance modes (even, joint, off). Pick 1–31 slow and fast ticks in total, each after the empty background at tick 1, and a critical subset. Optional views restrict the trial to specific cameras (18 passes each). Partial coverage cannot recommend a global winner. Read only. No capture or project edits.",
             base(
                 &["draft", "document", "id", "revision", "emitters"],
                 json!({
@@ -121,6 +121,8 @@ pub(super) fn definitions(common: &V) -> Vec<V> {
                     "slow":{"type":"array","minItems":1,"maxItems":30,"uniqueItems":true,"items":tick},
                     "fast":{"type":"array","minItems":1,"maxItems":30,"uniqueItems":true,"items":tick},
                     "critical":{"type":"array","minItems":1,"maxItems":8,"uniqueItems":true,"items":tick},
+                    "views":{"type":"array","minItems":1,"maxItems":4,"uniqueItems":true,
+                        "items":{"type":"string","enum":["front","side","detail","top"]}},
                     "include_inputs":{"type":"boolean","description":"For the local capture bridge. Return resolved UTF-8 texts and shared 256-point reference curves."}
                 }),
             ),

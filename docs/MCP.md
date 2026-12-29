@@ -1,6 +1,42 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.76.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.77.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.77 按机位和时刻定向复测
+
+在 [Observer 桥接器](#只读复核和可选采集) 中先查已有实测。「点睛」三版的档案位于 0.76 风柳组，含同包、同镜头、三次换序的原始记录。以下两步只读，默认不启动客户端。
+
+```json
+{"name":"observer_compare","arguments":{"study":"willow76"}}
+```
+
+`retests` 最多列出四处值得复查的局部变化。逐笔、逐机位对照原稿，每个已测的刻都参与检查，排除已知同指令前缀。优先检查整笔消失增加、最长断口超出容差和预先选定的关键刻，同机位不重复列出重叠窗口。`paired_px` 是三轮中各自相对原稿的断口增量，`baseline_range_px` 为原稿同处极差，`gap_change` 为这条笔触 255 个区间的缺失率变化。单次增加可能来自随机寿命。选择复查位置时，建议同时看变化幅度和有几轮都变差。
+
+例如上轮第 251 刻未列入预先选定的关键刻。「行笔」下尾在正面三轮分别多出 10.17、12.87、17.88 像素断口。可先复测此处，也可手动指定一直关注的第 257 刻近景。
+
+```json
+{"name":"observer_retest","arguments":{"study":"willow76","view":"detail","tick":257}}
+```
+
+- `study` 可选 `willow76` 或 `kite75`。对新完成的桥接器任务，用 `job` 代替 `study`。首次任务须由 0.77 及以上版本的桥接器采集，任务目录应保留原包、实测回执和 `reference.json`。原始工程修改后仍可复查当时的包。
+- 成对省略 `view`、`tick` 可选择首条复测建议。手选必须来自同一份实测。窗口只使用相邻、已采的前后各两刻，遇到缺帧即停。快慢两段若只覆盖一段，再取另一段最近的一刻对照。上述例子会拍摄第 1 刻空场、245 刻慢段和 255–258 刻快段。
+- 核对 `evidence=retest_plan`、`views`、`critical`、`items[].sha256`、`retest.previous` 与 `passes`。获得作者对这份计划的批准后，可按下节用 `observer_enqueue` 提交 `plan_sha256`。桥接器使用原包和当时的参考线，检查包、时长、部署方式、原版机位、分辨率、帧率上限和垂直同步。保留三版、三次换序与逐刻和实时两种模式。单镜头共 18 轮，每轮仍从第 0 刻播完全部动作和 80 刻尾段，以保留余辉和事件历史。
+- 完成后用 `observer_compare` 复核新任务。`retest.delta` 是各版此次相对上次同包同机位、相同采样刻的变化，`variants` 则是本次各版之间的比较。首测告警继续留在原档案，`retest.prior_alerts` 为上次带告警的轮数。局部报告标注 `scope=local` 和 `partial_views`，`recommended` 总为 `null`，不会覆盖原有的全机位候选回执。提交原稿前请另测四个机位。
+
+### 只查看新稿的一两处
+
+新动作或新补笔方案可在内置 `observer_plan` 中指定 `views`，可选 `front`、`side`、`detail`、`top`，每个机位 18 轮。省略时保留四个机位。挂接实例按实际母版解析后的曲线计算参考点。三版共用同一条参考线，适合比较同一造型的采样策略。风柳 0.77 三版各有不同形变，请分别选取同一版内的采样策略，避免把叶尖的位置变化算成断线。比如检查「一枝三叶」的第二片叶子。
+
+```json
+{"name":"observer_plan","arguments":{"id":"trio77","emitters":["second"],"views":["detail"],"slow":[80],"fast":[95,96,97],"critical":[96]}}
+```
+
+从源码引擎目录运行下面的只读检查，替换为你的工程路径。第一条复核封存实机图。第二条经 stdio 返回计划，使用工作区发行编译器，或另加 `--compiler` 指向当前的 mcfx。测试脚本默认没有采集权限。仅在明确批准后，可给第二条命令追加 `--approve-plan` 与预览过的完整摘要。查询时使用同一工程路径，将 `--study` 及其后参数改成 `--job` 和返回的任务编号。
+
+```sh
+python3 -B tests/mcp_observer.py FocusedReplay
+python3 -B tests/mcp_retest.py --project /path/to/project --study willow76 --view detail --tick 257
+```
 
 ## 0.76 用实机画面比较三版笔触
 
@@ -19,7 +55,7 @@ MCFX 0.76.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 }
 ```
 
-- A 是当前原稿。省略 `proposals` 时，B、C 分别试用 `cadence.screen.balance` 的 `even` 和 `joint`，保留其他设置。也可传两个来自 `contour_optimize` 或 `cadence_compare` 的候选令牌。要求两者直接来自同一原稿，沿用选中图层和测量条件，源与近景的粒子总量及单刻峰值均不增加。
+- A 是当前原稿。省略 `proposals` 时，B、C 按 `even`、`joint`、`off` 的顺序挑选与原稿不同的前两种 `cadence.screen.balance`，保留其他设置。也可传两个来自 `contour_optimize` 或 `cadence_compare` 的候选令牌。要求两者直接来自同一原稿，沿用选中图层和测量条件，源与近景的粒子总量及单刻峰值均不增加。
 - `slow`、`fast` 各至少选一刻，两组互不重叠，合计最多 31 刻。另留第 1 刻作空场。给 `critical` 选 1 至 8 个已列入快慢段的刻。每次选 1 至 4 条已启用屏幕分析的笔触，测量时应已写完且仍在显示。作品须非循环，最长 600 刻，第 0、1 刻均无发射。桥接器的单版上限为 10 万条粒子命令、15 万个粒子请求，单刻上限分别为 512 和 768。
 - 返回 `evidence=offline_plan`、三份输入摘要、预算、`proposals` 和 `plan_sha256`。可用 `candidate_render` 和 `cadence_preview` 看 B、C 的关键刻。计划不会启动游戏。仅桥接器取数据时需要 `include_inputs=true`，该选项返回完整解析后源文、逐刻预算和每条笔触的 256 个参考点。
 
@@ -33,8 +69,8 @@ python3 -B mc-tools/particle-engine/observer_optimize.py --project /path/to/proj
 
 1. 复核本地已完成的实测可调用 `observer_compare`，参数为 `{"study":"willow76"}` 或 `{"study":"kite75"}`。也可以在引擎目录直接执行 `python3 -B observer_receipts.py willow76`。需有对应的 `docs/playback-*.json`、`dist/studies` 原始回执和实测 ZIP。桥接器会复核报告、实测包、源文件、关键帧原图及收包回执的摘要，再读取报告里已测得的像素计数。复核旧版时若保留了 `pulse751/pulse.json`，还会逐轮核对快慢段基线。
 2. 需要重新采集时，先准备 1.21.8 原版专用 Observer、隔离预览服和 Python 的 NumPy、SciPy、Pillow，启动桥接器时加 `--allow-capture`。展示计划和预计占用后，只有用户明确同意该计划才可调用 `observer_enqueue`，参数为 `{"plan_sha256":"上一步返回的摘要","approve":true}`。它只接受本会话最近一次成功生成的计划，重新检查修订并且只提交一次。桥接器不接受外部命令、ZIP、文件路径或自选服务器地址，始终关闭工程写权限。
-3. 任务返回 `job`。调用 `observer_status` 时传 `{"job":"返回的任务编号"}`，建议每分钟至多查一次。工作区同时只跑一个任务。桥接器在后台编译三份临时数据包，使用独立预览服并由 Observer 负责部署和恢复。按 ABC、BCA、CAB 轮换顺序，在正面、侧面、近景和俯视各做一次逐刻截图与一次实时播放，共 72 次。工作记录在 `mc-tools/.research/observer-optimization`，原始采集由 `particle-preview-1.21.8/profiles` 保存。状态中的 `archives` 列出完成的批次。任务失败保留日志，不自动重拍。
-4. 状态为 `complete` 后用相同的 `job` 调用 `observer_compare`。新任务从逐刻 PNG 与对应机位空场的差异重算覆盖，使用 6 像素邻域和每笔 255 个有序区间。还会核对近景逐刻实收包数、总量和峰值。若启用了距离剔除，需确保四个机位都落在近景范围内。候选仍在原会话时，实测回执自动接入 `observer_review`，可用 `candidate_compare` 查看。工程修订或预算已变化时旧结果不再推荐，草稿需回原窗口复核。任何结果都不自动应用或发布。
+3. 任务返回 `job`。调用 `observer_status` 时传 `{"job":"返回的任务编号"}`，建议每分钟至多查一次。工作区同时只跑一个任务。桥接器在后台编译三份临时数据包，使用独立预览服并由 Observer 负责部署和恢复。按 ABC、BCA、CAB 轮换顺序，每版在所选机位各做一次逐刻截图与一次实时播放，默认四机位共 72 次。工作记录在 `mc-tools/.research/observer-optimization`，原始采集由 `particle-preview-1.21.8/profiles` 保存。状态中的 `archives` 列出完成的批次。任务失败保留日志，不自动重拍。
+4. 状态为 `complete` 后用相同的 `job` 调用 `observer_compare`。新任务从逐刻 PNG 与对应机位空场的差异重算覆盖，使用 6 像素邻域和每笔 255 个有序区间。还会核对近景档逐刻实收包数、总量和峰值。若启用了距离剔除，需确保所选机位都落在近景范围内。四机位采集的候选仍在原会话时，实测回执自动接入 `observer_review`，可用 `candidate_compare` 查看。工程修订或预算已变化时旧结果不再推荐，草稿需回原窗口复核。任何结果都不自动应用或发布。
 
 ### 如何决定是否改稿
 

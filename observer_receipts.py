@@ -67,12 +67,23 @@ def pack_meta(path, item, plan):
     return item
 
 
+def cameras(plan):
+    """Never interpret a missing receipt as a request for a smaller trial."""
+    views = plan.get("views", VIEWS)
+    check(isinstance(views, (tuple, list)) and views and all(v in VIEWS for v in views)
+          and len(set(views)) == len(views), "请选择不重复的实验室机位")
+    check(plan.get("passes", 18 * len(views)) == 18 * len(views), "机位与实测轮数不匹配")
+    return views
+
+
 def verify_plan(plan, expected, packs):
-    check(plan["version"] == "1.21.8" and plan["views"] == list(VIEWS) and
+    check(plan["version"] == "1.21.8" and plan["views"] == list(cameras(expected)) and
           plan["runs"] == 1 and plan["length"] == expected["duration"] + 80 and
           plan["shots"] == sorted([1, *expected["slow"], *expected["fast"]]) and
           plan["lighting"] == "studio" and plan["aim"] == 3.15 and
-          not plan.get("renderer"), "需要同机位、同曝光、同长度的原版轮次")
+          not plan.get("renderer") and
+          plan.get("deployment") == expected.get("deployment", plan.get("deployment")),
+          "需要同机位、同曝光、同长度和部署方式的原版轮次")
     for row, item in zip(plan["packs"], packs, strict=True):
         ns = item["namespace"]
         check(row["id"] == item["id"] and row["sha256"] == item["sha256"] and
@@ -133,12 +144,13 @@ def projected(lines, camera):
         points = np.rint(line)
         check(points.shape == (256, 2) and np.isfinite(points).all() and
               ((points >= tp.RADIUS) & (points < [tp.WIDTH-tp.RADIUS, tp.HEIGHT-tp.RADIUS])).all(),
-              "笔触超出四机位公共测量范围，请调整构图或采样时刻")
+              "笔触超出指定机位公共测量范围，请调整构图或采样时刻")
     return curves
 
 
-def check_projection(lines):
-    for pos in CAMERAS:
+def check_projection(lines, views=VIEWS):
+    for view in views:
+        pos = CAMERAS[VIEWS.index(view)]
         camera = dict(zip(("x", "y", "z", "yaw", "pitch"), pos))
         for layers in lines.values():
             projected(layers, camera)
@@ -171,9 +183,10 @@ def capture(folder, plan, items, group, seen, precomputed):
         verify_plan(data, plan, items)
         state = read(folder / "checkpoint.json")
         check(state["plan"] == digest((folder / "plan.json").read_bytes()) and
-              len(state["passes"]) == 24 and state["timing"] and state["avoid_save"], "轮次未完整验收")
+              len(state["passes"]) == 6 * len(cameras(plan)) and state["timing"] and state["avoid_save"], "轮次未完整验收")
         for slot, item in zip("ABC", items, strict=True):
-            for view, pos in zip(VIEWS, CAMERAS, strict=True):
+            for view in cameras(plan):
+                pos = CAMERAS[VIEWS.index(view)]
                 key = dict(group=group, view=view, slot=slot, id=item["key"])
                 for mode, name in (("live", "live-1"), ("exact", "exact")):
                     prefix = f"{slot}/{view}/{name}"
@@ -188,6 +201,8 @@ def capture(folder, plan, items, group, seen, precomputed):
                     actual = tuple(cam[k] for k in ("x", "y", "z", "yaw", "pitch"))
                     check(actual == pos and cam["dimension"] == "minecraft:overworld", "机位偏移")
                     raw = json.loads(checked("raw.json"))
+                    check({k: raw[k] for k in ("width", "height", "maxFps", "particles", "vsync")}
+                          == state["settings"] == plan["settings"], "机位画质与原始采集不同")
                     token = raw["plan"]["id"]
                     check(token and token not in seen, "重复使用同一轮采集")
                     seen.add(token)
@@ -221,7 +236,7 @@ def summarize(rows, plan):
     for segment in ("slow", "fast", "critical"):
         samples = [r for r in rows if r["tick"] in plan[segment]]
         rounds = [metrics([r for r in samples if r["group"] == group]) for group in GROUPS]
-        by_view = {view: metrics([r for r in samples if r["view"] == view]) for view in VIEWS}
+        by_view = {view: metrics([r for r in samples if r["view"] == view]) for view in cameras(plan)}
         result[segment] = dict(**metrics(samples), rounds=rounds, by_view=by_view)
     result["checkpoints"] = {}
     for tick in plan["critical"]:
@@ -229,7 +244,7 @@ def summarize(rows, plan):
         # Compare the same stroke, camera and instant. An older worse gap on
         # a different stroke must not hide a new local break.
         local = {}
-        for view in VIEWS:
+        for view in cameras(plan):
             for layer in plan["emitters"]:
                 arcs = [r["arcs"][layer] for r in shots if r["view"] == view]
                 local[view + "." + layer] = dict(longest_px=max(a["longestPx"] for a in arcs),
@@ -265,7 +280,7 @@ def compare(before, after, plan, original, candidate):
             if (name not in controls and change < -max(noise, margin) and sum(d < 0 for d in diffs) >= 2 and
                     max(diffs) <= margin):
                 improvements.append(label)
-        for view in VIEWS:
+        for view in cameras(plan):
             av, bv = a["by_view"][view], b["by_view"][view]
             if (bv["vanished"] > av["vanished"] or bv["longest_px"] > av["longest_px"] + cap or
                     bv["gap"] > av["gap"] + .02):
@@ -281,10 +296,84 @@ def compare(before, after, plan, original, candidate):
     return dict(delta=delta, gains=improvements, blocked=blocked, first_change=first, control_segments=controls)
 
 
+def retest_window(segments, tick):
+    """Use observed neighbours only. Keep the nearest opposite-speed check separate."""
+    phases = ("slow", "fast")
+    ticks = set(segments["slow"] + segments["fast"])
+    check(type(tick) is int and tick in ticks, "定向复测需要原记录中的有效刻")
+    around = {tick}
+    for direction in (-1, 1):
+        for step in (1, 2):
+            t = tick + direction * step
+            if t not in ticks:
+                break
+            around.add(t)
+    return dict(critical=sorted(around),
+                **{phase: sorted(around.intersection(segments[phase])) or
+                   [min(segments[phase], key=lambda t: (abs(t-tick), t))] for phase in phases})
+
+
+def find_retests(plan, frames, variants, ids):
+    """Propose disjoint windows, without counting a matched command prefix as a loss."""
+    grid = {(r["view"], r["tick"], r["id"], r["group"]): r["arcs"] for r in frames}
+
+    def sample(view, t, key, layer):
+        arcs = [grid[view, t, key, group][layer] for group in GROUPS]
+        return ([a["longestPx"] for a in arcs], sum(a["missing"] == a["sites"] for a in arcs),
+                sum(a["missing"] for a in arcs) / (255 * len(arcs)))
+
+    losses = []
+    for view in cameras(plan):
+        for t in plan["slow"] + plan["fast"]:
+            for key in ids[1:]:
+                first = variants[key]["first_change"]
+                if first is None or (isinstance(first, int) and first > t):
+                    continue
+                for layer in plan["emitters"]:
+                    a, av, ag = sample(view, t, ids[0], layer)
+                    b, bv, bg = sample(view, t, key, layer)
+                    loss = round(max(b) - max(a), 4)
+                    count = sum(y > x for x, y in zip(a, b))
+                    noise = round(max(a) - min(a), 4)
+                    gap = round(bg - ag, 6)
+                    if bv <= av and loss <= 0 and gap <= .02:
+                        continue
+                    risk = (bv > av, loss > plan.get("max_loss_px", 12), t in plan["critical"],
+                            count >= 2 and loss > noise, loss, gap)
+                    row = dict(view=view, tick=t, layer=layer, candidate=key,
+                               lost_takes=bv-av, gap_change=gap, longest_change_px=loss,
+                               paired_worse=count, baseline_range_px=noise,
+                               paired_px=[round(y-x, 4) for x, y in zip(a, b)],
+                               passes=18, **retest_window(plan, t))
+                    losses.append((risk, row))
+    picks = []
+    for _, row in sorted(losses, key=lambda pair: pair[0], reverse=True):
+        if not any(row["view"] == pick["view"] and set(row["critical"]) & set(pick["critical"])
+                   for pick in picks):
+            picks.append(row)
+            if len(picks) == 4:
+                break
+    return picks
+
+
+def subset_metrics(plan, items, frames):
+    """Compare the same shots separately from the initial all-view ranking."""
+    views, ticks = cameras(plan), set(plan["slow"] + plan["fast"])
+    chosen = [r for r in frames if r["view"] in views and r["tick"] in ticks]
+    return {item["key"]: summarize([r for r in chosen if r["id"] == item["key"]], plan)
+            for item in items}
+
+
+def study_pack(name, slot):
+    key = STUDIES[name][0] + "_" + slot.lower()
+    legacy = ROOT / f"dist/studies/{name}/rush/legacy/{key}-1.21.8.zip"
+    return legacy if legacy.exists() else ROOT / f"dist/{key}-1.21.8.zip"
+
+
 def rank(plan, items, frames, runs, extra=()):
     ids = [item["key"] for item in items]
     ticks = plan["slow"] + plan["fast"]
-    expected = {(g, key, v) for g in GROUPS for key in ids for v in VIEWS}
+    expected = {(g, key, v) for g in GROUPS for key in ids for v in cameras(plan)}
     check(len(set(ids)) == 3 and len(set(ticks)) == len(ticks) and
           set(plan["critical"]) <= set(ticks) and all(plan[s] for s in ("slow", "fast", "critical")),
           "缺少版本或固定测量段")
@@ -296,7 +385,7 @@ def rank(plan, items, frames, runs, extra=()):
               set(row["arcs"]) == set(plan["emitters"]) and all(
                   a["sites"] == 255 and 0 <= a["missing"] <= 255 and
                   isfinite(a["longestPx"]) and a["longestPx"] >= 0 for a in row["arcs"].values()),
-              "笔触被裁切或测量无效，当前四机位无法完整比较")
+              "笔触被裁切或测量无效，当前机位无法完整比较")
     alerts = [r for r in [*runs, *extra] if r["stalls"] or r["client_incidents"]]
     inputs = {item["key"]: item for item in items}
     variants, eligible = {}, []
@@ -326,31 +415,59 @@ def rank(plan, items, frames, runs, extra=()):
                 variants[key]["blocked"].append("no_clear_leader")
     order = sorted(ids, key=lambda k: tuple(variants[k][s][m] for s, m in
                    (("critical", "vanished"), ("critical", "longest_px"), ("slow", "gap"), ("fast", "gap"))))
-    return dict(evidence="observer_vanilla", baseline=ids[0], recommended=winner,
+    limited = len(cameras(plan)) != len(VIEWS)
+    if limited:
+        for key in ids[1:]:
+            variants[key]["blocked"].append("partial_views")
+    return dict(evidence="observer_vanilla", baseline=ids[0], recommended=None if limited else winner,
+                scope="local" if limited else "all_views",
+                retests=find_retests(plan, frames, variants, ids),
                 visual_order=order, variants=variants, alerts=alerts, max_loss_px=plan.get("max_loss_px", 12),
                 inputs=[{k: v for k, v in r.items() if k not in ("commands", "packets")} for r in items],
                 segments={k: plan[k] for k in ("slow", "fast", "critical")}, emitters=plan["emitters"],
-                views=VIEWS, rounds=GROUPS, frames=len(frames), live_runs=len(runs)+len(extra),
-                note="按关键段消失、最长断口、慢快缺口排序。推荐还需通过分段、复测与停顿检查。"
+                views=cameras(plan), rounds=GROUPS, frames=len(frames), live_runs=len(runs)+len(extra),
+                note=("局部复测仅供诊断，不建议据此采纳整稿。" if limited else "") +
+                     "按关键段消失、最长断口、慢快缺口排序。推荐还需通过分段、复测与停顿检查。"
                      "三轮极差为经验噪声范围，不能证明统计显著性。遮挡、相邻笔迹和余辉均可能影响缺口。")
 
 
-def evaluate(plan, items, folders, precomputed=None, extra=()):
+def evaluate(plan, items, folders, precomputed=None, extra=(), *, reference=None):
     check(len({i["sha256"] for i in items}) == len({i["input_sha256"] for i in items}) == 3 and
           all(i["near"][k] <= items[0]["near"][k] for i in items for k in COSTS),
           "需要三份独立输入和构建，且不得增加峰值或总量")
     frames, runs, seen = [], [], set()
+    initial = folders[GROUPS[0]]
+    settings = read(initial / "checkpoint.json")["settings"]
+    deployment = read(initial / "plan.json")["deployment"]
+    check(deployment in ("auto", "reload"), "实测部署方式不受支持")
+    plan = dict({"settings": settings, "deployment": deployment}, **plan)
     for i, group in enumerate(GROUPS):
         for row in capture(folders[group], plan, roll(items, i), group, seen, precomputed):
             (frames if "tick" in row else runs).append(row)
     result = rank(plan, items, frames, runs, extra)
+    if reference is not None:
+        # Keep the reference geometry / original per-frame measurements private to the
+        # worker. Never retain a user document in a replay snapshot.
+        reference.update(frames=frames, packets=[i["packets"] for i in items], policy=plan["policy"],
+                         duration=plan["duration"], compiler=plan["compiler"], settings=settings,
+                         deployment=deployment)
+        if "lines" in plan:
+            reference["lines"] = plan["lines"]
+    if "retest" in plan:
+        result["retest"] = dict(plan["retest"], delta={})
+        for key, prior in plan["retest"]["previous"].items():
+            now = result["variants"][key]
+            result["retest"]["delta"][key] = {
+                segment: {metric: round(now[segment][metric] - prior[segment][metric], 6)
+                          for metric in ("gap", "longest_px", "vanished")}
+                for segment in ("slow", "fast", "critical")}
     result["pixels"] = "ledger_bound_gallery" if precomputed is not None else "decoded_exact_png"
     if precomputed is None:
         result["runs"] = runs
     return result
 
 
-def archived(name):
+def archived(name, *, reference=None):
     prefix, version = STUDIES[name]
     base = ROOT / "dist/studies" / name
     ledger = read(ROOT / f"docs/playback-{version}.json")
@@ -368,10 +485,7 @@ def archived(name):
     items, folders, extra = [], {g: base / g for g in GROUPS}, []
     for tag in "abc":
         key = f"{prefix}_{tag}"
-        filename = f"{key}-1.21.8.zip"
-        path = base / "rush/legacy" / filename
-        if not path.exists():
-            path = ROOT / "dist" / filename
+        path = study_pack(name, tag)
         if not items:
             with ZipFile(path) as z:
                 plan["policy"] = json.loads(z.read("mcfx-manifest.json"))["stats"]["deployment"]
@@ -395,7 +509,14 @@ def archived(name):
                               max_frame_ms=row["maxFrame"]))
     check(sorted(main) == sorted((k, g, v, 1) for k in ids for g in GROUPS for v in VIEWS),
           "播放记录主轮次不完整")
-    result = evaluate(plan, items, folders, table, extra)
+    if reference is not None:
+        import gzip
+        raw = gzip.decompress((ROOT / "examples/cloud71.centerlines.json.gz").read_bytes())
+        check(digest(raw) == gallery["pixels"]["method"]["centerlinesSha256"], "实测参考线与归档不同")
+        fish = json.loads(raw)["dian_c"]
+        plan["lines"] = {str(t): {r["id"]: r["points"] for r in fish[str(t)] if r["id"] in plan["emitters"]}
+                         for t in plan["slow"] + plan["fast"]}
+    result = evaluate(plan, items, folders, table, extra, reference=reference)
     measured = gallery.get("pulse")
     pulse = ROOT / "dist/studies/pulse751/pulse.json"
     if name == "kite75" and pulse.is_file():

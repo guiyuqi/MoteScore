@@ -13,10 +13,12 @@ import tempfile
 import zipfile
 import build_cache
 import release_cache
+import gallery_release
 
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT.parent
 CACHE = TOOLS / ".research"
+REED77 = ('reed77', 'sprig77', 'bend77', 'trio77', 'drift77', 'liu77_a', 'liu77_b', 'liu77_c')
 WILLOW76 = ('willow', 'twig76', 'slow76', 'turn76', 'lend76', 'liu_a', 'liu_b', 'liu_c')
 KITE75 = ('kite75', 'silk75', 'line75', 'pair75', 'blank75', 'fin_a', 'fin_b', 'fin_c')
 LEAP74 = ('yue74', 'yi74', 'line74', 'dash74', 'share74', 'fish_a', 'fish_b', 'fish_c')
@@ -37,7 +39,7 @@ BAMBOO = ("tingzhu", "yiqing", "slip_a", "slip_b", "slip_c", "edge62", "spin62",
 EAVES = ("yanyu", "yudi", "pond_a", "pond_b", "pond_c", "wall61", "slip61", "leaf61")
 CONTACT = ("dianbo", "yidi", "xy_a", "xy_b", "xy_c", "spark60", "rain60", "veil60")
 MIRROR = ("xianyue", "yuebai", "mz_a", "mz_b", "mingzhu", "lamp59", "stars59", "bird59")
-EXAMPLES = (*WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall", "petal", "petal_s", "wing", "airwing", "flora", "glow", "glint", "pollen", "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "line", "even", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo")
+EXAMPLES = (*REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall", "petal", "petal_s", "wing", "airwing", "flora", "glow", "glint", "pollen", "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "line", "even", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo")
 EXAMPLE = ROOT / "examples/ring.mcfx.json"
 ASTRAL_PATTERNS = ("dial", "plume", "facet")
 TWINS = {"twins": "fxtwins", "twins_shift": "fxshift", "twins_smart": "fxsmart"}
@@ -88,7 +90,7 @@ def archive_pack(pack):
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for p in sorted(pack.rglob("*")):
             if p.is_file():
-                if pack.name in (*(f"{id}-1.21.8" for id in (*WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR)), "huifeng-1.21.8","breeze-1.21.8","orbs_a-1.21.8","orbs_b-1.21.8","orbs-1.21.8","wind58-1.21.8","leaf58-1.21.8","pull58-1.21.8","yuyu-1.21.8","shuyu-1.21.8","beads_a-1.21.8","beads_b-1.21.8","beads-1.21.8","pop57-1.21.8","ember57-1.21.8","edge57-1.21.8","luoyu-1.21.8","yiling-1.21.8","tuzhu_a-1.21.8","tuzhu_b-1.21.8","tuzhu-1.21.8","liuyu-1.21.8","yihen-1.21.8","orb_a-1.21.8","orb_b-1.21.8","orb-1.21.8","luan-1.21.8","suling-1.21.8","whelp_a-1.21.8","whelp_b-1.21.8","whelp-1.21.8","crane-1.21.8","egret-1.21.8","glanceb-1.21.8","glance-1.21.8","coil-1.21.8","brush-1.21.8","tide_r-1.21.8","tide-1.21.8","dragon-1.21.8","inkline-1.21.8","carp_n-1.21.8","carp-1.21.8","petal-1.21.8", "petal_s-1.21.8","wing-1.21.8","airwing-1.21.8","flora-1.21.8","glow-1.21.8","glint-1.21.8","pollen-1.21.8","jin_p-1.21.8","bai_p-1.21.8","wake_p-1.21.8","jin-1.21.8","bai-1.21.8","wake-1.21.8","shoal-1.21.8","koi-1.21.8","nectar-1.21.8","starlet-1.21.8","eddy-1.21.8","aroma-1.21.8","rain-1.21.8","twinkle-1.21.8","scent-1.21.8","meteor-1.21.8","vesper-1.21.8","zephyr-1.21.8","ever-1.21.8","six-1.21.8","gleam-1.21.8","aster-1.21.8","bow-1.21.8","pearl-1.21.8","crown-1.21.8","lune-1.21.8","dew-1.21.8","tempo-1.21.8","even-1.21.8","line-1.21.8","chime-1.21.8","river-1.21.8","reed-1.21.8","home-1.21.8","drift-1.21.8","firefly-1.21.8","ember-1.21.8","stars-1.21.8","gilt-1.21.8","fleck-1.21.8","scales-1.21.8","fan-1.21.8","silk-1.21.8","halo-1.21.8"):
+                if pack.name in (*(f"{id}-1.21.8" for id in (*REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR)), "huifeng-1.21.8","breeze-1.21.8","orbs_a-1.21.8","orbs_b-1.21.8","orbs-1.21.8","wind58-1.21.8","leaf58-1.21.8","pull58-1.21.8","yuyu-1.21.8","shuyu-1.21.8","beads_a-1.21.8","beads_b-1.21.8","beads-1.21.8","pop57-1.21.8","ember57-1.21.8","edge57-1.21.8","luoyu-1.21.8","yiling-1.21.8","tuzhu_a-1.21.8","tuzhu_b-1.21.8","tuzhu-1.21.8","liuyu-1.21.8","yihen-1.21.8","orb_a-1.21.8","orb_b-1.21.8","orb-1.21.8","luan-1.21.8","suling-1.21.8","whelp_a-1.21.8","whelp_b-1.21.8","whelp-1.21.8","crane-1.21.8","egret-1.21.8","glanceb-1.21.8","glance-1.21.8","coil-1.21.8","brush-1.21.8","tide_r-1.21.8","tide-1.21.8","dragon-1.21.8","inkline-1.21.8","carp_n-1.21.8","carp-1.21.8","petal-1.21.8", "petal_s-1.21.8","wing-1.21.8","airwing-1.21.8","flora-1.21.8","glow-1.21.8","glint-1.21.8","pollen-1.21.8","jin_p-1.21.8","bai_p-1.21.8","wake_p-1.21.8","jin-1.21.8","bai-1.21.8","wake-1.21.8","shoal-1.21.8","koi-1.21.8","nectar-1.21.8","starlet-1.21.8","eddy-1.21.8","aroma-1.21.8","rain-1.21.8","twinkle-1.21.8","scent-1.21.8","meteor-1.21.8","vesper-1.21.8","zephyr-1.21.8","ever-1.21.8","six-1.21.8","gleam-1.21.8","aster-1.21.8","bow-1.21.8","pearl-1.21.8","crown-1.21.8","lune-1.21.8","dew-1.21.8","tempo-1.21.8","even-1.21.8","line-1.21.8","chime-1.21.8","river-1.21.8","reed-1.21.8","home-1.21.8","drift-1.21.8","firefly-1.21.8","ember-1.21.8","stars-1.21.8","gilt-1.21.8","fleck-1.21.8","scales-1.21.8","fan-1.21.8","silk-1.21.8","halo-1.21.8"):
                     # Keep the byte identity used by the Observer captures on rebuild.
                     entry = zipfile.ZipInfo(p.relative_to(pack).as_posix())
                     entry.create_system = 3
@@ -100,9 +102,11 @@ def archive_pack(pack):
 
 def retain_screen_capture(target, name, replacement_sha):
     """An unpacked study has its measured ZIP in dist until the first rebuild."""
-    if name not in (*LEAP74, *KITE75, *WILLOW76) or not target.is_file():
+    series = next((key for key, names in (
+        ("leap74", LEAP74), ("kite75", KITE75), ("willow76", WILLOW76), ("reed77", REED77)
+    ) if name in names), None)
+    if not series or not target.is_file():
         return
-    series = "leap74" if name in LEAP74 else "kite75" if name in KITE75 else "willow76"
     study = target.parent / "studies" / series
     if not study.is_dir():
         return
@@ -110,8 +114,7 @@ def retain_screen_capture(target, name, replacement_sha):
     previous = hashlib.sha256(raw).hexdigest()
     if previous == replacement_sha:
         return
-    for group in ("leap", "practice", "rush", "echo", "reprise"):
-        plan = study / group / "plan.json"
+    for plan in sorted(study.glob("*/plan.json")):
         if not plan.is_file():
             continue
         if not any(p["id"] == name and p["sha256"] == previous
@@ -172,9 +175,11 @@ def windows_guide(path):
     if path.name in {"CLOUD71.md", "TEMPORAL.md", "TEMPORAL-ENGINE.md", "PEN.md", "PEN70.md", "BRUSH69.md", "BRUSH.md", "VISION.md", "INK68.md", "RIG.md", "CHOREO.md", "POSE.md", "RETARGET.md", "PLUME.md", "FEATHER.md",
                      "FALL.md", "WIND.md", "MIRROR.md", "CONTACT.md", "EAVES.md", "INDEPENDENT.md", "BAMBOO.md", "SURFACE.md", "BLOSSOM.md", "LOTUS.md", "EVENT-ANIMATION.md", "TWINS65.md", "GROUP-EDIT.md", "EVENT-GROUPS.md", "LANTERN66.md", "SPATIAL.md", "GUIDANCE.md", "STREAM67.md"}:
         text = ("> 本文记录原版本的制作流程。多机位逐帧操作适用于开发工作区中的完整画廊。"
-                "本工具包中，往期画廊链接打开实机短片，所有作品均可在 Studio 里编辑。\n\n" + text)
+                "往期短片可通过画廊获取，所有作品均可在 Studio 里编辑。\n\n" + text)
     for group in ("rig", "choreo", "retarget", "pose", "plume", "feather", "fall","wind","mirror","contact","eaves","bamboo","lotus","blossom","twins65","lantern66","stream67","ink68","brush69","pen70","cloud71","swift72","edge73","leap74","kite75","willow76"):
         text = text.replace(f"../dist/studies/{group}/gallery/", f"../observation/{group}/")
+    text = text.replace("../dist/studies/reed77/gallery/", "../observation/reed77/")
+    text = text.replace("../dist/studies/reed77/", "../observation/reed77/")
     text = text.replace("../dist/studies/willow76/", "../observation/willow76/")
     text = text.replace("../dist/studies/pulse751/", "../observation/pulse751/")
     text = text.replace("../dist/studies/kite75/", "../observation/kite75/")
@@ -252,40 +257,39 @@ def check_guide_links(bundle):
                 raise ValueError(f"离线手册缺少链接目标 {name} → {target}")
 
 
-def add_screen_study(files, dist, *, current, willow=False):
-    """Stage the two synchronized films, gallery and measurements from the same runs."""
-    key, samples, version = ("kite75", KITE75, "0.75") if current else ("leap74", LEAP74, "0.74")
-    if willow:
-        key, samples, version = "willow76", WILLOW76, "0.76"
+def add_screen_study(files, dist, key):
+    """Verify full galleries only for the selected download or an offline build."""
+    samples = {"edge73": EDGE73, "leap74": LEAP74, "kite75": KITE75,
+               "willow76": WILLOW76, "reed77": REED77}[key]
+    version = f"0.{key[-2:]}"
     study = dist/"studies"/key
     gallery = study / "gallery"
     prefix = f"observation/{key}/"
-    sources = (("tests/screen75.rs", "tests/art75.rs", "docs/CONTINUITY.md", "docs/images/kite75.png",
-                "examples/KITE75.md", "docs/playback-0750.json") if current else
-               ("tests/screen74.rs", "tests/art74.rs", "docs/SCREEN.md", "docs/SCREEN-ENGINE.md",
-                "docs/images/leap74.png", "examples/LEAP74.md", "docs/playback-0740.json"))
-    if willow:
-        sources = ("tests/screen76.rs", "tests/art76.rs", "docs/SEGMENTS.md", "docs/images/willow76.png",
-                   "examples/WILLOW76.md", "docs/playback-0760.json")
-    for name in sources:
-        files[name] = ROOT/name
-    proof = json.loads(files[sources[-1]].read_bytes())
-    extra = ("incidents.json",) if current else ()
-    if willow:
-        extra += ("pulse.json",)
-        if "interruption" in proof:
-            extra += ("server-clock/interruption.json",)
-    for name in (*extra, "art.json", "repeats.json", "schedules.json.gz", "film.json", "shader/film.json",
-                 "playback.csv", "diagnosis.json", "gaps.json", "server-clock/SHA256SUMS", "gallery/report.json"):
+    proof = json.loads((ROOT / f"docs/playback-0{key[-2:]}0.json").read_bytes())
+    if proof["version"] != f"{version}.0" or proof["minecraft"] != "1.21.8":
+        raise ValueError(f"{key} 实测版本不一致")
+    source = proof["sourceSha256"]
+    required = {"art.json", "film.json", "shader/film.json", "playback.csv", "diagnosis.json",
+                "server-clock/SHA256SUMS", "gallery/report.json", "repeats.json", "schedules.json.gz", "gaps.json"}
+    if key in ("kite75", "willow76", "reed77"):
+        required.add("incidents.json")
+    if key == "willow76":
+        required.add("pulse.json")
+    if "interruption" in proof:
+        required.add("server-clock/interruption.json")
+    if required != source.keys():
+        raise ValueError(f"{key} 证据清单有差异 {sorted(required ^ source.keys())}")
+    for name, expected in source.items():
         path = study / name
-        if hashlib.sha256(path.read_bytes()).hexdigest() != proof["sourceSha256"][name]:
+        if gallery_release.digest(path) != expected:
             raise ValueError(f"{name} 与 {version} 实测记录不一致")
         files[prefix + name.removeprefix("gallery/")] = path
     report = json.loads((gallery / "report.json").read_bytes())
     page = (gallery / "index.html").read_text(encoding="utf-8")
     template = (ROOT / f"examples/{key}_gallery.html").read_text(encoding="utf-8")
     payload = json.dumps(report, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    if page != template.replace("__LEAP_REPORT__", payload.replace("<", "\\u003c")):
+    marker = "__EDGE_REPORT__" if key == "edge73" else "__LEAP_REPORT__"
+    if template.count(marker) != 1 or page != template.replace(marker, payload.replace("<", "\\u003c")):
         raise ValueError(f"{version} 离线画廊与当前报告或模板不一致")
     files[prefix + "index.html"] = gallery / "index.html"
     for mode, name in (("vanilla", f"{key}.mp4"), ("shader", f"{key}-shader.mp4")):
@@ -295,13 +299,17 @@ def add_screen_study(files, dist, *, current, willow=False):
             raise ValueError(f"{name} 与主作品实录不一致")
         files[prefix + name] = gallery / name
     groups = report["groups"]
-    fish = samples[-3:]
-    if [g["name"] for g in groups] != ["leap", "practice", "rush", "echo", "reprise"]:
-        raise ValueError(f"缺少 {version} 作品、练习或点睛轮换实测")
+    controls = samples[-3:]
+    expected = ["edge" if key == "edge73" else "leap", "practice", "rush"]
+    if key != "reed77":
+        expected.extend(("echo", "reprise"))
+    if [g["name"] for g in groups] != expected:
+        raise ValueError(f"缺少 {version} 作品、练习或三版对照实测")
     images = []
     for index, group in enumerate(groups):
         folder = "frames" if index < 3 else group["name"]
-        order = (samples[:2], samples[2:5], fish, fish[1:] + fish[:1], fish[2:] + fish[:2])[index]
+        order = (samples[:2], samples[2:5], controls, controls[1:] + controls[:1],
+                 controls[2:] + controls[:2])[index]
         if (group["folder"] != folder or len(set(group["shots"])) != (27 if index < 2 else 32)
                 or tuple(row["id"] for row in group["ids"]) != order):
             raise ValueError(f"{version} 实测时刻或轮换顺序不一致")
@@ -309,7 +317,7 @@ def add_screen_study(files, dist, *, current, willow=False):
             sample = item["id"]
             pack = dist / f"{sample}-1.21.8.zip"
             saved = study / group["name"] / "legacy" / pack.name
-            if not willow and saved.is_file():
+            if key == "edge73" or saved.is_file():
                 pack = saved
             if hashlib.sha256(pack.read_bytes()).hexdigest() != item["sha"]:
                 raise ValueError(f"{sample} 数据包与 {version} 实测版本不一致")
@@ -321,89 +329,188 @@ def add_screen_study(files, dist, *, current, willow=False):
         digest = hashlib.sha256(frame.read_bytes()).hexdigest()
         checksum.update(f"{name}/{digest}\n".encode())
         files[prefix + name] = frame
-    if len(images) != 1692 or checksum.hexdigest() != proof["gallerySha256"]:
+    if len(images) != (924 if key == "reed77" else 1692) or checksum.hexdigest() != proof["gallerySha256"]:
         raise ValueError(f"{version} 逐刻截图与实测记录不一致")
 
 
-def add_leap_study(files, dist):
-    add_screen_study(files, dist, current=False)
+STUDY_SOURCES = {
+    "swift72": ("tests/cadence72.rs", "tests/art72.rs", "docs/CADENCE.md", "docs/CADENCE-ENGINE.md",
+                "docs/images/swift72.png", "examples/SWIFT72.md", "docs/playback-0720.json"),
+    "edge73": ("tests/contour73.rs", "tests/agent73.rs", "docs/CONTOUR.md", "docs/CONTOUR-ENGINE.md",
+               "docs/images/edge73.png", "examples/EDGE73.md", "docs/playback-0730.json"),
+    "leap74": ("tests/screen74.rs", "tests/art74.rs", "docs/SCREEN.md", "docs/SCREEN-ENGINE.md",
+               "docs/images/leap74.png", "examples/LEAP74.md", "docs/playback-0740.json"),
+    "kite75": ("tests/screen75.rs", "tests/art75.rs", "docs/CONTINUITY.md", "docs/images/kite75.png",
+               "examples/KITE75.md", "docs/playback-0750.json"),
+    "willow76": ("tests/screen76.rs", "tests/art76.rs", "docs/SEGMENTS.md", "docs/images/willow76.png",
+                 "examples/WILLOW76.md", "docs/playback-0760.json"),
+    "reed77": ("tests/art77.rs", "tests/flex77.rs", "docs/FLEX.md", "examples/REED77.md"),
+}
 
 
-def add_willow_study(files, dist):
-    add_screen_study(files, dist, current=True, willow=True)
-    for name in ("docs/PULSE.md", "docs/playback-0751.json"):
+def add_swift_study(files, dist):
+    for name in STUDY_SOURCES["swift72"]:
         files[name] = ROOT/name
-    proof = json.loads(files["docs/playback-0751.json"].read_bytes())
-    if hashlib.sha256((dist/"studies/pulse751/pulse.json").read_bytes()).hexdigest() != proof["pulseSha256"]:
-        raise ValueError("0.75.1 停顿窗口与原始记录不符")
-    for name in ("pulse751/pulse.json", "pulse751/index.html"):
-        files["observation/"+name] = dist/"studies"/name
-
-
-def add_kite_study(files, dist):
-    add_screen_study(files, dist, current=True)
-
-
-def add_edge_study(files, dist):
-    """Stage the two synchronized films, gallery and measurements from the same runs."""
-    study = dist / "studies/edge73"
-    gallery = study / "gallery"
-    prefix = "observation/edge73/"
-    for name in ("tests/contour73.rs", "tests/agent73.rs", "docs/CONTOUR.md", "docs/CONTOUR-ENGINE.md",
-                 "docs/images/edge73.png", "docs/playback-0730.json", "examples/EDGE73.md"):
-        files[name] = ROOT / name
-    proof = json.loads(files["docs/playback-0730.json"].read_bytes())
-    for name in ("art.json", "repeats.json", "schedules.json.gz", "film.json", "shader/film.json",
-                 "playback.csv", "diagnosis.json", "gaps.json", "server-clock/SHA256SUMS", "gallery/report.json"):
-        path = study / name
-        if hashlib.sha256(path.read_bytes()).hexdigest() != proof["sourceSha256"][name]:
-            raise ValueError(f"{name} 与 0.73 实测记录不一致")
-        files[prefix + name.removeprefix("gallery/")] = path
-    report = json.loads((gallery / "report.json").read_bytes())
-    page = (gallery / "index.html").read_text(encoding="utf-8")
-    template = (ROOT / "examples/edge73_gallery.html").read_text(encoding="utf-8")
-    payload = json.dumps(report, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    if page != template.replace("__EDGE_REPORT__", payload.replace("<", "\\u003c")):
-        raise ValueError("0.73 离线画廊与当前报告或模板不一致")
-    files[prefix + "index.html"] = gallery / "index.html"
-    for mode, name in (("vanilla", "edge73.mp4"), ("shader", "edge73-shader.mp4")):
-        film = report["films"][mode]
-        if (film["file"] != name or film["frames"] != 320 or
-                hashlib.sha256((gallery / name).read_bytes()).hexdigest() != film["mp4Sha256"]):
-            raise ValueError(f"{name} 与回锋实录不一致")
-        files[prefix + name] = gallery / name
-    groups = report["groups"]
-    fish = EDGE73[-3:]
-    if [g["name"] for g in groups] != ["edge", "practice", "rush", "echo", "reprise"]:
-        raise ValueError("缺少 0.73 作品、练习或点睛轮换实测")
-    images = []
-    for index, group in enumerate(groups):
-        folder = "frames" if index < 3 else group["name"]
-        order = (EDGE73[:2], EDGE73[2:5], fish, fish[1:] + fish[:1], fish[2:] + fish[:2])[index]
-        if (group["folder"] != folder or len(set(group["shots"])) != (27 if index < 2 else 32)
-                or tuple(row["id"] for row in group["ids"]) != order):
-            raise ValueError("0.73 实测时刻或轮换顺序不一致")
+    gallery_dir = dist / "studies/swift72/gallery"
+    proof = json.loads(files["docs/playback-0720.json"].read_bytes())
+    for name in ("cadence.json","gaps.json","art.json","repeats.json","film.json","schedules.json.gz","playback.csv",
+                 "contour.json","guard/guard.json.gz","guard/swift_d.mcfx.json","guard/legacy/swift_d-1.21.8.zip"):
+        report = gallery_dir.parent / name
+        if hashlib.sha256(report.read_bytes()).hexdigest() != proof["sourceSha256"][name]:
+            raise ValueError(f"{name} 与 0.72 观测记录的校验值不符")
+        files["observation/swift72/" + name] = report
+    for name in ("index.html","swift72.mp4"):
+        files["observation/swift72/" + name] = gallery_dir / name
+    captures = json.loads((gallery_dir.parent / "art.json").read_bytes())
+    repeats = json.loads((gallery_dir.parent / "repeats.json").read_bytes())
+    if (len(captures) != 3 or len(repeats) != 2 or
+            tuple(item["id"] for group in captures for item in group["ids"]) != SWIFT72 or
+            [g["name"] for g in captures+repeats] != ["swift","practice","rush","echo","reprise"]):
+        raise ValueError("实机采集清单与当前示例不一致")
+    for i,group in enumerate(captures+repeats):
+        folder = "frames" if i < 3 else group["name"]
+        if len(set(group["shots"])) != 27 or group["folder"] != folder:
+            raise ValueError("机位采集时刻或路径有误")
+        if i >= 2:
+            ids = SWIFT72[-3:]
+            if (tuple(row["id"] for row in group["ids"]) != ids[i-2:]+ids[:i-2] or
+                    group["shots"] != [1,*range(154,162),*range(182,190),*range(250,259),273]):
+                raise ValueError("点睛缺少连续窗口或顺序轮换")
         for item in group["ids"]:
             sample = item["id"]
-            pack = study / group["name"] / "legacy" / f"{sample}-1.21.8.zip"
+            pack = gallery_dir.parent / group["name"] / "legacy" / f"{sample}-1.21.8.zip"
             if hashlib.sha256(pack.read_bytes()).hexdigest() != item["sha"]:
-                raise ValueError(f"{sample} 数据包与 0.73 实测版本不一致")
+                raise ValueError(f"{sample} 数据包与 0.72 原始实测版本不一致")
             for view in ("front", "side", "detail", "top"):
-                images.extend(f"{folder}/{sample}/{view}/{tick:04}.png" for tick in group["shots"])
-    checksum = hashlib.sha256()
-    for name in sorted(images):
-        frame = gallery / name
-        digest = hashlib.sha256(frame.read_bytes()).hexdigest()
-        checksum.update(f"{name}/{digest}\n".encode())
-        files[prefix + name] = frame
-    if len(images) != 1692 or checksum.hexdigest() != proof["gallerySha256"]:
-        raise ValueError("0.73 逐刻截图与实测记录不一致")
+                for tick in group["shots"]:
+                    name = f"{folder}/{sample}/{view}/{tick:04}.png"
+                    files[f"observation/swift72/{name}"] = gallery_dir / name
+    follows = json.loads((gallery_dir.parent / "contour.json").read_bytes())
+    for cohort, (tag, ids) in zip(follows, (("guard", ("swift_a","swift_c","swift_d")),
+                                          ("reverse", ("swift_d","swift_c","swift_a"))), strict=True):
+        if (cohort["name"] != tag or tuple(i["id"] for i in cohort["ids"]) != ids or
+                cohort["shots"] != sorted([1,139,165,173,191,233,245,*range(154,162),*range(182,190),*range(250,259)])):
+            raise ValueError(f"{tag} 补测顺序或时刻不符")
+        for row in cohort["ids"]:
+            sample = row["id"]
+            src = gallery_dir.parent/tag/"legacy"
+            if hashlib.sha256((src/f"{sample}-1.21.8.zip").read_bytes()).hexdigest() != row["sha"]:
+                raise ValueError(f"{sample} 数据包与补测不符")
+            for view in ("front","side","detail","top"):
+                for t in (139,254):
+                    name = f"{tag}/{sample}/{view}/{t:04}.png"
+                    files["observation/swift72/"+name] = gallery_dir/name
+    film = json.loads((gallery_dir.parent / "film.json").read_bytes())
+    if hashlib.sha256((gallery_dir/"swift72.mp4").read_bytes()).hexdigest() != film["mp4Sha256"]:
+        raise ValueError("燕回影片摘要不符")
+
+
+def add_classic_study(files, dist):
+    for key in gallery_release.CLASSIC:
+        base = dist / "studies" / key
+        movie = base / f"{key}.mp4"
+        if not movie.is_file():
+            movie = base / "gallery" / movie.name
+        files[f"observation/{key}/{movie.name}"] = movie
+    files["observation/pen70/dian69.json"] = dist / "studies/pen70/dian69.json"
+    for name in ("lan70.json", "gaps.json"):
+        files[f"observation/cloud71/{name}"] = dist / "studies/cloud71" / name
+    lesson = EXAMPLE.with_name("MIRROR.md").read_text(encoding="utf-8")
+    for name in set(re.findall(r"mirror/gallery/(frames/[a-z_]+/[a-z]+/[0-9]{4}\.png)", lesson)):
+        files[f"observation/mirror/{name}"] = dist / "studies/mirror/gallery" / name
+    for key in ("fin", "shoal", "ripple", "rain", "meteor", "ever", "aster", "crown", "tempo",
+                "river", "firefly", "gilt", "fan", "glow", "wings", "petal"):
+        files[f"previews/{key}.mp4"] = dist / "studies" / key / f"{key}.mp4"
+    for version, movies in (
+        ("0.11", ("compare", "orrery", "bloom", "glyph", "burst", "rise", "abyss")),
+        ("0.12", ("skyfall",)), ("0.13", ("twinraw", "twinshift", "twinsmart", "twincompare")),
+        ("0.17", ("verdict-normal", "verdict-long", "verdict-break")),
+        ("0.18", ("eclipse-full", "eclipse-static", "eclipse-dynamic", "landing")),
+    ):
+        for key in movies:
+            name = "comparison" if key == "compare" else key
+            path = dist / f"studio-{key}-{version}.mp4"
+            if version == "0.11" and key != "compare" and not path.is_file():
+                continue
+            files[f"previews/{name}.mp4"] = path
+
+
+def add_diagnostics(output, dist, required):
+    """Keep Studio's built-in diagnostic readers working even without the screenshots."""
+    files = {}
+    for name in ("index.html", "README.md", "summary.json"):
+        files["observation/memory/" + name] = dist / "studies/memory" / name
+    for name in ("index.html","summary.json"):
+        files["observation/stability/" + name] = dist / "studies/stability" / name
+        files["observation/io691/" + name] = dist / "studies/io691" / name
+        files["observation/pages681/" + name] = dist / "studies/pages681" / name
+        files["observation/pages681/client/" + name] = dist / "studies/pages681/client" / name
+        files["observation/allocation68/" + name] = dist / "studies/allocation68" / name
+        files["observation/allocation68/client/" + name] = dist / "studies/allocation68/client" / name
+        files["observation/client67/" + name] = dist / "studies/client67" / name
+    for name in ("index.html","frames.csv","summary.json","steady/summary.json"):
+        files["observation/frames/"+name] = dist / "studies/frames" / name
+    for name in ("probe.html", "quiet.html", "load.html", "recovery.html", "positive.html", "diagnosis.csv", "diagnosis.json"):
+        files[f"observation/clock/{name}"] = dist / "studies/clock" / name
+    files["observation/clock/save.html"] = dist / "studies/clock/save/index.html"
+
+    pinned = {
+        "transport731/transport.json": ("0731", "transportSha256"),
+        "pulse751/pulse.json": ("0751", "pulseSha256"),
+        "willow76/pulse.json": ("0760", "sourceSha256"),
+    }
+    for name, (tag, field) in pinned.items():
+        path = dist / "studies" / name
+        if required or path.exists():
+            expected = json.loads((ROOT/f"docs/playback-{tag}.json").read_bytes())[field]
+            if isinstance(expected, dict):
+                expected = expected[path.name]
+            if gallery_release.digest(path) != expected:
+                raise ValueError(f"{name} 与实测摘要不一致")
+            files["observation/" + name] = path
+    for name in ("transport731/index.html", "pulse751/index.html"):
+        files["observation/" + name] = dist / "studies" / name
+    output.update((name, path) for name, path in files.items() if required or path.is_file())
+
+
+def add_gallery(files, dist, key):
+    if key == "swift72":
+        add_swift_study(files, dist)
+    elif key == "classic":
+        add_classic_study(files, dist)
+    else:
+        add_screen_study(files, dist, key)
+
+
+def gallery_command(args):
+    dist = ROOT / "dist"
+    if args in ([], ["list"]):
+        for key, label in gallery_release.GALLERIES.items():
+            path = dist / gallery_release.filename(key)
+            state = f"{path.stat().st_size / 2**20:.1f} MiB" if path.is_file() else "尚未打包"
+            print(key, label, state)
+        return
+    if len(args) != 2 or args[0] not in ("build", "verify") or args[1] not in gallery_release.GALLERIES:
+        sys.exit("mc.py engine gallery list | build <id> | verify <id>")
+    action, key = args
+    if action == "verify":
+        path = dist / gallery_release.filename(key)
+        print(path, gallery_release.read_checksum(path))
+        return
+    files = {}
+    add_gallery(files, dist, key)
+    check_space(dist, 64 + sum(path.stat().st_size for path in files.values()) // 2**20)
+    path, checksum = gallery_release.build(dist, key, files)
+    print(path, checksum)
 
 
 def windows_bundle(args):
     import tomllib
+    offline = "--offline" in args
+    if offline:
+        args = [a for a in args if a != "--offline"]
     if len(args) != (0 if os.name == "nt" else 1):
-        sys.exit("mc.py engine windows [WSL 下提供 Windows Rust GNU 的 lib/self-contained 路径]")
+        sys.exit("mc.py engine windows [--offline] [WSL 下提供 Windows Rust GNU 的 lib/self-contained 路径]")
     cross_lib = Path(args[0]).resolve() if args else None
     target = "x86_64-pc-windows-gnu"
     build = ["build", "--release"]
@@ -427,7 +534,6 @@ def windows_bundle(args):
              "START-HERE.md": ROOT / "docs/START-HERE.md", "studio.png": dist / f"studio-welcome-{version}.png"}
     for panel in ("lesson", "library", "time", "place", "review", "publish", "skyfall"):
         files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-0.12.png"
-    files["previews/skyfall.mp4"] = dist / "studio-skyfall-0.12.mp4"
     files["MCP.md"] = ROOT / "docs/MCP.md"
     files["docs/GAME-RUNTIME.md"] = ROOT / "docs/GAME-RUNTIME.md"
     files["PUBLISH.md"] = ROOT / "docs/PUBLISH.md"
@@ -441,7 +547,6 @@ def windows_bundle(args):
     for name in ("eclipse-full", "eclipse-static", "eclipse-dynamic", "landing"):
         filename = f"{name}-1.21.8.zip"
         files[f"samples/{filename}"] = dist / filename
-        files[f"previews/{name}.mp4"] = dist / f"studio-{name}-0.18.mp4"
     for name in ("battle", "battle-budget", "landing"):
         files[f"workflow/{name}.png"] = ROOT / f"docs/images/{name}.png"
     for name in ("field16", "field16_before"):
@@ -519,27 +624,6 @@ def windows_bundle(args):
         files[f"docs/images/{image}"] = ROOT / "docs/images" / image
     files["examples/MIRROR.md"] = EXAMPLE.with_name("MIRROR.md")
     files["examples/WIND.md"]=EXAMPLE.with_name("WIND.md")
-    # Package only the current full comparison. Keep the past films playable
-    # without rebundling thousands of screenshots with each Studio release.
-    for group in ("blossom", "lotus", "bamboo", "eaves", "contact", "mirror", "wind", "fall", "feather", "plume", "retarget", "pose", "choreo", "rig"):
-        movie = dist / "studies" / group / f"{group}.mp4"
-        if not movie.is_file():
-            movie = movie.parent / "gallery" / movie.name
-        files[f"observation/{group}/{movie.name}"] = movie
-    # Keep the five frames linked directly in the previous composition lesson.
-    lesson = files["examples/MIRROR.md"].read_text(encoding="utf-8")
-    for frame in set(re.findall(r"mirror/gallery/(frames/[a-z_]+/[a-z]+/[0-9]{4}\.png)", lesson)):
-        files[f"observation/mirror/{frame}"] = dist / "studies/mirror/gallery" / frame
-    for name in ("index.html", "README.md", "summary.json"):
-        files["observation/memory/" + name] = dist / "studies/memory" / name
-    for name in ("index.html","summary.json"):
-        files["observation/stability/" + name] = dist / "studies/stability" / name
-        files["observation/io691/" + name] = dist / "studies/io691" / name
-        files["observation/pages681/" + name] = dist / "studies/pages681" / name
-        files["observation/pages681/client/" + name] = dist / "studies/pages681/client" / name
-        files["observation/allocation68/" + name] = dist / "studies/allocation68" / name
-        files["observation/allocation68/client/" + name] = dist / "studies/allocation68/client" / name
-        files["observation/client67/" + name] = dist / "studies/client67" / name
     for name in ("IO.md", "playback-0691.json", "PAGES.md", "playback-0681.json", "playback-0690.json", "ALLOCATION.md", "JOBS.md", "playback-0671.json"):
         files["docs/" + name] = ROOT / "docs" / name
     files["docs/CLIENT-JVM.md"] = ROOT / "docs/CLIENT-JVM.md"
@@ -547,92 +631,16 @@ def windows_bundle(args):
     for name in ("playback-0650.json", "playback-0651.json", "playback-0651-interrupted.json", "playback-0660.json"):
         files["docs/" + name] = ROOT / "docs" / name
     files["docs/STABILITY.md"] = ROOT / "docs/STABILITY.md"
-    files["observation/twins65/twins65.mp4"] = dist / "studies/twins65/gallery/twins65.mp4"
-    files["observation/lantern66/lantern66.mp4"] = dist / "studies/lantern66/gallery/lantern66.mp4"
-    files["observation/stream67/stream67.mp4"] = dist / "studies/stream67/gallery/stream67.mp4"
     files["docs/playback-0680.json"] = ROOT / "docs/playback-0680.json"
-    files["observation/ink68/ink68.mp4"] = dist / "studies/ink68/gallery/ink68.mp4"
     for name in ("schema/effect-v1.schema.json", "tests/brush.rs"):
         files[name] = ROOT / name
-    files["observation/brush69/brush69.mp4"] = dist / "studies/brush69/gallery/brush69.mp4"
     for name in ("tests/stroke70.rs","tests/art70.rs","docs/PEN.md","docs/STROKE-ENGINE.md","docs/images/pen70.png","docs/playback-0700.json","examples/PEN70.md"):
         files[name] = ROOT / name
-    files["observation/pen70/dian69.json"] = dist / "studies/pen70/dian69.json"
-    files["observation/pen70/pen70.mp4"] = dist / "studies/pen70/gallery/pen70.mp4"
     for name in ("tests/temporal71.rs","tests/art71.rs","docs/TEMPORAL.md","docs/TEMPORAL-ENGINE.md",
                  "docs/images/cloud71.png","docs/playback-0710.json","examples/CLOUD71.md"):
         files[name] = ROOT / name
-    gallery_dir = dist / "studies/cloud71/gallery"
-    for report in ("lan70.json", "gaps.json"):
-        files["observation/cloud71/" + report] = gallery_dir.parent / report
-    files["observation/cloud71/cloud71.mp4"] = gallery_dir / "cloud71.mp4"
-    add_edge_study(files, dist)
-    add_leap_study(files, dist)
-    add_kite_study(files, dist)
-    add_willow_study(files, dist)
     for path in ("docs/TRANSPORT.md","docs/playback-0731.json"):
         files[path] = ROOT/path
-    pair = dist / "studies/transport731"
-    summary = json.loads((ROOT/"docs/playback-0731.json").read_bytes())
-    if hashlib.sha256((pair/"transport.json").read_bytes()).hexdigest() != summary["transportSha256"]:
-        raise ValueError("传输诊断与 0.73.1 实测摘要不一致")
-    for path in ("transport.json","index.html"):
-        files["observation/transport731/"+path] = pair/path
-    for name in ("tests/cadence72.rs","tests/art72.rs","docs/CADENCE.md","docs/CADENCE-ENGINE.md",
-                 "docs/images/swift72.png","docs/playback-0720.json","examples/SWIFT72.md"):
-        files[name] = ROOT / name
-    gallery_dir = dist / "studies/swift72/gallery"
-    proof = json.loads(files["docs/playback-0720.json"].read_bytes())
-    for name in ("cadence.json","gaps.json","art.json","repeats.json","film.json","schedules.json.gz","playback.csv",
-                 "contour.json","guard/guard.json.gz","guard/swift_d.mcfx.json","guard/legacy/swift_d-1.21.8.zip"):
-        report = gallery_dir.parent / name
-        if hashlib.sha256(report.read_bytes()).hexdigest() != proof["sourceSha256"][name]:
-            raise ValueError(f"{name} 与 0.72 观测记录的校验值不符")
-        files["observation/swift72/" + name] = report
-    for name in ("index.html","swift72.mp4"):
-        files["observation/swift72/" + name] = gallery_dir / name
-    captures = json.loads((gallery_dir.parent / "art.json").read_bytes())
-    repeats = json.loads((gallery_dir.parent / "repeats.json").read_bytes())
-    if (len(captures) != 3 or len(repeats) != 2 or
-            tuple(item["id"] for group in captures for item in group["ids"]) != SWIFT72 or
-            [g["name"] for g in captures+repeats] != ["swift","practice","rush","echo","reprise"]):
-        raise ValueError("实机采集清单与当前示例不一致")
-    for i,group in enumerate(captures+repeats):
-        folder = "frames" if i < 3 else group["name"]
-        if len(set(group["shots"])) != 27 or group["folder"] != folder:
-            raise ValueError("机位采集时刻或路径有误")
-        if i >= 2:
-            ids = SWIFT72[-3:]
-            if (tuple(row["id"] for row in group["ids"]) != ids[i-2:]+ids[:i-2] or
-                    group["shots"] != [1,*range(154,162),*range(182,190),*range(250,259),273]):
-                raise ValueError("点睛缺少连续窗口或顺序轮换")
-        for item in group["ids"]:
-            sample = item["id"]
-            pack = gallery_dir.parent / group["name"] / "legacy" / f"{sample}-1.21.8.zip"
-            if hashlib.sha256(pack.read_bytes()).hexdigest() != item["sha"]:
-                raise ValueError(f"{sample} 数据包与 0.72 原始实测版本不一致")
-            for view in ("front", "side", "detail", "top"):
-                for tick in group["shots"]:
-                    name = f"{folder}/{sample}/{view}/{tick:04}.png"
-                    files[f"observation/swift72/{name}"] = gallery_dir / name
-    follows = json.loads((gallery_dir.parent / "contour.json").read_bytes())
-    for cohort, (tag, ids) in zip(follows, (("guard", ("swift_a","swift_c","swift_d")),
-                                          ("reverse", ("swift_d","swift_c","swift_a"))), strict=True):
-        if (cohort["name"] != tag or tuple(i["id"] for i in cohort["ids"]) != ids or
-                cohort["shots"] != sorted([1,139,165,173,191,233,245,*range(154,162),*range(182,190),*range(250,259)])):
-            raise ValueError(f"{tag} 补测顺序或时刻不符")
-        for row in cohort["ids"]:
-            sample = row["id"]
-            src = gallery_dir.parent/tag/"legacy"
-            if hashlib.sha256((src/f"{sample}-1.21.8.zip").read_bytes()).hexdigest() != row["sha"]:
-                raise ValueError(f"{sample} 数据包与补测不符")
-            for view in ("front","side","detail","top"):
-                for t in (139,254):
-                    name = f"{tag}/{sample}/{view}/{t:04}.png"
-                    files["observation/swift72/"+name] = gallery_dir/name
-    film = json.loads((gallery_dir.parent / "film.json").read_bytes())
-    if hashlib.sha256((gallery_dir/"swift72.mp4").read_bytes()).hexdigest() != film["mp4Sha256"]:
-        raise ValueError("燕回影片摘要不符")
     files["docs/playback-0670.json"] = ROOT / "docs/playback-0670.json"
     files["workflow/wind.png"]=ROOT/"docs/images/wind.png"
     files["examples/FALL.md"]=EXAMPLE.with_name("FALL.md")
@@ -648,72 +656,43 @@ def windows_bundle(args):
     files["examples/CHOREO.md"] = EXAMPLE.with_name("CHOREO.md")
     files["workflow/choreo.png"] = ROOT / "docs/images/choreo.png"
     files["docs/FRAMES.md"] = ROOT / "docs/FRAMES.md"
-    for name in ("index.html","frames.csv","summary.json","steady/summary.json"):
-        files["observation/frames/"+name] = dist / "studies/frames" / name
     files["examples/RIG.md"] = EXAMPLE.with_name("RIG.md")
     files["docs/CLOCK.md"] = ROOT / "docs/CLOCK.md"
     files["workflow/rig.png"] = ROOT / "docs/images/rig.png"
     files["docs/OBSERVER.md"] = ROOT.parent / "servers/observer/README.md"
     files["docs/MEMORY.md"] = ROOT.parent / "servers/observer/MEMORY.md"
     files["docs/DEPLOYMENT.md"] = ROOT.parent / "servers/observer/DEPLOYMENT.md"
-    for name in ("probe.html", "quiet.html", "load.html", "recovery.html", "positive.html", "diagnosis.csv", "diagnosis.json"):
-        files[f"observation/clock/{name}"] = dist / "studies/clock" / name
-    files["observation/clock/save.html"] = dist / "studies/clock/save/index.html"
     files["examples/FIN.md"] = EXAMPLE.with_name("FIN.md")
     files["workflow/fin.png"] = ROOT / "docs/images/fin.png"
     files["workflow/fin-focus.png"] = ROOT / "docs/images/fin-focus.png"
-    files["previews/fin.mp4"] = dist / "studies/fin/fin.mp4"
     files["examples/SHOAL.md"] = EXAMPLE.with_name("SHOAL.md")
     files["workflow/shoal.png"] = ROOT / "docs/images/shoal.png"
-    files["previews/shoal.mp4"] = dist / "studies/shoal/shoal.mp4"
     files["examples/RIPPLE.md"] = EXAMPLE.with_name("RIPPLE.md")
     for name in ("tidelet", "moonlet", "petalpair", "minnow", "moth"):
         files[f"examples/{name}.mcfx.json"] = EXAMPLE.with_name(f"{name}.mcfx.json")
     files["workflow/ripple.png"] = ROOT / "docs/images/ripple.png"
-    files["previews/ripple.mp4"] = dist / "studies/ripple/ripple.mp4"
     files["examples/RAIN.md"] = EXAMPLE.with_name("RAIN.md")
     files["workflow/rain.png"] = ROOT / "docs/images/rain.png"
-    files["previews/rain.mp4"] = dist / "studies/rain/rain.mp4"
     files["examples/METEOR.md"] = EXAMPLE.with_name("METEOR.md")
     files["workflow/meteor.png"] = ROOT / "docs/images/meteor.png"
-    files["previews/meteor.mp4"] = dist / "studies/meteor/meteor.mp4"
     files["examples/EVER.md"] = EXAMPLE.with_name("EVER.md")
     files["workflow/ever.png"] = ROOT / "docs/images/ever.png"
-    files["previews/ever.mp4"] = dist / "studies/ever/ever.mp4"
     files["examples/ASTER.md"] = EXAMPLE.with_name("ASTER.md")
     files["workflow/aster.png"] = ROOT / "docs/images/aster.png"
-    files["previews/aster.mp4"] = dist / "studies/aster/aster.mp4"
     files["examples/CROWN.md"] = EXAMPLE.with_name("CROWN.md")
     files["workflow/crown.png"] = ROOT / "docs/images/crown.png"
-    files["previews/crown.mp4"] = dist / "studies/crown/crown.mp4"
     files["examples/TEMPO.md"] = EXAMPLE.with_name("TEMPO.md")
     files["workflow/tempo.png"] = ROOT / "docs/images/tempo.png"
-    files["previews/tempo.mp4"] = dist / "studies/tempo/tempo.mp4"
     files["examples/RIVER.md"] = EXAMPLE.with_name("RIVER.md")
     files["workflow/river.png"] = ROOT / "docs/images/river.png"
-    files["previews/river.mp4"] = dist / "studies/river/river.mp4"
     files["examples/FIREFLY.md"] = EXAMPLE.with_name("FIREFLY.md")
     files["workflow/firefly.png"] = ROOT / "docs/images/firefly.png"
-    files["previews/firefly.mp4"] = dist / "studies/firefly/firefly.mp4"
     files["examples/GILT.md"] = EXAMPLE.with_name("GILT.md")
     files["workflow/gilt.png"] = ROOT / "docs/images/gilt.png"
-    files["previews/gilt.mp4"] = dist / "studies/gilt/gilt.mp4"
     files["examples/FAN.md"] = EXAMPLE.with_name("FAN.md")
-    movie = dist / "studies/fan/fan.mp4"
-    if movie.is_file():
-        files["previews/fan.mp4"] = movie
     files["examples/GLOW.md"] = EXAMPLE.with_name("GLOW.md")
-    film = dist / "studies/glow/glow.mp4"
-    if film.is_file():
-        files["previews/glow.mp4"] = film
     files["examples/WINGS.md"] = EXAMPLE.with_name("WINGS.md")
-    movie=dist/"studies/wings/wings.mp4"
-    if movie.is_file():
-        files["previews/wings.mp4"]=movie
     files["examples/PETAL.md"] = EXAMPLE.with_name("PETAL.md")
-    film = dist / "studies/petal/petal.mp4"
-    if film.is_file():
-        files["previews/petal.mp4"] = film
     files["examples/SLIP.md"] = EXAMPLE.with_name("SLIP.md")
     files["examples/slip/gate.terrain.json"] = EXAMPLE.parent/"slip/gate.terrain.json"
     files["samples/slip/estimates.json"] = dist/"slip/estimates.json"
@@ -798,16 +777,12 @@ def windows_bundle(args):
         files[f"schema/{filename}"] = ROOT / "schema" / filename
     for panel in ("patterns", "twinreview", "twinviews", "twincompare", "twinraw", "twinshift", "twinsmart"):
         files[f"workflow/{panel}.png"] = dist / f"studio-{panel}-0.13.png"
-    for film in ("twinraw", "twinshift", "twinsmart", "twincompare"):
-        files[f"previews/{film}.mp4"] = dist / f"studio-{film}-0.13.mp4"
     for name in (*TWINS, "resonance", "astral"):
         files[f"examples/{name}.scene.json"] = EXAMPLE.with_name(name + ".scene.json")
         files[f"samples/{name}-1.21.8.zip"] = dist / f"{name}-1.21.8.zip"
     for name in ("normal", "long", "break", "manual"):
         filename = f"verdict-{name}-1.21.8.zip"
         files[f"samples/{filename}"] = dist / filename
-        if name != "manual":
-            files[f"previews/verdict-{name}.mp4"] = dist / f"studio-verdict-{name}-0.17.mp4"
     for name in ("verdict.scene.json", "VERDICT.md"):
         files[f"examples/{name}"] = EXAMPLE.with_name(name)
     for panel in ("verdict", "stage-editor"):
@@ -835,7 +810,6 @@ def windows_bundle(args):
     files["examples/comparison.png"] = dist / f"studio-compare-{gallery}.png"
     for panel in ("middle", "far", "shock", "stagger"):
         files[f"examples/{panel}.png"] = dist / f"studio-{panel}-{gallery}.png"
-    files["previews/comparison.mp4"] = dist / f"studio-compare-{gallery}.mp4"
     files["examples/SHOWCASE.md"] = EXAMPLE.with_name("SHOWCASE.md")
     files["examples/rune.svg"] = EXAMPLE.with_name("rune.svg")
     files["examples/boss_ring.json"] = TOOLS / "examples/fx/boss_ring.json"
@@ -846,67 +820,84 @@ def windows_bundle(args):
         files[f"{license_name}-LICENSE.txt"] = ROOT / f"docs/{license_name}-LICENSE.txt"
     for panel in ("load", "burst", "rise", "abyss", "life", "layers", "budget"):
         files[f"{panel}.png"] = dist / f"studio-{panel}-{gallery}.png"
-    for name in ("orrery", "bloom", "glyph", "burst", "rise", "abyss"):
-        preview = dist / f"studio-{name}-{gallery}.mp4"
-        if preview.is_file():
-            files[f"previews/{name}.mp4"] = preview
     for name in EXAMPLES:
         src = EXAMPLE.with_name(name + ".mcfx.json")
         pack = dist / f"{name}-1.21.8.zip"
         files["examples/" + src.name] = src
         files["samples/" + pack.name] = pack
     demo = dist / "demo-project.zip"
-    bundle = dist / f"MCFX-Studio-{version}-windows-x64.zip"
+    suffix = "-offline" if offline else ""
+    bundle = dist / f"MCFX-Studio-{version}-windows-x64{suffix}.zip"
+    for sources in STUDY_SOURCES.values():
+        for name in sources:
+            files[name] = ROOT / name
+    for name in ("docs/playback-0770.json", "docs/images/reed77.png"):
+        if (ROOT / name).is_file():
+            files[name] = ROOT / name
+    for name in ("docs/PULSE.md", "docs/playback-0751.json", "docs/DISTRIBUTION.md", "Install-Gallery.ps1"):
+        files[name] = ROOT / name
+    add_diagnostics(files, dist, offline)
+    if offline:
+        for key in gallery_release.GALLERIES:
+            add_gallery(files, dist, key)
     missing = [str(path) for path in (*files.values(), demo) if not path.is_file()]
     if missing:
         raise FileNotFoundError("Windows 发行包缺少以下文件\n" + "\n".join(missing))
     check_sample_versions(files, version)
-    check_capture_sources(demo, files, (*WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH_STUDY))
+    check_capture_sources(demo, files, (*REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH_STUDY))
     # The old installer stays in place until CRC verification succeeds.
     check_space(dist, 256 + sum(path.stat().st_size for path in (*files.values(), demo)) // 2**20)
     with tempfile.TemporaryDirectory(dir=dist) as tmp:
         staged = Path(tmp) / bundle.name
         with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            gallery_release.catalog(z, dist, version, offline)
+            if offline:
+                movies = sorted(key for key in files if key.endswith(".mp4") and gallery_release.media_group(key) == "classic")
+                links = "".join(f'<li><a href="../{path}">{path}</a></li>' for path in movies)
+                z.writestr("previews/index.html", '<!doctype html><meta charset="utf-8"><ul>' + links + '</ul>')
+
+            def guide(name, text):
+                if not offline:
+                    text = gallery_release.core_links(name, text, files)
+                z.writestr(name, text)
+
             for name, path in files.items():
-                if re.fullmatch(r"observation/[a-z0-9]+/[a-z0-9]+\.mp4", name) and "/willow76/" not in name and "/kite75/" not in name and "/swift72/" not in name and "/leap74/" not in name and "/edge73/" not in name:
-                    group = Path(name).parent.name
-                    page = (f'<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
-                            f'<title>星尘谱 · {group}</title><body style="background:#101721;color:#e4edf8;'
-                            f'max-width:980px;margin:5vh auto;padding:1rem;font:16px/1.7 sans-serif">'
-                            f'<video controls style="width:100%" src="{path.name}"></video>'
-                            f'<p>工具包保留了往期实机短片。多机位原始记录保存在开发工作区 '
-                            f'<code>dist/studies/{group}/gallery/</code>。</p></body></html>')
-                    z.writestr(f"observation/{group}/index.html", page)
-                if name in ("docs/SEGMENTS.md","examples/WILLOW76.md","docs/PULSE.md","docs/CONTINUITY.md","examples/KITE75.md","docs/TRANSPORT.md","docs/SCREEN.md","docs/SCREEN-ENGINE.md","examples/LEAP74.md","docs/CONTOUR.md","docs/CONTOUR-ENGINE.md","examples/EDGE73.md","docs/CADENCE.md","docs/CADENCE-ENGINE.md","examples/SWIFT72.md","docs/TEMPORAL.md","docs/TEMPORAL-ENGINE.md","examples/CLOUD71.md","docs/PEN.md","docs/STROKE-ENGINE.md","examples/PEN70.md","docs/IO.md","docs/BRUSH.md","docs/BRUSH-ENGINE.md","examples/BRUSH69.md","docs/PAGES.md","docs/VISION.md","examples/INK68.md","docs/ALLOCATION.md","docs/JOBS.md","docs/GUIDANCE.md","examples/STREAM67.md","docs/CLIENT-JVM.md","docs/SPATIAL.md","examples/LANTERN66.md","docs/STABILITY.md","docs/COMPACT.md","docs/GROUP-EDIT.md","docs/EVENT-GROUPS.md","examples/TWINS65.md","docs/EVENT-ANIMATION.md","docs/CLIP-EDIT.md","examples/BLOSSOM.md","docs/EVENT-PATTERN.md","examples/LOTUS.md","docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
-                    z.writestr(name, windows_guide(path))
+                if name.startswith("observation/") and name.endswith(".mp4") and name.split("/")[1] in gallery_release.CLASSIC:
+                    group = name.split("/")[1]
+                    z.writestr(f"observation/{group}/index.html", gallery_release.movie_page(group, path.name))
+                if name == "START-HERE.md":
+                    intro = "[实机画廊与下载](gallery.html) · [发行与安装](docs/DISTRIBUTION.md)\n\n"
+                    guide(name, intro + path.read_text(encoding="utf-8"))
+                elif name in ("docs/FLEX.md", "examples/REED77.md"):
+                    guide(name, windows_guide(path))
+                elif name in ("docs/SEGMENTS.md","examples/WILLOW76.md","docs/PULSE.md","docs/CONTINUITY.md","examples/KITE75.md","docs/TRANSPORT.md","docs/SCREEN.md","docs/SCREEN-ENGINE.md","examples/LEAP74.md","docs/CONTOUR.md","docs/CONTOUR-ENGINE.md","examples/EDGE73.md","docs/CADENCE.md","docs/CADENCE-ENGINE.md","examples/SWIFT72.md","docs/TEMPORAL.md","docs/TEMPORAL-ENGINE.md","examples/CLOUD71.md","docs/PEN.md","docs/STROKE-ENGINE.md","examples/PEN70.md","docs/IO.md","docs/BRUSH.md","docs/BRUSH-ENGINE.md","examples/BRUSH69.md","docs/PAGES.md","docs/VISION.md","examples/INK68.md","docs/ALLOCATION.md","docs/JOBS.md","docs/GUIDANCE.md","examples/STREAM67.md","docs/CLIENT-JVM.md","docs/SPATIAL.md","examples/LANTERN66.md","docs/STABILITY.md","docs/COMPACT.md","docs/GROUP-EDIT.md","docs/EVENT-GROUPS.md","examples/TWINS65.md","docs/EVENT-ANIMATION.md","docs/CLIP-EDIT.md","examples/BLOSSOM.md","docs/EVENT-PATTERN.md","examples/LOTUS.md","docs/SURFACE.md","examples/BAMBOO.md","docs/INDEPENDENT.md","examples/EAVES.md","docs/CONTACT.md","docs/FRAMES.md","examples/CHOREO.md","examples/POSE.md","examples/MIRROR.md","examples/CONTACT.md","examples/WIND.md","examples/FALL.md","examples/FEATHER.md","examples/PLUME.md","examples/RETARGET.md","examples/RIG.md"):
+                    guide(name, windows_guide(path))
                 elif name == "docs/GAME-RUNTIME.md":
                     notes = path.read_text(encoding="utf-8")
                     z.writestr(name, re.sub(r"\[([^]]+)\]\(\.\./src/([^)]+)\)", r"\1（源码 `src/\2`）", notes))
                 elif name == "observation/swift72/index.html":
-                    html = path.read_text(encoding="utf-8")
-                    for report in ("cadence.json","gaps.json","schedules.json.gz","film.json","playback.csv",
-                                   "guard/swift_d.mcfx.json","guard/legacy/swift_d-1.21.8.zip"):
-                        html = html.replace(f'href="../{report}"', f'href="{report}"')
-                    z.writestr(name, html)
+                    z.writestr(name, gallery_release.swift_page(path))
                 elif name == "docs/OBSERVER.md":
                     notes = path.read_text(encoding="utf-8").replace("../../particle-engine/examples/", "../examples/")
                     notes = notes.replace("../../particle-engine/docs/", "")
                     notes = notes.replace("[shaders.py](shaders.py)", "`mc-tools/servers/observer/shaders.py`")
                     notes = ("[风柳原版与光影对照](../observation/willow76/index.html) · [同包复测和停顿诊断](../observation/pulse751/index.html)\n\n"
                              "[直接观看纸鸢原版与光影对照](../observation/kite75/index.html)\n\n"
-                             "本工具包已附两部实录。下列采集命令需另备完整 Observer 开发工作区。\n\n" + notes)
+                             "可从实机画廊打开各版实录。下列采集命令需另备完整 Observer 开发工作区。\n\n" + notes)
                     notes = notes.replace("[mod](mod)", "`mc-tools/servers/observer/mod`")
                     notes = notes.replace("[实机对照](../../particle-engine/dist/studies/practice/index.html)",
                                           "工作区实机对照 `dist/studies/practice/index.html`")
                     notes = notes.replace("[工作区对照](../../particle-engine/dist/studies/melee/index.html)",
                                           "工作区对照 `dist/studies/melee/index.html`")
-                    z.writestr(name, notes)
+                    guide(name, notes)
                 elif name == "docs/CLOCK.md":
                     notes = path.read_text(encoding="utf-8").replace("../../servers/observer/README.md","OBSERVER.md")
                     notes = notes.replace("../dist/studies/memory/", "../observation/memory/").replace("../observer-adapter/MEMORY.md", "MEMORY.md")
                     notes = notes.replace("../dist/studies/clock/save/index.html","../observation/clock/save.html")
                     notes = notes.replace("../dist/studies/clock/","../observation/clock/")
-                    z.writestr(name, notes.replace("../dist/studies/rig/gallery/index.html","../observation/rig/index.html"))
+                    guide(name, notes.replace("../dist/studies/rig/gallery/index.html","../observation/rig/index.html"))
+                elif name.endswith(".md"):
+                    guide(name, path.read_text(encoding="utf-8"))
                 else:
                     z.write(path, name)
             with zipfile.ZipFile(demo) as project:
@@ -919,7 +910,8 @@ def windows_bundle(args):
                 raise ValueError("新发行包校验失败，已保留原版本")
         staged.replace(bundle)
     print(bundle)
-    release_cache.retire(dist, bundle, clean=True)
+    if not offline:
+        release_cache.retire(dist, bundle)
 
 
 def demo_project(exe):
@@ -955,7 +947,7 @@ def demo_project(exe):
         for tag, func in (("load", "init"), ("tick", "dispatch")):
             write(pack / f"data/minecraft/tags/function/{tag}.json",
                   {"values": [f"constellation:pose/{func}"]})
-        for name in (*ASTRAL_PATTERNS, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "minnow", "moth", "tidelet", "moonlet", "petalpair", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "even", "line", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo", "glow", "glint", "pollen", "wing", "airwing", "flora", "petal", "petal_s", "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
+        for name in (*ASTRAL_PATTERNS, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "minnow", "moth", "tidelet", "moonlet", "petalpair", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "even", "line", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo", "glow", "glint", "pollen", "wing", "airwing", "flora", "petal", "petal_s", "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
             shutil.copy2(EXAMPLE.with_name(f"{name}.mcfx.json"), sources)
         # Brushes are portable styles, without points, bindings or a playback clock.
         for pen, sample in (("orchid", "lan70"), ("leaf", "ye70"), ("light", "light70")):
@@ -1124,7 +1116,7 @@ def demo_project(exe):
         alternate.update(id="abyss_lod", label="归墟 · 预算对照")
         write(sources / "abyss_lod.mcfx.json", alternate)
         shutil.copy2(ABYSS_POLICY, sources / "abyss_lod.budget.json")
-        write(root / "mcfx-preview.json", {"format": "mcfx-preview-v1", "effect": "willow"})
+        write(root / "mcfx-preview.json", {"format": "mcfx-preview-v1", "effect": REED77[0]})
         cmd = [exe, "project", "--project", root]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
@@ -1160,7 +1152,7 @@ def smoke(exe, temp, name, looping=True):
     meta = json.loads((pack / "pack.mcmeta").read_text())
     if meta["pack"]["pack_format"] != versions.profile(version)["data_format"]:
         sys.exit("pack format differs from workspace profile")
-    if name in (*PEN70, *NEW71, *SWIFT72, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
+    if name in (*PEN70, *NEW71, *SWIFT72, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
         # Frame files are deduplicated. Only the dispatch table maps ticks to frame ids.
         tick_file = pack / "data" / ns / "function/tick.mcfunction"
         active = {int(t) for t in re.findall(r"matches ([0-9]+) .*run function [^ ]+:frames/", tick_file.read_text(encoding="utf-8"))}
@@ -1191,7 +1183,7 @@ def smoke(exe, temp, name, looping=True):
             commands.extend([f"scoreboard players set @e[scores={{fxring.id=1}}] fxring.t {tick}", step])
             score(1, (tick + 1) % 160, hits, label)
         commands.append("function fxring:kill {id:1}")
-    elif name in (*WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "petal", "petal_s","wing","airwing","flora","glow","glint","pollen","fan","silk","halo","gilt","fleck","scales","firefly","ember","stars","huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma","rain","twinkle","scent","meteor","vesper","zephyr","ever","six","gleam","aster","bow","pearl","crown","lune","dew","tempo","chime","line","even","river","reed","home","drift"):
+    elif name in (*REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "petal", "petal_s","wing","airwing","flora","glow","glint","pollen","fan","silk","halo","gilt","fleck","scales","firefly","ember","stars","huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma","rain","twinkle","scent","meteor","vesper","zephyr","ever","six","gleam","aster","bow","pearl","crown","lune","dew","tempo","chime","line","even","river","reed","home","drift"):
         # Before the moon grows large enough for its first sample the clock
         # advances but the frame counter stays at zero.
         moon_start = {"xianyue": 5, "yuebai": 8, **dict.fromkeys(("dianbo", "xy_a", "xy_b", "xy_c"), 5)}
@@ -1245,15 +1237,17 @@ def smoke(exe, temp, name, looping=True):
                  "mist69": {1, 55, 65, 122, 127, 211, 216, 223},
                  "solo68": {0, 21, 42, 90, 114, 122, 132, 180, 250, 296},
                  **dict.fromkeys(("ember68","trace68","cross68"), {223})}.get(name, set())
-        if name in (*PEN70, *NEW71, *SWIFT72, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
+        if name in (*PEN70, *NEW71, *SWIFT72, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
             # Include both written and silent positions. Let the server check the
             # dispatch table against the compiled drawing instead of assuming all
             # marks are visible every tick.
             length = doc["timeline"]["duration_ticks"]
             ticks[name] = sorted({0, 1, 2, 6, 7, 14, 25, 30, 41, 43, 45, 53, 66, 79, 85, 90, 102, 117,
                                   128, 145, 164, 181, 200, 211, length - 2, min(active), max(active)} - {length-1})
-            if name in (*SWIFT72, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
+            if name in (*SWIFT72, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
                 ticks[name] = sorted(set(ticks[name]) | {t for t in (80, 101, 108, 133, 154, 156, 158, 160, 182, 184, 186, 188, 232, 250, 252, 254, 256, 258) if t < length - 1})
+            if name in REED77:
+                ticks[name] = sorted(set(ticks[name]) | {132, 142, 143, 144, 151, 152, 153})
             quiet = set(ticks[name]) - active
         sent = 0
         for tick in ticks.get(name, (1 if name in ("tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet","eddy","rain","twinkle","meteor","vesper","ever","six","aster","bow","crown","lune","tempo","even","line","river","reed","drift") else 0, 28, 54, 90, 121)):
@@ -1334,7 +1328,7 @@ def smoke(exe, temp, name, looping=True):
         commands.append(step)
     expect("unless entity @e[type=minecraft:marker,tag=fxring.instance]", "cleanup")
     commands.extend([spawn, "tick step 1"])
-    delayed = (name in (*PEN70, *NEW71, *SWIFT72, *WILLOW76, *KITE75, *LEAP74, *EDGE73) and 0 not in active) or name in (*BRUSH69[:5], "koi68", "solo68", "dianbo", "xy_a", "xy_b", "xy_c", "xianyue", "yuebai", "wind58","ember57","edge57","rise", "abyss", "tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet", "eddy", "rain", "twinkle", "meteor", "vesper", "ever", "six", "aster", "bow", "crown", "lune", "tempo", "even", "line", "river", "reed", "drift")
+    delayed = (name in (*PEN70, *NEW71, *SWIFT72, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73) and 0 not in active) or name in (*BRUSH69[:5], "koi68", "solo68", "dianbo", "xy_a", "xy_b", "xy_c", "xianyue", "yuebai", "wind58","ember57","edge57","rise", "abyss", "tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet", "eddy", "rain", "twinkle", "meteor", "vesper", "ever", "six", "aster", "bow", "crown", "lune", "tempo", "even", "line", "river", "reed", "drift")
     score(4 if looping and name == "ring" else 2, 1, 0 if delayed else 1, "tick_tag")
     if name in BRUSH69[:2]:
         commands.append("tick step 2")
@@ -2729,6 +2723,12 @@ def main():
             if args[2:3] not in (["build"], ["test"], ["clippy"], ["check"]):
                 sys.exit("mc.py engine cargo <build|test|clippy|check> ...")
             cargo(*args[2:])
+            return
+        if args[:2] == ["run", "gallery"]:
+            try:
+                gallery_command(args[2:])
+            except (ValueError, OSError, zipfile.BadZipFile) as exc:
+                sys.exit(f"实机画廊处理失败。{exc}")
             return
         run(lock.close)
     if args[:2] == ["run", "windows"] or args[:1] == ["test"]:

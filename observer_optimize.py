@@ -17,7 +17,8 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from observer_receipts import (GROUPS, ROOT, STUDIES, VIEWS, archived, check,
-                               check_projection, digest, evaluate, pack_meta, read, roll)
+                               cameras, check_projection, digest, evaluate, pack_meta, read,
+                               retest_window, roll, study_pack, subset_metrics)
 
 CACHE = ROOT.parent / ".research"
 HOME = CACHE / "observer-optimization"
@@ -47,7 +48,7 @@ def locate(project, job):
 
 
 def compile_packs(compiler, root, plan):
-    check_projection(plan["lines"])
+    check_projection(plan["lines"], cameras(plan))
     paths, items = [], []
     save(root / "budget.json", plan["policy"])
     for key, text, item in zip("ABC", plan["texts"], plan["items"], strict=True):
@@ -66,6 +67,79 @@ def compile_packs(compiler, root, plan):
         counts = plan["packets"][len(items)]
         check(digest(encode(counts)) == item["packet_sha256"], "逐刻预算已变化")
         items.append(pack_meta(path, dict(item, packets=counts), plan))
+    return paths, items
+
+
+def completed(root, state):
+    check(state["phase"] == "complete", "任务尚无完整回执")
+    data = (root / "result.json").read_bytes()
+    check(digest(data) == state["result_sha256"], "回执摘要不同")
+    result = json.loads(data)
+    check(result["plan_sha256"] == state["plan_sha256"], "计划摘要不同")
+    return result
+
+
+def retest_plan(project, args):
+    """Only repeat a previously observed camera + frame, with the original local packs."""
+    source = {k: args[k] for k in ("study", "job") if k in args}
+    check(len(source) == 1 and set(args) - source.keys() in (set(), {"view", "tick"}),
+          "请选择一份档案或任务，可同时指定机位和中心刻")
+    if "study" in source:
+        check(source["study"] in STUDIES, "未知档案")
+        ref = {}
+        result = archived(source["study"], reference=ref)
+    else:
+        root = locate(project, source["job"])
+        state = read(root / "status.json")
+        result = completed(root, state)
+        check(state.get("reference_sha256"), "旧任务缺少同刻原始测量，需重新建立计划")
+        raw = (root / "reference.json").read_bytes()
+        check(digest(raw) == state["reference_sha256"], "原始测量摘要不同")
+        ref = json.loads(raw)
+    if "view" in args:
+        view, tick = args["view"], args["tick"]
+        check(view in result["views"], "原记录无此机位")
+    else:
+        check(result["retests"], "没有明显退步，请同时指定原记录中的机位和中心刻")
+        first = result["retests"][0]
+        view, tick = first["view"], first["tick"]
+    window = retest_window(result["segments"], tick)
+    shots = sorted(window["slow"] + window["fast"])
+    lines = {str(t): ref["lines"][str(t)] for t in shots}
+    items = [{k: v for k, v in item.items() if k != "proposal"} for item in result["inputs"]]
+    scope = dict(window, views=[view], emitters=result["emitters"])
+    previous = subset_metrics(scope, items, ref["frames"])
+    retest = dict(source=source, tick=tick, previous=previous, prior_alerts=len(result["alerts"]))
+    plan = dict(scope, compiler=ref["compiler"], duration=ref["duration"], policy=ref["policy"],
+                max_loss_px=result["max_loss_px"], revision=None, evidence="retest_plan",
+                settings=ref["settings"], deployment=ref["deployment"],
+                passes=18, rotations=["ABC", "BCA", "CAB"], items=items,
+                reference_sha256=digest(encode(lines)), schedule_sha256=digest(encode(ref["packets"])),
+                retest=retest)
+    plan["plan_sha256"] = digest(encode(plan))
+    return dict(plan, lines=lines, packets=ref["packets"])
+
+
+def staged_packs(root, plan):
+    """Copy only the bytes bound to the approved receipt. No path arguments from MCP."""
+    source = plan["retest"]["source"]
+    if "job" in source:
+        check(re.fullmatch(JOB, source["job"]), "任务编号无效")
+    check_projection(plan["lines"], cameras(plan))
+    paths, items = [], []
+    for slot, item, counts in zip("ABC", plan["items"], plan["packets"], strict=True):
+        if "study" in source:
+            original = study_pack(source["study"], slot)
+        else:
+            original = root.parent / source["job"] / (slot + ".zip")
+        check(original.resolve() == original, "复测包路径不允许链接")
+        raw = original.read_bytes()
+        check(digest(raw) == item["sha256"], "原始实测包已变化，取消复测")
+        path = root / (slot + ".zip")
+        with path.open("xb") as handle:
+            handle.write(raw)
+        paths.append(path)
+        items.append(pack_meta(path, dict(item, packets=counts), dict(plan, id=item["id"])))
     return paths, items
 
 
@@ -105,11 +179,11 @@ def progress(root, state):
     return state
 
 
-def profile(root, group, paths, ticks):
+def profile(root, group, paths, ticks, views, deployment):
     env = dict(os.environ, MCFX_PREVIEW="1", MCFX_SHADER="", PYTHONDONTWRITEBYTECODE="1")
     tool = [sys.executable, "-B", ROOT.parent / "mc.py", "server", "lab"]
     args = [*tool, "profile", paths[0], paths[2], "--middle", paths[1],
-            "--views", ",".join(VIEWS), "--deployment", "reload", "--lighting", "studio",
+            "--views", ",".join(views), "--deployment", deployment, "--lighting", "studio",
             "--aim", "3.15", "--ticks", ",".join(map(str, ticks)), "--tail", "80",
             "--runs", "1", "--compact", "--timing", "--quiet-builds", "--avoid-save"]
     # Let the lab's existing lock, checkpoint and rollback logic finish. Killing
@@ -121,7 +195,7 @@ def profile(root, group, paths, ticks):
     check(folder is not None, "采集未输出批次编号")
     result = subprocess.run([*tool, "profile-status", folder], check=True, env=env, stdout=subprocess.PIPE)
     status = json.loads(result.stdout)
-    check(status["verified"] == 24 and not status["pending"] and status["needsRollback"] is False,
+    check(status["verified"] == 6 * len(views) and not status["pending"] and status["needsRollback"] is False,
           "采集未通过检查或未恢复原部署")
     return folder
 
@@ -141,16 +215,24 @@ def worker(root, compiler, request_sha):
         plan = json.loads(data)
         snapshot.unlink()
         update("building")
-        paths, items = compile_packs(compiler, root, plan)
+        views = cameras(plan)
+        deployment = plan.get("deployment", "reload")
+        check(deployment in ("auto", "reload"), "未知部署方式")
+        if "retest" in plan:
+            paths, items = staged_packs(root, plan)
+        else:
+            paths, items = compile_packs(compiler, root, plan)
         folders, ticks = {}, sorted([1, *plan["slow"], *plan["fast"]])
         for i, group in enumerate(GROUPS):
-            update("capturing", group=group, completed=24*i)
-            folders[group] = profile(root, group, roll(paths, i), ticks)
+            update("capturing", group=group, completed=6*len(views)*i)
+            folders[group] = profile(root, group, roll(paths, i), ticks, views, deployment)
             state["archives"][group] = folders[group].name
-        update("measuring", completed=72)
-        result = evaluate(plan, items, folders)
+        update("measuring", completed=18*len(views))
+        reference = {}
+        result = evaluate(plan, items, folders, reference=reference)
         result.update(plan_sha256=plan["plan_sha256"], revision=plan["revision"], policy=plan["policy"])
-        update("complete", result_sha256=save(root / "result.json", result))
+        update("complete", result_sha256=save(root / "result.json", result),
+               reference_sha256=save(root / "reference.json", reference))
     except Exception as exc:
         update("failed", error=f"{type(exc).__name__}: {exc}"[:480])
         raise
@@ -168,7 +250,7 @@ def enqueue(project, compiler, plan):
         lock.truncate(0)
         lock.write(root.name.encode())
         lock.flush()
-        status = dict(job=root.name, phase="queued", completed=0, passes=72, archives={},
+        status = dict(job=root.name, phase="queued", completed=0, passes=18*len(cameras(plan)), archives={},
                       plan_sha256=plan["plan_sha256"])
         save(root / "status.json", status)
         sha = save(root / "snapshot.json", plan)
@@ -199,9 +281,15 @@ def tools(capture):
     yield tool("observer_compare", "Compare original Observer receipts. Pass one study or completed job. "
                "Use recommended, not visual_order, for decisions. A null result means keep the baseline.",
                dict(study=study, job=job), oneOf=[dict(required=["study"]), dict(required=["job"])])
+    yield tool("observer_retest", "Plan a local 18-pass replay of a verified study or job. "
+               "Use the highest-priority observed loss or specify both view and tick. No capture.",
+               dict(study=study, job=job, view=dict(type="string", enum=list(VIEWS)),
+                    tick=dict(type="integer", minimum=2, maximum=599)),
+               oneOf=[dict(required=["study"]), dict(required=["job"])],
+               dependencies={"view": ["tick"], "tick": ["view"]})
     if capture:
-        yield tool("observer_enqueue", "After explicit user approval of the latest observer_plan, "
-                   "launch one three-way, 72-pass trial in the dedicated local preview lab. "
+        yield tool("observer_enqueue", "After explicit user approval of the latest observer_plan or observer_retest, "
+                   "launch one three-way trial (18 passes per view) in the dedicated local preview lab. "
                    "Temporarily deploys packs. Never writes project sources.",
                    dict(plan_sha256=dict(type="string", pattern="^[a-f0-9]{64}$"),
                         approve=dict(type="boolean", const=True)), True, required=["plan_sha256", "approve"])
@@ -237,14 +325,23 @@ class Bridge:
 
     def local(self, name, args):
         check(isinstance(args, dict), "需要对象参数")
+        if name == "observer_retest":
+            plan = retest_plan(self.args.project, args)
+            self.last = plan["plan_sha256"], dict(args)
+            return {k: v for k, v in plan.items() if k not in ("lines", "packets")}
         if name == "observer_enqueue":
             check(self.args.allow_capture and set(args) == {"plan_sha256", "approve"} and
                   args["approve"] is True and self.last and args["plan_sha256"] == self.last[0],
                   "需启用采集并明确批准当前计划")
-            plan = self.call("observer_plan", dict(self.last[1], include_inputs=True))
+            previous = self.last[1]
+            if "study" in previous or "job" in previous:
+                plan = retest_plan(self.args.project, previous)
+            else:
+                plan = self.call("observer_plan", dict(previous, include_inputs=True))
             check(plan["plan_sha256"] == args["plan_sha256"], "计划已变更，请重新预览")
             status = enqueue(self.args.project, self.args.compiler, plan)
-            self.submitted[status["job"]] = plan["proposals"]
+            if "proposals" in plan:
+                self.submitted[status["job"]] = plan["proposals"]
             self.last = None
             return status
         if name == "observer_compare" and set(args) == {"study"}:
@@ -255,18 +352,14 @@ class Bridge:
         state = read(root / "status.json")
         if name == "observer_status":
             return progress(root, state)
-        check(state["phase"] == "complete", "任务尚无完整回执")
-        data = (root / "result.json").read_bytes()
-        check(digest(data) == state["result_sha256"], "回执摘要不同")
-        result = json.loads(data)
-        check(result["plan_sha256"] == state["plan_sha256"], "计划摘要不同")
+        result = completed(root, state)
         if result["revision"] is not None:
             current = self.call("selection_read", {"id": result["inputs"][0]["id"], "emitters": result["emitters"]})
             if current["revision"] != result["revision"] or current["policy"] != result["policy"]:
                 result.update(recommended=None, obsolete=True)
         runs = result.pop("runs")
         tokens = self.submitted.get(args["job"])
-        if tokens and not result.get("obsolete"):
+        if tokens and result.get("scope") != "local" and not result.get("obsolete"):
             try:
                 for item, proposal in zip(result["inputs"][1:], tokens, strict=True):
                     with ZipFile(root / (item["key"] + ".zip")) as z:

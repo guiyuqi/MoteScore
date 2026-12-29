@@ -79,6 +79,9 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "reed77" | "sprig77" => Some(154),
+        "liu77_a" | "liu77_b" | "liu77_c" => Some(132),
+        "bend77" | "trio77" | "drift77" => Some(96),
         "willow" | "twig76" => Some(164),
         "slow76" | "turn76" | "lend76" => Some(96),
         "liu_a" | "liu_b" | "liu_c" => Some(250),

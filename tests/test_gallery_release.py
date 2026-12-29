@@ -1,0 +1,180 @@
+"""The default edition must remain usable before any Observer capture."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import gallery_release as gallery
+import workspace
+
+
+class GalleryDistribution(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dist = Path(tmp.name).resolve()
+
+    def fixture(self):
+        page = self.dist / "index.html"
+        page.write_text("实机记录", encoding="utf-8")
+        movie = self.dist / "film.mp4"
+        movie.write_bytes(b"frames")
+        return {"observation/reed77/index.html": page,
+                "observation/reed77/reed77.mp4": movie,
+                "observation/kite75/kite75.mp4": movie,
+                "samples/a.zip": movie}
+
+    def test_no_study_in_core_no_dead_markdown_links(self):
+        files = {}
+        workspace.add_diagnostics(files, self.dist, False)
+        self.assertFalse(files)
+        with self.assertRaises(FileNotFoundError):
+            workspace.add_diagnostics(files, self.dist, True)
+        text = ("[竹](../observation/reed77/index.html) [膜](../previews/meteor.mp4) "
+                "![镜](../observation/mirror/frames/mz_a/side/0141.png) [诊断](../observation/pulse751/index.html) "
+                "[往期](../observation/willow76/index.html)")
+        with ZipFile(io.BytesIO(), "w") as z:
+            gallery.catalog(z, self.dist, "0.77.0", False)
+            guide = gallery.core_links("docs/test.md", text, files)
+            z.writestr("docs/test.md", guide)
+            self.assertEqual(guide.count("gallery.html#classic"), 2)
+            self.assertIn("gallery.html#reed77", guide)
+            self.assertIn("gallery.html#willow76", guide)
+            self.assertNotIn("![", guide)
+            self.assertNotIn("observation/", guide)
+            workspace.check_guide_links(z)
+            self.assertNotIn("sha256", json.loads(z.read("galleries.json"))["groups"]["reed77"])
+            html = z.read("gallery.html").decode()
+            self.assertIn("MCFX-Gallery-reed77.zip", html)
+            self.assertIn("Install-Gallery.ps1", html)
+            z.writestr("docs/broken.md", gallery.core_links("docs/broken.md", "[bad](bad)", files))
+            with self.assertRaisesRegex(ValueError, "bad"):
+                workspace.check_guide_links(z)
+
+    def test_only_selected_gallery_deterministic_and_checksum_pinned(self):
+        files = self.fixture()
+        pack, sha = gallery.build(self.dist, "reed77", files)
+        self.assertEqual(sha, gallery.read_checksum(pack))
+        self.assertEqual(sha, hashlib.sha256(pack.read_bytes()).hexdigest())
+        with ZipFile(pack) as z:
+            self.assertEqual(z.namelist(), [gallery.IDENTITY, "index.html", "reed77.mp4"])
+            self.assertEqual(json.loads(z.read(gallery.IDENTITY))["id"], "reed77")
+        files = dict(reversed(list(files.items())))
+        for p in files.values():
+            os.utime(p, (1, 1))
+        self.assertEqual(gallery.build(self.dist, "reed77", files), (pack, sha))
+        with ZipFile(io.BytesIO(), "w") as z:
+            gallery.catalog(z, self.dist, "0.77.0", False)
+            data = json.loads(z.read("galleries.json"))
+            self.assertEqual(data["groups"]["reed77"]["sha256"], sha)
+            self.assertEqual(data["groups"]["reed77"]["bytes"], pack.stat().st_size)
+            self.assertNotIn("sha256", data["groups"]["kite75"])
+        files["observation/reed77/index.html"].write_bytes(b"altered")
+        with self.assertRaisesRegex(ValueError, "已存在不同"):
+            gallery.build(self.dist, "reed77", files)
+        self.assertEqual(sha, gallery.read_checksum(pack))
+        pack.write_bytes(b"broken")
+        with self.assertRaisesRegex(ValueError, "校验失败"):
+            gallery.read_checksum(pack)
+        with ZipFile(io.BytesIO(), "w") as z, self.assertRaisesRegex(ValueError, "校验失败"):
+            gallery.catalog(z, self.dist, "0.77.0", False)
+
+    def test_unknown_name_and_unsafe_relative_paths_rejected(self):
+        files = self.fixture()
+        with self.assertRaises(ValueError):
+            gallery.build(self.dist, "../reed77", files)
+        for key in ("../escape", "/root", "a\\b", "./evil", "mod.jar", "script.exe", gallery.IDENTITY):
+            with self.assertRaises(ValueError):
+                gallery.members("reed77", {**files, f"observation/reed77/{key}": self.dist/"index.html"})
+        original = self.dist / "original"
+        (self.dist / "index.html").replace(original)
+        (self.dist / "index.html").symlink_to(original)
+        with self.assertRaisesRegex(ValueError, "链接"):
+            gallery.build(self.dist, "reed77", files)
+
+    def test_single_group_never_loads_other_media(self):
+        def picked(files, dist, key):
+            self.assertEqual(key, "reed77")
+            files.update(self.fixture())
+
+        with patch.object(workspace, "ROOT", self.dist), patch.object(workspace, "add_gallery", picked):
+            (self.dist/"dist").mkdir()
+            workspace.gallery_command(["build", "reed77"])
+            workspace.gallery_command(["verify", "reed77"])
+            with self.assertRaises(SystemExit):
+                workspace.gallery_command(["build", "not-a-gallery"])
+        with self.assertRaises(ValueError):
+            gallery.members("reed77", {})
+
+    def test_full_edition_links_and_selected_edition_remain_disjoint(self):
+        with ZipFile(io.BytesIO(), "w") as z:
+            gallery.catalog(z, self.dist, "0.77.0", True)
+            index = z.read("gallery.html").decode()
+            self.assertTrue(json.loads(z.read("galleries.json"))["offline"])
+            for key in gallery.GALLERIES:
+                self.assertIn("previews/index.html" if key == "classic" else f"observation/{key}/index.html", index)
+            self.assertNotIn("Install-Gallery.ps1", index)
+        # The edition switch never remaps the diagnostic reader's input to media.
+        self.assertIsNone(gallery.media_group("observation/willow76/pulse.json"))
+        self.assertEqual(gallery.media_group("observation/willow76/willow76.mp4"), "willow76")
+        self.assertEqual(gallery.media_group("previews/skyfall.mp4"), "classic")
+
+    def test_mislabelled_archive_is_not_pinned_even_with_a_matching_sidecar(self):
+        archive, digest = gallery.build(self.dist, "reed77", self.fixture())
+        destination = archive.with_name(gallery.filename("kite75"))
+        archive.rename(destination)
+        destination.with_suffix(".zip.sha256").write_text(f"{digest}  {destination.name}\n", encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "画廊身份"):
+            gallery.read_checksum(destination)
+
+    @unittest.skipUnless(os.environ.get("MCFX_TEST_PS_GALLERY") == "1", "requires Windows PowerShell")
+    def test_windows_install_pinned_and_wrong_digest(self):
+        if os.name != "nt":
+            # The Windows client treats WSL shares as remote. Exercise a normal local extraction.
+            win_temp = subprocess.check_output(["powershell.exe", "-NoProfile", "-NonInteractive",
+                                                "-Command", "[IO.Path]::GetTempPath()"], text=True).strip()
+            host = subprocess.check_output(["wslpath", "-u", win_temp], text=True).strip()
+            tmp = tempfile.TemporaryDirectory(dir=host, prefix="mcfx-gallery-test-")
+            self.addCleanup(tmp.cleanup)
+            self.dist = Path(tmp.name).resolve()
+        files = self.fixture()
+        package, _ = gallery.build(self.dist, "reed77", files)
+        script = self.dist / "Install-Gallery.ps1"
+        shutil.copy2(workspace.ROOT / "Install-Gallery.ps1", script)
+        with ZipFile(io.BytesIO(), "w") as z:
+            gallery.catalog(z, self.dist, "0.77.0", False)
+            (self.dist / "galleries.json").write_bytes(z.read("galleries.json"))
+        if os.name == "nt":
+            client = "powershell.exe"
+            filename = str(script)
+        else:
+            client = "powershell.exe"
+            filename = subprocess.check_output(["wslpath", "-w", script], text=True).strip()
+        command = [client, "-NoProfile", "-NonInteractive", "-File", filename, "reed77"]
+        target = self.dist / "gallery" / "reed77"
+        original = package.read_bytes()
+        package.write_bytes(b"changed")
+        result = subprocess.run(command, capture_output=True)
+        self.assertIn(b"checksum mismatch", result.stderr, result.stderr[:400])
+        self.assertFalse(target.exists())
+        package.write_bytes(original)
+        wrong = [*command[:-1], "willow76", "-Source", package.name, "-Sha256", gallery.digest(package)]
+        result = subprocess.run(wrong, cwd=self.dist, capture_output=True)
+        self.assertIn(b"Wrong gallery package", result.stderr, result.stderr[:400])
+        self.assertFalse((target.parent / "willow76").exists())
+        result = subprocess.run(command, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr[:400])
+        self.assertEqual((target / "reed77.mp4").read_bytes(), b"frames")
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        self.assertEqual(list(target.parent.iterdir()), [target])
+
+
+if __name__ == "__main__":
+    unittest.main()

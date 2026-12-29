@@ -2818,7 +2818,11 @@ fn willow76_matches_five_capture_groups_and_two_renderers() -> Result<()> {
             ("echo", "liu_b", "liu_a"),
             ("reprise", "liu_c", "liu_b"),
         ],
-        "../../willow-1.21.8.zip",
+        if root.join("leap/legacy/willow-1.21.8.zip").is_file() {
+            "leap/legacy/willow-1.21.8.zip"
+        } else {
+            "../../willow-1.21.8.zip"
+        },
     )
 }
 

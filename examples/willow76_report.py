@@ -81,7 +81,7 @@ def enrich(folder, gallery):
     print("告警与重叠时窗", study["counts"])
 
 
-def incident_windows(folder=HOME):
+def incident_windows(folder=HOME, groups=WILLOW):
     """Keep raw evidence around every incident, including non-reproducing ones."""
     result = []
     runs = read(folder/"gaps.json")["runs"]
@@ -93,7 +93,7 @@ def incident_windows(folder=HOME):
         group, stage, key = row["group"], row["test"], row["id"]
         if stage not in {"profile", "recheck", "quiet", "client"} or row["view"] not in common.VIEWS:
             raise ValueError("未知的实机轮次")
-        slot = "ABC"[dict(WILLOW)[group].index(key)]
+        slot = "ABC"[dict(groups)[group].index(key)]
         path = f"{slot}/{row['view']}/live-{row['trial']}/raw.json"
         with ZipFile(folder/group/(stage+".zip")) as capture:
             raw = capture.read(path)

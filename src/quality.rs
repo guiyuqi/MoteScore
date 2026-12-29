@@ -350,7 +350,8 @@ impl Effect {
         let mut total = 0;
         for tick in 0..self.duration {
             let mut sites = self.raw_frame(tick, true)?;
-            let selection = p.select(&sites, band);
+            let mut selection = p.select(&sites, band);
+            self.protect_branches(&sites, tick, &mut selection);
             total += selection.len();
             ensure!(total <= 1_000_000, "抽稀后整段仍超过 100 万点");
             retain(&mut sites, &selection);

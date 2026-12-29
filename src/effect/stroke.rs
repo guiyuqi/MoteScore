@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use std::f64::consts::TAU;
 
 mod bake;
+pub(super) mod flex;
+pub use flex::{Bend, Bind, Flex};
 mod path;
 mod temporal;
 pub(super) use bake::{Baked, STRIDE};
@@ -101,6 +103,10 @@ pub struct Stroke {
     pub fill: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rig: Option<Box<Skeleton>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flex: Option<Flex>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bind: Option<Bind>,
 }
 impl Default for Stroke {
     fn default() -> Self {
@@ -117,6 +123,8 @@ impl Default for Stroke {
             protect: vec![],
             fill: false,
             rig: None,
+            flex: None,
+            bind: None,
         }
     }
 }
@@ -295,6 +303,7 @@ impl Stroke {
                 && self.wind.vector.iter().all(|v| v.abs() <= 32.),
             "笔触风向、周期或相位无效"
         );
+        self.validate_flex(duration)?;
         self.temporal.validate()?;
         self.style.validate()?;
         if let Some(rig) = &self.rig {
@@ -329,6 +338,16 @@ impl Stroke {
             && !pts.is_empty()
         {
             pts = bound(rig, &pts).frame(tick).dots;
+        }
+        if let Some(f) = &self.flex
+            && !pts.is_empty()
+        {
+            let tick = tick.min(71999);
+            let n = pts.len().saturating_sub(1).max(1);
+            let field = flex::Field::new(f, &Path::new(self), tick..tick + 1);
+            for (i, p) in pts.iter_mut().enumerate() {
+                *p = add(*p, field.at(0, i as f64 / n as f64));
+            }
         }
         let n = pts.len().saturating_sub(1).max(1);
         pts.into_iter()

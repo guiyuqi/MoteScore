@@ -244,6 +244,7 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    attachments: stroke::flex::Links,
     rhythm: Option<Box<cadence::Report>>,
     temporal: stroke::TemporalPlan,
     contacts: Option<contact::Plan>,
@@ -620,6 +621,7 @@ impl Effect {
                 );
             }
         }
+        let links = stroke::flex::resolve(&mut doc.emitters, duration)?;
         let mut mounted = std::collections::HashMap::new();
         let mut rig_work = 80_000_000usize;
         let mut rig_samples = 1_000_000usize;
@@ -733,7 +735,7 @@ impl Effect {
             if let Some(s) = &e.emission {
                 s.validate_fields(&doc.fields)?;
             }
-            let follow = mounted.remove(&e.id);
+
             let mut emitter = e
                 .lower(duration, doc.seed, group)
                 .with_context(|| format!("emitters[{i}]"))?;
@@ -755,26 +757,30 @@ impl Effect {
                     .joint = Some(joint);
             }
             if enabled {
-                emitter
-                    .prepare_dynamics(&doc.fields, duration, &mut remaining)
-                    .with_context(|| format!("emitters[{i}]"))?;
-                if emitter.show_source() {
-                    emitter
-                        .trace(&parents, &offsets, duration, &mut remaining)
-                        .with_context(|| format!("emitters[{i}]"))?;
-                }
-                if let Some((rig, patterns)) = follow {
-                    emitter.accents = Some(skeleton::plume::plan(
-                        &rig,
-                        &patterns,
-                        &emitter,
-                        &parents,
-                        &offsets,
-                        duration,
-                        &mut remaining,
-                    )?);
-                }
                 emitters.push(emitter);
+            }
+        }
+        stroke::flex::install(&mut emitters, &parents, &links, duration)?;
+        for (i, emitter) in emitters.iter_mut().enumerate() {
+            let follow = mounted.remove(&emitter.id);
+            emitter
+                .prepare_dynamics(&doc.fields, duration, &mut remaining)
+                .with_context(|| format!("emitters[{i}]"))?;
+            if emitter.show_source() {
+                emitter
+                    .trace(&parents, &offsets, duration, &mut remaining)
+                    .with_context(|| format!("emitters[{i}]"))?;
+            }
+            if let Some((rig, patterns)) = follow {
+                emitter.accents = Some(skeleton::plume::plan(
+                    &rig,
+                    &patterns,
+                    emitter,
+                    &parents,
+                    &offsets,
+                    duration,
+                    &mut remaining,
+                )?);
             }
         }
         ensure!(!emitters.is_empty(), "no enabled emitters");
@@ -790,6 +796,7 @@ impl Effect {
             total: loads.iter().sum(),
         };
         let mut effect = Self {
+            attachments: links,
             rhythm: None,
             temporal: Default::default(),
             contacts: None,

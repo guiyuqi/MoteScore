@@ -1,0 +1,236 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "practice",
+      "id": "branch",
+      "label": "定根",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 12,
+          "flex": {
+            "delay": 9,
+            "keys": [
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 0
+              },
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 45
+              },
+              {
+                "delta": [
+                  0.59,
+                  -1.46,
+                  0.46
+                ],
+                "tick": 102
+              },
+              {
+                "delta": [
+                  -0.24,
+                  0.47,
+                  -0.25
+                ],
+                "tick": 147
+              },
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 193
+              }
+            ],
+            "length": 0.83,
+            "pin": 0.14,
+            "rebound": 0.23,
+            "weight": 1.0
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.17,
+              -1.0,
+              -0.28
+            ],
+            [
+              -1.32,
+              -0.27,
+              -0.18
+            ],
+            [
+              -0.48,
+              0.35,
+              0.09
+            ],
+            [
+              0.18,
+              0.56,
+              0.25
+            ],
+            [
+              1.27,
+              0.8,
+              0.38
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.035,
+                  0.26,
+                  0.32
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                1,
+                [
+                  0.69,
+                  1.0,
+                  0.87
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "定根",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "groups": [
+    {
+      "id": "practice",
+      "label": "练习",
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.23,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "id": "bend77",
+  "label": "定根弯梢",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

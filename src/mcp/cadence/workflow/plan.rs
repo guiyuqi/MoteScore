@@ -4,7 +4,7 @@ use super::{BTreeSet, Input, Project, Selection, Trials, V, metrics, summary};
 use crate::mcp::revision;
 use anyhow::{Context, Result, ensure};
 use mcfx::{
-    effect::{Effect, stroke::Stroke},
+    effect::{Effect, cadence::screen::Balance, stroke::Stroke},
     quality::{Band, totals},
 };
 use serde_json::json;
@@ -41,14 +41,28 @@ fn reference(s: &Selection<'_>, fx: &Effect, times: &BTreeSet<u32>) -> Result<V>
                     && (w.hold + w.fade == 0 || t < w.start + w.duration + w.hold + w.fade),
                 "select fully written active strokes ({id}, tick {t})"
             );
-            let map = fx
-                .layer_map(id, t)
-                .context("stroke transform unavailable")?;
-            let points: Vec<_> = stroke
-                .centerline_at(t, 256)
-                .into_iter()
-                .map(|p| map.point(p).map(|x| (x * 10000.).round() / 10000.))
-                .collect();
+            // A linked instance's source points can differ from its master's
+            // resolved geometry. Use material anchors before emission thinning.
+            let mut points = if stroke.bind.is_some() {
+                (0..256)
+                    .map(|i| {
+                        fx.stroke_anchor(id, t, f64::from(i) / 255.)
+                            .context("linked stroke unavailable")
+                    })
+                    .collect::<Result<Vec<_>>>()?
+            } else {
+                let map = fx
+                    .layer_map(id, t)
+                    .context("stroke transform unavailable")?;
+                stroke
+                    .centerline_at(t, 256)
+                    .into_iter()
+                    .map(|p| map.point(p))
+                    .collect()
+            };
+            for p in &mut points {
+                *p = p.map(|x| (x * 10000.).round() / 10000.);
+            }
             ensure!(points.len() == 256, "incomplete reference curve");
             result[t.to_string()][id] = json!(points);
         }
@@ -64,6 +78,16 @@ impl Trials {
         input: &Input,
         s: &Selection<'_>,
     ) -> Result<V> {
+        let cameras = ["front", "side", "detail", "top"];
+        let mut views = cameras.to_vec();
+        if let Some(selection) = args.get("views") {
+            let selected = selection.as_array().context("expected an array of views")?;
+            views.retain(|v| selected.iter().any(|name| name == v));
+            ensure!(
+                !views.is_empty() && views.len() == selected.len(),
+                "expected distinct front, side, detail, top views"
+            );
+        }
         let slow = ticks(args, "slow", 30)?;
         let fast = ticks(args, "fast", 30)?;
         let critical = ticks(args, "critical", 8)?;
@@ -91,10 +115,19 @@ impl Trials {
         } else {
             let mut request = args.clone();
             request["emitters"] = json!(s.ids);
-            request["variants"] = json!([
-                {"name":"匀锋","settings":{"screen":{"balance":"even"}}},
-                {"name":"行笔","settings":{"screen":{"balance":"joint"}}}
-            ]);
+            let modes = s
+                .layers
+                .iter()
+                .map(|row| Ok(Selection::settings(row)?.balance))
+                .collect::<Result<Vec<_>>>()?;
+            request["variants"] = V::Array(
+                [(Balance::Even, "匀锋"), (Balance::Joint, "行笔"), (Balance::Off, "关闭分段")]
+                    .into_iter()
+                    .filter(|(balance, _)| modes.iter().any(|m| m != balance))
+                    .take(2)
+                    .map(|(balance, name)| json!({"name":name,"settings":{"screen":{"balance":balance}}}))
+                    .collect()
+            );
             let result = self.compare(p, &request)?;
             let proposal = |i: usize| {
                 let row = &result["variants"][i];
@@ -171,8 +204,8 @@ impl Trials {
         let mut out = json!({"evidence":"offline_plan","compiler":env!("CARGO_PKG_VERSION"),
             "id":base.id,"revision":input.origin.as_ref().map(|s| &s.resolved),"duration":s.duration,
             "policy":base.policy,"emitters":s.ids,"proposals":keys,"items":items,
-            "max_loss_px":max_loss_px, "slow":slow,"fast":fast,"critical":critical,"views":["front","side","detail","top"],
-            "rotations":["ABC","BCA","CAB"],"passes":72,"reference_sha256":revision(&serde_json::to_vec(&lines)?)});
+            "max_loss_px":max_loss_px, "slow":slow,"fast":fast,"critical":critical,"views":views,
+            "rotations":["ABC","BCA","CAB"],"passes":18 * views.len(),"reference_sha256":revision(&serde_json::to_vec(&lines)?)});
         out["plan_sha256"] = json!(revision(&serde_json::to_vec(&out)?));
         if args["include_inputs"] == true {
             out["texts"] = json!(texts);

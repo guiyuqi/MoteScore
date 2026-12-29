@@ -1056,3 +1056,19 @@ CARGO_TARGET_DIR="$PWD/../.research/studio-test" cargo test --locked --manifest-
 OPENBLAS_NUM_THREADS=1 python3 -B examples/edge73_report.py
 OPENBLAS_NUM_THREADS=1 python3 -B tests/test_edge_pixels.py
 ```
+
+## 0.77 · 风竹的挂点与离枝
+
+- 从「空白造型」按[八件作品的步骤](../examples/REED77.md)重做。另测从空白起笔、拖梢、把根点拖到枝上、Alt 复制、撤销与恢复。双击空白处不得修改选择，双击副本应进入命中的母版。检查[关联页截图](images/reed77.png)中的挂点、梢点、形变键和金色离枝标记。
+- 对照风柳原版、柔枝、随枝。A 逐刻比对 0.76 原始实测包的粒子指令。B 只弯柳丝。C 让叶子挂接并继承运动。检查离枝前的几何误差、离枝当刻和下一刻的位置、单槽祖先优先和本版编译器重建的 ZIP。抽稀测试在独立用例中进行，演示沿用原版发射预算。
+- 原版四机位拍摄主作与简作各 27 刻、三个练习各 27 刻、风柳三版各 32 刻，每段另留 80 刻尾迹。首轮应有 32 轮逐刻和 32 轮实时，画廊共 924 幅。发现停顿或长帧时以相同包、相同机位换序复测，保留首轮记录。另在同一近景拍摄风竹原版与光影两段影片，各十段 32 帧，按 20 帧每秒合成。两段的发包轨迹须完全相同。
+- 单机位的 MCP 复测只用于定位。演示组的四机位数据用于检查新造型，切勿将不同叶尖轨迹当成同笔采样差异。便携包和独立画廊分别校验，保留上一版播放记录。
+
+在引擎目录运行以下回归。档案测试需要本机保留两版实测与原始 ZIP。
+
+```sh
+cargo test --locked --test art77 --test flex77
+cargo test --locked --manifest-path desktop/Cargo.toml -- reed77 links77
+MCFX_REED_STUDY="$PWD/dist/studies/reed77" OPENBLAS_NUM_THREADS=1 python3 -B tests/test_reed77.py -v
+python3 ../mc.py engine gallery verify reed77
+```

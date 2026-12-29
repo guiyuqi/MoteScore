@@ -10,6 +10,7 @@ pub(super) struct Drag {
     draft: Write,
     origin: u32,
     trim: bool,
+    marker: Option<(u32, bool)>,
 }
 
 #[derive(Default)]
@@ -66,6 +67,21 @@ impl Studio {
         let x = |t| view.x(t, bar.left(), bar.width());
         let t = |p: Pos2| view.time(p.x, bar.left(), bar.width());
         let risks = self.pen.risk_tracks();
+        let links = self.pen.mode == Mode::Edit && self.pen.page == Page::Link;
+        let marks = |item: &Value| {
+            let settings = &item["source"]["settings"];
+            settings["flex"]["keys"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|k| Some((k["tick"].as_u64()? as u32, false)))
+                .chain(
+                    settings["bind"]["release"]
+                        .as_u64()
+                        .map(|n| (n as u32, true)),
+                )
+                .collect::<Vec<_>>()
+        };
         let labels: Vec<_> = self.doc["emitters"]
             .as_array()
             .unwrap()
@@ -152,12 +168,31 @@ impl Studio {
                     self.jump(old.start);
                 } else {
                     let end = x(old.start + old.duration);
-                    if p.x >= x(old.start) - 3. && p.x <= end + 6. {
+                    if links {
+                        let marker = marks(&self.doc["emitters"][index])
+                            .into_iter()
+                            .filter(|&(t, _)| (x(t) - p.x).abs() < 8.)
+                            .min_by_key(|&(t, r)| (((x(t) - p.x).abs() * 100.) as u32, !r));
+                        if let Some((tick, _)) = marker {
+                            self.jump(tick);
+                            self.pen.timing = Some(Drag {
+                                index,
+                                old: old.clone(),
+                                draft: old,
+                                origin: t(p),
+                                trim: false,
+                                marker,
+                            });
+                        } else {
+                            scrub = true
+                        }
+                    } else if p.x >= x(old.start) - 3. && p.x <= end + 6. {
                         let trim = (p.x - end).abs() < 6.;
                         self.pen.timing = Some(Drag {
                             index,
                             origin: t(p),
                             trim,
+                            marker: None,
                             draft: old.clone(),
                             old,
                         });
@@ -175,20 +210,39 @@ impl Studio {
         } else if let Some(d) = &mut self.pen.timing {
             if let Some(p) = mouse {
                 let delta = t(p) as i32 - d.origin as i32;
-                if d.trim {
+                if let Some((a, _)) = d.marker {
+                    d.draft.start = (a as i32 + delta).clamp(0, duration as i32 - 1) as u32;
+                } else if d.trim {
                     d.draft.duration = (d.old.duration as i32 + delta).clamp(0, 72000) as u32;
                 } else {
                     d.draft.start =
                         (d.old.start as i32 + delta).clamp(0, duration as i32 - 1) as u32;
                 }
             }
-            if release
-                && let Some(d) = self.pen.timing.take()
-                && d.old != d.draft
-            {
-                retime(&mut self.doc["emitters"][d.index], &d.draft, duration);
-                self.finish_edit();
-                self.jump((d.draft.start + d.draft.duration).min(duration - 1));
+            if release && let Some(d) = self.pen.timing.take() {
+                if let Some((old, release)) = d.marker {
+                    let tick = if mouse.is_none() || !response.dragged() && !response.drag_stopped()
+                    {
+                        old
+                    } else {
+                        d.draft.start
+                    };
+                    let settings = &mut self.doc["emitters"][d.index]["source"]["settings"];
+                    if release {
+                        settings["bind"]["release"] = json!(tick)
+                    } else if let Some(keys) = settings["flex"]["keys"].as_array_mut()
+                        && let Some(key) = keys.iter_mut().find(|k| k["tick"] == old)
+                    {
+                        key["tick"] = json!(tick);
+                        keys.sort_by_key(|k| k["tick"].as_u64());
+                    }
+                    self.finish_edit();
+                    self.jump(tick);
+                } else if d.old != d.draft {
+                    retime(&mut self.doc["emitters"][d.index], &d.draft, duration);
+                    self.finish_edit();
+                    self.jump((d.draft.start + d.draft.duration).min(duration - 1));
+                }
             }
         } else if (scrub || response.dragged_by(egui::PointerButton::Primary))
             && let Some(p) = mouse
@@ -198,7 +252,12 @@ impl Studio {
         let strips = paint.with_clip_rect(bar);
         for (row, i) in items.enumerate() {
             let item = &self.doc["emitters"][i];
-            let w = if let Some(d) = self.pen.timing.as_ref().filter(|d| d.index == i) {
+            let w = if let Some(d) = self
+                .pen
+                .timing
+                .as_ref()
+                .filter(|d| d.index == i && d.marker.is_none())
+            {
                 &d.draft
             } else {
                 &read(item)
@@ -244,6 +303,47 @@ impl Studio {
                         fill,
                     );
                 }
+            }
+            if links {
+                for (mut time, release) in marks(item) {
+                    let moving = self
+                        .pen
+                        .timing
+                        .as_ref()
+                        .filter(|d| d.index == i && d.marker == Some((time, release)));
+                    if let Some(d) = moving {
+                        time = d.draft.start;
+                    }
+                    if !view.contains(time) {
+                        continue;
+                    }
+                    let p = pos2(x(time), y);
+                    if release {
+                        strips.circle_filled(p, 6., GOLD);
+                        strips.circle_stroke(p, 6., (1., INK));
+                    } else {
+                        strips.add(egui::Shape::convex_polygon(
+                            vec![
+                                p + vec2(0., -6.),
+                                p + vec2(5., 0.),
+                                p + vec2(0., 6.),
+                                p - vec2(5., 0.),
+                            ],
+                            Color32::WHITE,
+                            (1., INK),
+                        ));
+                    }
+                    if moving.is_some() {
+                        strips.text(
+                            p + vec2(7., 0.),
+                            Align2::LEFT_CENTER,
+                            format!("{time} t"),
+                            font.clone(),
+                            GOLD,
+                        );
+                    }
+                }
+                continue;
             }
             if view.contains(w.start + w.duration) {
                 strips.circle_filled(pos2(end, y), 4., GOLD);

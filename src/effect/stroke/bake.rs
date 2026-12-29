@@ -22,6 +22,7 @@ pub(in crate::effect) struct Baked {
     pub(super) samples: Vec<Material>,
     pub ids: Vec<u32>,
     pub(super) path: Path,
+    pub(super) flex: Option<super::flex::Field>,
     pub(super) frames: Vec<skeleton::Frame>,
     phases: Vec<f64>,
     pub(super) style: Style,
@@ -148,6 +149,10 @@ impl Stroke {
             Baked {
                 samples,
                 ids,
+                flex: self
+                    .flex
+                    .as_ref()
+                    .map(|f| super::flex::Field::new(f, &path, 0..duration)),
                 path,
                 frames,
                 phases,
@@ -340,7 +345,7 @@ impl Baked {
             }
             p
         };
-        self.wind.apply(at, s, t, self.closed)
+        self.pose(at, s, t)
     }
     pub fn appearance(&self, t: u32, index: usize, dust: &mut ParticleIR) -> bool {
         self.appearance_at(t, index, dust, None)

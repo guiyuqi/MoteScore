@@ -207,10 +207,7 @@ impl<'a> Sampler<'a> {
             let shift = |k: usize| sub(frame.dots[k], self.emitter.geometry.samples[k].base);
             delta = add(delta, mul(sub(shift(j), shift(i)), f));
         }
-        sub(
-            pen.wind.apply(delta, u, t, pen.closed),
-            pen.wind.apply([0.; 3], s, t, pen.closed),
-        )
+        sub(pen.pose(delta, u, t), pen.pose([0.; 3], s, t))
     }
 
     fn permitted(&self, s: f64, u: f64, tick: u32) -> bool {

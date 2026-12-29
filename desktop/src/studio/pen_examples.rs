@@ -11,6 +11,7 @@ mod cloud;
 mod edge;
 mod kite;
 mod leap;
+mod reed;
 mod swift;
 mod willow;
 
@@ -375,6 +376,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     let s = &first["source"]["settings"];
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
+            "风竹立竿",
+            "一枝起笔",
             "风柳起枝",
             "柳梢起枝",
             "一笔起线",
@@ -391,7 +394,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
             "一叶起势",
             "幽兰起势",
         ],
-        ("bark", _) if doc["groups"][0]["id"] == "willow" => willow::offer(l),
+        ("bark", _) if doc["groups"][0]["id"] == "willow" => reed::willow_offer(l),
+        ("culm", _) if doc["groups"][0]["id"] == "bamboo" => reed::offer(l),
         ("keel", n)
             if first["group"] == "kite"
                 && doc["groups"][0]["id"] == "kite"
@@ -529,6 +533,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("silk_sky", 5) => &["描金"],
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
+            "定根弯梢",
+            "一枝三叶",
+            "风过叶落",
             "徐行",
             "折返",
             "借墨有度",
@@ -673,7 +680,8 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let (tick, index) = willow::apply(name, &mut self.doc)
+            let (tick, index) = reed::apply(name, &mut self.doc)
+                .or_else(|| willow::apply(name, &mut self.doc))
                 .or_else(|| kite::apply(name, &mut self.doc))
                 .or_else(|| leap::apply(name, &mut self.doc))
                 .or_else(|| edge::apply(name, &mut self.doc))
@@ -707,7 +715,10 @@ impl Studio {
                 self.focus_node(Node::Layer(index));
                 self.open_pen();
                 self.jump(tick);
-                if self.doc["emitters"][index]["cadence"]["screen"]["balance"].is_string()
+                let s = &self.doc["emitters"][index]["source"]["settings"];
+                if s["flex"].is_object() || s["bind"].is_object() {
+                    self.pen.links();
+                } else if self.doc["emitters"][index]["cadence"]["screen"]["balance"].is_string()
                     || (name == "鱼尾守形" && self.doc["id"] == "liu_a")
                 {
                     self.pen.segments();

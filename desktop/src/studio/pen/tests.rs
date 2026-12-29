@@ -1077,3 +1077,74 @@ fn screen76_drag_reveals_one_draft_and_one_undo() -> Result<()> {
     assert_eq!(r.app.snapshot, old);
     Ok(())
 }
+
+#[test]
+fn links77_gesture_rehearsal_from_empty_canvas() -> Result<()> {
+    let mut r = write_session()?;
+    let p = trace(&mut r);
+    r.click("笔触修线");
+    r.click("书写笔关联");
+    let original = r.app.snapshot.clone();
+    motion41_drag(&mut r, p[2], p[2] + vec2(6., -52.), true);
+    assert_eq!(r.app.snapshot, original);
+    drag(&mut r, &[p[2], p[2] - vec2(20., 35.)], Modifiers::default());
+    assert!(settings(&r, 0).flex.is_some(), "{}", r.app.message);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, original);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    r.click("新笔触");
+    let root = p[0] + vec2(0., -75.);
+    drag(
+        &mut r,
+        &[root, root + vec2(23., -23.), root + vec2(63., -38.)],
+        Modifiers::default(),
+    );
+    r.click("笔触修线");
+    r.click("书写笔关联");
+    let cursor = |r: &Session, index: usize, arc: f64| {
+        let id = r.app.doc["emitters"][index]["id"].as_str().unwrap();
+        let q = r.app.effect.stroke_anchor(id, r.app.tick, arc).unwrap();
+        r.app
+            .camera
+            .project(r.app.editor.rect.unwrap(), q.map(|v| v as f32))
+            .0
+    };
+    let a = cursor(&r, 1, 0.);
+    let b = cursor(&r, 0, 0.34);
+    drag(&mut r, &[a, b], Modifiers::default());
+    let bind = settings(&r, 1).bind.unwrap();
+    assert!((bind.arc - 0.34).abs() < 0.01);
+    let before = r.app.snapshot.clone();
+    let a = cursor(&r, 1, 0.);
+    let b = cursor(&r, 0, 0.79);
+    drag(&mut r, &[a, b], Modifiers::ALT);
+    assert_eq!(
+        r.app.doc["emitters"].as_array().unwrap().len(),
+        3,
+        "{}",
+        r.app.message
+    );
+    let master = settings(&r, 2).bind.unwrap().master.unwrap();
+    assert_eq!(r.app.doc["emitters"][1]["id"], master);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, before);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    let restored = r.app.snapshot.clone();
+    let leaf = cursor(&r, 2, 0.7);
+    let empty = r.app.editor.rect.unwrap().left_top() + vec2(44., 55.);
+    r.app.focus_node(Node::Layer(2));
+    r.click("笔触修线");
+    r.click("书写笔关联");
+    for (target, expected) in [(empty, 2), (leaf, 1)] {
+        r.time += 0.65;
+        r.draw(vec![Event::PointerMoved(target)]);
+        for _ in 0..2 {
+            r.draw(vec![down(target, true)]);
+            r.draw(vec![down(target, false)]);
+        }
+        r.draw(vec![]);
+        assert_eq!(r.app.selected, expected);
+        assert_eq!(r.app.snapshot, restored);
+    }
+    Ok(())
+}

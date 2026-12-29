@@ -3,6 +3,7 @@ use super::*;
 use eframe::egui::{Key, Painter, PointerButton, Shape};
 use mcfx::effect::morph::{self, Net};
 
+mod links;
 mod marks;
 
 struct Patch {
@@ -21,6 +22,8 @@ struct Path {
 
 enum Action {
     Curve(Path),
+    Socket { copy: bool, cursor: Pos2 },
+    Bend { depth: bool, initial: Point },
     Mark(marks::Trace),
     Node { slot: usize, depth: bool },
     Shift { copy: bool },
@@ -200,7 +203,9 @@ fn select_nearest(app: &mut Studio, rect: Rect, p: Pos2) -> bool {
         if !Node::Layer(i).visible(&app.doc) {
             continue;
         }
-        let Some(s) = stroke(layer) else { continue };
+        let Some(s) = super::links::effective(&app.doc, i) else {
+            continue;
+        };
         let Some(map) = app
             .effect
             .layer_map(layer["id"].as_str().unwrap(), app.tick)
@@ -249,10 +254,12 @@ fn build(app: &mut Studio, rect: Rect, mouse: Pos2, mods: egui::Modifiers) -> Op
         (map, None, Action::Curve(path), app.pen.draft.clone())
     } else {
         let layer = &app.doc["emitters"][app.selected];
-        let s = stroke(layer)?;
+        let s = super::links::effective(&app.doc, app.selected)?;
         let map = app.effect.layer_map(layer["id"].as_str()?, tick)?;
         let pos = |p| project(camera, rect, map, p);
-        let action = if app.pen.marking() {
+        let action = if app.pen.page == Page::Link {
+            links::start(&s, tick, mods, pos, mouse)?
+        } else if app.pen.marking() {
             if mods.alt {
                 return None;
             }
@@ -268,6 +275,9 @@ fn build(app: &mut Studio, rect: Rect, mouse: Pos2, mods: egui::Modifiers) -> Op
             } else {
                 trace
             })
+        } else if s.bind.as_ref().is_some_and(|b| b.master.is_some()) {
+            app.message = "请在关联页进入母版，或转为独立笔形".into();
+            return None;
         } else if let Some((slot, _)) = s
             .points
             .iter()
@@ -334,6 +344,18 @@ impl Gesture {
         let camera = self.camera;
         let rect = self.rect;
         match &mut self.action {
+            Action::Socket { cursor, .. } => *cursor = p,
+            Action::Bend { depth, initial } => {
+                let z = camera.depth(f32x(map.point(*self.original.last().unwrap())));
+                let d = if *depth {
+                    scale(facing(camera), -delta.y / camera.base(rect))
+                } else {
+                    camera.plane(delta * (1. - z / 25.).clamp(0.4, 2.) / camera.base(rect))
+                };
+                if let Some(v) = map.local_vector(d.map(f64::from)) {
+                    links::flex(&mut self.stroke, self.tick, *initial, v);
+                }
+            }
             Action::Mark(trace) => trace.drag(p, &mut self.stroke),
             Action::Curve(path) => {
                 if !path.broken {
@@ -393,6 +415,16 @@ impl Gesture {
             return;
         }
         if !self.moved {
+            return;
+        }
+        if let Action::Socket { copy, cursor } = self.action {
+            links::drop_on(app, self.rect, cursor, self.stroke, copy);
+            return;
+        }
+        if matches!(self.action, Action::Bend { .. }) {
+            app.doc["emitters"][app.selected]["source"]["settings"]["flex"] =
+                json!(self.stroke.flex);
+            app.finish_edit();
             return;
         }
         if let Action::Curve(path) = self.action {
@@ -499,7 +531,7 @@ impl Studio {
     fn pen_insert(&mut self, rect: Rect, p: Pos2) -> bool {
         let layer = &self.doc["emitters"][self.selected];
         let Some(s) = stroke(layer) else { return false };
-        if s.points.len() >= 512 {
+        if s.points.len() >= 512 || s.bind.as_ref().is_some_and(|b| b.master.is_some()) {
             return false;
         }
         let Some(map) = self
@@ -558,7 +590,24 @@ impl Studio {
             && let Some(p) = r.interact_pointer_pos()
         {
             self.pen.gesture = None;
-            if self.pen.mode != Mode::Edit || !self.pen_insert(rect, p) {
+            if self.pen.page == Page::Link && self.pen.mode == Mode::Edit {
+                if !select_nearest(self, rect, p) {
+                    return;
+                }
+                let master =
+                    &self.doc["emitters"][self.selected]["source"]["settings"]["bind"]["master"];
+                if let Some(j) = self.doc["emitters"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .position(|l| &l["id"] == master)
+                {
+                    self.edit_pen_layer(j);
+                    self.pen.page = Page::Shape;
+                } else {
+                    self.pen.links()
+                }
+            } else if self.pen.mode != Mode::Edit || !self.pen_insert(rect, p) {
                 select_nearest(self, rect, p);
             }
             return;
@@ -597,9 +646,11 @@ impl Studio {
             if ui.input(|i| i.key_pressed(Key::Delete))
                 && self.pen.mode == Mode::Edit
                 && !self.pen.marking()
+                && self.pen.page != Page::Link
             {
                 let layer = &mut self.doc["emitters"][self.selected];
                 if let Some(s) = stroke(layer)
+                    && s.bind.as_ref().is_none_or(|b| b.master.is_none())
                     && self.pen.point < s.points.len()
                     && s.points.len() > minimum(&s)
                 {
@@ -621,6 +672,8 @@ impl Studio {
         let paint = ui.painter_at(r.rect);
         let hint = if self.pen.gesture.is_some() {
             "松手提交   ·   Esc 取消"
+        } else if self.pen.mode == Mode::Edit && self.pen.page == Page::Link {
+            "金点挂接   ·   拖动梢点弯曲   ·   Alt 拖出副本"
         } else if self.pen.marking() && self.pen.page == Page::Cadence {
             if self.pen.erase_rhythm {
                 "点击金色保护段擦除"
@@ -643,6 +696,10 @@ impl Studio {
             egui::FontId::proportional(13.),
             DIM,
         );
+        if self.pen.mode == Mode::Edit && self.pen.page == Page::Link {
+            links::paint(self, r.rect, &paint);
+            return;
+        }
         let cursor = r.hover_pos();
         if let Some(g) = &self.pen.gesture {
             if let Action::Mark(trace) = &g.action {
@@ -672,7 +729,7 @@ impl Studio {
             }
         } else if self.pen.mode == Mode::Edit {
             let layer = &self.doc["emitters"][self.selected];
-            if let Some(s) = stroke(layer)
+            if let Some(s) = super::links::effective(&self.doc, self.selected)
                 && let Some(map) = self
                     .effect
                     .layer_map(layer["id"].as_str().unwrap(), self.tick)

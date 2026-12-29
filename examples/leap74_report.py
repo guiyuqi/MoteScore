@@ -53,6 +53,12 @@ class Series(NamedTuple):
         from leap_pixels import SLOW
         return sorted([1, *SLOW, *(t for lo, hi in self.windows for t in range(lo, hi+1))])
 
+    def length(self, group):
+        return LENGTH[group]
+
+    def captures(self, group):
+        return ART_SHOTS.get(group, self.shots)
+
     @property
     def names(self):
         return tuple(name for _, ids in self.groups[:3] for name in ids)
@@ -95,7 +101,7 @@ def screen_summary(name, row, layers, duration, series=LEAP_SERIES):
         return round(sum(f[k] for f in active)/len(active), 6)
 
     details = {}
-    if series.key == "willow76":
+    if series.key in ("willow76", "reed77"):
         settings = layers[key]["screen"]
         phases = data.get("phases", [])
         balance = settings.get("balance", "off")
@@ -117,8 +123,8 @@ def screen_summary(name, row, layers, duration, series=LEAP_SERIES):
                 before=mean("before"), after=mean("after"), frames=len(active),
                 added=sum(added.values()), removed=sum(removed.values()),
                 interpolated=data["interpolated"], warning=data.get("warning",""),
-                at={str(t): frames[t] for t in ART_SHOTS.get(
-                    next(g for g, ids in series.groups if name in ids), series.shots)})
+                at={str(t): frames[t] for t in series.captures(
+                    next(g for g, ids in series.groups if name in ids))})
 
 
 def schedules(versions, series=LEAP_SERIES):
@@ -144,7 +150,7 @@ def schedules(versions, series=LEAP_SERIES):
             raise ValueError(f"{name} 在场量预测区间或余量不一致")
         schedule = result[name]
         schedule.update(title=v["title"], lifetime=life, transfers={}, guarded={}, screen={})
-        duration = next(LENGTH[group] for group, ids in series.groups if name in ids)
+        duration = next(series.length(group) for group, ids in series.groups if name in ids)
         layers = {e["id"]: e["cadence"] for e in data["emitters"] if "cadence" in e}
         if len(v["layers"]) != len(layers) or set(schedule["peaks"]) != set(layers):
             raise ValueError(f"{name} 参与调度的图层不同")
@@ -245,11 +251,11 @@ def baseline(folder, fish, commands):
 def load_group(folder, name, ids, forecasts, cameras, commands, series=LEAP_SERIES):
     directory = folder/name
     path = directory/"profile.zip"
-    shots = ART_SHOTS.get(name, series.shots)
+    shots = series.captures(name)
     check_receipts(directory, ids, shots)
     frame_dir = name if name in ("echo", "reprise") else "frames"
     group = corpus(name, ids, path, home=folder, titles={key: forecasts[key]["title"] for key in ids},
-                   duration=LENGTH[name], tail=80, shot_count=len(shots), frame_dir=frame_dir)
+                   duration=series.length(name), tail=80, shot_count=len(shots), frame_dir=frame_dir)
     group.update(name=name, folder=frame_dir)
     contact_samples(path, group, timeline=True, probe=series.key, shot_count=len(shots))
     with ZipFile(path) as captured:
@@ -261,7 +267,7 @@ def load_group(folder, name, ids, forecasts, cameras, commands, series=LEAP_SERI
                     camera = json.loads(captured.read(f"{prefix}/camera.json"))
                     pen_camera(camera, cameras.setdefault(view, camera), f"{name}/{prefix}")
                 # The contour measurement decodes all fish frames later.
-                if name in ART_SHOTS:
+                if name in ART_SHOTS or series.key=="reed77":
                     for tick in shots:
                         rgb(folder/"gallery"/frame_dir/key/view/f"{tick:04}.png").close()
             pack = pack_path(directory, key)
@@ -413,7 +419,7 @@ def ledger(folder, series=LEAP_SERIES):
                    for r in records["records"].values() if r["mode"] == "live")
 
     def expected(rows):
-        return Counter((r["deployment"]["sourceSha256"], r["packets"], LENGTH[r["group"]]+80)
+        return Counter((r["deployment"]["sourceSha256"], r["packets"], series.length(r["group"])+80)
                        for r in rows)
 
     if exact != expected(primary) or live != expected(runs):
@@ -441,13 +447,14 @@ def ledger(folder, series=LEAP_SERIES):
     sums = {k: digest(folder/k) for k in (
         "gaps.json", "server-clock/SHA256SUMS", "playback.csv", "gallery/report.json",
         "repeats.json", "schedules.json.gz", "diagnosis.json", "art.json", "film.json", "shader/film.json")}
-    if series.key in ("kite75", "willow76"):
+    if series.key in ("kite75", "willow76", "reed77"):
         sums["incidents.json"] = digest(folder/"incidents.json")
     if series.key == "willow76":
         sums["pulse.json"] = digest(folder/"pulse.json")
     count = sum(r["packets"] for r in runs) + sum(r["packets"] for r in primary)
     data = dict(version=series.version, minecraft="1.21.8",
-                liveTicksPerRun={g: n+80 for g, n in LENGTH.items()}, exactRuns=total,
+                liveTicksPerRun=({g:series.length(g)+80 for g,_ in series.groups} if series.key=="reed77"
+                                 else {g:n+80 for g,n in LENGTH.items()}), exactRuns=total,
                 liveRuns=len(runs), totalPacketsIncludingExact=count, sourceSha256=sums,
                 gallerySha256=gallery_sha256(folder/"gallery", report["groups"]),
                 runs=rows, excludedAttempts=records["unpaired"])

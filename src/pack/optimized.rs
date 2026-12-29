@@ -102,7 +102,8 @@ pub(super) fn bake(
         original.observe(t, &sites);
         let mut choices = vec![];
         for (i, l) in levels.iter_mut().enumerate() {
-            let ids = p.select(&sites, l.band);
+            let mut ids = p.select(&sites, l.band);
+            e.protect_branches(&sites, t, &mut ids);
             if ids.is_empty() {
                 break;
             }

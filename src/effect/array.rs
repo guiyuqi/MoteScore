@@ -82,6 +82,7 @@ impl LayerMap {
 }
 
 pub(super) struct Placement {
+    pub(super) bound: Vec<(LayerMap, LayerMap)>,
     tf: Transform,
     radial: Option<Radial>,
     duration: u32,
@@ -102,6 +103,7 @@ impl Placement {
             );
         }
         Ok(Self {
+            bound: Vec::new(),
             tf,
             radial,
             duration,
@@ -111,6 +113,14 @@ impl Placement {
         self.radial.as_ref().map_or(1, |r| r.copies.r#const)
     }
     pub fn at(&self, tick: u32, (parent, orient): (LayerMap, LayerMap)) -> AtTick<'_> {
+        if let Some(&(base, directions)) = self.bound.get(tick as usize) {
+            return AtTick {
+                placement: self,
+                tick,
+                base,
+                directions,
+            };
+        }
         let (base, directions) = self.tf.maps(tick, [0.; 3]);
         AtTick {
             placement: self,

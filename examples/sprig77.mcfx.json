@@ -1,0 +1,809 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 100,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "bamboo",
+      "id": "culm",
+      "label": "墨竹",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 279,
+        "interval_ticks": 3,
+        "start_tick": 4,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 12,
+          "flex": {
+            "delay": 11,
+            "keys": [
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 0
+              },
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 96
+              },
+              {
+                "delta": [
+                  0.3996,
+                  -0.10800000000000001,
+                  -0.0864
+                ],
+                "tick": 119
+              },
+              {
+                "delta": [
+                  1.08,
+                  -0.30240000000000006,
+                  -0.3132
+                ],
+                "tick": 146
+              },
+              {
+                "delta": [
+                  -0.41040000000000004,
+                  0.07560000000000001,
+                  0.19440000000000002
+                ],
+                "tick": 171
+              },
+              {
+                "delta": [
+                  0.21600000000000003,
+                  -0.07560000000000001,
+                  -0.1188
+                ],
+                "tick": 195
+              },
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 223
+              }
+            ],
+            "length": 0.88,
+            "pin": 0.12,
+            "rebound": 0.23,
+            "weight": 1.0
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.25,
+              -1.17,
+              -0.45
+            ],
+            [
+              -1.34,
+              -0.26,
+              -0.22
+            ],
+            [
+              -0.21,
+              0.52,
+              -0.12
+            ],
+            [
+              0.39,
+              0.73,
+              0.13
+            ],
+            [
+              1.25,
+              0.86,
+              0.28
+            ]
+          ],
+          "protect": [
+            0.59,
+            0.96
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.035,
+                  0.26,
+                  0.32
+                ]
+              ],
+              [
+                0.37,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                0.4,
+                [
+                  0.96,
+                  1.0,
+                  0.46
+                ]
+              ],
+              [
+                0.43,
+                [
+                  0.035,
+                  0.26,
+                  0.32
+                ]
+              ],
+              [
+                0.65,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                0.68,
+                [
+                  0.69,
+                  1.0,
+                  0.87
+                ]
+              ],
+              [
+                0.71,
+                [
+                  0.035,
+                  0.26,
+                  0.32
+                ]
+              ],
+              [
+                1,
+                [
+                  0.47,
+                  0.97,
+                  0.51
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "墨竹",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.19
+              ],
+              [
+                0.37,
+                0.083
+              ],
+              [
+                0.4,
+                0.24
+              ],
+              [
+                0.44,
+                0.084
+              ],
+              [
+                0.65,
+                0.077
+              ],
+              [
+                0.68,
+                0.21
+              ],
+              [
+                0.72,
+                0.057
+              ],
+              [
+                1,
+                0.013
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 48,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 187,
+            "start": 4,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 65,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "bamboo",
+      "id": "blade",
+      "label": "叶 · 初青",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 260,
+        "interval_ticks": 3,
+        "start_tick": 35,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "angle": 64.0,
+            "arc": 0.59,
+            "parent": "culm",
+            "scale": 1.16,
+            "tangent": true
+          },
+          "count": 7,
+          "flex": {
+            "delay": 19,
+            "keys": [
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 0
+              },
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 96
+              },
+              {
+                "delta": [
+                  0.10360000000000001,
+                  -0.028000000000000004,
+                  -0.022400000000000003
+                ],
+                "tick": 119
+              },
+              {
+                "delta": [
+                  0.28,
+                  -0.07840000000000001,
+                  -0.08120000000000001
+                ],
+                "tick": 146
+              },
+              {
+                "delta": [
+                  -0.10640000000000001,
+                  0.019600000000000003,
+                  0.0504
+                ],
+                "tick": 171
+              },
+              {
+                "delta": [
+                  0.05600000000000001,
+                  -0.019600000000000003,
+                  -0.030800000000000004
+                ],
+                "tick": 195
+              },
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 223
+              }
+            ],
+            "length": 0.88,
+            "pin": 0.0,
+            "rebound": 0.23,
+            "weight": 1.0
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.28,
+              0.06,
+              0.07
+            ],
+            [
+              0.61,
+              0.035,
+              0.18
+            ],
+            [
+              0.96,
+              -0.14,
+              0.22
+            ],
+            [
+              1.27,
+              -0.48,
+              0.13
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.14,
+                  0.86,
+                  0.68
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.47,
+                  0.97,
+                  0.51
+                ]
+              ],
+              [
+                1,
+                [
+                  0.96,
+                  1.0,
+                  0.46
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.55
+              ],
+              [
+                0.33,
+                1.14
+              ],
+              [
+                0.65,
+                1.02
+              ],
+              [
+                1,
+                0.38
+              ]
+            ],
+            "name": "叶 · 初青",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.0
+              ],
+              [
+                0.24,
+                0.11
+              ],
+              [
+                0.51,
+                0.21
+              ],
+              [
+                0.74,
+                0.13
+              ],
+              [
+                1.0,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 24,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 161,
+            "start": 35,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 85,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "bamboo",
+      "id": "dew",
+      "label": "叶 · 金露",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 260,
+        "interval_ticks": 3,
+        "start_tick": 51,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "angle": -46.0,
+            "arc": 0.96,
+            "gravity": [
+              0.00019,
+              -0.00037,
+              -0.00014
+            ],
+            "inherit": 0.54,
+            "master": "blade",
+            "parent": "culm",
+            "release": 142,
+            "scale": 1.21,
+            "spin": -2.41,
+            "tangent": true
+          },
+          "count": 8,
+          "flex": {
+            "delay": 20,
+            "keys": [
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 0
+              },
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 96
+              },
+              {
+                "delta": [
+                  0.10360000000000001,
+                  -0.028000000000000004,
+                  -0.022400000000000003
+                ],
+                "tick": 119
+              },
+              {
+                "delta": [
+                  0.28,
+                  -0.07840000000000001,
+                  -0.08120000000000001
+                ],
+                "tick": 146
+              },
+              {
+                "delta": [
+                  -0.10640000000000001,
+                  0.019600000000000003,
+                  0.0504
+                ],
+                "tick": 171
+              },
+              {
+                "delta": [
+                  0.05600000000000001,
+                  -0.019600000000000003,
+                  -0.030800000000000004
+                ],
+                "tick": 195
+              },
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 223
+              }
+            ],
+            "length": 0.88,
+            "pin": 0.0,
+            "rebound": 0.23,
+            "weight": 1.0
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.28,
+              0.06,
+              0.07
+            ],
+            [
+              0.61,
+              0.035,
+              0.18
+            ],
+            [
+              0.96,
+              -0.14,
+              0.22
+            ],
+            [
+              1.27,
+              -0.48,
+              0.13
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.96,
+                  1.0,
+                  0.46
+                ]
+              ],
+              [
+                0.53,
+                [
+                  1.0,
+                  0.64,
+                  0.12
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.34,
+                  0.055
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.55
+              ],
+              [
+                0.33,
+                1.14
+              ],
+              [
+                0.65,
+                1.02
+              ],
+              [
+                1,
+                0.38
+              ]
+            ],
+            "name": "叶 · 金露",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.0
+              ],
+              [
+                0.24,
+                0.11
+              ],
+              [
+                0.51,
+                0.21
+              ],
+              [
+                0.74,
+                0.13
+              ],
+              [
+                1.0,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 24,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 145,
+            "start": 51,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "groups": [
+    {
+      "id": "bamboo",
+      "label": "清篁",
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.23,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "id": "sprig77",
+  "label": "墨境 · 一枝",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

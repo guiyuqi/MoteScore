@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.76.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.77.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.76.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.77.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.77 · 笔触关联与柔性动画
+
+打开「一枝三叶」，点「形状 → 书写笔 → 编辑已有 → 关联」。把金色叶柄拖到枝条上，按住 Alt 再拖出一片叶。拖薄荷色笔梢让枝条弯曲，双击副本回到母版修改叶形。
+
+「墨境 · 风竹」第 142 和 164 刻各有一片金叶离枝。「墨境 · 一枝」把同样的动作压到每刻最多 12 条粒子命令。风柳三版依次展示原稿、仅弯枝、叶随枝动，三版每刻最多 45 条命令，全片各 9,138 条。
+
+[关联与离枝](docs/FLEX.md) · [八件作品的制作步骤](examples/REED77.md) · [原版与光影对照](dist/studies/reed77/gallery/index.html) · [MCP 定向复测](docs/MCP.md) · [便携包与独立画廊](docs/DISTRIBUTION.md) · [0.77 实测与告警](docs/playback-0770.json) · [0.76 播放记录](docs/playback-0760.json)
 
 ## 0.76 · 分段视觉保真与自适应预算
 
@@ -180,7 +188,7 @@
 
 ### 发行包和实测档案
 
-`dist/` 不随 Git 提交。Windows 工具包更新时，构建器会先校验并安装最新 ZIP，再移除本目录下的旧版 Studio 安装包。每期只附上本版完整画廊，过往作品保留可编辑真源和实机短片。各版完整实测在工作区的 `dist/studies/`，请独立备份。执行 `python3 ../mc.py engine archives status` 可查看可清理的旧安装包，改用 `clean` 可清理。工具不会触碰桌面上的应用目录、作品文件、数据包或原始实测。
+`dist/` 不随 Git 提交。默认 Windows 便携包包含可编辑示例和制作手册，实机画廊可按组安装。构建与校验见[发行说明](docs/DISTRIBUTION.md)。原始测量保存在 `dist/studies/`，请独立备份。新版验收后，执行 `python3 ../mc.py engine archives status` 查看旧便携包占用，改用 `clean` 清理。此命令会保留桌面上的应用目录、离线包、独立画廊、工程、数据包与原始实测。
 
 ## 云汀 · 回风与云海 · 环珠
 

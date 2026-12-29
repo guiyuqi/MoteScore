@@ -733,7 +733,48 @@ fn optimize_workflow(
             doc["emitters"][0]["source"]
         );
     }
+    let mut focused = request.clone();
+    focused["views"] = json!(["detail"]);
+    let detail = ok(call("observer_plan", focused.clone())?);
+    assert_eq!(detail["passes"], 18);
+    assert_eq!(detail["views"], json!(["detail"]));
+    assert_ne!(detail["plan_sha256"], plan["plan_sha256"]);
+    assert_eq!(detail["items"], inputs["items"]);
+    focused["views"] = json!(["detail", "front"]);
+    let pair = ok(call("observer_plan", focused)?);
+    assert_eq!(pair["passes"], 36);
+    assert_eq!(pair["views"], json!(["front", "detail"]));
+    // A bound instance references the transformed master contour. Its
+    // serialized fallback points deliberately describe a different shape.
+    let mut linked = doc.clone();
+    let mut parent = linked["emitters"][0].clone();
+    parent["id"] = json!("bough");
+    parent.as_object_mut().unwrap().remove("cadence");
+    parent["source"]["settings"]["points"] = json!([[0., 0., 0.], [1., 2., 0.], [2., 0., 0.]]);
+    parent["source"]["settings"]["flex"] =
+        json!({"keys":[{"tick":0,"delta":[0.,0.,0.]},{"tick":20,"delta":[1.,0.,0.]}]});
+    linked["emitters"].as_array_mut().unwrap().push(parent);
+    linked["emitters"][0]["source"]["settings"]["bind"] =
+        json!({"master":"bough", "parent":"bough", "arc":0.75});
+    linked["emitters"][0]["cadence"]["screen"]["balance"] = json!("joint");
+    let fx = mcfx::effect::Effect::parse(&serde_json::to_vec(&linked)?)?;
+    let focused = ok(call(
+        "observer_plan",
+        json!({"document":linked,"emitters":["practice"],"views":["detail"],
+            "slow":[8],"fast":[20],"critical":[20],"include_inputs":true}),
+    )?);
+    let third: Value = serde_json::from_str(focused["texts"][2].as_str().unwrap())?;
+    assert_eq!(third["emitters"][0]["cadence"]["screen"]["balance"], "off");
+    let tip = fx.stroke_anchor("practice", 20, 1.).unwrap();
+    assert_eq!(
+        focused["lines"]["20"]["practice"][255],
+        json!(tip.map(|x| (x * 10000.).round() / 10000.))
+    );
     for (field, invalid) in [
+        ("views", json!([])),
+        ("views", json!(["detail", "detail"])),
+        ("views", json!("detail")),
+        ("views", json!(["front", "outside"])),
         ("critical", json!([21])),
         ("slow", json!([8, 8])),
         ("slow", json!([8, 19])),

@@ -19,6 +19,7 @@ mod agent;
 pub(super) mod cadence;
 mod inspector;
 mod lane;
+mod links;
 mod pointer;
 mod screen;
 mod temporal;
@@ -52,15 +53,17 @@ enum Page {
     Cadence,
     Screen,
     Asset,
+    Link,
 }
 
-const PAGES: [(Page, &str); 7] = [
+const PAGES: [(Page, &str); 8] = [
     (Page::Shape, "造型"),
     (Page::Style, "笔形"),
     (Page::Write, "书写"),
     (Page::Temporal, "采样"),
     (Page::Cadence, "节奏"),
     (Page::Screen, "补笔"),
+    (Page::Link, "关联"),
     (Page::Asset, "画笔库"),
 ];
 
@@ -84,6 +87,7 @@ pub(super) struct Panel {
     mark: temporal::Tool,
     erase_rhythm: bool,
     stagger: u32,
+    copies: usize,
     gesture: Option<pointer::Gesture>,
     timing: Option<lane::Drag>,
     scroll: lane::Scroll,
@@ -212,6 +216,10 @@ impl Panel {
         self.point = 0;
         self.key = 0;
     }
+    pub(super) fn links(&mut self) {
+        self.mode = Mode::Edit;
+        self.page = Page::Link;
+    }
     pub(super) fn sampling(&mut self) {
         self.page = Page::Temporal;
     }
@@ -260,6 +268,7 @@ impl Panel {
                 self.screen.inspect_report();
                 Page::Screen
             }
+            "link" => Page::Link,
             "asset" => Page::Asset,
             _ => Page::Shape,
         };
@@ -375,7 +384,15 @@ impl Studio {
         let settings = &self.doc["emitters"][self.selected]["cadence"]["screen"];
         // The first study deliberately keeps the 0.74 schedule. Open all
         // three fish on the same inspection page even when the pass is off.
-        if settings["balance"].is_string() || (self.doc["id"] == "liu_a" && settings.is_object()) {
+        if self.doc["emitters"].as_array().unwrap().iter().any(|l| {
+            let s = &l["source"]["settings"];
+            l["source"]["kind"] == KIND && (s["flex"].is_object() || s["bind"].is_object())
+        }) || self.doc["id"] == "liu77_a"
+        {
+            self.pen.links();
+        } else if settings["balance"].is_string()
+            || (self.doc["id"] == "liu_a" && settings.is_object())
+        {
             self.pen.segments();
         } else if settings["continuity"].is_string()
             || (self.doc["id"] == "fin_a" && settings.is_object())
