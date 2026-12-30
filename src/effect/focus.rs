@@ -360,6 +360,9 @@ impl Plan {
     pub(super) fn temporal_gain(&self, t: u32, source: usize) -> f64 {
         self.edits[t as usize][source].gain
     }
+    pub(super) fn material_grain(&self, t: u32, source: usize) -> f64 {
+        self.edits[t as usize][source].grain
+    }
     pub(super) fn apply(&self, t: u32, sites: &mut Vec<Site<'_>>, quality: bool) {
         let mut edits = self.edits[t as usize].iter();
         sites.retain_mut(|s| {

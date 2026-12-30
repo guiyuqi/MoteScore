@@ -37,18 +37,18 @@ class WindSeries(common.Series):
 SERIES = WindSeries(SNOW, (), CAPS, "snow78", "0.78.0", "docs/playback-0780.json")
 
 
-def profile_plan(renderer):
+def profile_plan(renderer, series=SERIES, moments=MOMENTS):
     """Print reusable profile arguments without touching a server, game or capture."""
     shaded = renderer == "complementary"
     if not shaded and renderer != "vanilla":
         raise ValueError("未知渲染器")
     jobs = []
-    for name, ids in SNOW:
+    for name, ids in series.groups:
         packs = [f"dist/{key}-1.21.8.zip" for key in ids]
         args = [packs[0], packs[-1]]
         if len(packs) == 3:
             args += ["--middle", packs[1]]
-        ticks = MOMENTS[name] if shaded else TICKS[name]
+        ticks = moments[name] if shaded else series.captures(name)
         args += ["--views", "front,side,detail,top", "--deployment", "auto",
                  "--lighting", "studio", "--aim", "3.15", "--ticks", ",".join(map(str, ticks)),
                  "--tail", "80", "--runs", "0" if shaded else "1",
@@ -80,29 +80,30 @@ def baseline(folder, bamboo, commands):
                 costs=entry["costs"], equivalent=["zhu78_a","zhu78_b"], uniformTicks=a["packets"] == b["packets"] == c["packets"])
 
 
-def report(folder=HOME):
-    forecasts = common.schedules(json.loads(gzip.decompress((folder/"schedules.json.gz").read_bytes())), SERIES)
+def report(folder=HOME, series=SERIES, reference_fn=None, moments=MOMENTS):
+    forecasts = common.schedules(json.loads(gzip.decompress((folder/"schedules.json.gz").read_bytes())), series)
     for key, forecast in forecasts.items():
-        cap, total, limit = CAPS[key]
+        cap, total, limit = series.caps[key]
         if (forecast["after"]["peak"], forecast["after"]["total"], forecast["limit"]) != (cap,total,limit):
             raise ValueError(f"{key} 工程预算发生变化")
     cameras, commands = {}, {}
-    groups = [common.load_group(folder, name, ids, forecasts, cameras, commands, SERIES) for name, ids in SNOW]
-    reference = baseline(folder, groups[2], commands)
-    movies = common.films(folder, groups[0]["ids"][0], cameras["detail"], SERIES)
+    groups = [common.load_group(folder, name, ids, forecasts, cameras, commands, series) for name, ids in series.groups]
+    reference = (reference_fn or baseline)(folder, groups[2], commands)
+    movies = common.films(folder, groups[0]["ids"][0], cameras["detail"], series)
     if movies["vanilla"]["traceSha256"] != movies["shader"]["traceSha256"]:
         raise ValueError("光影与原版发包轨迹不同")
     clock = playback(folder, groups)
-    runs = common.compact_runs(clock["runs"], SERIES)
+    runs = common.compact_runs(clock["runs"], series)
     write(folder/"art.json", groups)
     write(folder/"repeats.json", [])
-    incident_windows(folder, SNOW)
+    incident_windows(folder, series.groups)
     data = dict(groups=groups, schedules=forecasts, runs=runs, blocked=clock["blocked"],
                 repeated=clock["repeated"], films=movies, baseline=reference,
-                shaderStills=compare(folder, groups, cameras),
+                shaderStills=compare(folder, groups, cameras, moments),
                 schedulesSha256=digest(folder/"schedules.json.gz"))
+    data.update(series.live_evidence(folder, data))
     write(folder/"gallery/report.json", data)
-    common.page(folder, SERIES)
+    common.page(folder, series)
     print("定格摘要", gallery_sha256(folder/"gallery", groups, data["shaderStills"]))
     print(len(runs), "轮实时", sum(len(r["stalls"]) for r in runs), "次收包停顿",
           sum(len(r["longFrames"]) for r in runs), "个长帧")

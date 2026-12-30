@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 mod cloud;
 mod edge;
+mod frost;
 mod kite;
 mod leap;
 mod reed;
@@ -374,10 +375,16 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
+    let frost = frost::offer(doc, l);
+    if !frost.is_empty() {
+        return frost;
+    }
     let s = &first["source"]["settings"];
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "霜菊立茎",
+            "一瓣起笔",
             "芦雪立苇",
             "一穗起笔",
             "风竹立竿",
@@ -538,6 +545,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "锁点调锋",
+            "淡墨点霜",
+            "渐变收锋",
             "同起同落",
             "风过草低",
             "借风而去",
@@ -696,7 +706,10 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let action = match snow::apply(name, &mut self.doc) {
+            let action = match frost::apply(name, &mut self.doc).and_then(|step| match step {
+                Some(r) => Ok(Some(r)),
+                None => snow::apply(name, &mut self.doc),
+            }) {
                 Ok(step) => step,
                 Err(e) => {
                     self.message = format!("无法继续步骤 · {e:#}");
@@ -740,7 +753,9 @@ impl Studio {
                 self.open_pen();
                 self.jump(tick);
                 let s = &self.doc["emitters"][index]["source"]["settings"];
-                if s["drives"].is_array() {
+                if self.doc["emitters"][index]["refine"].is_object() {
+                    self.pen.looks();
+                } else if s["drives"].is_array() {
                     self.pen.motions();
                 } else if s["flex"].is_object() || s["bind"].is_object() {
                     self.pen.links();

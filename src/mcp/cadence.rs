@@ -1,5 +1,6 @@
 //! Bounded, process-local alternatives. Only a revision-checked apply or undo
 //! may save a pattern. Never replace a linked snapshot with its resolved form.
+mod appearance;
 mod gestures;
 mod metrics;
 mod optimize;
@@ -39,7 +40,7 @@ pub(super) fn definitions(write: bool) -> Vec<V> {
                             "description":"Partial emitter.cadence fields from schema_get(pattern). Try mode contour, balance 0.5, forecast 4, view balanced. Arrays replace their whole field."}
                     }}},
                 "limits":{"type":"object","additionalProperties":false,"properties":{
-                    "peak":limit, "total":limit, "alive":limit, "stress":limit
+                    "peak":limit, "total":limit, "alive":limit, "upper":limit, "stress":limit
                 },"description":"Optional stricter limits on source peak commands, total commands, estimated alive peak and stress peak. Branches inherit limits."}
             }),
             &["emitters", "variants"],
@@ -54,6 +55,10 @@ pub(super) fn definitions(write: bool) -> Vec<V> {
         ),
     ];
     defs.extend(workflow::definitions(&defs[0]["inputSchema"]["properties"]));
+    defs.extend(appearance::definitions(
+        &defs[0]["inputSchema"]["properties"],
+        write,
+    ));
     defs.extend(gestures::definitions(
         &defs[0]["inputSchema"]["properties"],
         write,
@@ -535,6 +540,12 @@ impl Trials {
                     .is_some_and(|v| v.len() > LAYERS)
             );
         }
+        if args["proposal"]
+            .as_str()
+            .is_some_and(|s| s.starts_with("appearance-"))
+        {
+            out["appearance_review"] = trial.summary.clone();
+        }
         if trial.requires_preview {
             let document: V = serde_json::from_slice(&src.bytes)?;
             let edits: Vec<_> = document["emitters"]
@@ -542,7 +553,7 @@ impl Trials {
                 .context("expected emitters")?
                 .iter()
                 .filter(|row| trial.touched.iter().any(|id| row["id"] == *id))
-                .map(|row| json!({"id":row["id"],"cadence":row["cadence"]}))
+                .map(|row| json!({"id":row["id"],"cadence":row["cadence"],"refine":row["refine"]}))
                 .collect();
             out["review_layers"] = json!(edits);
         }
@@ -574,12 +585,14 @@ impl Trials {
     pub(super) fn commit(&mut self, p: &mut Project, name: &str, args: &V) -> Result<V> {
         let applying = name.ends_with("_apply");
         let motion = name.starts_with("motion_");
+        let appearance = name.starts_with("appearance_");
         let key = if applying { "proposal" } else { "undo" };
         ensure!(
             args[key]
                 .as_str()
-                .is_some_and(|s| s.starts_with("motion-") == motion),
-            "use the matching motion or cadence tool for this token"
+                .is_some_and(|s| s.starts_with("motion-") == motion
+                    && s.starts_with("appearance-") == appearance),
+            "use the matching appearance, motion or cadence tool for this token"
         );
         let (next, expected) = if applying {
             let trial = self.get(&args["proposal"])?;
@@ -589,7 +602,7 @@ impl Trials {
             );
             ensure!(
                 !trial.requires_preview || (trial.previewed && args["approve"] == true),
-                "candidates require cadence_preview or motion_preview and explicit approval (approve=true)"
+                "candidates require preview and explicit approval (approve=true)"
             );
             (
                 &trial.source,
@@ -614,7 +627,16 @@ impl Trials {
         let mut out = json!({"id":next.id,"revision":next.stamp.resolved,"built":false});
         if applying {
             let expected = next.stamp.clone();
-            let token = self.token(if motion { "motion-undo" } else { "undo" }, &old);
+            let token = self.token(
+                if appearance {
+                    "appearance-undo"
+                } else if motion {
+                    "motion-undo"
+                } else {
+                    "undo"
+                },
+                &old,
+            );
             out["undo"] = json!(token);
             self.history.push_back((
                 token,

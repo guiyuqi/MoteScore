@@ -19,6 +19,7 @@ pub(super) struct Limits {
     peak: Option<u64>,
     total: Option<u64>,
     alive: Option<u64>,
+    pub(super) upper: Option<u64>,
     stress: Option<u64>,
     #[serde(skip_deserializing)]
     peak_requested: Option<u64>,
@@ -59,6 +60,7 @@ impl Limits {
             peak: cap(self.peak, other.peak),
             total: cap(self.total, other.total),
             alive: cap(self.alive, other.alive),
+            upper: cap(self.upper, other.upper),
             stress: cap(self.stress, other.stress),
             peak_requested: cap(self.peak_requested, other.peak_requested),
             requested: cap(self.requested, other.requested),
@@ -74,6 +76,7 @@ impl Limits {
             ("peak_requested", self.peak_requested, &s["peak_requested"]),
             ("requested", self.requested, &s["requested_particles"]),
             ("alive", self.alive, &s["peak_expected_demand"]),
+            ("upper", self.upper, &report["lifetime"]["upper"]),
             ("stress", self.stress, &report["lifetime"]["stress"]),
         ];
         let mut blocked = fields
@@ -221,6 +224,16 @@ pub(super) fn inspect(
     search: Option<&mut Search>,
 ) -> Result<(V, Option<Snapshot>)> {
     let mut fx = Effect::parse(&src.resolve(p)?)?;
+    report(&mut fx, src, ids, tick, search)
+}
+
+pub(super) fn report(
+    fx: &mut Effect,
+    src: &Source,
+    ids: &[String],
+    tick: Option<usize>,
+    search: Option<&mut Search>,
+) -> Result<(V, Option<Snapshot>)> {
     let report = fx.cadence_report();
     let layers: Vec<_> = ids
         .iter()
@@ -238,6 +251,9 @@ pub(super) fn inspect(
     let quality = search
         .map(|s| s.score(report.context("no cadence report for this source")?, ids))
         .transpose()?;
+    if let Some(stats) = fx.finish_stats() {
+        result["appearance"] = json!(stats);
+    }
     fx.set_output(&src.policy, Band::Near)?;
     result["near"] = if src.policy.active() {
         totals(&fx.predict(1, 0)?)

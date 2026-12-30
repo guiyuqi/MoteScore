@@ -5,6 +5,7 @@ mod contact60;
 mod edge73;
 #[path = "focus/tests.rs"]
 mod focus59;
+mod frost79;
 mod kite75;
 mod leap74;
 mod reed77;

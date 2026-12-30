@@ -209,7 +209,7 @@ impl Clip {
     ) -> Result<Vec<Site<'a>>> {
         self.sample_ids(s, t, p, b, None)
     }
-    fn sample_ids<'a>(
+    pub(crate) fn sample_ids<'a>(
         &self,
         s: &'a Source,
         t: u32,
@@ -239,8 +239,7 @@ impl Clip {
             quality::retain(&mut sites, &kept);
         }
         if p.active() {
-            let mut ids = p.select(&sites, b);
-            s.effect.protect_branches(&sites, t, &mut ids);
+            let mut ids = p.select(&s.effect, t, &sites, b);
             quality::retain(&mut sites, &ids);
             if let Some(out) = indices {
                 if density < 1. {

@@ -86,6 +86,7 @@ struct Timeline {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Emitter {
+    refine: Option<Box<stroke::Refine>>,
     cadence: Option<Box<cadence::Settings>>,
     finish: Option<finish::Layer>,
     #[serde(default)]
@@ -246,6 +247,8 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    finish_pass: Option<Box<stroke::FinishPass>>,
+    finish_input: Option<String>,
     attachments: stroke::flex::Links,
     rhythm: Option<Box<cadence::Report>>,
     temporal: stroke::TemporalPlan,
@@ -505,6 +508,14 @@ impl Emitter {
                 "骨架点线或笔触需要单点彩尘"
             );
         }
+        if let Some(refine) = self.refine {
+            refine.validate(duration)?;
+            let pen = geometry
+                .stroke
+                .as_mut()
+                .context("外观精修只能应用在笔触上")?;
+            pen.refine = Some(refine);
+        }
         if geometry.spray {
             ensure!(
                 dust.count > 0 && dust.delta.iter().all(|v| *v >= 0.),
@@ -580,10 +591,18 @@ impl Emitter {
 impl Effect {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
         let original = Self::evaluate(bytes, None)?;
-        if original.emitters.iter().any(|e| e.adaptive()) {
-            return cadence::compile(bytes, original);
+        let mut effect = if original.emitters.iter().any(|e| e.adaptive()) {
+            cadence::compile(bytes, original)?
+        } else {
+            original
+        };
+        // Lock after temporal, contact, focus and cadence decisions. Never
+        // feed a locked change back to a motion or exposure optimizer.
+        if effect.emitters.iter().any(|e| e.geometry.stroke.is_some()) {
+            effect.finish_input = Some(crate::pack::hash(bytes));
+            effect.prepare_refine(None)?;
         }
-        Ok(original)
+        Ok(effect)
     }
     fn evaluate(bytes: &[u8], plan: Option<&cadence::Plan>) -> Result<Self> {
         let mut doc: Document =
@@ -808,6 +827,8 @@ impl Effect {
         };
         let mut effect = Self {
             attachments: links,
+            finish_pass: None,
+            finish_input: None,
             rhythm: None,
             temporal: Default::default(),
             contacts: None,
@@ -856,6 +877,12 @@ impl Effect {
     pub fn lifetimes(&self) -> &[u8] {
         self.lives.get_or_init(|| {
             let mut lives = vec![0; self.duration as usize];
+            if let Some(pass) = &self.finish_pass {
+                for (_, t, d) in pass.costs.values().flatten() {
+                    lives[*t as usize] = d.max_age().max(lives[*t as usize]);
+                }
+                return lives;
+            }
             if let Some(plan) = &self.focus {
                 for (_, t, d) in plan.costs.values().flatten() {
                     lives[*t as usize] = d.max_age().max(lives[*t as usize]);
@@ -896,9 +923,14 @@ impl Effect {
             })
     }
     fn measure(&self, b: &mut crate::budget::Budget, layer: Option<&EmitterIR>) {
-        if let Some(plan) = &self.focus {
+        if let Some(costs) = self
+            .finish_pass
+            .as_ref()
+            .map(|p| &p.costs)
+            .or_else(|| self.focus.as_ref().map(|p| &p.costs))
+        {
             let mut measure = |e: &EmitterIR| {
-                if let Some(runs) = plan.costs.get(&e.id) {
+                if let Some(runs) = costs.get(&e.id) {
                     for &(n, t, d) in runs {
                         b.charge(t, n, d);
                     }
@@ -1134,6 +1166,9 @@ impl Effect {
             plan.apply(tick, &mut raw, optimized);
         }
         self.temporal.apply(tick, &mut raw, false);
+        if let Some(pass) = &self.finish_pass {
+            pass.apply(tick, &mut raw);
+        }
         Ok(raw)
     }
     fn source_frame(&self, tick: u32, optimized: bool) -> Result<Vec<Site<'_>>> {
@@ -1322,11 +1357,7 @@ impl Effect {
                         continue;
                     }
                     if let Some(ids) = material.as_mut()
-                        && (r.adaptive()
-                            || r.geometry
-                                .stroke
-                                .as_ref()
-                                .is_some_and(|pen| pen.temporal_enabled()))
+                        && (r.adaptive() || r.geometry.stroke.is_some())
                     {
                         ids.push(MaterialSlot {
                             ordinal: sites.len(),

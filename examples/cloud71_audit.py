@@ -43,17 +43,11 @@ def commands(root, pack, length):
     if not path.exists():
         path = root.parents[1]/filename
     require(hashlib.sha256(path.read_bytes()).hexdigest() == pack["sha256"], f"{name} 与实拍包不同")
-    frames = [[] for _ in range(length)]
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "observer-adapter"))
+    import dispatch_table
     with ZipFile(path) as z:
         ns = json.loads(z.read("mcfx-manifest.json"))["namespace"]
-        prefix = f"data/{ns}/function"
-        schedule = z.read(prefix+"/tick.mcfunction").decode()
-        rule = re.compile(r"matches (\d+)(?:\.\.(\d+))? run function " + re.escape(ns)
-                          + r":frames/(\d+)$", re.MULTILINE)
-        for start, end, key in rule.findall(schedule):
-            body = z.read(f"{prefix}/frames/{key}.mcfunction").splitlines()
-            for t in range(int(start), int(end or start)+1):
-                frames[t].extend(c for c in body if c.startswith(b"particle "))
+        frames = dispatch_table.schedule(z, ns, length)
     require(sum(map(len, frames)) == pack["costs"]["particle_commands"], f"{name} 逐刻指令不全")
     return frames
 

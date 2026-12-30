@@ -1,6 +1,52 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.78.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.79.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.79 让 Agent 试笔
+
+先在只读服务中打开示例工程，取「芦雪」作为原稿。下列 JSON 是 `tools/call` 的 `params`。同一会话先读取修订号，再试算。
+
+```json
+{"name":"appearance_read","arguments":{"id":"snow78"}}
+```
+
+```json
+{"name":"appearance_compare","arguments":{"id":"snow78","revision":"原稿修订号","limits":{"upper":488}}}
+```
+
+不提供 `variants` 时，服务分别试验原始颗粒的 85%、90%、95%、105% 和 112%，每组先锁定当前采样。`recommended` 是合格候选里排位最高的令牌，也可能为空。还要查看 `guidance`。`keep_original` 表示原稿符合预算且候选没有改善，`review_budget_recovery` 表示候选让超限原稿回到预算内，`review_visual_gain` 表示值得检查视觉改善。没有同时满足可见、锁点和预算的候选时返回 `no_visible_locked_candidate_within_budget`。
+
+`sampling` 按当刻输出顺序核对位置、源点与发射层，另外列出尺寸和颜色变化。`first_change` 指向首个排布差异，`first_appearance` 指向同一位置与来源首个尺寸或颜色差异。没有差异时对应值为 `null`。`gap_change` 与 `longest_change_px` 为候选减原稿，负数代表估算缺口减小。排序指标是五个可见机位的平均缺口率与最坏断口像素数除以 100 的和，接近同分时倾向在场上界较低者。`views` 中有每个机位的平均颗粒直径、最坏断口时刻及弧长。投影按近景导出档求得，仍需用 Observer 验证实际播放。
+
+想只修一枚花瓣，指定图层与 1 至 6 个方案。每个方案从同一原稿出发，按顺序执行最多 128 步。省略 `emitters` 时优先采用 Studio 草稿内选中层，其他来源默认使用所有启用的笔触，一次至多 16 层。
+
+```json
+{"name":"appearance_compare","arguments":{"id":"frost79","emitters":["ray08"],"variants":[
+  {"name":"瓣尖飞白","edits":[{"op":"paint","dab":{"arc":0.86,"radius":0.18,"hardness":0.35,"look":{"size":0.79,"tint":[0.86,0.96,1],"mix":0.87}}}]},
+  {"name":"逆向凝霜","edits":[{"op":"sweep","sweep":{"start":150,"end":186,"from":1,"to":0.1,"radius":0.14,"look":{"size":1.15,"mix":1,"tint":[0.89,0.98,1]}}}]},
+  {"name":"末段收墨","edits":[{"op":"key","tick":226,"smooth":true,"look":{"size":0.84,"fade":0.18}}]}
+]}}
+```
+
+```json
+{"name":"appearance_preview","arguments":{"proposal":"上一步选中的令牌","tick":181}}
+```
+
+- `base` 设置整笔 `look`，`scale` 乘上一个 `factor`，`lock` 接受 `locked`。`paint` 传 `dab`，`erase` 传 `arc` 和 `radius`，`clear_marks` 清除局部。`sweep` 设置沿线高光，传 `sweep:null` 移除高光。`key` 新增或替换指定刻，`delete_key` 删除指定刻，`reset` 清除这一笔的整套精修。
+- 在 Studio 的「Agent 协作」点「复制本次草稿」，用 `draft` 对象替换已保存的 `id` 与 `revision`。预览返回的 `studio_patch` 可以交给 Studio 再检查和采纳，草稿本身不能由服务写入。超限时检查 `studio_blocked`。
+- 已保存工程使用 `--write` 时，先查看预览并征得作者同意，再调用 `appearance_apply`，传同一会话的 `proposal`、原稿 `revision` 和 `approve:true`。用返回的 `undo` 和更新后的 `revision` 调 `appearance_undo` 可恢复原始字节。保存不会重建数据包。多次试算的候选只在当前会话中保留最近 12 条。
+
+## 0.78.1 估算多人投递
+
+```json
+{"name":"runtime_analyze","arguments":{"id":"snow78","distances":[12,20,24,25]}}
+```
+
+`current`、`shared` 与 `per_viewer` 分别使用当前策略、共享距离档和逐人距离档，按 1、4、8、16 个同步实例分别返回服务器发射命令、合计收包上限和每位观众的在场预测。最多可传 32 个距离。与「芦雪」或「一穗」原始真源摘要及四人站位完全匹配时才附带 `reference`。其中 `measurements` 是四个独立协议连接的记录，`front_single_client` 是另行测量的单客户端数据。归档的分档参数见 `measured_split_policy`。不要将本机耗时外推成其他作品或服务器的保证。
+
+用 `runtime_analyze` 核对实测时，先比较 `per_viewer.policy.culling` 和 `reference.measured_split_policy.culling`。未设置预算的「芦雪」在 25 格处，逐人候选按默认最远距离 28 格估计 3,471 包。实测分档设到 24 格，该观众收 0 包。测试站位不会自动改写工程预算。
+
+[纯原版多人基线与复核方法](VANILLA.md) · [外观精修手册](REFINE.md)
 
 ## 0.78 用 Agent 试一阵风
 
@@ -519,12 +565,16 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 读取 `scene_get` 后，编辑 `cues` 和各片段 `link` 时同时更新 `start`。它必须等于事件的 `tick` 加相对 `offset`，关联片段不能再设独立的 `window`。片段 `quality_keys` 按单次片段内的 `tick` 严格递增，`quality: null` 恢复基础画质。用 `scene_plan` 校验草稿，再用 `scene_frame` 比较节点前后。`resonance` 的地阵和星翼分别在片段内 35 t 和 22 t 切换，对应同一全局时刻。实机采样在 Studio 或本机 CLI 显式启动，内置 MCP 不执行外部命令。
 
-## 三十四个内置只读工具
+## 三十八个内置只读工具
 
 | 默认工具 | 输入与返回 |
 |---|---|
 | `project_list` | 空对象。返回工程、命名空间、版本、Pattern、场景、飞行和战斗 ID 列表、写权限 |
 | `schema_get` | `kind` 取 `pattern`、`gesture`、`scene`、`battle`、`flight`、`skill`、`style` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
+| `runtime_analyze` | 多人投递候选、同步实例预算和匹配的基线 |
+| `appearance_read` | 读笔触外观、五机位投影和在场余量 |
+| `appearance_compare` | 比较外观候选，逐刻查验采样锁和预算 |
+| `appearance_preview` | 复核所选候选和草稿补丁 |
 | `motion_read` | 读共享动作、参与笔触、空间取样和离枝时刻 |
 | `motion_edit` | 在内存中批量试验动作，返回影响范围与预算 |
 | `motion_preview` | 复核候选、逐层姿态和指定刻的发射点，草稿可返回 Studio 补丁 |
@@ -566,8 +616,9 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 ## 授权编辑
 
-在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加九个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
+在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加十一个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
 
+- `appearance_apply` 和 `appearance_undo` 采纳和撤销已预览的外观精修。
 - `motion_apply` 和 `motion_undo` 采纳或撤销已预览的动作方案。`motion_store` 将完整动作写入工程库。
 - `cadence_apply` 和 `cadence_undo` 用于采纳与撤销当前会话里的节奏方案。
 - `pattern_put` 和 `scene_put` 接收完整的 `document` 与 `revision`。新建传 `"new"` 并使用未占用的 ID，更新需传对应 get 工具返回的原文件 SHA-256。单效果预算文件保持不变。场景中的各个 `effect` 必须已经保存在同一工程。

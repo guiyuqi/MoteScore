@@ -59,6 +59,9 @@ class Series(NamedTuple):
     def captures(self, group):
         return ART_SHOTS.get(group, self.shots)
 
+    def live_evidence(self, folder, report):
+        return {}
+
     @property
     def names(self):
         return tuple(name for _, ids in self.groups[:3] for name in ids)
@@ -101,7 +104,7 @@ def screen_summary(name, row, layers, duration, series=LEAP_SERIES):
         return round(sum(f[k] for f in active)/len(active), 6)
 
     details = {}
-    if series.key in ("willow76", "reed77", "snow78"):
+    if series.key in ("willow76", "reed77", "snow78", "frost79"):
         settings = layers[key]["screen"]
         phases = data.get("phases", [])
         balance = settings.get("balance", "off")
@@ -267,7 +270,7 @@ def load_group(folder, name, ids, forecasts, cameras, commands, series=LEAP_SERI
                     camera = json.loads(captured.read(f"{prefix}/camera.json"))
                     pen_camera(camera, cameras.setdefault(view, camera), f"{name}/{prefix}")
                 # The contour measurement decodes all fish frames later.
-                if name in ART_SHOTS or series.key in ("reed77", "snow78"):
+                if name in ART_SHOTS or series.key in ("reed77", "snow78", "frost79"):
                     for tick in shots:
                         rgb(folder/"gallery"/frame_dir/key/view/f"{tick:04}.png").close()
             pack = pack_path(directory, key)
@@ -447,21 +450,21 @@ def ledger(folder, series=LEAP_SERIES):
     sums = {k: digest(folder/k) for k in (
         "gaps.json", "server-clock/SHA256SUMS", "playback.csv", "gallery/report.json",
         "repeats.json", "schedules.json.gz", "diagnosis.json", "art.json", "film.json", "shader/film.json")}
-    if series.key in ("kite75", "willow76", "reed77", "snow78"):
+    if series.key in ("kite75", "willow76", "reed77", "snow78", "frost79"):
         sums["incidents.json"] = digest(folder/"incidents.json")
     if series.key == "willow76":
         sums["pulse.json"] = digest(folder/"pulse.json")
     count = sum(r["packets"] for r in runs) + sum(r["packets"] for r in primary)
     data = dict(version=series.version, minecraft="1.21.8",
-                liveTicksPerRun=({g:series.length(g)+80 for g,_ in series.groups} if series.key in ("reed77", "snow78")
+                liveTicksPerRun=({g:series.length(g)+80 for g,_ in series.groups} if series.key in ("reed77", "snow78", "frost79")
                                  else {g:n+80 for g,n in LENGTH.items()}), exactRuns=total,
                 liveRuns=len(runs), totalPacketsIncludingExact=count, sourceSha256=sums,
                 gallerySha256=gallery_sha256(folder/"gallery", report["groups"],
-                                             report["shaderStills"] if series.key == "snow78" else None),
+                                             report["shaderStills"] if series.key in ("snow78", "frost79") else None),
                 runs=rows, excludedAttempts=records["unpaired"])
-    if series.key == "snow78":
+    if series.key in ("snow78", "frost79"):
         if "host.json" not in sealed:
-            raise ValueError("缺少 0.78 隔离环境采样")
+            raise ValueError("缺少隔离环境采样")
         stages = read(clock/"host.json")
         expected_stages = {"beforeShader", "beforeStills", "beforeVanilla", "beforeLive", "closed"}
         if ({r["stage"] for r in stages} != expected_stages
@@ -491,6 +494,10 @@ def ledger(folder, series=LEAP_SERIES):
             raise ValueError("光影定格组未完整封存")
         data.update(shaderExactRuns=total, shaderPackets=packets, shaderImages=stills["images"],
                     shaderGallerySha256=stills["sha256"], allPacketsExcludingFilms=count+packets)
+    for key, value in series.live_evidence(folder, report).items():
+        if value != report.get(key):
+            raise ValueError("画廊中的告警时刻或在场峰值与实时粒子记录不符")
+        data[key] = value
     interruption = folder/"server-clock/interruption.json"
     if series.key == "willow76" and interruption.is_file():
         data["interruption"] = read(interruption)

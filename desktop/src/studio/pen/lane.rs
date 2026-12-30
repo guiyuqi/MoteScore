@@ -63,6 +63,12 @@ impl Studio {
             r.right_bottom() - vec2(10., 0.),
         );
         self.tools.wheel(ui, r);
+        if self.pen.appearance_tracks() {
+            let mut desk = std::mem::take(&mut self.pen.appearance);
+            desk.tracks(self, ui, &response, bar, duration);
+            self.pen.appearance = desk;
+            return;
+        }
         if self.pen.mode == Mode::Edit && self.pen.page == Page::Motion {
             let mut desk = std::mem::take(&mut self.pen.motion);
             desk.tracks(self, ui, &response, bar, duration);

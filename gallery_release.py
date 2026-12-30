@@ -9,6 +9,7 @@ import tempfile
 import zipfile
 
 GALLERIES = {
+    "frost79": "霜菊 · 一瓣 · 芦雪三版",
     "snow78": "芦雪 · 一穗 · 风竹三版",
     "reed77": "风竹 · 一枝 · 风柳三版",
     "willow76": "风柳 · 柳梢",
@@ -22,7 +23,7 @@ CLASSIC = ("rig", "choreo", "pose", "retarget", "plume", "feather", "fall", "win
            "contact", "eaves", "bamboo", "lotus", "blossom", "twins65", "lantern66", "stream67",
            "ink68", "brush69", "pen70", "cloud71")
 DIAGNOSTICS = ("clock", "frames", "memory", "stability", "io691", "pages681", "allocation68",
-               "client67", "transport731", "pulse751", "isolation771")
+               "client67", "transport731", "pulse751", "isolation771", "vanilla781")
 PULSE = "observation/willow76/pulse.json"
 IDENTITY = "mcfx-gallery.json"
 

@@ -1,6 +1,7 @@
 //! One standalone, namespace-isolated datapack per build.
 mod accord;
 mod compact;
+mod dispatch;
 pub use compact::compile_compact;
 mod anchor;
 mod battle;
@@ -250,7 +251,7 @@ pub(crate) fn scoped(input: &[u8], ns: &str, prefix: &str, p: &Policy) -> Result
         optimized::bake(&mut files, ns, prefix, &e, p)?
     } else {
         let mut unique = BTreeMap::new();
-        let mut events = String::new();
+        let mut entries = Vec::new();
         let (mut total, mut peak, mut frames, mut stored) = (0usize, 0, 0usize, 0);
         let mut budget = Budget::new(e.duration, e.looping);
         for tick in 0..e.duration {
@@ -283,10 +284,7 @@ pub(crate) fn scoped(input: &[u8], ns: &str, prefix: &str, p: &Policy) -> Result
                 let [x, y, z] = e.offset(tick).map(num);
                 format!(" positioned ~{x} ~{y} ~{z}")
             };
-            writeln!(
-                events,
-                "execute if score @s {ns}.t matches {tick}{shift} run function {prefix}{frame}"
-            )?;
+            entries.push((tick, format!("{shift} run function {prefix}{frame}")));
         }
 
         let mut stats = budget.summary(total);
@@ -295,7 +293,7 @@ pub(crate) fn scoped(input: &[u8], ns: &str, prefix: &str, p: &Policy) -> Result
         stats["particle_commands"] = json!(total);
         stats["stored_particle_commands"] = json!(stored);
         stats["peak_sites"] = json!(peak);
-        stats["dispatch_checks_per_instance_tick"] = json!(frames);
+        let events = dispatch::bake(&mut files, ns, prefix, entries, e.duration, &mut stats);
         (events, stats)
     };
     runtime(

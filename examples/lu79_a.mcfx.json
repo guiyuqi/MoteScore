@@ -1,0 +1,1900 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 100,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "marsh",
+      "id": "rush",
+      "label": "苇 · 中锋",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 284,
+        "interval_ticks": 2,
+        "start_tick": 4,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 18,
+          "drives": [
+            {
+              "gain": 0.98,
+              "motion": "breeze"
+            }
+          ],
+          "flex": {
+            "delay": 9,
+            "length": 0.76,
+            "pin": 0.11,
+            "rebound": 0.17
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.64,
+              -2.64,
+              0.27
+            ],
+            [
+              -0.29,
+              -1.49,
+              0.36
+            ],
+            [
+              -0.17,
+              -0.49,
+              0.14
+            ],
+            [
+              -0.25,
+              0.28,
+              -0.09
+            ],
+            [
+              -0.62,
+              1.27,
+              -0.28
+            ]
+          ],
+          "protect": [
+            0.33,
+            0.63
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.043,
+                  0.27,
+                  0.34
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.17,
+                  0.68,
+                  0.62
+                ]
+              ],
+              [
+                1,
+                [
+                  0.98,
+                  0.64,
+                  0.24
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.83
+              ],
+              [
+                0.26,
+                1.09
+              ],
+              [
+                0.86,
+                0.93
+              ],
+              [
+                1,
+                0.65
+              ]
+            ],
+            "name": "苇 · 中锋",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.09
+              ],
+              [
+                0.37,
+                0.057
+              ],
+              [
+                0.71,
+                0.048
+              ],
+              [
+                1,
+                0.022
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 48,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 192,
+            "start": 4,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 90,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "marsh",
+      "id": "bank",
+      "label": "苇 · 远岸",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 278,
+        "interval_ticks": 2,
+        "start_tick": 35,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 10,
+          "drives": [
+            {
+              "gain": 0.76,
+              "motion": "breeze"
+            }
+          ],
+          "flex": {
+            "delay": 8,
+            "length": 0.68,
+            "pin": 0.14,
+            "rebound": 0.17
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.79,
+              -2.49,
+              -0.27
+            ],
+            [
+              -0.88,
+              -1.76,
+              -0.43
+            ],
+            [
+              -1.15,
+              -0.87,
+              -0.71
+            ],
+            [
+              -1.55,
+              -0.24,
+              -0.93
+            ],
+            [
+              -2.12,
+              0.19,
+              -0.99
+            ]
+          ],
+          "protect": [
+            0.33,
+            0.63
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.043,
+                  0.27,
+                  0.34
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.17,
+                  0.68,
+                  0.62
+                ]
+              ],
+              [
+                1,
+                [
+                  0.98,
+                  0.64,
+                  0.24
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.83
+              ],
+              [
+                0.26,
+                1.09
+              ],
+              [
+                0.86,
+                0.93
+              ],
+              [
+                1,
+                0.65
+              ]
+            ],
+            "name": "苇 · 远岸",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.09
+              ],
+              [
+                0.37,
+                0.057
+              ],
+              [
+                0.71,
+                0.048
+              ],
+              [
+                1,
+                0.022
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 29,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 174,
+            "start": 35,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 90,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "marsh",
+      "id": "pool",
+      "label": "苇 · 近水",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 282,
+        "interval_ticks": 2,
+        "start_tick": 45,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 12,
+          "drives": [
+            {
+              "gain": 0.83,
+              "motion": "breeze"
+            }
+          ],
+          "flex": {
+            "delay": 11,
+            "length": 0.8,
+            "pin": 0.08,
+            "rebound": 0.17
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.27,
+              -2.58,
+              0.35
+            ],
+            [
+              0.27,
+              -1.46,
+              0.52
+            ],
+            [
+              0.69,
+              -0.76,
+              0.88
+            ],
+            [
+              1.12,
+              -0.17,
+              1.03
+            ],
+            [
+              1.73,
+              0.26,
+              0.99
+            ]
+          ],
+          "protect": [
+            0.33,
+            0.63
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.043,
+                  0.27,
+                  0.34
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.17,
+                  0.68,
+                  0.62
+                ]
+              ],
+              [
+                1,
+                [
+                  0.98,
+                  0.64,
+                  0.24
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.83
+              ],
+              [
+                0.26,
+                1.09
+              ],
+              [
+                0.86,
+                0.93
+              ],
+              [
+                1,
+                0.65
+              ]
+            ],
+            "name": "苇 · 近水",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.09
+              ],
+              [
+                0.37,
+                0.057
+              ],
+              [
+                0.71,
+                0.048
+              ],
+              [
+                1,
+                0.022
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 29,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 168,
+            "start": 45,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 65,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "marsh",
+      "id": "edge",
+      "label": "叶 · 水青",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 272,
+        "interval_ticks": 2,
+        "start_tick": 60,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 0.33,
+            "parent": "rush",
+            "scale": 1.0,
+            "tangent": true
+          },
+          "count": 8,
+          "drives": [
+            {
+              "gain": 0.32,
+              "mask": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.42,
+                  0.3
+                ],
+                [
+                  0.74,
+                  0.91
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "motion": "breeze"
+            }
+          ],
+          "flex": {
+            "delay": 13,
+            "length": 0.72,
+            "pin": 0.0,
+            "rebound": 0.17
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.58,
+              0.52,
+              0.06
+            ],
+            [
+              1.06,
+              0.68,
+              0.27
+            ],
+            [
+              1.75,
+              0.69,
+              0.58
+            ],
+            [
+              2.61,
+              0.25,
+              0.6
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.043,
+                  0.27,
+                  0.34
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.17,
+                  0.68,
+                  0.62
+                ]
+              ],
+              [
+                1,
+                [
+                  0.68,
+                  0.92,
+                  0.98
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "叶 · 水青",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.01
+              ],
+              [
+                0.23,
+                0.12
+              ],
+              [
+                0.48,
+                0.19
+              ],
+              [
+                0.68,
+                0.09
+              ],
+              [
+                1,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 24,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 148,
+            "start": 60,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 65,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "marsh",
+      "id": "slip",
+      "label": "叶 · 折光",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 272,
+        "interval_ticks": 2,
+        "start_tick": 67,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 0.4,
+            "parent": "bank",
+            "scale": 1.0,
+            "tangent": true
+          },
+          "count": 8,
+          "drives": [
+            {
+              "gain": 0.32,
+              "mask": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.42,
+                  0.3
+                ],
+                [
+                  0.74,
+                  0.91
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "motion": "breeze"
+            }
+          ],
+          "flex": {
+            "delay": 13,
+            "length": 0.72,
+            "pin": 0.0,
+            "rebound": 0.17
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.54,
+              0.51,
+              0.16
+            ],
+            [
+              -1.11,
+              0.68,
+              0.41
+            ],
+            [
+              -1.69,
+              0.57,
+              0.54
+            ],
+            [
+              -2.15,
+              0.28,
+              0.64
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.043,
+                  0.27,
+                  0.34
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.17,
+                  0.68,
+                  0.62
+                ]
+              ],
+              [
+                1,
+                [
+                  0.72,
+                  0.89,
+                  0.49
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "叶 · 折光",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.01
+              ],
+              [
+                0.23,
+                0.12
+              ],
+              [
+                0.48,
+                0.19
+              ],
+              [
+                0.68,
+                0.09
+              ],
+              [
+                1,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 24,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 140,
+            "start": 67,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 85,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "marsh",
+      "id": "snow",
+      "label": "穗 · 月白",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 272,
+        "interval_ticks": 2,
+        "start_tick": 72,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 1.0,
+            "parent": "rush",
+            "scale": 1.0,
+            "tangent": true
+          },
+          "count": 8,
+          "drives": [
+            {
+              "gain": 0.24,
+              "motion": "breeze"
+            }
+          ],
+          "flex": {
+            "delay": 7,
+            "length": 0.78,
+            "pin": 0.0,
+            "rebound": 0.17
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.12,
+              0.37,
+              -0.04
+            ],
+            [
+              -0.17,
+              0.75,
+              -0.07
+            ],
+            [
+              -0.11,
+              1.13,
+              0.01
+            ],
+            [
+              0.06,
+              1.54,
+              0.17
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.98,
+                  0.64,
+                  0.24
+                ]
+              ],
+              [
+                0.53,
+                [
+                  1.0,
+                  0.965,
+                  0.81
+                ]
+              ],
+              [
+                1,
+                [
+                  0.985,
+                  0.997,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.37,
+            "grain": [
+              [
+                0,
+                0.65
+              ],
+              [
+                0.23,
+                1.12
+              ],
+              [
+                0.54,
+                1.27
+              ],
+              [
+                0.73,
+                0.98
+              ],
+              [
+                1,
+                0.36
+              ]
+            ],
+            "name": "穗 · 月白",
+            "scatter": 0.022,
+            "twist": 68.0,
+            "width": [
+              [
+                0,
+                0.033
+              ],
+              [
+                0.14,
+                0.22
+              ],
+              [
+                0.42,
+                0.31
+              ],
+              [
+                0.72,
+                0.24
+              ],
+              [
+                0.94,
+                0.08
+              ],
+              [
+                1,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 24,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 136,
+            "start": 72,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 85,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "marsh",
+      "id": "ice",
+      "label": "穗 · 冷霜",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 272,
+        "interval_ticks": 2,
+        "start_tick": 77,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 1.0,
+            "parent": "bank",
+            "scale": 1.0,
+            "tangent": true
+          },
+          "count": 7,
+          "drives": [
+            {
+              "gain": 0.24,
+              "motion": "breeze"
+            }
+          ],
+          "flex": {
+            "delay": 7,
+            "length": 0.78,
+            "pin": 0.0,
+            "rebound": 0.17
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.24,
+              0.22,
+              -0.07
+            ],
+            [
+              -0.59,
+              0.45,
+              -0.26
+            ],
+            [
+              -0.99,
+              0.58,
+              -0.1
+            ],
+            [
+              -1.35,
+              0.53,
+              0.18
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.98,
+                  0.64,
+                  0.24
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.68,
+                  0.92,
+                  0.98
+                ]
+              ],
+              [
+                1,
+                [
+                  0.985,
+                  0.997,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.37,
+            "grain": [
+              [
+                0,
+                0.65
+              ],
+              [
+                0.23,
+                1.12
+              ],
+              [
+                0.54,
+                1.27
+              ],
+              [
+                0.73,
+                0.98
+              ],
+              [
+                1,
+                0.36
+              ]
+            ],
+            "name": "穗 · 冷霜",
+            "scatter": 0.022,
+            "twist": 68.0,
+            "width": [
+              [
+                0,
+                0.033
+              ],
+              [
+                0.14,
+                0.22
+              ],
+              [
+                0.42,
+                0.31
+              ],
+              [
+                0.72,
+                0.24
+              ],
+              [
+                0.94,
+                0.08
+              ],
+              [
+                1,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 24,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 131,
+            "start": 77,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 85,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "marsh",
+      "id": "glint",
+      "label": "穗 · 暖光",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 272,
+        "interval_ticks": 2,
+        "start_tick": 82,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 1.0,
+            "parent": "pool",
+            "scale": 1.0,
+            "tangent": true
+          },
+          "count": 8,
+          "drives": [
+            {
+              "gain": 0.24,
+              "motion": "breeze"
+            }
+          ],
+          "flex": {
+            "delay": 7,
+            "length": 0.78,
+            "pin": 0.0,
+            "rebound": 0.17
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.15,
+              0.27,
+              -0.025
+            ],
+            [
+              0.38,
+              0.59,
+              -0.08
+            ],
+            [
+              0.69,
+              0.85,
+              -0.15
+            ],
+            [
+              1.07,
+              1.01,
+              -0.14
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.98,
+                  0.64,
+                  0.24
+                ]
+              ],
+              [
+                0.53,
+                [
+                  1.0,
+                  0.965,
+                  0.81
+                ]
+              ],
+              [
+                1,
+                [
+                  0.985,
+                  0.997,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.37,
+            "grain": [
+              [
+                0,
+                0.65
+              ],
+              [
+                0.23,
+                1.12
+              ],
+              [
+                0.54,
+                1.27
+              ],
+              [
+                0.73,
+                0.98
+              ],
+              [
+                1,
+                0.36
+              ]
+            ],
+            "name": "穗 · 暖光",
+            "scatter": 0.022,
+            "twist": 68.0,
+            "width": [
+              [
+                0,
+                0.033
+              ],
+              [
+                0.14,
+                0.22
+              ],
+              [
+                0.42,
+                0.31
+              ],
+              [
+                0.72,
+                0.24
+              ],
+              [
+                0.94,
+                0.08
+              ],
+              [
+                1,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 24,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 126,
+            "start": 82,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "priority": 85,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "marsh",
+      "id": "fluff",
+      "label": "絮 · 飞雪",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.78
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 272,
+        "interval_ticks": 2,
+        "start_tick": 87,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 0.46,
+            "cue": {
+              "drift": 0.0012,
+              "marker": "crest",
+              "motion": "breeze",
+              "offset": -11
+            },
+            "gravity": [
+              0.00004,
+              -0.00017,
+              0.00009
+            ],
+            "inherit": 0.29,
+            "parent": "snow",
+            "scale": 1.0,
+            "spin": -1.46,
+            "tangent": true
+          },
+          "count": 8,
+          "drives": [
+            {
+              "gain": 0.32,
+              "motion": "breeze"
+            }
+          ],
+          "flex": {
+            "delay": 4,
+            "length": 0.48,
+            "pin": 0.0,
+            "rebound": 0.17
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.12,
+              0.17,
+              0.04
+            ],
+            [
+              0.23,
+              0.35,
+              0.01
+            ],
+            [
+              0.38,
+              0.46,
+              -0.07
+            ],
+            [
+              0.54,
+              0.54,
+              -0.13
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  1.0,
+                  0.965,
+                  0.81
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.985,
+                  0.997,
+                  1.0
+                ]
+              ],
+              [
+                1,
+                [
+                  0.68,
+                  0.92,
+                  0.98
+                ]
+              ]
+            ],
+            "feather": 0.37,
+            "grain": [
+              [
+                0,
+                0.65
+              ],
+              [
+                0.23,
+                1.12
+              ],
+              [
+                0.54,
+                1.27
+              ],
+              [
+                0.73,
+                0.98
+              ],
+              [
+                1,
+                0.36
+              ]
+            ],
+            "name": "絮 · 飞雪",
+            "scatter": 0.022,
+            "twist": 68.0,
+            "width": [
+              [
+                0,
+                0.033
+              ],
+              [
+                0.14,
+                0.22
+              ],
+              [
+                0.42,
+                0.31
+              ],
+              [
+                0.72,
+                0.24
+              ],
+              [
+                0.94,
+                0.08
+              ],
+              [
+                1,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 24,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 120,
+            "start": 87,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "groups": [
+    {
+      "id": "marsh",
+      "label": "秋汀",
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.23,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "id": "lu79_a",
+  "label": "芦雪 · 原版",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "stroke_motions": [
+    {
+      "field": {
+        "axis": [
+          1,
+          0,
+          0.18
+        ],
+        "center": [
+          0,
+          3.3,
+          0
+        ],
+        "falloff": 0.37,
+        "kind": "front",
+        "path": [
+          {
+            "delta": [
+              0,
+              0,
+              0
+            ],
+            "tick": 0
+          },
+          {
+            "delta": [
+              -0.28,
+              0,
+              0
+            ],
+            "tick": 74
+          },
+          {
+            "delta": [
+              0.43,
+              0.3,
+              0.12
+            ],
+            "tick": 170
+          },
+          {
+            "delta": [
+              0.43,
+              -0.16,
+              0.16
+            ],
+            "tick": 244
+          }
+        ],
+        "radius": 6.7,
+        "speed": 0.185
+      },
+      "id": "breeze",
+      "keys": [
+        {
+          "delta": [
+            0,
+            0,
+            0
+          ],
+          "tick": 0
+        },
+        {
+          "delta": [
+            0,
+            0,
+            0
+          ],
+          "tick": 61
+        },
+        {
+          "delta": [
+            0.22,
+            -0.06,
+            0.12
+          ],
+          "tick": 83
+        },
+        {
+          "delta": [
+            -0.085,
+            0.025,
+            -0.03
+          ],
+          "tick": 108
+        },
+        {
+          "delta": [
+            1.17,
+            -0.41,
+            -0.26
+          ],
+          "tick": 142
+        },
+        {
+          "delta": [
+            -0.31,
+            0.09,
+            0.14
+          ],
+          "tick": 169
+        },
+        {
+          "delta": [
+            0.26,
+            -0.07,
+            0.12
+          ],
+          "tick": 199
+        },
+        {
+          "delta": [
+            0,
+            0,
+            0
+          ],
+          "tick": 234
+        }
+      ],
+      "label": "汀上西风",
+      "markers": {
+        "crest": 142,
+        "rest": 234
+      }
+    }
+  ],
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

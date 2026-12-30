@@ -1,0 +1,242 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "practice",
+      "label": "折枝",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.55
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "refine": {
+        "base": {
+          "size": 0.77
+        },
+        "keys": [
+          {
+            "look": {
+              "gain": 0.86
+            },
+            "smooth": true,
+            "tick": 0
+          },
+          {
+            "look": {
+              "mix": 0.79,
+              "tint": [
+                1.0,
+                0.91,
+                0.61
+              ]
+            },
+            "smooth": true,
+            "tick": 94
+          },
+          {
+            "look": {
+              "mix": 0.66,
+              "size": 0.87,
+              "tint": [
+                0.61,
+                0.85,
+                0.99
+              ]
+            },
+            "smooth": true,
+            "tick": 155
+          },
+          {
+            "look": {
+              "fade": 0.67
+            },
+            "tick": 218
+          }
+        ],
+        "locked": true,
+        "sweep": {
+          "end": 144,
+          "from": 0.0,
+          "look": {
+            "mix": 1.0,
+            "size": 1.28,
+            "tint": [
+              0.945,
+              0.985,
+              1.0
+            ]
+          },
+          "radius": 0.16,
+          "start": 52,
+          "to": 1.0
+        }
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 12,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.31,
+              2.31,
+              0.2
+            ],
+            [
+              -1.41,
+              3.36,
+              -0.27
+            ],
+            [
+              -0.59,
+              3.54,
+              -0.43
+            ],
+            [
+              0.61,
+              2.88,
+              0.25
+            ],
+            [
+              1.48,
+              3.1,
+              0.4
+            ],
+            [
+              2.34,
+              4.17,
+              0.15
+            ]
+          ],
+          "protect": [
+            0.27,
+            0.64
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.06,
+                  0.36,
+                  0.38
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.61,
+                  0.85,
+                  0.99
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.91,
+                  0.61
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.84
+              ],
+              [
+                0.32,
+                1.03
+              ],
+              [
+                0.59,
+                0.95
+              ],
+              [
+                1,
+                0.63
+              ]
+            ],
+            "name": "折枝",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.58,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "tint79",
+  "label": "渐变收锋",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

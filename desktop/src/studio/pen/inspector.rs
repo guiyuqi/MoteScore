@@ -642,6 +642,14 @@ impl Panel {
         let old = s.clone();
         let linked = s.bind.as_ref().is_some_and(|b| b.master.is_some());
         match self.page {
+            Page::Appearance => {
+                if self.mode == Mode::Edit {
+                    self.appearance.inspect(app, ui, duration);
+                } else {
+                    ui.small("请先画一笔，再切换到「编辑已有」精修颗粒。");
+                }
+                return;
+            }
             Page::Motion => {
                 if self.mode == Mode::Edit {
                     self.motion.inspect(app, ui, &s, duration);

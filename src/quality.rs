@@ -70,6 +70,10 @@ pub struct Policy {
     pub commands: u32,
     pub requested: u32,
     pub culling: Culling,
+    /// Opt-in for ordinary patterns and scene clips. Omission preserves
+    /// existing files, which pick a single tier for the entire instance.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub per_viewer: bool,
     #[serde(default)]
     pub weights: BTreeMap<String, u32>,
 }
@@ -80,6 +84,7 @@ impl Default for Policy {
             quality: Quality::Balanced,
             commands: 420,
             requested: 640,
+            per_viewer: false,
             culling: Culling {
                 enabled: true,
                 near: 12,
@@ -146,6 +151,9 @@ impl Policy {
     pub fn distance_enabled(&self) -> bool {
         self.active() && self.culling.enabled
     }
+    pub fn split_audience(&self) -> bool {
+        self.per_viewer && self.distance_enabled()
+    }
     pub fn band(&self, distance: Option<f64>) -> Band {
         if !self.distance_enabled() {
             return Band::Near;
@@ -172,7 +180,7 @@ impl Policy {
         }
         Ok(())
     }
-    pub(crate) fn select(&self, sites: &[Site<'_>], band: Band) -> Vec<u32> {
+    pub(crate) fn select(&self, e: &Effect, tick: u32, sites: &[Site<'_>], band: Band) -> Vec<u32> {
         let mut all = (0..sites.len() as u32).collect::<Vec<_>>();
         if !self.active() {
             return all;
@@ -181,12 +189,33 @@ impl Policy {
             return vec![];
         }
         all = self.reduce(sites, all, self.quality.percent(), true);
+        if self.split_audience() {
+            // Socket protection may exchange two indices. Protect *within*
+            // the preceding tier so every far point is also a middle/near
+            // point, including sparse parent branches and duplicate positions.
+            e.protect_branches(sites, tick, &mut all);
+            for (from, ratio) in [(Band::Near, 65), (Band::Middle, 54)] {
+                if band == from || all.is_empty() {
+                    break;
+                }
+                let subset = all
+                    .iter()
+                    .map(|&i| sites[i as usize].clone())
+                    .collect::<Vec<_>>();
+                let mut local =
+                    self.reduce(&subset, (0..subset.len() as u32).collect(), ratio, false);
+                e.protect_branches(&subset, tick, &mut local);
+                all = local.into_iter().map(|j| all[j as usize]).collect();
+            }
+            return all;
+        }
         if self.distance_enabled() && band != Band::Near {
             all = self.reduce(sites, all, 65, false);
             if band == Band::Far {
                 all = self.reduce(sites, all, 54, false);
             }
         }
+        e.protect_branches(sites, tick, &mut all);
         all
     }
 
@@ -350,8 +379,7 @@ impl Effect {
         let mut total = 0;
         for tick in 0..self.duration {
             let mut sites = self.raw_frame(tick, true)?;
-            let mut selection = p.select(&sites, band);
-            self.protect_branches(&sites, tick, &mut selection);
+            let selection = p.select(self, tick, &sites, band);
             total += selection.len();
             ensure!(total <= 1_000_000, "抽稀后整段仍超过 100 万点");
             retain(&mut sites, &selection);

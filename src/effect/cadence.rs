@@ -208,7 +208,7 @@ impl Report {
 pub(super) type Pulses = Arc<BTreeMap<u32, Vec<usize>>>;
 pub(super) type Repairs = Arc<BTreeMap<(u32, usize), f64>>;
 pub(super) type Frozen =
-    BTreeMap<String, BTreeMap<(u32, usize), (super::Vec3, Option<super::Vec3>)>>;
+    BTreeMap<String, BTreeMap<(u32, usize), (super::Vec3, Option<super::Vec3>, Option<f64>)>>;
 #[derive(Default)]
 pub(super) struct Plan {
     pub(super) frozen: Arc<Frozen>,

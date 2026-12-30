@@ -1,0 +1,2058 @@
+{
+  "format": "mcfx-vanilla-781",
+  "version": "0.78.1",
+  "minecraft": "1.21.8",
+  "rounds": 2,
+  "receivers": [
+    12,
+    20,
+    24,
+    25
+  ],
+  "policy": {
+    "mode": "enforce",
+    "quality": "high",
+    "commands": 420,
+    "requested": 640,
+    "per_viewer": true,
+    "culling": {
+      "enabled": true,
+      "near": 12,
+      "middle": 20,
+      "max_distance": 24
+    }
+  },
+  "trials": 48,
+  "ticks": 15360,
+  "packets": 6516532,
+  "bytes": 377958856,
+  "builds": {
+    "snow78": {
+      "linear": {
+        "namespace": "fxsnow78",
+        "sha256": "e76d0c055aef34f26b062dec19ccafe837a88dc4b872d952e90591520780fb81",
+        "source": "178c1f5d24a2557bfa781e20d95fd048c49626146b2d86d7ddf7810a59c18447",
+        "compiler": "0.78.0",
+        "functions": 271,
+        "commands": 9138,
+        "peak": 45,
+        "dispatch": {
+          "strategy": "linear",
+          "peak": 264,
+          "checks_per_cycle": 84480
+        }
+      },
+      "routed": {
+        "namespace": "rssnow78",
+        "sha256": "e04130413eff37c9e6d45fb024ccb1c5a2cad79da511b692c2c71d839647efbd",
+        "source": "178c1f5d24a2557bfa781e20d95fd048c49626146b2d86d7ddf7810a59c18447",
+        "compiler": "0.78.1",
+        "functions": 355,
+        "commands": 9138,
+        "peak": 45,
+        "dispatch": {
+          "checks_per_cycle": 4748,
+          "linear_checks_per_cycle": 84480,
+          "linear_peak": 264,
+          "max_depth": 3,
+          "peak": 17,
+          "ranges": 264,
+          "route_functions": 84,
+          "strategy": "ranges"
+        }
+      },
+      "split": {
+        "namespace": "pssnow78",
+        "sha256": "87ea419997822d664b04f15571ecca5e7162586177e3555d54a69749aabde4ae",
+        "source": "178c1f5d24a2557bfa781e20d95fd048c49626146b2d86d7ddf7810a59c18447",
+        "compiler": "0.78.1",
+        "functions": 1137,
+        "commands": 9138,
+        "peak": 45,
+        "dispatch": {
+          "checks_per_cycle": 4748,
+          "linear_checks_per_cycle": 84480,
+          "linear_peak": 264,
+          "max_depth": 3,
+          "peak": 17,
+          "ranges": 264,
+          "route_functions": 84,
+          "strategy": "ranges"
+        }
+      }
+    },
+    "ear78": {
+      "linear": {
+        "namespace": "fxear78",
+        "sha256": "313a6e5a1271a835fc0edae9c4d154dd52ac3f28718511477a6249e734a02760",
+        "source": "4710958498c00f8ccd7b336dcce68907752803a9cc3cc4c05ec49875012a75f8",
+        "compiler": "0.78.0",
+        "functions": 256,
+        "commands": 2022,
+        "peak": 12,
+        "dispatch": {
+          "strategy": "linear",
+          "peak": 247,
+          "checks_per_cycle": 79040
+        }
+      },
+      "routed": {
+        "namespace": "rsear78",
+        "sha256": "e24bb714dd428f7c12831f3a85bc90259cbeb1685c4fd2b995332624801d44e2",
+        "source": "4710958498c00f8ccd7b336dcce68907752803a9cc3cc4c05ec49875012a75f8",
+        "compiler": "0.78.1",
+        "functions": 340,
+        "commands": 2022,
+        "peak": 12,
+        "dispatch": {
+          "checks_per_cycle": 4517,
+          "linear_checks_per_cycle": 79040,
+          "linear_peak": 247,
+          "max_depth": 3,
+          "peak": 16,
+          "ranges": 247,
+          "route_functions": 84,
+          "strategy": "ranges"
+        }
+      },
+      "split": {
+        "namespace": "psear78",
+        "sha256": "b61f8ece58ad858c4b7547a5ee7be29c5deab9c39ee50af0787d1f464501f6e3",
+        "source": "4710958498c00f8ccd7b336dcce68907752803a9cc3cc4c05ec49875012a75f8",
+        "compiler": "0.78.1",
+        "functions": 1075,
+        "commands": 2022,
+        "peak": 12,
+        "dispatch": {
+          "checks_per_cycle": 4517,
+          "linear_checks_per_cycle": 79040,
+          "linear_peak": 247,
+          "max_depth": 3,
+          "peak": 16,
+          "ranges": 247,
+          "route_functions": 84,
+          "strategy": "ranges"
+        }
+      }
+    },
+    "sync78": {
+      "linear": {
+        "namespace": "fxsync78",
+        "sha256": "200f6c2325842c4e8667badbe23fa24263b3dde42f0b9aa84a622153a7527194",
+        "source": "f28d511358658a6b8d0a5301b4f6d8e5cffd70da79a80598d5f764c9dc88bd64",
+        "compiler": "0.78.0",
+        "functions": 182,
+        "commands": 948,
+        "peak": 12,
+        "dispatch": {
+          "strategy": "linear",
+          "peak": 170,
+          "checks_per_cycle": 40800
+        }
+      },
+      "routed": {
+        "namespace": "rssync78",
+        "sha256": "f0dea3a30abb555c51b4249c633a796e75aac7b79cf191fff04f5d618a8f5c2e",
+        "source": "f28d511358658a6b8d0a5301b4f6d8e5cffd70da79a80598d5f764c9dc88bd64",
+        "compiler": "0.78.1",
+        "functions": 262,
+        "commands": 948,
+        "peak": 12,
+        "dispatch": {
+          "checks_per_cycle": 3447,
+          "linear_checks_per_cycle": 40800,
+          "linear_peak": 170,
+          "max_depth": 3,
+          "peak": 16,
+          "ranges": 170,
+          "route_functions": 80,
+          "strategy": "ranges"
+        }
+      }
+    },
+    "wave78": {
+      "linear": {
+        "namespace": "fxwave78",
+        "sha256": "c9dc812a4a2a0069e66b0432d10f5f7d8e39e8c1ca65278f9f5fd0d2e89cf5f8",
+        "source": "9ca032b65ce86d3a7781c0e10dd3cee181845c467af04bc842b68b0904eb966f",
+        "compiler": "0.78.0",
+        "functions": 210,
+        "commands": 948,
+        "peak": 12,
+        "dispatch": {
+          "strategy": "linear",
+          "peak": 198,
+          "checks_per_cycle": 47520
+        }
+      },
+      "routed": {
+        "namespace": "rswave78",
+        "sha256": "44c94cf12e9f8cabd8b5e5eba79aa143f1d32174ab4f86cfe74ccd334d7d4a63",
+        "source": "9ca032b65ce86d3a7781c0e10dd3cee181845c467af04bc842b68b0904eb966f",
+        "compiler": "0.78.1",
+        "functions": 294,
+        "commands": 948,
+        "peak": 12,
+        "dispatch": {
+          "checks_per_cycle": 3618,
+          "linear_checks_per_cycle": 47520,
+          "linear_peak": 198,
+          "max_depth": 3,
+          "peak": 16,
+          "ranges": 198,
+          "route_functions": 84,
+          "strategy": "ranges"
+        }
+      }
+    },
+    "shed78": {
+      "linear": {
+        "namespace": "fxshed78",
+        "sha256": "225f2f57cbad3ddc5229109ba68b2f65f756b051d6039472431f613d6b37fe08",
+        "source": "6685b21c298d87bff910341ccc76cee19b78d02417289d57ec7a5ec25f4db0ae",
+        "compiler": "0.78.0",
+        "functions": 206,
+        "commands": 948,
+        "peak": 12,
+        "dispatch": {
+          "strategy": "linear",
+          "peak": 194,
+          "checks_per_cycle": 46560
+        }
+      },
+      "routed": {
+        "namespace": "rsshed78",
+        "sha256": "49e2e657a8d37a85af35eb7b3d25682480a9e3708086f6d1d8a1dbd2c6a31d49",
+        "source": "6685b21c298d87bff910341ccc76cee19b78d02417289d57ec7a5ec25f4db0ae",
+        "compiler": "0.78.1",
+        "functions": 290,
+        "commands": 948,
+        "peak": 12,
+        "dispatch": {
+          "checks_per_cycle": 3610,
+          "linear_checks_per_cycle": 46560,
+          "linear_peak": 194,
+          "max_depth": 3,
+          "peak": 16,
+          "ranges": 194,
+          "route_functions": 84,
+          "strategy": "ranges"
+        }
+      }
+    },
+    "zhu78_a": {
+      "linear": {
+        "namespace": "fxzhu78_a",
+        "sha256": "0ebf09124b5522897c3f7a603a6332ee5fd65d390edfaf47616d7b00f8a02e08",
+        "source": "f853508661704fb784c9049742946361304e693c856e1e112097dbda353153f6",
+        "compiler": "0.78.0",
+        "functions": 271,
+        "commands": 9138,
+        "peak": 45,
+        "dispatch": {
+          "strategy": "linear",
+          "peak": 264,
+          "checks_per_cycle": 84480
+        }
+      },
+      "routed": {
+        "namespace": "rszhu78_a",
+        "sha256": "8451d7c7a75a912eb2da7267d506bd64c7ba0c5dc210e33c7e122b1a9a954db4",
+        "source": "f853508661704fb784c9049742946361304e693c856e1e112097dbda353153f6",
+        "compiler": "0.78.1",
+        "functions": 355,
+        "commands": 9138,
+        "peak": 45,
+        "dispatch": {
+          "checks_per_cycle": 4748,
+          "linear_checks_per_cycle": 84480,
+          "linear_peak": 264,
+          "max_depth": 3,
+          "peak": 17,
+          "ranges": 264,
+          "route_functions": 84,
+          "strategy": "ranges"
+        }
+      }
+    },
+    "zhu78_b": {
+      "linear": {
+        "namespace": "fxzhu78_b",
+        "sha256": "8c0d63004d82342192715146905895f5af6cfb51196cb52768a0a65d342a47a6",
+        "source": "9d8add4867c347b43f304ad9baeebb38cad93dbbfd2b3f19d9cd6b1fb5f0ab01",
+        "compiler": "0.78.0",
+        "functions": 271,
+        "commands": 9138,
+        "peak": 45,
+        "dispatch": {
+          "strategy": "linear",
+          "peak": 264,
+          "checks_per_cycle": 84480
+        }
+      },
+      "routed": {
+        "namespace": "rszhu78_b",
+        "sha256": "7a26cfc8f305449430a76b6b7ead233c6eb25423ce1049d7e21755e98933fbe6",
+        "source": "9d8add4867c347b43f304ad9baeebb38cad93dbbfd2b3f19d9cd6b1fb5f0ab01",
+        "compiler": "0.78.1",
+        "functions": 355,
+        "commands": 9138,
+        "peak": 45,
+        "dispatch": {
+          "checks_per_cycle": 4748,
+          "linear_checks_per_cycle": 84480,
+          "linear_peak": 264,
+          "max_depth": 3,
+          "peak": 17,
+          "ranges": 264,
+          "route_functions": 84,
+          "strategy": "ranges"
+        }
+      }
+    },
+    "zhu78_c": {
+      "linear": {
+        "namespace": "fxzhu78_c",
+        "sha256": "51e3bd6471b6f32940fe32b8a742bbab27a21ddd0fdff6887234d283355161bd",
+        "source": "002522c254ea5da794e6b1e9a4a412fd0530bf31c17f1bce4a9a1bfa0713ef4b",
+        "compiler": "0.78.0",
+        "functions": 273,
+        "commands": 9138,
+        "peak": 45,
+        "dispatch": {
+          "strategy": "linear",
+          "peak": 265,
+          "checks_per_cycle": 84800
+        }
+      },
+      "routed": {
+        "namespace": "rszhu78_c",
+        "sha256": "829d364cef2aca0261207c965a3ab23fe2c7a2ee7d7b9ee7c1b022f3d8f4339c",
+        "source": "002522c254ea5da794e6b1e9a4a412fd0530bf31c17f1bce4a9a1bfa0713ef4b",
+        "compiler": "0.78.1",
+        "functions": 357,
+        "commands": 9138,
+        "peak": 45,
+        "dispatch": {
+          "checks_per_cycle": 4731,
+          "linear_checks_per_cycle": 84800,
+          "linear_peak": 265,
+          "max_depth": 3,
+          "peak": 17,
+          "ranges": 265,
+          "route_functions": 84,
+          "strategy": "ranges"
+        }
+      }
+    }
+  },
+  "matrix": [
+    {
+      "name": "snow78",
+      "instances": 1,
+      "mode": "linear",
+      "ids": [
+        "f64e55d4ed690232",
+        "4fe9066b1f1ff05e"
+      ],
+      "packets": [
+        9138,
+        9138,
+        9138,
+        9138
+      ],
+      "bytes": [
+        530004,
+        530004,
+        530004,
+        530004
+      ],
+      "nearSha256": "98f0a1f0d07491cc2b08a3096b28255255c9d37c1f5ac16f1e96e468649c0d9f",
+      "tickMs": {
+        "median": 2.2881,
+        "p95": 6.7506,
+        "p99": 7.8582,
+        "max": 17.1987
+      },
+      "cpuMs": {
+        "median": 2.2769,
+        "p95": 6.5057,
+        "p99": 7.7842,
+        "max": 9.0423
+      },
+      "emissionMs": {
+        "median": 0.1856,
+        "p95": 3.2117,
+        "p99": 3.6365,
+        "max": 4.2911
+      },
+      "allocationKiB": {
+        "median": 133.5508,
+        "p95": 146.4062,
+        "p99": 154.2578,
+        "max": 158.9219
+      },
+      "beforeMarkerMs": {
+        "median": 0.9964,
+        "p95": 5.3496,
+        "p99": 6.386,
+        "max": 13.3969
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 1,
+      "mode": "routed",
+      "ids": [
+        "0c26314b0badfab2",
+        "c03e84ad44ef6451"
+      ],
+      "packets": [
+        9138,
+        9138,
+        9138,
+        9138
+      ],
+      "bytes": [
+        530004,
+        530004,
+        530004,
+        530004
+      ],
+      "nearSha256": "98f0a1f0d07491cc2b08a3096b28255255c9d37c1f5ac16f1e96e468649c0d9f",
+      "tickMs": {
+        "median": 1.8704,
+        "p95": 5.1268,
+        "p99": 6.4432,
+        "max": 51.489
+      },
+      "cpuMs": {
+        "median": 1.7753,
+        "p95": 5.0695,
+        "p99": 6.0634,
+        "max": 51.4903
+      },
+      "emissionMs": {
+        "median": 0.1867,
+        "p95": 2.9854,
+        "p99": 3.4677,
+        "max": 3.9368
+      },
+      "allocationKiB": {
+        "median": 80.043,
+        "p95": 94.9844,
+        "p99": 103.6016,
+        "max": 228.1797
+      },
+      "beforeMarkerMs": {
+        "median": 0.5794,
+        "p95": 4.1355,
+        "p99": 5.1615,
+        "max": 32.7236
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 1,
+      "mode": "split",
+      "ids": [
+        "bdb47263d5e6be9b",
+        "c8ba963e7e12ed7d"
+      ],
+      "packets": [
+        9138,
+        6086,
+        3471,
+        0
+      ],
+      "bytes": [
+        530004,
+        352988,
+        201318,
+        0
+      ],
+      "nearSha256": "98f0a1f0d07491cc2b08a3096b28255255c9d37c1f5ac16f1e96e468649c0d9f",
+      "tickMs": {
+        "median": 1.5121,
+        "p95": 4.0849,
+        "p99": 5.4481,
+        "max": 7.6252
+      },
+      "cpuMs": {
+        "median": 1.5093,
+        "p95": 3.739,
+        "p99": 4.7387,
+        "max": 7.4314
+      },
+      "emissionMs": {
+        "median": 0.1239,
+        "p95": 1.3681,
+        "p99": 1.8335,
+        "max": 2.8563
+      },
+      "allocationKiB": {
+        "median": 89.875,
+        "p95": 100.7422,
+        "p99": 108.7734,
+        "max": 111.8984
+      },
+      "beforeMarkerMs": {
+        "median": 0.4788,
+        "p95": 2.7819,
+        "p99": 3.7603,
+        "max": 5.7728
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 4,
+      "mode": "linear",
+      "ids": [
+        "a8a7062222cf4fd9",
+        "307815ecf63e4adc"
+      ],
+      "packets": [
+        36552,
+        36552,
+        36552,
+        36552
+      ],
+      "bytes": [
+        2120016,
+        2120016,
+        2120016,
+        2120016
+      ],
+      "nearSha256": "8fdcbd100a73ad7cbe531df11208e7711c888ffe1c28b329ccbb43b6fecbab1a",
+      "tickMs": {
+        "median": 5.2497,
+        "p95": 20.4204,
+        "p99": 24.205,
+        "max": 38.5261
+      },
+      "cpuMs": {
+        "median": 5.2369,
+        "p95": 20.4201,
+        "p99": 24.2117,
+        "max": 38.5255
+      },
+      "emissionMs": {
+        "median": 3.4335,
+        "p95": 12.9956,
+        "p99": 14.7501,
+        "max": 17.1014
+      },
+      "allocationKiB": {
+        "median": 387.918,
+        "p95": 399.2578,
+        "p99": 403.4609,
+        "max": 410.3516
+      },
+      "beforeMarkerMs": {
+        "median": 4.5137,
+        "p95": 18.7608,
+        "p99": 22.3568,
+        "max": 37.9463
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 4,
+      "mode": "routed",
+      "ids": [
+        "89b26d8fcd55bffe",
+        "31c039a9a96db524"
+      ],
+      "packets": [
+        36552,
+        36552,
+        36552,
+        36552
+      ],
+      "bytes": [
+        2120016,
+        2120016,
+        2120016,
+        2120016
+      ],
+      "nearSha256": "8fdcbd100a73ad7cbe531df11208e7711c888ffe1c28b329ccbb43b6fecbab1a",
+      "tickMs": {
+        "median": 3.3941,
+        "p95": 13.3765,
+        "p99": 16.2213,
+        "max": 18.1767
+      },
+      "cpuMs": {
+        "median": 3.3909,
+        "p95": 13.3119,
+        "p99": 16.2117,
+        "max": 18.1741
+      },
+      "emissionMs": {
+        "median": 2.1741,
+        "p95": 10.4929,
+        "p99": 12.7566,
+        "max": 14.3482
+      },
+      "allocationKiB": {
+        "median": 175.4922,
+        "p95": 188.3594,
+        "p99": 204.3828,
+        "max": 215.7812
+      },
+      "beforeMarkerMs": {
+        "median": 2.579,
+        "p95": 11.9976,
+        "p99": 14.7643,
+        "max": 16.1329
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 4,
+      "mode": "split",
+      "ids": [
+        "aab169ac3d54be16",
+        "9e0bb70298f335ab"
+      ],
+      "packets": [
+        36552,
+        24344,
+        13884,
+        0
+      ],
+      "bytes": [
+        2120016,
+        1411952,
+        805272,
+        0
+      ],
+      "nearSha256": "8fdcbd100a73ad7cbe531df11208e7711c888ffe1c28b329ccbb43b6fecbab1a",
+      "tickMs": {
+        "median": 2.6486,
+        "p95": 7.3136,
+        "p99": 7.8719,
+        "max": 10.0138
+      },
+      "cpuMs": {
+        "median": 2.6298,
+        "p95": 7.3104,
+        "p99": 7.871,
+        "max": 10.009
+      },
+      "emissionMs": {
+        "median": 1.0868,
+        "p95": 4.0772,
+        "p99": 4.7963,
+        "max": 5.1674
+      },
+      "allocationKiB": {
+        "median": 216.3398,
+        "p95": 230.8281,
+        "p99": 233.9453,
+        "max": 237.7734
+      },
+      "beforeMarkerMs": {
+        "median": 1.9051,
+        "p95": 6.3395,
+        "p99": 6.9334,
+        "max": 9.1001
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 8,
+      "mode": "linear",
+      "ids": [
+        "a9271b11ea1ec910",
+        "55993a532c2b1fe4"
+      ],
+      "packets": [
+        73104,
+        73104,
+        73104,
+        73104
+      ],
+      "bytes": [
+        4240032,
+        4240032,
+        4240032,
+        4240032
+      ],
+      "nearSha256": "d5d28f1926bfd06148bfc68dedeb1a916d260b3a8b011dc2f7adc6ba9b91e264",
+      "tickMs": {
+        "median": 10.8938,
+        "p95": 28.2953,
+        "p99": 31.6614,
+        "max": 108.3984
+      },
+      "cpuMs": {
+        "median": 10.893,
+        "p95": 28.1418,
+        "p99": 31.5427,
+        "max": 36.4226
+      },
+      "emissionMs": {
+        "median": 7.8755,
+        "p95": 21.944,
+        "p99": 24.8816,
+        "max": 28.1207
+      },
+      "allocationKiB": {
+        "median": 727.0742,
+        "p95": 747.6953,
+        "p99": 750.8281,
+        "max": 758.4375
+      },
+      "beforeMarkerMs": {
+        "median": 10.0014,
+        "p95": 27.3065,
+        "p99": 30.6422,
+        "max": 107.5238
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 8,
+      "mode": "routed",
+      "ids": [
+        "035bf4e187be401b",
+        "e27e03b5244b90ba"
+      ],
+      "packets": [
+        73104,
+        73104,
+        73104,
+        73104
+      ],
+      "bytes": [
+        4240032,
+        4240032,
+        4240032,
+        4240032
+      ],
+      "nearSha256": "d5d28f1926bfd06148bfc68dedeb1a916d260b3a8b011dc2f7adc6ba9b91e264",
+      "tickMs": {
+        "median": 2.666,
+        "p95": 13.8927,
+        "p99": 19.3573,
+        "max": 21.7291
+      },
+      "cpuMs": {
+        "median": 2.647,
+        "p95": 13.8934,
+        "p99": 19.3568,
+        "max": 21.7253
+      },
+      "emissionMs": {
+        "median": 1.7464,
+        "p95": 12.1681,
+        "p99": 17.537,
+        "max": 19.5421
+      },
+      "allocationKiB": {
+        "median": 304.293,
+        "p95": 325.0312,
+        "p99": 328.1484,
+        "max": 335.0078
+      },
+      "beforeMarkerMs": {
+        "median": 2.0839,
+        "p95": 12.9945,
+        "p99": 18.7452,
+        "max": 20.9486
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 8,
+      "mode": "split",
+      "ids": [
+        "e6eebff39fcc0e5a",
+        "62907b47d3fb71e6"
+      ],
+      "packets": [
+        73104,
+        48688,
+        27768,
+        0
+      ],
+      "bytes": [
+        4240032,
+        2823904,
+        1610544,
+        0
+      ],
+      "nearSha256": "d5d28f1926bfd06148bfc68dedeb1a916d260b3a8b011dc2f7adc6ba9b91e264",
+      "tickMs": {
+        "median": 1.8788,
+        "p95": 6.1675,
+        "p99": 10.2012,
+        "max": 13.1951
+      },
+      "cpuMs": {
+        "median": 1.8588,
+        "p95": 6.0499,
+        "p99": 9.9164,
+        "max": 10.6538
+      },
+      "emissionMs": {
+        "median": 0.708,
+        "p95": 4.4002,
+        "p99": 6.6798,
+        "max": 10.4207
+      },
+      "allocationKiB": {
+        "median": 383.0352,
+        "p95": 410.5469,
+        "p99": 412.75,
+        "max": 417.2422
+      },
+      "beforeMarkerMs": {
+        "median": 1.257,
+        "p95": 5.3978,
+        "p99": 9.2908,
+        "max": 11.6136
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 16,
+      "mode": "linear",
+      "ids": [
+        "63b385447e9b4d9f",
+        "ca19f7cdf0574397"
+      ],
+      "packets": [
+        146208,
+        146208,
+        146208,
+        146208
+      ],
+      "bytes": [
+        8480064,
+        8480064,
+        8480064,
+        8480064
+      ],
+      "nearSha256": "1abdff25da8ac34cd2b4032b1bbb6b65f1bc319c32a79462a7567b47d6ba0891",
+      "tickMs": {
+        "median": 7.8199,
+        "p95": 20.0903,
+        "p99": 30.0957,
+        "max": 43.0349
+      },
+      "cpuMs": {
+        "median": 7.7647,
+        "p95": 19.9562,
+        "p99": 29.6251,
+        "max": 43.0349
+      },
+      "emissionMs": {
+        "median": 5.906,
+        "p95": 17.9446,
+        "p99": 27.7139,
+        "max": 40.1447
+      },
+      "allocationKiB": {
+        "median": 1405.4609,
+        "p95": 1445.1875,
+        "p99": 1446.8047,
+        "max": 1448.4531
+      },
+      "beforeMarkerMs": {
+        "median": 7.195,
+        "p95": 19.4154,
+        "p99": 29.554,
+        "max": 42.4115
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 16,
+      "mode": "routed",
+      "ids": [
+        "d177414f880bebee",
+        "45f02500f1ba4a98"
+      ],
+      "packets": [
+        146208,
+        146208,
+        146208,
+        146208
+      ],
+      "bytes": [
+        8480064,
+        8480064,
+        8480064,
+        8480064
+      ],
+      "nearSha256": "1abdff25da8ac34cd2b4032b1bbb6b65f1bc319c32a79462a7567b47d6ba0891",
+      "tickMs": {
+        "median": 1.201,
+        "p95": 5.3555,
+        "p99": 8.9131,
+        "max": 12.5771
+      },
+      "cpuMs": {
+        "median": 1.1985,
+        "p95": 5.3531,
+        "p99": 8.9115,
+        "max": 12.5764
+      },
+      "emissionMs": {
+        "median": 0.3289,
+        "p95": 4.3129,
+        "p99": 7.7852,
+        "max": 11.5701
+      },
+      "allocationKiB": {
+        "median": 559.8945,
+        "p95": 600.3438,
+        "p99": 601.5469,
+        "max": 603.6094
+      },
+      "beforeMarkerMs": {
+        "median": 0.6643,
+        "p95": 4.7363,
+        "p99": 8.4218,
+        "max": 12.0893
+      }
+    },
+    {
+      "name": "snow78",
+      "instances": 16,
+      "mode": "split",
+      "ids": [
+        "b1c9b7dd73e25fbd",
+        "f137740cedd7eba8"
+      ],
+      "packets": [
+        146208,
+        97376,
+        55536,
+        0
+      ],
+      "bytes": [
+        8480064,
+        5647808,
+        3221088,
+        0
+      ],
+      "nearSha256": "1abdff25da8ac34cd2b4032b1bbb6b65f1bc319c32a79462a7567b47d6ba0891",
+      "tickMs": {
+        "median": 1.286,
+        "p95": 3.2477,
+        "p99": 4.33,
+        "max": 24.2268
+      },
+      "cpuMs": {
+        "median": 1.2848,
+        "p95": 3.2457,
+        "p99": 4.3297,
+        "max": 9.6012
+      },
+      "emissionMs": {
+        "median": 0.2789,
+        "p95": 2.1194,
+        "p99": 3.092,
+        "max": 7.5739
+      },
+      "allocationKiB": {
+        "median": 716.5312,
+        "p95": 770.375,
+        "p99": 772.2031,
+        "max": 773.9531
+      },
+      "beforeMarkerMs": {
+        "median": 0.7073,
+        "p95": 2.6381,
+        "p99": 3.8349,
+        "max": 23.7307
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 1,
+      "mode": "linear",
+      "ids": [
+        "76c63c424062f58f",
+        "e7b6eee8a5882eaa"
+      ],
+      "packets": [
+        2022,
+        2022,
+        2022,
+        2022
+      ],
+      "bytes": [
+        117276,
+        117276,
+        117276,
+        117276
+      ],
+      "nearSha256": "cbc9f600ba3c056e0452a240497d31800dbff9ac139eaac1907b25284168b55e",
+      "tickMs": {
+        "median": 1.6334,
+        "p95": 2.6143,
+        "p99": 4.4176,
+        "max": 5.8647
+      },
+      "cpuMs": {
+        "median": 1.6287,
+        "p95": 2.5185,
+        "p99": 3.5834,
+        "max": 5.5226
+      },
+      "emissionMs": {
+        "median": 0.0986,
+        "p95": 0.7832,
+        "p99": 0.9503,
+        "max": 1.5294
+      },
+      "allocationKiB": {
+        "median": 110.6367,
+        "p95": 118.7344,
+        "p99": 127.3984,
+        "max": 132.875
+      },
+      "beforeMarkerMs": {
+        "median": 0.6998,
+        "p95": 1.5568,
+        "p99": 2.14,
+        "max": 3.6346
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 1,
+      "mode": "routed",
+      "ids": [
+        "77bdd2fb07570add",
+        "1a46da6721c55326"
+      ],
+      "packets": [
+        2022,
+        2022,
+        2022,
+        2022
+      ],
+      "bytes": [
+        117276,
+        117276,
+        117276,
+        117276
+      ],
+      "nearSha256": "cbc9f600ba3c056e0452a240497d31800dbff9ac139eaac1907b25284168b55e",
+      "tickMs": {
+        "median": 1.2696,
+        "p95": 2.18,
+        "p99": 2.6188,
+        "max": 6.9377
+      },
+      "cpuMs": {
+        "median": 1.2599,
+        "p95": 2.1725,
+        "p99": 2.5412,
+        "max": 3.3943
+      },
+      "emissionMs": {
+        "median": 0.0984,
+        "p95": 0.8372,
+        "p99": 1.1265,
+        "max": 1.3326
+      },
+      "allocationKiB": {
+        "median": 61.0156,
+        "p95": 68.0391,
+        "p99": 76.6016,
+        "max": 89.0469
+      },
+      "beforeMarkerMs": {
+        "median": 0.3321,
+        "p95": 1.2414,
+        "p99": 1.5305,
+        "max": 2.0593
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 1,
+      "mode": "split",
+      "ids": [
+        "18a273433b3688c1",
+        "2e33a885f76a4368"
+      ],
+      "packets": [
+        2022,
+        1428,
+        929,
+        0
+      ],
+      "bytes": [
+        117276,
+        82824,
+        53882,
+        0
+      ],
+      "nearSha256": "cbc9f600ba3c056e0452a240497d31800dbff9ac139eaac1907b25284168b55e",
+      "tickMs": {
+        "median": 1.1491,
+        "p95": 2.105,
+        "p99": 3.0347,
+        "max": 20.6226
+      },
+      "cpuMs": {
+        "median": 1.1172,
+        "p95": 2.0253,
+        "p99": 2.7728,
+        "max": 6.9821
+      },
+      "emissionMs": {
+        "median": 0.072,
+        "p95": 0.4089,
+        "p99": 0.6264,
+        "max": 0.7692
+      },
+      "allocationKiB": {
+        "median": 63.7891,
+        "p95": 70.7266,
+        "p99": 80.2266,
+        "max": 99.6641
+      },
+      "beforeMarkerMs": {
+        "median": 0.2629,
+        "p95": 0.9101,
+        "p99": 1.2707,
+        "max": 15.5407
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 4,
+      "mode": "linear",
+      "ids": [
+        "8c07f1c9cc5107cf",
+        "23436e9694279892"
+      ],
+      "packets": [
+        8088,
+        8088,
+        8088,
+        8088
+      ],
+      "bytes": [
+        469104,
+        469104,
+        469104,
+        469104
+      ],
+      "nearSha256": "f07a066fc45a17b0c7db08a3ca9ccd6bfe3ed2e5134096d0f9fc67adfcf0d611",
+      "tickMs": {
+        "median": 3.2069,
+        "p95": 6.2307,
+        "p99": 7.5655,
+        "max": 38.3499
+      },
+      "cpuMs": {
+        "median": 3.1982,
+        "p95": 6.2298,
+        "p99": 7.4942,
+        "max": 38.3517
+      },
+      "emissionMs": {
+        "median": 1.255,
+        "p95": 2.9824,
+        "p99": 3.4093,
+        "max": 3.9095
+      },
+      "allocationKiB": {
+        "median": 292.5625,
+        "p95": 304.6875,
+        "p99": 310.625,
+        "max": 317.625
+      },
+      "beforeMarkerMs": {
+        "median": 2.3498,
+        "p95": 5.2578,
+        "p99": 6.2156,
+        "max": 33.7259
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 4,
+      "mode": "routed",
+      "ids": [
+        "5466a0c5103c449b",
+        "3b602ac89270a9cf"
+      ],
+      "packets": [
+        8088,
+        8088,
+        8088,
+        8088
+      ],
+      "bytes": [
+        469104,
+        469104,
+        469104,
+        469104
+      ],
+      "nearSha256": "f07a066fc45a17b0c7db08a3ca9ccd6bfe3ed2e5134096d0f9fc67adfcf0d611",
+      "tickMs": {
+        "median": 1.7255,
+        "p95": 4.3128,
+        "p99": 4.9126,
+        "max": 10.0904
+      },
+      "cpuMs": {
+        "median": 1.6985,
+        "p95": 4.3109,
+        "p99": 4.9114,
+        "max": 10.0923
+      },
+      "emissionMs": {
+        "median": 0.3916,
+        "p95": 2.8164,
+        "p99": 3.4361,
+        "max": 3.7407
+      },
+      "allocationKiB": {
+        "median": 95.6055,
+        "p95": 108.0547,
+        "p99": 113.1797,
+        "max": 118.9453
+      },
+      "beforeMarkerMs": {
+        "median": 0.8382,
+        "p95": 3.5294,
+        "p99": 4.0368,
+        "max": 8.7835
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 4,
+      "mode": "split",
+      "ids": [
+        "caebb72526506a2d",
+        "ea9307705def5fca"
+      ],
+      "packets": [
+        8088,
+        5712,
+        3716,
+        0
+      ],
+      "bytes": [
+        469104,
+        331296,
+        215528,
+        0
+      ],
+      "nearSha256": "f07a066fc45a17b0c7db08a3ca9ccd6bfe3ed2e5134096d0f9fc67adfcf0d611",
+      "tickMs": {
+        "median": 1.4919,
+        "p95": 3.3671,
+        "p99": 4.3481,
+        "max": 69.3577
+      },
+      "cpuMs": {
+        "median": 1.4873,
+        "p95": 3.3662,
+        "p99": 4.3541,
+        "max": 51.7736
+      },
+      "emissionMs": {
+        "median": 0.3348,
+        "p95": 1.246,
+        "p99": 1.4419,
+        "max": 1.6867
+      },
+      "allocationKiB": {
+        "median": 107.1797,
+        "p95": 123.1172,
+        "p99": 129.2578,
+        "max": 841.7891
+      },
+      "beforeMarkerMs": {
+        "median": 0.7731,
+        "p95": 2.2478,
+        "p99": 2.6417,
+        "max": 5.2517
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 8,
+      "mode": "linear",
+      "ids": [
+        "5b422dc18bc57da1",
+        "13a8b4dab59652f1"
+      ],
+      "packets": [
+        16176,
+        16176,
+        16176,
+        16176
+      ],
+      "bytes": [
+        938208,
+        938208,
+        938208,
+        938208
+      ],
+      "nearSha256": "8d6737095a46a9f222b62858381469a3bff81e95456b77f4a71137628c0e2b6b",
+      "tickMs": {
+        "median": 4.1125,
+        "p95": 7.4288,
+        "p99": 9.0609,
+        "max": 10.4583
+      },
+      "cpuMs": {
+        "median": 4.1114,
+        "p95": 7.4276,
+        "p99": 9.0597,
+        "max": 10.4132
+      },
+      "emissionMs": {
+        "median": 2.0957,
+        "p95": 4.9898,
+        "p99": 5.6107,
+        "max": 6.0725
+      },
+      "allocationKiB": {
+        "median": 534.3047,
+        "p95": 558.4453,
+        "p99": 561.3203,
+        "max": 569.2344
+      },
+      "beforeMarkerMs": {
+        "median": 3.4148,
+        "p95": 6.6648,
+        "p99": 8.1262,
+        "max": 9.4998
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 8,
+      "mode": "routed",
+      "ids": [
+        "c89b0df5b4d87f3d",
+        "fa46bfb79d986add"
+      ],
+      "packets": [
+        16176,
+        16176,
+        16176,
+        16176
+      ],
+      "bytes": [
+        938208,
+        938208,
+        938208,
+        938208
+      ],
+      "nearSha256": "8d6737095a46a9f222b62858381469a3bff81e95456b77f4a71137628c0e2b6b",
+      "tickMs": {
+        "median": 1.1131,
+        "p95": 5.2186,
+        "p99": 6.5702,
+        "max": 33.5802
+      },
+      "cpuMs": {
+        "median": 1.1112,
+        "p95": 5.2154,
+        "p99": 6.5673,
+        "max": 7.7563
+      },
+      "emissionMs": {
+        "median": 0.1614,
+        "p95": 4.1962,
+        "p99": 5.5076,
+        "max": 6.5248
+      },
+      "allocationKiB": {
+        "median": 140.2656,
+        "p95": 164.3906,
+        "p99": 167.7188,
+        "max": 173.3438
+      },
+      "beforeMarkerMs": {
+        "median": 0.3953,
+        "p95": 4.5557,
+        "p99": 5.9574,
+        "max": 30.0275
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 8,
+      "mode": "split",
+      "ids": [
+        "ac5f8d906b85b1ce",
+        "279d1b69818324c6"
+      ],
+      "packets": [
+        16176,
+        11424,
+        7432,
+        0
+      ],
+      "bytes": [
+        938208,
+        662592,
+        431056,
+        0
+      ],
+      "nearSha256": "8d6737095a46a9f222b62858381469a3bff81e95456b77f4a71137628c0e2b6b",
+      "tickMs": {
+        "median": 1.1345,
+        "p95": 2.547,
+        "p99": 3.1654,
+        "max": 203.0061
+      },
+      "cpuMs": {
+        "median": 1.1262,
+        "p95": 2.5294,
+        "p99": 3.1442,
+        "max": 177.5878
+      },
+      "emissionMs": {
+        "median": 0.1264,
+        "p95": 1.4451,
+        "p99": 1.9308,
+        "max": 2.1422
+      },
+      "allocationKiB": {
+        "median": 162.8789,
+        "p95": 195.2812,
+        "p99": 196.8359,
+        "max": 3409.9141
+      },
+      "beforeMarkerMs": {
+        "median": 0.4114,
+        "p95": 1.8278,
+        "p99": 2.3782,
+        "max": 2.6433
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 16,
+      "mode": "linear",
+      "ids": [
+        "87aa7f8d0e245350",
+        "d82c63ffa5b5989b"
+      ],
+      "packets": [
+        32352,
+        32352,
+        32352,
+        32352
+      ],
+      "bytes": [
+        1876416,
+        1876416,
+        1876416,
+        1876416
+      ],
+      "nearSha256": "9c1fd8fef9d18eef83a6b8a1a25ed9f19c05ae2a12dbad7997b62a1398d2f661",
+      "tickMs": {
+        "median": 6.4244,
+        "p95": 10.8579,
+        "p99": 12.3607,
+        "max": 15.2851
+      },
+      "cpuMs": {
+        "median": 6.4238,
+        "p95": 10.8471,
+        "p99": 12.2858,
+        "max": 14.0477
+      },
+      "emissionMs": {
+        "median": 4.9054,
+        "p95": 9.2069,
+        "p99": 10.413,
+        "max": 11.9365
+      },
+      "allocationKiB": {
+        "median": 1019.5469,
+        "p95": 1067.6016,
+        "p99": 1070.8984,
+        "max": 1075.7344
+      },
+      "beforeMarkerMs": {
+        "median": 5.8648,
+        "p95": 10.3034,
+        "p99": 11.6955,
+        "max": 14.7325
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 16,
+      "mode": "routed",
+      "ids": [
+        "30c329c94ccfab8a",
+        "262b080b82d8e51b"
+      ],
+      "packets": [
+        32352,
+        32352,
+        32352,
+        32352
+      ],
+      "bytes": [
+        1876416,
+        1876416,
+        1876416,
+        1876416
+      ],
+      "nearSha256": "9c1fd8fef9d18eef83a6b8a1a25ed9f19c05ae2a12dbad7997b62a1398d2f661",
+      "tickMs": {
+        "median": 1.0697,
+        "p95": 7.3141,
+        "p99": 10.906,
+        "max": 13.2274
+      },
+      "cpuMs": {
+        "median": 1.0674,
+        "p95": 7.3061,
+        "p99": 10.705,
+        "max": 13.228
+      },
+      "emissionMs": {
+        "median": 0.1729,
+        "p95": 6.0736,
+        "p99": 9.0593,
+        "max": 11.8728
+      },
+      "allocationKiB": {
+        "median": 231.0703,
+        "p95": 279.3594,
+        "p99": 281.3281,
+        "max": 286.7422
+      },
+      "beforeMarkerMs": {
+        "median": 0.4259,
+        "p95": 6.7424,
+        "p99": 9.8019,
+        "max": 12.4426
+      }
+    },
+    {
+      "name": "ear78",
+      "instances": 16,
+      "mode": "split",
+      "ids": [
+        "a00130e0847f26b9",
+        "1702e70f4aca5d0a"
+      ],
+      "packets": [
+        32352,
+        22848,
+        14864,
+        0
+      ],
+      "bytes": [
+        1876416,
+        1325184,
+        862112,
+        0
+      ],
+      "nearSha256": "9c1fd8fef9d18eef83a6b8a1a25ed9f19c05ae2a12dbad7997b62a1398d2f661",
+      "tickMs": {
+        "median": 1.266,
+        "p95": 3.1818,
+        "p99": 4.1395,
+        "max": 5.36
+      },
+      "cpuMs": {
+        "median": 1.2588,
+        "p95": 3.1806,
+        "p99": 4.1416,
+        "max": 5.3582
+      },
+      "emissionMs": {
+        "median": 0.3133,
+        "p95": 2.0429,
+        "p99": 2.8521,
+        "max": 4.1591
+      },
+      "allocationKiB": {
+        "median": 276.3125,
+        "p95": 340.5703,
+        "p99": 341.9922,
+        "max": 347.0234
+      },
+      "beforeMarkerMs": {
+        "median": 0.6195,
+        "p95": 2.4235,
+        "p99": 3.4465,
+        "max": 4.6048
+      }
+    }
+  ],
+  "overBudget": [
+    {
+      "id": "a8a7062222cf4fd9",
+      "tick": 107,
+      "ms": 10.276,
+      "intervalMs": 227.899,
+      "window": 1,
+      "mode": "linear",
+      "name": "snow78",
+      "instances": 4,
+      "cpuMs": 10.279,
+      "emissionMs": 7.25,
+      "autoSaveMs": 0.0,
+      "commands": 168,
+      "gcOverlapMs": 216.747,
+      "safepointOverlapMs": 217.241
+    },
+    {
+      "id": "a9271b11ea1ec910",
+      "tick": 141,
+      "ms": 108.398,
+      "intervalMs": 50.005,
+      "window": 2,
+      "mode": "linear",
+      "name": "snow78",
+      "instances": 8,
+      "cpuMs": 25.706,
+      "emissionMs": 16.755,
+      "autoSaveMs": 0.0,
+      "commands": 360,
+      "gcOverlapMs": 81.795,
+      "safepointOverlapMs": 82.517
+    },
+    {
+      "id": "a9271b11ea1ec910",
+      "tick": 142,
+      "ms": 23.832,
+      "intervalMs": 108.468,
+      "window": 2,
+      "mode": "linear",
+      "name": "snow78",
+      "instances": 8,
+      "cpuMs": 23.836,
+      "emissionMs": 18.597,
+      "autoSaveMs": 0.0,
+      "commands": 336,
+      "gcOverlapMs": 81.795,
+      "safepointOverlapMs": 82.517
+    },
+    {
+      "id": "c89b0df5b4d87f3d",
+      "tick": 26,
+      "ms": 1.462,
+      "intervalMs": 139.045,
+      "window": 3,
+      "mode": "routed",
+      "name": "ear78",
+      "instances": 8,
+      "cpuMs": 1.457,
+      "emissionMs": 0.0,
+      "autoSaveMs": 0.0,
+      "commands": 0,
+      "gcOverlapMs": 112.064,
+      "safepointOverlapMs": 112.197
+    },
+    {
+      "id": "ac5f8d906b85b1ce",
+      "tick": 254,
+      "ms": 203.006,
+      "intervalMs": 50.024,
+      "window": 4,
+      "mode": "split",
+      "name": "ear78",
+      "instances": 8,
+      "cpuMs": 177.588,
+      "emissionMs": 0.454,
+      "autoSaveMs": 201.636,
+      "commands": 64,
+      "gcOverlapMs": 0,
+      "safepointOverlapMs": 0.172
+    },
+    {
+      "id": "ac5f8d906b85b1ce",
+      "tick": 255,
+      "ms": 1.135,
+      "intervalMs": 203.068,
+      "window": 4,
+      "mode": "split",
+      "name": "ear78",
+      "instances": 8,
+      "cpuMs": 1.135,
+      "emissionMs": 0.344,
+      "autoSaveMs": 201.636,
+      "commands": 56,
+      "gcOverlapMs": 0,
+      "safepointOverlapMs": 0.172
+    },
+    {
+      "id": "262b080b82d8e51b",
+      "tick": 172,
+      "ms": 1.373,
+      "intervalMs": 109.499,
+      "window": 5,
+      "mode": "routed",
+      "name": "ear78",
+      "instances": 16,
+      "cpuMs": 1.373,
+      "emissionMs": 0.156,
+      "autoSaveMs": 0.0,
+      "commands": 192,
+      "gcOverlapMs": 88.391,
+      "safepointOverlapMs": 88.504
+    },
+    {
+      "id": "ea9307705def5fca",
+      "tick": 136,
+      "ms": 69.358,
+      "intervalMs": 49.998,
+      "window": 6,
+      "mode": "split",
+      "name": "ear78",
+      "instances": 4,
+      "cpuMs": 51.774,
+      "emissionMs": 0.903,
+      "autoSaveMs": 67.485,
+      "commands": 48,
+      "gcOverlapMs": 0,
+      "safepointOverlapMs": 0
+    },
+    {
+      "id": "c03e84ad44ef6451",
+      "tick": 288,
+      "ms": 51.489,
+      "intervalMs": 49.997,
+      "window": 7,
+      "mode": "routed",
+      "name": "snow78",
+      "instances": 1,
+      "cpuMs": 51.49,
+      "emissionMs": 0.0,
+      "autoSaveMs": 0.0,
+      "commands": 0,
+      "gcOverlapMs": 0,
+      "safepointOverlapMs": 0
+    }
+  ],
+  "consoleWarnings": [],
+  "windows": 7,
+  "archiveSha256": "4369469a2539392fc99b3005462a3130e3d9f4f3fce91bfc02f1268edc236f07",
+  "graphics": [
+    {
+      "name": "snow78",
+      "mode": "linear",
+      "trial": 1,
+      "run": "54087f9eb9d5a835",
+      "packets": 9138,
+      "maxGapMs": 53.504,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 11.6239,
+      "peak": 475,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 530004,
+      "peakBytes": 2610,
+      "missingTicks": 0,
+      "clientMs": 6.869,
+      "clientPeakMs": 0.171,
+      "serverMs": 9.868,
+      "serverPeakMs": 0.151
+    },
+    {
+      "name": "snow78",
+      "mode": "linear",
+      "trial": 2,
+      "run": "64d1d7ff9a6f1e5c",
+      "packets": 9138,
+      "maxGapMs": 75.914,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 11.5058,
+      "peak": 481,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 530004,
+      "peakBytes": 2610,
+      "missingTicks": 0,
+      "clientMs": 5.248,
+      "clientPeakMs": 0.072,
+      "serverMs": 10.48,
+      "serverPeakMs": 0.141
+    },
+    {
+      "name": "snow78",
+      "mode": "routed",
+      "trial": 1,
+      "run": "6b7663f22fe11256",
+      "packets": 9138,
+      "maxGapMs": 58.334,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 11.6291,
+      "peak": 498,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 530004,
+      "peakBytes": 2610,
+      "missingTicks": 0,
+      "clientMs": 4.964,
+      "clientPeakMs": 0.063,
+      "serverMs": 11.03,
+      "serverPeakMs": 0.077
+    },
+    {
+      "name": "snow78",
+      "mode": "routed",
+      "trial": 2,
+      "run": "adcb777d04b78fd1",
+      "packets": 9138,
+      "maxGapMs": 66.768,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 11.3103,
+      "peak": 476,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 530004,
+      "peakBytes": 2610,
+      "missingTicks": 0,
+      "clientMs": 4.993,
+      "clientPeakMs": 0.052,
+      "serverMs": 10.279,
+      "serverPeakMs": 0.125
+    },
+    {
+      "name": "snow78",
+      "mode": "split",
+      "trial": 1,
+      "run": "256013e5528cdf88",
+      "packets": 9138,
+      "maxGapMs": 58.71,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 12.8537,
+      "peak": 484,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 530004,
+      "peakBytes": 2610,
+      "missingTicks": 0,
+      "clientMs": 4.609,
+      "clientPeakMs": 0.043,
+      "serverMs": 10.359,
+      "serverPeakMs": 0.23
+    },
+    {
+      "name": "snow78",
+      "mode": "split",
+      "trial": 2,
+      "run": "4dd84acd01891dc9",
+      "packets": 9138,
+      "maxGapMs": 59.993,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 11.5577,
+      "peak": 492,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 530004,
+      "peakBytes": 2610,
+      "missingTicks": 0,
+      "clientMs": 5.8,
+      "clientPeakMs": 0.117,
+      "serverMs": 10.933,
+      "serverPeakMs": 0.225
+    },
+    {
+      "name": "ear78",
+      "mode": "linear",
+      "trial": 1,
+      "run": "b98e76b5b416321b",
+      "packets": 2022,
+      "maxGapMs": 66.684,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 10.8183,
+      "peak": 111,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 117276,
+      "peakBytes": 696,
+      "missingTicks": 0,
+      "clientMs": 2.095,
+      "clientPeakMs": 0.025,
+      "serverMs": 13.634,
+      "serverPeakMs": 4.375
+    },
+    {
+      "name": "ear78",
+      "mode": "linear",
+      "trial": 2,
+      "run": "014cc8a23b996f1b",
+      "packets": 2022,
+      "maxGapMs": 59.568,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 10.8625,
+      "peak": 107,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 117276,
+      "peakBytes": 696,
+      "missingTicks": 0,
+      "clientMs": 2.084,
+      "clientPeakMs": 0.03,
+      "serverMs": 8.468,
+      "serverPeakMs": 0.186
+    },
+    {
+      "name": "ear78",
+      "mode": "routed",
+      "trial": 1,
+      "run": "724af1f49848d426",
+      "packets": 2022,
+      "maxGapMs": 53.144,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 11.2908,
+      "peak": 109,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 117276,
+      "peakBytes": 696,
+      "missingTicks": 0,
+      "clientMs": 2.01,
+      "clientPeakMs": 0.027,
+      "serverMs": 7.822,
+      "serverPeakMs": 0.084
+    },
+    {
+      "name": "ear78",
+      "mode": "routed",
+      "trial": 2,
+      "run": "ad9227b2443170d7",
+      "packets": 2022,
+      "maxGapMs": 58.558,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 11.0828,
+      "peak": 107,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 117276,
+      "peakBytes": 696,
+      "missingTicks": 0,
+      "clientMs": 2.006,
+      "clientPeakMs": 0.017,
+      "serverMs": 8.231,
+      "serverPeakMs": 0.085
+    },
+    {
+      "name": "ear78",
+      "mode": "split",
+      "trial": 1,
+      "run": "4d1293a96c33319a",
+      "packets": 2022,
+      "maxGapMs": 52.918,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 11.1568,
+      "peak": 104,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 117276,
+      "peakBytes": 696,
+      "missingTicks": 0,
+      "clientMs": 2.231,
+      "clientPeakMs": 0.101,
+      "serverMs": 8.092,
+      "serverPeakMs": 0.069
+    },
+    {
+      "name": "ear78",
+      "mode": "split",
+      "trial": 2,
+      "run": "a749737fc8dc247b",
+      "packets": 2022,
+      "maxGapMs": 58.633,
+      "gaps": 0,
+      "longFrames": 0,
+      "maxFrameMs": 10.9912,
+      "peak": 105,
+      "evicted": 0,
+      "residue": 0,
+      "bytes": 117276,
+      "peakBytes": 696,
+      "missingTicks": 0,
+      "clientMs": 1.968,
+      "clientPeakMs": 0.018,
+      "serverMs": 8.549,
+      "serverPeakMs": 0.212
+    }
+  ],
+  "profiles": {
+    "snow78": "8103107f9209e5e53b32343fcbf54b41a826fdd946320710f303abf53b910ce7",
+    "ear78": "86e4107323c66e3da1d2ad2589a96aecdde8906dbd79ae27b61c26ef69b24d3c"
+  },
+  "host": [
+    {
+      "stage": "beforeLive",
+      "availableMiB": 2826,
+      "guestAvailableMiB": 5563,
+      "power": 1,
+      "cpu": 68,
+      "warnings": [
+        "可用内存较低"
+      ],
+      "epochMs": 1798551686244
+    },
+    {
+      "stage": "beforeVanilla",
+      "availableMiB": 921,
+      "guestAvailableMiB": 6443,
+      "power": 1,
+      "cpu": 79,
+      "warnings": [
+        "宿主 CPU 较忙或不可读",
+        "可用内存较低"
+      ],
+      "epochMs": 1798554146655
+    },
+    {
+      "stage": "closed",
+      "availableMiB": 1916,
+      "guestAvailableMiB": 6452,
+      "power": 1,
+      "cpu": 82,
+      "warnings": [
+        "宿主 CPU 较忙或不可读",
+        "可用内存较低"
+      ],
+      "epochMs": 1798554596139
+    }
+  ],
+  "hostAlertCount": 5,
+  "serverClockSha256": "207ae4cb175bc9bd8351c40cd7255a7728362e30af6d406077ef8ed9ab99db57",
+  "observerJarSha256": "8867e358ac0a7548944fd0e2e4e8429a49bac1b97bd307670f8c5bd13ec8e138",
+  "sourceSha256": {
+    "matrix.zip": "4369469a2539392fc99b3005462a3130e3d9f4f3fce91bfc02f1268edc236f07",
+    "index.html": "69cdfda7b2aee636ec4b7c1cc83957942374fd186bbb2e12fe7c8961bae51ff4",
+    "transport.html": "87f2fb97da09307da4417fa219a39d2e89a3d4be444685c8813e9c8a1c7b7fae",
+    "transport.json": "fcebfd859f00d203515cf90100805fcc36e29b532eb63b560bfa4d14ffed903f"
+  },
+  "graphicsAlerts": {
+    "gaps": 0,
+    "longFrames": 0,
+    "residue": 0,
+    "evicted": 0
+  }
+}

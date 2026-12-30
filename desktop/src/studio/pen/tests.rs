@@ -1303,3 +1303,75 @@ fn motion78_extract_and_drag_a_named_crest_keeps_release_offsets() -> Result<()>
     assert_eq!(r.app.snapshot, before);
     Ok(())
 }
+
+#[test]
+fn frost79_paint_cancel_erase_and_reopen_without_moving_sites() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("pin79")?)?;
+    r.click("书写笔外观");
+    let original = r.app.snapshot.clone();
+    let effect = mcfx::effect::Effect::parse(&original)?;
+    r.click("细一档");
+    assert!(
+        r.app.doc["emitters"][0]["refine"]["base"]["size"]
+            .as_f64()
+            .unwrap()
+            < 0.9
+    );
+    r.click("精修局部");
+    let before = r.app.snapshot.clone();
+    let a = at_arc(&r, 0.19);
+    let b = at_arc(&r, 0.55);
+    motion41_drag(&mut r, a, b, true);
+    assert_eq!(r.app.snapshot, before);
+    drag(&mut r, &[a, b], Modifiers::default());
+    let marked = r.app.snapshot.clone();
+    let count = |r: &Session| {
+        r.app.doc["emitters"][0]["refine"]["marks"]
+            .as_array()
+            .map_or(0, Vec::len)
+    };
+    let n = count(&r);
+    assert!(n > 1);
+    let delta = effect.sampling_delta(&r.app.effect)?;
+    assert!(delta.identical && delta.resized > 0 && delta.recolored > 0);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, before);
+    let mut restored = motion41_session(&marked)?;
+    restored.click("书写笔外观");
+    restored.click("精修局部");
+    let p = at_arc(&restored, 0.23);
+    drag(&mut restored, &[p], Modifiers::CTRL);
+    assert!(count(&restored) < n);
+    key(&mut restored, Key::Z, Modifiers::COMMAND);
+    assert_eq!(restored.app.snapshot, marked);
+    Ok(())
+}
+
+#[test]
+fn frost79_keys_have_their_own_lane_and_can_freeze_a_new_layout() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("pin79")?)?;
+    r.click("书写笔外观");
+    r.click("锁定采样");
+    assert_eq!(r.app.doc["emitters"][0]["refine"]["locked"], false);
+    r.click("锁定采样");
+    assert!(r.app.doc["emitters"][0]["refine"]["reference"].is_object());
+    let write = settings(&r, 0).write;
+    r.click("精修动画");
+    r.app.jump(42);
+    r.click("加外观帧");
+    r.click("霜白");
+    r.draw(vec![]);
+    let from = motion78_at(&r, 42, 29.);
+    let to = motion78_at(&r, 61, 29.);
+    let before = r.app.snapshot.clone();
+    motion41_drag(&mut r, from, to, true);
+    assert_eq!(r.app.snapshot, before);
+    motion41_drag(&mut r, from, to, false);
+    let k = &r.app.doc["emitters"][0]["refine"]["keys"][0];
+    assert_eq!(k["tick"], 61);
+    assert_eq!(k["look"]["mix"], 0.95);
+    assert_eq!(settings(&r, 0).write, write);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, before);
+    Ok(())
+}

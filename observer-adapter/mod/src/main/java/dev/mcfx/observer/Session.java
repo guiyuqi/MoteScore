@@ -13,7 +13,8 @@ import static dev.mcfx.observer.Observer.mc;
 final class Session {
     record Plan(String id, String mode, int length, Set<Integer> shots, Boolean calibrate, String treatment, Boolean transport) {}
     record Batch(int tick, List<ParticleS2CPacket> packets) {}
-    record Fence(int tick, int packets, int requested, double elapsedMs, double networkMs, double queueMs, long gcMs, long gcCount) {}
+    record Fence(int tick, int packets, int requested, double elapsedMs, double networkMs, double queueMs, long gcMs, long gcCount,
+                 DeliveryMeter.Sample delivery) {}
     record Sample(int tick, double updateMs, int alive, Map<String,Integer> layers, int pending, int evicted) {}
 
 
@@ -32,6 +33,7 @@ final class Session {
     final List<Fence> fences = new ArrayList<>();
     final List<Sample> samples = new ArrayList<>();
     final TransportMeter transport;
+    final DeliveryMeter delivery;
     final FrameMeter meter = new FrameMeter();
     final List<Batch> tape;
     final boolean local, receive, record;
@@ -63,6 +65,7 @@ final class Session {
         height = mc().getWindow().getFramebufferHeight();
         deadline = System.nanoTime() + (30L + plan.length / 5) * 1_000_000_000L;
         transport = !exact && !local && Boolean.TRUE.equals(plan.transport) ? new TransportMeter() : null;
+        delivery = transport == null ? null : new DeliveryMeter();
         previousHud = mc().options.hudHidden;
         mc().options.hudHidden = true;
         mc().particleManager.setWorld(mc().world); // Empty vanilla queues, including pending and emitters.
@@ -79,6 +82,7 @@ final class Session {
         active = false;
         meter.stop();
         if (transport != null) transport.stop();
+        if (delivery != null) delivery.stop();
         error = reason;
         mc().options.hudHidden = previousHud;
         ready.clear();
@@ -142,7 +146,8 @@ final class Session {
                 gcMs += time;
             }
             fences.add(new Fence(tick, packets, requested, (handled-start)/1e6,
-                net == null ? -1 : (net-start)/1e6, net == null ? -1 : (handled-net)/1e6, gcMs, gcCount));
+                net == null ? -1 : (net-start)/1e6, net == null ? -1 : (handled-net)/1e6, gcMs, gcCount,
+                delivery == null ? null : delivery.closeTick(seq, packets, meter, receive)));
             packets = requested = 0;
             if (exact || record) {
                 var batch = new Batch(tick, buffer);

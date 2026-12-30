@@ -28,46 +28,24 @@ impl Level {
     }
 }
 
-// Keep long sparse timelines cheap, even in an empty dimension. Each tick runs
-// at most four range tests per branch plus eight exact comparisons at the leaf.
-pub(super) fn route(
-    files: &mut Files,
-    ns: &str,
-    prefix: &str,
-    entries: &[(u32, String)],
-) -> (String, usize) {
-    route_clock(files, ns, prefix, entries, "t")
-}
-pub(super) fn route_clock(
-    files: &mut Files,
-    ns: &str,
-    prefix: &str,
-    entries: &[(u32, String)],
-    clock: &str,
-) -> (String, usize) {
-    if entries.len() <= 8 {
-        return (
-            entries.iter().map(|(_, cmd)| cmd.as_str()).collect(),
-            entries.len(),
-        );
+pub(super) use super::dispatch::route_clock;
+
+/// The nearest present band chooses which frame to execute. Its ordered
+/// points each carry their own outer radius, with no overlap at boundaries.
+pub(super) fn append(body: &mut String, s: &Site, p: &Policy, id: u32, layers: &[Vec<u32>]) {
+    body.push_str(&particle(s));
+    if p.split_audience() {
+        let c = p.culling;
+        let distance = if layers[2].binary_search(&id).is_ok() {
+            c.max_distance
+        } else if layers[1].binary_search(&id).is_ok() {
+            c.middle
+        } else {
+            c.near
+        };
+        body.pop();
+        writeln!(body, " @a[distance=..{distance}]").unwrap();
     }
-    let mut checks = 0;
-    let mut body = String::new();
-    let size = entries.len().div_ceil(4);
-    let mut branches = 0;
-    for chunk in entries.chunks(size) {
-        let a = chunk[0].0;
-        let b = chunk.last().unwrap().0;
-        let (child, n) = route_clock(files, ns, prefix, chunk, clock);
-        let name = format!("routes/{a}_{b}");
-        function(files, ns, &name, &child);
-        body.push_str(&format!(
-            "execute if score @s {ns}.{clock} matches {a}..{b} run function {prefix}{name}\n"
-        ));
-        checks = checks.max(n);
-        branches += 1;
-    }
-    (body, checks + branches)
 }
 
 pub(super) fn bake(
@@ -101,9 +79,12 @@ pub(super) fn bake(
         }
         original.observe(t, &sites);
         let mut choices = vec![];
+        let layers = levels
+            .iter()
+            .map(|l| p.select(e, t, &sites, l.band))
+            .collect::<Vec<_>>();
         for (i, l) in levels.iter_mut().enumerate() {
-            let mut ids = p.select(&sites, l.band);
-            e.protect_branches(&sites, t, &mut ids);
+            let ids = &layers[i];
             if ids.is_empty() {
                 break;
             }
@@ -114,10 +95,10 @@ pub(super) fn bake(
             if p.distance_enabled() {
                 writeln!(body, "scoreboard players set @s {ns}.lod {}", 3 - i)?;
             }
-            for &idx in &ids {
+            for &idx in ids {
                 let s = &sites[idx as usize];
                 l.budget.emit(t, 1, s.dust);
-                body.push_str(&particle(s));
+                append(&mut body, s, p, idx, &layers);
             }
             let id = unique.len();
             let frame = unique.entry(hash(body.as_bytes())).or_insert_with(|| {
@@ -158,12 +139,8 @@ pub(super) fn bake(
             let [x, y, z] = e.offset(t).map(num);
             format!(" positioned ~{x} ~{y} ~{z}")
         };
-        entries.push((
-            t,
-            format!("execute if score @s {ns}.t matches {t}{shift} run function {prefix}{path}\n"),
-        ));
+        entries.push((t, format!("{shift} run function {prefix}{path}")));
     }
-    let (events, checks) = route(files, ns, prefix, &entries);
     let source = totals(&original.ticks);
     let mut stats = levels[0].stats(&source);
     stats["before"] = source.clone();
@@ -173,7 +150,7 @@ pub(super) fn bake(
     }
     stats["unique_frames"] = json!(unique.len());
     stats["stored_particle_commands"] = json!(stored);
-    stats["dispatch_checks_per_instance_tick"] = json!(checks);
+    let events = dispatch::bake(files, ns, prefix, entries, e.duration, &mut stats);
     stats["distance_checks_max"] = json!(if p.distance_enabled() { 4 } else { 0 });
     Ok((events, stats))
 }

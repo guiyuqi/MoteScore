@@ -19,6 +19,7 @@ pub(super) struct Material {
 }
 
 pub(in crate::effect) struct Baked {
+    pub(in crate::effect) refine: Option<Box<super::Refine>>,
     pub(super) samples: Vec<Material>,
     pub ids: Vec<u32>,
     pub(super) path: Path,
@@ -147,6 +148,7 @@ impl Stroke {
         };
         Ok((
             Baked {
+                refine: None,
                 samples,
                 ids,
                 flex: self
@@ -172,7 +174,7 @@ impl Baked {
     fn body(&self) -> usize {
         self.samples.len() - self.write.tip
     }
-    fn arc(&self, t: u32, index: usize) -> f64 {
+    pub(super) fn arc(&self, t: u32, index: usize) -> f64 {
         if index >= self.body() {
             self.write
                 .direction
@@ -224,9 +226,6 @@ impl Baked {
                     .iter()
                     .zip(&self.ids)
                     .any(|(m, &id)| id < 8192 && m.s > last && !m.enabled))
-    }
-    pub fn temporal_enabled(&self) -> bool {
-        self.temporal.mode != super::TemporalMode::Fixed
     }
     pub fn selection(&self, t: u32, sampling: &Sampling, copies: usize, visual: bool) -> Selection {
         // A gap masks visible material. It cannot retime a detached stream
@@ -360,6 +359,9 @@ impl Baked {
     ) -> bool {
         let m = &self.samples[index];
         let s = arc.unwrap_or_else(|| self.arc(t, index));
+        if let Some(r) = self.refine.as_ref().and_then(|r| r.sample()) {
+            dust.scale *= r.factor(t, s, self.closed);
+        }
         self.paint(t, index, s, dust);
         m.pin
     }

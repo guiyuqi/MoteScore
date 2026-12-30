@@ -1,8 +1,11 @@
 use anyhow::Result;
 use std::{fs, io::Read, path::Path};
 
-/// Validate the bytes actually measured with 0.35 through 0.76. Also compare every generated
-/// function against the new compiler. Only the manifest version may differ.
+#[path = "dispatch_archive.rs"]
+mod dispatch_archive;
+
+/// Check the exact recorded bytes, then compare every generated function
+/// after expanding the 0.78.1 clock. No frame or cleanup command may change.
 pub fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
     let name_of_pack = legacy.file_name().unwrap().to_str().unwrap();
     // Some early studies recompiled the baseline under a newer version.
@@ -15,17 +18,17 @@ pub fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
     assert_eq!(mcfx::pack::hash(&bytes), sha);
     let mut a = zip::ZipArchive::new(std::io::Cursor::new(bytes))?;
     let mut b = zip::ZipArchive::new(fs::File::open(rebuilt)?)?;
-    assert_eq!(a.len(), b.len());
+    let mut y: serde_json::Value = serde_json::from_reader(b.by_name("mcfx-manifest.json")?)?;
+    let (tick, expanded, routes) = dispatch_archive::expand(&mut b, &mut y)?;
+    assert_eq!(a.len() + routes, b.len());
     for i in 0..a.len() {
         let mut file = a.by_index(i)?;
         let name = file.name().to_string();
         let mut old = Vec::new();
         let mut current = Vec::new();
         file.read_to_end(&mut old)?;
-        b.by_name(&name)?.read_to_end(&mut current)?;
         if name == "mcfx-manifest.json" {
             let mut x: serde_json::Value = serde_json::from_slice(&old)?;
-            let y: serde_json::Value = serde_json::from_slice(&current)?;
             assert_eq!(
                 x["compiler_version"],
                 match name_of_pack.split('-').next().unwrap() {
@@ -102,7 +105,10 @@ pub fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
             assert_eq!(y["compiler_version"], env!("CARGO_PKG_VERSION"));
             x["compiler_version"] = y["compiler_version"].clone();
             assert_eq!(x, y);
+        } else if name == tick {
+            assert!(old == expanded, "dispatch changed calls or clock in {name}");
         } else {
+            b.by_name(&name)?.read_to_end(&mut current)?;
             assert!(old == current, "old pack mismatch {name}");
         }
     }

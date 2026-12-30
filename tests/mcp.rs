@@ -87,7 +87,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 43 } else { 34 }
+            if write { 49 } else { 38 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -312,6 +312,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
             assert_eq!(result(call("project_build", json!({}))?)["checked"], true);
         }
         assert_eq!(result(call("project_check", json!({}))?)["scenes"], 1);
+        appearance_walkthrough(dir, write, &mut call)?;
         if !write {
             motion_walkthrough(dir, &mut call)?;
         }
@@ -804,6 +805,126 @@ fn optimize_workflow(
     Ok(())
 }
 
+fn appearance_walkthrough(
+    dir: &Path,
+    write: bool,
+    call: &mut impl FnMut(&str, Value) -> Result<Value>,
+) -> Result<()> {
+    let ok = |ans: Value| {
+        assert_eq!(ans["result"]["isError"], false, "{ans}");
+        ans["result"]["structuredContent"].clone()
+    };
+    let doc = json!({"format":"mc-particle-effect","id":"refine79","schema_version":1,"minecraft_version":"1.21.8",
+        "timeline":{"duration_ticks":18,"loop":false},
+        "emitters":[{"id":"petal","source":{"type":"generator","kind":"ink_stroke",
+            "settings":{"points":[[-1,3,0],[1,3.5,0]],"count":7}},
+            "schedule":{"type":"repeating","start_tick":0,"end_tick":16,"interval_ticks":1},
+            "output":{"particle":"minecraft:dust","config":{"color":{"const":[1,1,1]},"scale":{"const":1}}}}]});
+    let orig = serde_json::to_vec(&doc)?;
+    let path = dir.join("content/mcfx/refine79.mcfx.json");
+    fs::write(&path, &orig)?;
+    let view = ok(call("appearance_read", json!({"id":"refine79"}))?);
+    assert_eq!(view["views"].as_array().unwrap().len(), 5);
+    let args = json!({"id":"refine79","revision":view["revision"],"variants":[
+        {"name":"rim","edits":[{"op":"base","look":{"size":0.85}},{"op":"paint","dab":{
+            "arc":0.5,"radius":0.2,"look":{"mix":1,"tint":[0.2,0.8,1]}}},
+            {"op":"key","tick":8,"look":{"gain":0.9}}]},
+        {"name":"invalid","edits":[{"op":"scale","factor":99}]}
+    ]});
+    let comp = ok(call("appearance_compare", args.clone())?);
+    let t = &comp["trials"][0];
+    assert_eq!(t["sampling"]["identical"], true);
+    assert_eq!(t["eligible"], true, "{t}");
+    assert_eq!(comp["recommended"], t["proposal"]);
+    assert!(comp["trials"][1]["error"].is_string());
+    let approval = json!({"proposal":t["proposal"],"revision":view["revision"],"approve":true});
+    if write {
+        assert_eq!(
+            call("appearance_apply", approval.clone())?["result"]["isError"],
+            true
+        );
+    }
+    let preview = ok(call(
+        "appearance_preview",
+        json!({"proposal":t["proposal"],"tick":8,"include_document":true}),
+    )?);
+    assert_eq!(preview["metrics"]["frame"]["commands"], 7);
+    assert_eq!(
+        preview["document"]["emitters"][0]["source"],
+        doc["emitters"][0]["source"]
+    );
+    assert_eq!(
+        preview["document"]["emitters"][0]["refine"]["keys"][0]["tick"],
+        8
+    );
+    assert_eq!(preview["appearance_review"]["sampling"]["identical"], true);
+    assert_eq!(fs::read(&path)?, orig);
+    if write {
+        assert_eq!(
+            call("cadence_apply", approval.clone())?["result"]["isError"],
+            true
+        );
+        let changed = ok(call("appearance_apply", approval.clone())?);
+        assert_eq!(
+            call("appearance_apply", approval)?["result"]["isError"],
+            true
+        );
+        assert_eq!(
+            serde_json::from_slice::<Value>(&fs::read(&path)?)?,
+            preview["document"]
+        );
+        ok(call(
+            "appearance_undo",
+            json!({"revision":changed["revision"],"undo":changed["undo"]}),
+        )?);
+        assert_eq!(fs::read(&path)?, orig);
+    }
+    let draft = mcfx::exchange::Draft::copy(&doc, &Default::default())?;
+    let comp = ok(call("appearance_compare", json!({"draft":draft}))?);
+    assert_eq!(comp["trials"].as_array().unwrap().len(), 5);
+    assert!(comp["recommended"].is_string(), "{comp}");
+    assert!(comp["baseline_within_budget"].is_boolean());
+    assert!(comp["trials"][0]["gap_change"].is_number());
+    assert!(comp["trials"][0]["longest_change_px"].is_number());
+    assert!(matches!(
+        comp["guidance"].as_str(),
+        Some("review_visual_gain" | "keep_original" | "review_budget_recovery")
+    ));
+    let review = ok(call(
+        "appearance_preview",
+        json!({"proposal":comp["recommended"]}),
+    )?);
+    assert_eq!(review["eligible"], false);
+    let patch = &review["studio_patch"];
+    assert_eq!(patch["format"], "mcfx-appearance-patch-v1");
+    let after = draft.preview(&patch.to_string())?;
+    assert_eq!(after.emitters, vec!["petal"]);
+    assert_eq!(
+        after.document["emitters"][0]["output"],
+        doc["emitters"][0]["output"]
+    );
+    let mut damaged = patch.clone();
+    damaged["appearance"]["petal"]["points"] = json!([0, 1, 0]);
+    assert!(draft.preview(&damaged.to_string()).is_err());
+    let rejected = ok(call(
+        "appearance_compare",
+        json!({"draft":draft,"limits":{"upper":1}}),
+    )?);
+    assert!(rejected["recommended"].is_null());
+    assert_eq!(
+        rejected["guidance"],
+        "no_visible_locked_candidate_within_budget"
+    );
+    let veto = ok(call(
+        "appearance_preview",
+        json!({"proposal":rejected["trials"][0]["proposal"]}),
+    )?);
+    assert!(veto.get("studio_patch").is_none());
+    assert_eq!(veto["studio_blocked"], json!(["upper"]));
+    fs::remove_file(path)?;
+    Ok(())
+}
+
 /// Exercise the read-only walkthrough as published, with the real multi-stroke asset.
 fn motion_walkthrough(
     dir: &Path,
@@ -812,6 +933,52 @@ fn motion_walkthrough(
     let src = include_bytes!("../examples/snow78.mcfx.json");
     let path = dir.join("content/mcfx/snow78.mcfx.json");
     fs::write(&path, src)?;
+    let server = call(
+        "runtime_analyze",
+        json!({"id":"snow78","distances":[12,20,28,29]}),
+    )?;
+    let report = &server["result"]["structuredContent"];
+    assert_eq!(report["dispatch"]["checks_per_cycle"], 4748);
+    assert_eq!(
+        report["per_viewer"]["matrix"][0]["viewers"][3]["packets"],
+        0
+    );
+    assert_eq!(
+        report["current"]["matrix"][3]["peak_packet_ceiling"],
+        45 * 16 * 4
+    );
+    let stations = json!({"id":"snow78","distances":[12,20,24,25]});
+    let baseline = call("runtime_analyze", stations.clone())?;
+    let report = &baseline["result"]["structuredContent"];
+    assert_eq!(
+        report["per_viewer"]["policy"]["culling"]["max_distance"],
+        28
+    );
+    assert_eq!(
+        report["per_viewer"]["matrix"][0]["viewers"][3]["packets"],
+        3471
+    );
+    let reference = &report["reference"];
+    assert_eq!(
+        reference["measured_split_policy"]["culling"]["max_distance"],
+        24
+    );
+    let profile = dir.join("content/mcfx/snow78.budget.json");
+    fs::write(
+        &profile,
+        include_bytes!("../examples/profiles/viewers781.budget.json"),
+    )?;
+    let measured = call("runtime_analyze", stations)?;
+    let split = &measured["result"]["structuredContent"];
+    assert_eq!(split["reference"], *reference);
+    assert_eq!(split["current"]["matrix"][0]["viewers"][3]["packets"], 0);
+    assert_eq!(split["current"]["matrix"][0]["viewers"][2]["packets"], 3471);
+    fs::remove_file(profile)?;
+    assert_eq!(
+        call("runtime_analyze", json!({"id":"snow78","distances":[]}))?["result"]["isError"],
+        true
+    );
+    assert_eq!(fs::read(&path)?, src);
     let section = include_str!("../docs/MCP.md")
         .split_once("## 0.78 ")
         .unwrap()

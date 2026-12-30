@@ -16,6 +16,7 @@ use mcfx::effect::{
 use serde_json::{Value, json};
 
 mod agent;
+mod appearance;
 pub(super) mod cadence;
 mod inspector;
 mod lane;
@@ -49,6 +50,7 @@ enum Page {
     #[default]
     Shape,
     Style,
+    Appearance,
     Write,
     Temporal,
     Cadence,
@@ -58,9 +60,10 @@ enum Page {
     Motion,
 }
 
-const PAGES: [(Page, &str); 9] = [
+const PAGES: [(Page, &str); 10] = [
     (Page::Shape, "造型"),
     (Page::Style, "笔形"),
+    (Page::Appearance, "外观"),
     (Page::Write, "书写"),
     (Page::Temporal, "采样"),
     (Page::Cadence, "节奏"),
@@ -73,6 +76,7 @@ const PAGES: [(Page, &str); 9] = [
 #[derive(Default)]
 pub(super) struct Panel {
     agent: agent::Exchange,
+    appearance: appearance::Desk,
     screen: screen::Desk,
     motion: motion::Desk,
     pub open: bool,
@@ -225,6 +229,14 @@ impl Panel {
         self.mode = Mode::Edit;
         self.page = Page::Motion;
     }
+    pub(super) fn looks(&mut self) {
+        self.reset_drag();
+        self.mode = Mode::Edit;
+        self.page = Page::Appearance;
+    }
+    pub(super) fn appearance_tracks(&self) -> bool {
+        self.mode == Mode::Edit && self.page == Page::Appearance
+    }
     pub(super) fn links(&mut self) {
         self.mode = Mode::Edit;
         self.page = Page::Link;
@@ -264,6 +276,15 @@ impl Panel {
     pub(super) fn preview(&mut self, page: &str) {
         self.page = match page {
             "style" => Page::Style,
+            "appearance" => Page::Appearance,
+            "appearance-brush" => {
+                self.appearance.tab = appearance::Tab::Brush;
+                Page::Appearance
+            }
+            "appearance-keys" => {
+                self.appearance.tab = appearance::Tab::Keys;
+                Page::Appearance
+            }
             "write" => Page::Write,
             "temporal" => Page::Temporal,
             "cadence" => Page::Cadence,
@@ -293,6 +314,7 @@ impl Panel {
     pub(super) fn reset_drag(&mut self) {
         self.screen.cancel_drag();
         self.motion.reset_drag();
+        self.appearance.reset_drag();
         self.gesture = None;
         self.timing = None;
         self.space_tap = false;
@@ -325,7 +347,11 @@ impl Studio {
             && (self.pen.gesture.is_some()
                 || self.pen.timing.is_some()
                 || self.pen.motion.dragging()
+                || self.pen.appearance.dragging()
                 || (self.pen.page == Page::Screen && self.pen.screen.dragging()))
+    }
+    pub(super) fn finishing_window(&self) -> Option<u32> {
+        (self.pen_open() && self.pen.appearance_tracks()).then_some(self.pen.appearance.window)
     }
     // Pick a stroke that actually emits at this tick. Adjacent strokes can
     // use different cadences, or already have faded by the opening frame.
@@ -409,7 +435,16 @@ impl Studio {
         let settings = &self.doc["emitters"][self.selected]["cadence"]["screen"];
         // The first study deliberately keeps the 0.74 schedule. Open all
         // three fish on the same inspection page even when the pass is off.
-        if self.doc["stroke_motions"]
+        if self.doc["emitters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|l| l["refine"].is_object())
+            || self.doc["id"] == "lu79_a"
+        {
+            self.pen.looks();
+            self.message = "外观 · 可锁定落点再改粗细，用局部笔刷勾边，拖菱形调整变色时刻".into();
+        } else if self.doc["stroke_motions"]
             .as_array()
             .is_some_and(|v| !v.is_empty())
         {
@@ -498,6 +533,9 @@ impl Studio {
                     &format!("笔触{title}"),
                 ) {
                     self.pen.reset_drag();
+                    if page == Page::Appearance {
+                        self.pen.looks()
+                    }
                     if page == Page::Motion {
                         self.pen.motions()
                     }
@@ -548,6 +586,9 @@ impl Studio {
                     &format!("书写笔{title}"),
                 ) {
                     self.pen.reset_drag();
+                    if page == Page::Appearance {
+                        self.pen.looks()
+                    }
                     if page == Page::Motion {
                         self.pen.motions()
                     }
@@ -564,8 +605,10 @@ impl Studio {
         let mut pen = std::mem::take(&mut self.pen);
         pen.inspect(self, ui, duration);
         self.pen = pen;
-        if matches!(self.pen.page, Page::Cadence | Page::Screen | Page::Motion)
-            && self.pen.mode == Mode::Edit
+        if matches!(
+            self.pen.page,
+            Page::Cadence | Page::Screen | Page::Motion | Page::Appearance
+        ) && self.pen.mode == Mode::Edit
         {
             self.agent_cadence_panel(ui);
         }

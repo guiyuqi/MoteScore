@@ -138,6 +138,7 @@ CLOUD_TITLES = dict(xing71='墨境 · 行云', lv71='墨境 · 一缕',
                     dian_c=PEN_TITLES['dian_c'], rush_b='点睛 · 交错', rush_c='点睛 · 运动补偿')
 # Repeat the fast turn three times. Rotate the order to avoid systematically
 # putting one version into the first slot after a deployment.
+FROST = [('leap', ('frost79', 'petal79')), ('practice', ('pin79', 'touch79', 'tint79')), ('rush', ('lu79_a', 'lu79_b', 'lu79_c'))]
 SNOW = [('leap', ('snow78', 'ear78')), ('practice', ('sync78', 'wave78', 'shed78')), ('rush', ('zhu78_a', 'zhu78_b', 'zhu78_c'))]
 REED = [('leap', ('reed77', 'sprig77')), ('practice', ('bend77', 'trio77', 'drift77')),
         ('rush', ('liu77_a', 'liu77_b', 'liu77_c'))]
@@ -162,7 +163,7 @@ SWIFT = [('swift', ('yan72', 'lue72')),
 # the predeclared three-way study, even where the input hashes are identical.
 CONTOUR = [('guard', ('swift_a','swift_c','swift_d')),
            ('reverse', ('swift_d','swift_c','swift_a'))]
-TIMED_STUDIES = {"snow78", "reed77", "willow76", "kite75", "leap74", "edge73", "swift72", "cloud71", "pen70", "blossom", "twins65", "lantern66", "stream67", "ink68", "brush69"}
+TIMED_STUDIES = {"frost79", "snow78", "reed77", "willow76", "kite75", "leap74", "edge73", "swift72", "cloud71", "pen70", "blossom", "twins65", "lantern66", "stream67", "ink68", "brush69"}
 
 
 def contact_resume(directory, archive):
@@ -352,16 +353,9 @@ def scheduled_particles(folder, item):
     with ZipFile(pack_path(folder, name)) as pack:
         # Several ticks may share a compiled frame, including non-adjacent ticks.
         ns = json.loads(pack.read("mcfx-manifest.json"))["namespace"]
-        root = f"data/{ns}/function"
-        schedule = pack.read(f"{root}/tick.mcfunction").decode("utf-8")
-        rule = re.compile(r"matches (\d+)(?:\.\.(\d+))? run function "
-                          + re.escape(ns) + r":frames/(\d+)$", re.MULTILINE)
-        for start, end, frame in rule.findall(schedule):
-            if not 0 <= int(start) <= int(end or start) < len(packets):
-                raise ValueError(f"{name} 帧调度范围越界")
-            commands = pack.read(f"{root}/frames/{frame}.mcfunction").splitlines()
-            for tick in range(int(start), int(end or start) + 1):
-                rows.update((tick, line) for line in commands if line.startswith(b"particle "))
+        import dispatch_table
+        for tick, lines in enumerate(dispatch_table.schedule(pack, ns, len(packets))):
+            rows.update((tick, line) for line in lines)
     counts = [0] * len(packets)
     for (tick, _), count in rows.items():
         counts[tick] += count

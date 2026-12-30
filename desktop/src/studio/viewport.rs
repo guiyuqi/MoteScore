@@ -1038,6 +1038,7 @@ impl Studio {
             rect,
             Scene {
                 painting: self.brush_open() || self.pen_open(),
+                finishing_window: self.finishing_window(),
                 effect: &self.effect,
                 tick: self.tick,
                 trail: self.ghost,

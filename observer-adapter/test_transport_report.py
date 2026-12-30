@@ -25,6 +25,21 @@ def take(stage=4, offset=0):
 
 
 class Transport(unittest.TestCase):
+    def test_no_bytes_imputed_across_missing_markers(self):
+        data = take()
+        self.assertIsNone(t.diagnose(data)["delivery"])
+        for f in data["fences"]:
+            f.update(particleMs=0.5, delivery=dict(bytes=116, handlers=2, spawnMs=0.125))
+        metrics = t.diagnose(data)["delivery"]
+        self.assertEqual((928,116,4,1),tuple(metrics[k] for k in ("bytes","peakBytes","serverMs","clientMs")))
+        del data["fences"][1]["delivery"]["bytes"]
+        metrics = t.diagnose(data)["delivery"]
+        self.assertIsNone(metrics["bytes"])
+        self.assertEqual(metrics["missingTicks"],1)
+        data["fences"][2]["delivery"]["handlers"]=1
+        with self.assertRaises(ValueError):
+            t.diagnose(data)
+
     def test_six_stages_never_compare_server_epoch_with_client(self):
         for stage, text in enumerate(t.STAGES):
             with self.subTest(stage=stage):

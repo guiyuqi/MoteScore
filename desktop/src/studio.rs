@@ -79,6 +79,9 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "frost79" | "petal79" => Some(181),
+        "pin79" | "touch79" | "tint79" => Some(102),
+        "lu79_a" | "lu79_b" | "lu79_c" => Some(142),
         "snow78" | "ear78" => Some(142),
         "sync78" | "wave78" | "shed78" => Some(102),
         "zhu78_a" | "zhu78_b" | "zhu78_c" => Some(154),
@@ -1713,7 +1716,15 @@ impl Studio {
         let parsed = if bytes.len() > MAX_DOCUMENT {
             Err(anyhow::anyhow!("工程超过 4 MB"))
         } else {
-            Effect::parse(&bytes)
+            match self.effect.try_refine_edit(&self.snapshot, &bytes) {
+                Ok(true) => {
+                    self.tools.clear();
+                    self.refresh_output();
+                    return Ok(Some(std::mem::replace(&mut self.snapshot, bytes)));
+                }
+                Ok(false) => Effect::parse(&bytes),
+                Err(e) => Err(e),
+            }
         };
         match parsed {
             Ok(next) => {

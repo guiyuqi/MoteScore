@@ -1,5 +1,5 @@
 //! A clipboard roundtrip scoped to one Studio copy. No local paths, edits
-//! outside cadence or motion fields, automatic writes, or authority to save a project.
+//! outside cadence, motion or stroke finish fields, automatic writes or project authority.
 #[path = "motion_patch.rs"]
 mod motion_patch;
 use crate::{effect::cadence::Settings, quality::Policy};
@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -57,6 +57,8 @@ struct Patch {
     changes: Vec<Change>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     motion: Option<MotionPatch>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    appearance: BTreeMap<String, Value>,
 }
 
 pub struct Candidate {
@@ -118,6 +120,7 @@ impl Draft {
         let layers = |doc: &Value| doc["emitters"].as_array().map(Vec::len);
         ensure!(layers(&original) == layers(edited), "图层已变更");
         let mut changes = Vec::new();
+        let mut appearance = BTreeMap::new();
         for (i, layer) in original["emitters"]
             .as_array()
             .context("缺少图层")?
@@ -125,6 +128,12 @@ impl Draft {
             .enumerate()
         {
             let next = &edited["emitters"][i];
+            if layer["refine"] != next["refine"] {
+                appearance.insert(
+                    layer["id"].as_str().context("缺少图层 ID")?.to_owned(),
+                    next["refine"].clone(),
+                );
+            }
             if layer["cadence"] != next["cadence"] {
                 changes.push(Change {
                     emitter: layer["id"].as_str().context("缺少图层 ID")?.to_owned(),
@@ -134,13 +143,16 @@ impl Draft {
         }
         let motion = MotionPatch::diff(&original, edited)?;
         let patch = Patch {
-            format: if motion.is_some() {
+            format: if !appearance.is_empty() {
+                "mcfx-appearance-patch-v1"
+            } else if motion.is_some() {
                 "mcfx-motion-patch-v1"
             } else {
                 "mcfx-cadence-patch-v1"
             }
             .into(),
             motion,
+            appearance,
             id: original["id"].as_str().context("缺少作品 ID")?.into(),
             base: digest(&serde_json::to_vec(self)?),
             result: digest(&serde_json::to_vec(edited)?),
@@ -158,11 +170,14 @@ impl Draft {
             "候选超过 64 KiB，请减少图层或标记"
         );
         self.validate()?;
-        let patch: Patch = serde_json::from_str(text)
-            .context("请粘贴 motion_preview 或 cadence_preview 返回的 studio_patch 对象")?;
+        let patch: Patch = serde_json::from_str(text).context(
+            "请粘贴 appearance_preview、motion_preview 或 cadence_preview 返回的 studio_patch 对象",
+        )?;
         ensure!(
             patch.format
-                == if patch.motion.is_some() {
+                == if !patch.appearance.is_empty() {
+                    "mcfx-appearance-patch-v1"
+                } else if patch.motion.is_some() {
                     "mcfx-motion-patch-v1"
                 } else {
                     "mcfx-cadence-patch-v1"
@@ -171,7 +186,11 @@ impl Draft {
             "候选不属于这次复制的草稿，请重新试算"
         );
         ensure!(
-            patch.changes.len() <= LAYERS && (patch.motion.is_some() || !patch.changes.is_empty()),
+            patch.changes.len() <= LAYERS
+                && patch.appearance.len() <= LAYERS
+                && (patch.motion.is_some()
+                    || !patch.changes.is_empty()
+                    || !patch.appearance.is_empty()),
             "需要 1 至 {LAYERS} 个实际变更的图层"
         );
         let mut doc: Value = serde_json::from_str(&self.document)?;
@@ -195,9 +214,28 @@ impl Draft {
             ensure!(ids.insert(emitter), "同一图层重复修改");
             row["cadence"] = cadence;
         }
+        for (id, finish) in patch.appearance {
+            let row = layers
+                .iter_mut()
+                .find(|r| r["id"] == id && r["source"]["kind"] == "ink_stroke")
+                .context("找不到需要精修的笔触")?;
+            ensure!(row["refine"] != finish, "外观没有变化");
+            if finish.is_null() {
+                row.as_object_mut()
+                    .context("笔触格式错误")?
+                    .remove("refine");
+            } else {
+                let settings: crate::effect::stroke::Refine =
+                    serde_json::from_value(finish.clone())?;
+                settings.validate(duration)?;
+                row["refine"] = finish;
+            }
+            ids.insert(id);
+        }
         if let Some(motion) = patch.motion {
             ids.extend(motion.apply(&mut doc)?);
         }
+        ensure!(ids.len() <= LAYERS, "同时改动的图层过多");
         let bytes = serde_json::to_vec(&doc)?;
         ensure!(
             bytes.len() <= DOC_BYTES && digest(&bytes) == patch.result,

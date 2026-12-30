@@ -111,6 +111,7 @@ pub struct Scene<'a> {
     pub child: Option<(&'a str, usize, Option<usize>)>,
     pub isolated: Option<usize>,
     pub painting: bool,
+    pub finishing_window: Option<u32>,
     pub cohort: Option<(&'a str, u32)>,
     pub tick: u32,
     pub trail: bool,
@@ -276,6 +277,7 @@ impl Camera {
             cohort,
             isolated,
             painting,
+            finishing_window,
             child,
             tick,
             trail,
@@ -332,7 +334,8 @@ impl Camera {
         let mut back = Vec::new();
         let mut count = 0;
         let mut limited = false;
-        for age in 0..if trail { 10 } else { 1 } {
+        let mut recent = std::collections::HashMap::new();
+        for age in 0..finishing_window.unwrap_or(if trail { 10 } else { 1 }) {
             let Some(t) = tick.checked_sub(age) else {
                 break;
             };
@@ -341,7 +344,7 @@ impl Camera {
             if isolated.is_some() {
                 break;
             }
-            let sites = if let Some((id, batch, origin)) = child {
+            let mut sites = if let Some((id, batch, origin)) = child {
                 effect
                     .child_samples(id, t)
                     .iter()
@@ -369,6 +372,12 @@ impl Camera {
             if t == tick {
                 count = sites.len();
             }
+            // Interleaved strokes may be absent from the current tick. Show
+            // one complete emission per layer, retaining all duplicate sites
+            // in that emission. This is an edit aid, never a playback cache.
+            if finishing_window.is_some() {
+                sites.retain(|s| *recent.entry(s.emitter).or_insert(t) == t);
+            }
             if sites.len() + front.len() + back.len() > MAX_SITES {
                 limited = true;
                 break;
@@ -389,9 +398,13 @@ impl Camera {
                     &mut front
                 };
                 let xy = (p - rect.center()) * 2. / rect.size();
-                let sz = (scale * site.dust.scale as f32 * 0.24).clamp(10., 82.);
+                let sz = if finishing_window.is_some() {
+                    (scale * site.dust.scale as f32 * 0.38).clamp(5., 95.)
+                } else {
+                    (scale * site.dust.scale as f32 * 0.24).clamp(10., 82.)
+                };
                 let [r, g, b] = site.dust.color.map(|v| v as f32);
-                let alpha = if age == 0 {
+                let alpha = if age == 0 || finishing_window.is_some() {
                     1.
                 } else {
                     0.66 * (1. - age as f32 / 10.)
@@ -417,6 +430,7 @@ impl Camera {
                 ));
             }
         };
+        let combined = front.len() + back.len();
         let split = back.len() as u32;
         draw(back, 0);
         mesh.paint(&painter);
@@ -428,6 +442,9 @@ impl Camera {
             egui::Align2::LEFT_TOP,
             if let Some(id) = isolated {
                 format!("独奏   /   粒子 #{id}")
+            } else if let Some(n) = finishing_window.filter(|n| *n > 1) {
+                let suffix = if limited { " · 显示已截断" } else { "" };
+                format!("本刻 {count} 点   ·   近 {n} 刻各层最新一批共 {combined} 点{suffix}")
             } else {
                 format!(
                     "透视   /   当前 {count} 个发射点{}",

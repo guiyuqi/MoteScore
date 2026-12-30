@@ -74,8 +74,19 @@ impl Row {
         t: u32,
         c: &Settings,
     ) -> Self {
+        Self::build_copy(fx, e, sample, marks, t, c, 0)
+    }
+    pub(super) fn build_copy(
+        fx: &Effect,
+        e: &EmitterIR,
+        sample: &Sample,
+        marks: &[(f64, bool, usize)],
+        t: u32,
+        c: &Settings,
+        copy: u32,
+    ) -> Self {
         let pen = e.geometry.stroke.as_ref().unwrap();
-        let map = kinematics::world(e, &fx.parents, &fx.offsets, 0, t).0;
+        let map = kinematics::world(e, &fx.parents, &fx.offsets, copy, t).0;
         let mut nodes: Vec<_> = sample
             .order
             .iter()

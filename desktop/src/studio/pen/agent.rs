@@ -27,6 +27,7 @@ struct Preview {
     effect: Effect,
     band: Band,
     first_change: Option<u32>,
+    first_appearance: Option<u32>,
     summary: String,
 }
 
@@ -98,20 +99,45 @@ impl Exchange {
         effect.set_output(&app.perf.policy, band)?;
         let before = app.effect.load_profile().context("原稿负载超出分析范围")?;
         let after = effect.load_profile().context("候选负载超出分析范围")?;
-        let first_change = before
+        let mut first_change = before
             .iter()
             .zip(after)
             .position(|(a, b)| a.commands != b.commands)
             .map(|i| i as u32);
-        let summary = format!(
+        let mut first_appearance = None;
+        let mut summary = format!(
             "全程 {} 至 {}　峰值 {} 至 {}",
             a["particle_commands"], b["particle_commands"], a["peak_sites"], b["peak_sites"]
         );
+        if candidate.document["emitters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .any(|(i, l)| l["refine"] != app.doc["emitters"][i]["refine"])
+        {
+            let delta = app.effect.sampling_delta(&effect)?;
+            let status = if delta.identical {
+                "排布一致"
+            } else {
+                "排布已变"
+            };
+            first_change = delta.first_change.or(first_change);
+            first_appearance = delta.first_appearance;
+            summary.push_str(&format!(
+                "\n{status} · {} 处尺寸变化，{} 处颜色变化",
+                delta.resized, delta.recolored
+            ));
+            if let (Some(a), Some(b)) = (app.effect.lifetime_range(), effect.lifetime_range()) {
+                summary.push_str(&format!("\n在场上界 {} → {}", a.upper, b.upper));
+            }
+        }
         self.preview = Some(Box::new(Preview {
             candidate,
             effect,
             band,
             first_change,
+            first_appearance,
             summary,
         }));
         Ok(())
@@ -137,7 +163,7 @@ impl Exchange {
     }
 
     fn show(&mut self, app: &mut Studio, ui: &mut Ui) -> Result<()> {
-        ui.small("复制作品、预算、选中层和当前刻。Agent 可用 motion_edit 调整动作，或用 contour_optimize 和 stroke_repair 调整采样。回传候选由你预览和采纳。");
+        ui.small("复制作品、预算、选中层和当前刻。Agent 可用 appearance_compare 试算外观，motion_edit 调动作，或用 contour_optimize 和 stroke_repair 调采样。回传候选由你预览和采纳。");
         ui.small("补笔页待试算的内容需要先点「应用」，才会随作品一起复制。");
         if button(ui, "复制本次草稿") {
             ui.ctx().copy_text(self.copy(app)?);
@@ -167,7 +193,7 @@ impl Exchange {
                         .desired_rows(2)
                         .desired_width(ui.available_width())
                         .char_limit(PATCH_BYTES + 1)
-                        .hint_text("粘贴 motion_preview 或 cadence_preview 的 studio_patch 对象"),
+                        .hint_text("粘贴 Agent 预览返回的 studio_patch 对象"),
                 )
             })
             .inner;
@@ -241,7 +267,12 @@ impl Exchange {
                 }
             }
             if let Some(t) = view.first_change
-                && button(ui, "定位首次数量变化")
+                && button(ui, "定位首次排布变化")
+            {
+                app.jump(t);
+            }
+            if let Some(t) = view.first_appearance
+                && button(ui, "定位首次外观变化")
             {
                 app.jump(t);
             }
@@ -260,9 +291,17 @@ impl Exchange {
                         let (a, b) = (&a["source"]["settings"], &b["source"]["settings"]);
                         ["drives", "flex", "bind"].iter().any(|&k| a[k] != b[k])
                     });
+            let appearance = view.candidate.document["emitters"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .enumerate()
+                .any(|(i, l)| l["refine"] != app.doc["emitters"][i]["refine"]);
             if button(
                 ui,
-                if motion {
+                if appearance && !motion {
+                    "采纳外观候选"
+                } else if motion {
                     "采纳动作候选"
                 } else {
                     "采纳节奏候选"
@@ -415,6 +454,43 @@ impl Studio {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn frost79_agent_review_seeks_an_appearance_edit_without_changing_sampling() -> Result<()> {
+        use mcfx::effect::stroke::refine::{RefineEdit, edit_refine};
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/pin79.mcfx.json"))?;
+        let mut exchange = Exchange::default();
+        let draft: Draft = serde_json::from_str(&exchange.copy(&app)?)?;
+        let original = app.snapshot.clone();
+        let history = app.undo.len();
+        let candidate = edit_refine(
+            &app.doc,
+            &["practice".into()],
+            &[RefineEdit::Scale { factor: 0.85 }],
+        )?;
+        let patch = draft.patch(&candidate)?;
+        assert_eq!(patch["format"], "mcfx-appearance-patch-v1");
+        exchange.input = patch.to_string();
+        exchange.inspect(&app)?;
+        let view = exchange.preview.as_ref().unwrap();
+        assert!(view.summary.contains("排布一致") && view.summary.contains("在场上界"));
+        assert_eq!(view.first_change, None);
+        let t = view.first_appearance.unwrap();
+        assert_ne!(app.effect.frame(t)?, view.effect.frame(t)?);
+        assert_eq!(app.undo.len(), history);
+        assert_eq!(app.snapshot, original);
+        app.jump(t);
+        exchange.accept(&mut app)?;
+        assert_eq!(app.doc, candidate);
+        assert_eq!(app.undo.len(), history + 1);
+        assert!(exchange.accept(&mut app).is_err());
+        app.history(true);
+        assert_eq!(app.snapshot, original);
+        app.history(false);
+        assert_eq!(app.doc, candidate);
+        Ok(())
+    }
 
     #[test]
     fn motion78_agent_patch_is_reviewed_and_reversible() -> Result<()> {

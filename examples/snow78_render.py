@@ -16,9 +16,9 @@ MOMENTS = {
 }
 
 
-def plan_check(plan, original, name):
+def plan_check(plan, original, name, moments=MOMENTS):
     keys = ("version", "views", "lighting", "length", "packs", "aim", "deployment")
-    shots = MOMENTS[name]
+    shots = moments[name]
     if (any(plan.get(k) != original.get(k) for k in keys)
             or plan["version"] != "1.21.8" or tuple(plan["views"]) != tuple(VIEWS)
             or plan["runs"] != 0 or original["runs"] != 1
@@ -44,15 +44,15 @@ def trace(raw, item, shots):
     return dict(run=plan["id"], alive=[s["alive"] for s in raw["samples"]])
 
 
-def compare(folder, groups, cameras):
+def compare(folder, groups, cameras, moments=MOMENTS):
     """Verify exact images independently. Never pair two different random lifetimes."""
     images, samples, seen, receipts = {}, {}, set(), {}
     for group in groups:
         name = group["name"]
-        shots = MOMENTS[name]
+        shots = moments[name]
         ids = [item["id"] for item in group["ids"]]
         plain, shade = folder/name, folder/"shader"/name
-        plan_check(read(shade/"plan.json"), read(plain/"plan.json"), name)
+        plan_check(read(shade/"plan.json"), read(plain/"plan.json"), name, moments)
         check_receipts(shade, ids, shots, exact_only=True)
         receipts[name] = digest(shade/"checkpoint.json")
         with ZipFile(shade/"profile.zip") as z:
@@ -82,5 +82,5 @@ def compare(folder, groups, cameras):
     h = sha256()
     for file, checksum in sorted(images.items()):
         h.update(f"{file}/{checksum}\n".encode())
-    return dict(renderer="complementary", shots=MOMENTS, images=len(images), sha256=h.hexdigest(),
+    return dict(renderer="complementary", shots=moments, images=len(images), sha256=h.hexdigest(),
                 samples=samples, receipts=receipts, exactRuns=len(seen))

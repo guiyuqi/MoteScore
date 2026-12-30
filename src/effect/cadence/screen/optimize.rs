@@ -441,7 +441,9 @@ fn frozen_phases(
             let phase = changes
                 .binary_search_by_key(&out, |c| c.output)
                 .ok()
-                .map_or(([0.; 3], None), |j| (changes[j].delta, changes[j].color));
+                .map_or(([0.; 3], None, None), |j| {
+                    (changes[j].delta, changes[j].color, Some(changes[j].arc))
+                });
             fixed
                 .entry(site.emitter.to_owned())
                 .or_default()

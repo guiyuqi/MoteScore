@@ -161,6 +161,35 @@ def frame_index(data, length):
     return ticks, times
 
 
+def delivery(fences):
+    """Allow old archives. Never interpolate a missing packet length from a mean."""
+    if not any("delivery" in f for f in fences):
+        return None
+    available = []
+    for f in fences:
+        sample = f.get("delivery")
+        if not isinstance(sample,dict) or type(sample.get("handlers")) is not int:
+            raise ValueError("逐刻投递收据缺失")
+        packets = f["packets"]
+        received = sample.get("bytes")
+        time = sample.get("spawnMs")
+        server = f.get("particleMs")
+        if (received is not None and (type(received) is not int or received < packets
+                or received > 2097155 * packets)
+                or time is not None and (sample["handlers"] != packets or not number(time) or time < 0)
+                or time is None and sample["handlers"] != 0
+                or server is not None and (not number(server) or server < 0)):
+            raise ValueError("投递字节或处理计时与收包不一致")
+        available.append((received,time,server))
+    def complete(values, fn):
+        return fn(values) if all(v is not None for v in values) else None
+    wire, spawn, emit = zip(*available)
+    return dict(bytes=complete(wire,sum), peakBytes=complete(wire,max),
+                missingTicks=wire.count(None), clientMs=rounded(complete(spawn,sum)),
+                clientPeakMs=rounded(complete(spawn,max)), serverMs=rounded(complete(emit,sum)),
+                serverPeakMs=rounded(complete(emit,max)))
+
+
 def diagnose(data, *, name=None, source="raw", view="unknown", trial=1):
     clocks = validate(data)
     fs, frames, diag = data["fences"], data["frames"], data.get("diagnostics", {})
@@ -242,7 +271,11 @@ def diagnose(data, *, name=None, source="raw", view="unknown", trial=1):
                         window=rows[max(0, i-WINDOW):i+WINDOW+1])
         incidents.append(incident)
     # Preserve one peak per category even when no alarm fires.
+    receipt = delivery(fs)
+    if receipt and receipt["missingTicks"]:
+        warnings.append("协议帧字节计数不全，未计算总量")
     return dict(id=name or data.get("deployment", {}).get("id", "effect"), source=source, view=view,
+                delivery=receipt,
                 trial=trial, runId=data["plan"]["id"], probe=bool(loop.times), ticks=len(fs),
                 packets=sum(f["packets"] for f in fs), maxHandleMs=maximum(r["handleMs"] for r in rows),
                 maxCallbackMs=maximum(r["callbackMs"] for r in rows),
@@ -284,7 +317,14 @@ def archive(path):
                             or raw.get("deployment", {}).get("sourceSha256") != pack["sha256"]
                             or plan.get("transport") and "transport" not in raw):
                         raise ValueError("实时负载、部署哈希或计时收据与计划不符")
-                    yield diagnose(raw, name=pack["id"], source=source, view=view, trial=n)
+                    run = diagnose(raw, name=pack["id"], source=source, view=view, trial=n)
+                    if plan.get("delivery"):
+                        metric = run["delivery"]
+                        if (not metric or metric != raw.get("delivery") or metric["missingTicks"]
+                                or metric["clientMs"] is None or metric["serverMs"] is None):
+                            raise ValueError("逐刻投递与汇总不一致")
+                        run["source"] += "/" + slot
+                    yield run
 
 
 def receipts(path):
@@ -348,7 +388,13 @@ tr:hover{background:#1f3449}strong{color:#ffd080}
               "完成到回调之间还包括系统调度和客户端处理。无法据此计算单向网络延迟、TCP 队列字节数或丢包率。"
               "排队列单独显示本刻从客户端回调到游戏线程的耗时。待处理标记包含新到的标记。"
               "事件循环列给出与该窗口重叠的心跳间隔峰值。电源反映采样时的供电状态。横线表示无数据。</p>",
-              "<h2>异常窗口</h2>"]
+              ]
+    if any(r.get("delivery") for r in data["runs"]):
+        result += ["<h2>原版粒子投递</h2><p>字节含 Minecraft 帧头，不含其他游戏消息和 TCP/IP 开销。生成计时覆盖游戏线程处理粒子包，含被游戏设置过滤的请求。</p>",
+                   table(("作品","字节","单刻字节峰值","漏测刻","服务端发射 ms","单刻峰值","客户端处理 ms","单刻峰值"),
+                         "".join(row([identity(r)]+[r["delivery"][k] for k in ("bytes","peakBytes","missingTicks","serverMs","serverPeakMs","clientMs","clientPeakMs")])
+                                 for r in data["runs"] if r.get("delivery")))]
+    result.append("<h2>异常窗口</h2>")
     for r in data["runs"]:
         for inc in r["incidents"]:
             result.append(f"<details open><summary>{txt(identity(r))} · 第 {inc['tick']} 刻 · {txt(inc['stage'])}</summary>")

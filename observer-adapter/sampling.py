@@ -218,6 +218,12 @@ def record(info, mode, shots, length, dest, *, treatment=None):
         if window is not None:
             data["saveWindow"] = window
         paired = treatment != "local" and clocktrace.join(lab.ROOT / "mcfx-clock.tsv", plan, data["fences"], data)
+        if transport and os.getenv("MCFX_DELIVERY") == "1":
+            from transport_report import delivery
+            receipt = delivery(data["fences"])
+            if not receipt or receipt["missingTicks"] or receipt["clientMs"] is None or receipt["serverMs"] is None:
+                raise RuntimeError("投递分析缺少分帧字节或双端计时，请确认使用更新的 Observer 和专用计时服")
+            data["delivery"] = receipt
         if treatment != "local" and os.getenv("MCFX_TIMING") == "1" and (not paired or any(f.get("queueMs",-1)<0 for f in data["fences"])):
             raise RuntimeError("缺少双端时钟，请用 --timing 启动独立服并更新 Observer 至 0.3.0")
         dest.mkdir(parents=True)
@@ -291,6 +297,8 @@ def create(args):
                     runs=runs, packs=packs, lighting=args.lighting or "studio", aim=args.aim)
         if os.getenv("MCFX_TRANSPORT") == "1" and runs:
             plan["transport"] = 1
+            if os.getenv("MCFX_DELIVERY") == "1":
+                plan["delivery"] = 1
         if shaders.active():
             plan["renderer"] = shaders.PROFILE
         policy = getattr(args, "deployment", None)
@@ -317,6 +325,10 @@ def run(args):
         return progress.summary()
     if progress.todo and plan.get("renderer", "") != (shaders.PROFILE if shaders.active() else ""):
         raise ValueError("续测必须沿用原批次的 MCFX_SHADER 配置，请切换专用客户端后重试")
+    if getattr(args,"resume",None) and plan.get("delivery"):
+        os.environ["MCFX_DELIVERY"] = os.environ["MCFX_TRANSPORT"] = "1"
+    if progress.todo and plan.get("runs") and bool(plan.get("delivery")) != (os.getenv("MCFX_DELIVERY") == "1"):
+        raise ValueError("续测必须沿用原批次的投递诊断配置")
     if progress.todo and plan.get("runs") and bool(plan.get("transport")) != (os.getenv("MCFX_TRANSPORT") == "1"):
         raise ValueError("续测必须沿用原批次的 MCFX_TRANSPORT 配置")
     for key, option in (("MCFX_TIMING", "timing"), ("MCFX_AVOID_SAVE", "avoid_save")):

@@ -114,7 +114,9 @@ impl Studio {
                     if ui.available_width() > 105.0 {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if self.pen_open() && !self.tools.load {
-                                if self.pen.motion_tracks() {
+                                if self.pen.appearance_tracks() {
+                                    ui.colored_label(MINT,if ui.available_width()>235.{"双击添加 · 拖菱形调时 · 右键删除"}else{"拖菱形调时"});
+                                } else if self.pen.motion_tracks() {
                                     ui.colored_label(MINT,if ui.available_width()>235.{"拖菱形改时间 · 滚轮翻看参与笔触"}else{"拖菱形改时间"});
                                 } else if self.pen.risk_tracks() {
                                     self.pen.risk_legend(ui);

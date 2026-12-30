@@ -86,7 +86,8 @@ def reference(pack, bands=None):
             assert len(paths) == 133 and all(len(v) == 3 for v in variants)
             order = [row[b] for b in bands if b is not None for row in variants]
         else:
-            order = re.findall(r"run function fxabyss:(frames/\d+)", tick)
+            from observer import dispatch_table
+            order = [key for _, _, key in dispatch_table.calls(lambda p: z.read(prefix + p), "fxabyss", 160)]
         for frame in order:
             for line in z.read(prefix + frame + ".mcfunction").decode().splitlines():
                 if not line.startswith("particle "):

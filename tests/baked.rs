@@ -131,6 +131,16 @@ fn invalid_or_unimplemented_inputs_fail() {
         assert!(compile(SAMPLE, ns).is_err());
     }
 }
+fn time_table(dir: &std::path::Path) -> String {
+    let mut table = fs::read_to_string(dir.join("tick.mcfunction")).unwrap();
+    if let Ok(routes) = fs::read_dir(dir.join("routes")) {
+        for child in routes {
+            table += &fs::read_to_string(child.unwrap().path()).unwrap();
+        }
+    }
+    table
+}
+
 #[test]
 fn golden_commands_and_reuse() {
     let temp = Temp::new("golden");
@@ -150,7 +160,7 @@ fn golden_commands_and_reuse() {
         body.lines().nth(2).unwrap(),
         "particle minecraft:dust{color:[1,0.55,0.15],scale:1.2} ~1.5 ~0 ~0 0.02 0.02 0.02 0 1 normal"
     );
-    let tick = fs::read_to_string(dir.join("tick.mcfunction")).unwrap();
+    let tick = time_table(&dir);
     assert!(tick.contains("matches 38 run function fxring:frames/10\n"));
     assert!(!tick.contains("matches 39 run"));
     compile(SAMPLE, "fxring")
@@ -356,7 +366,7 @@ fn group_orbit_reuses_local_frame_and_preserves_anchor() {
     }
     let temp = Temp::new("orbit_translation");
     a.write(&temp.0, false).unwrap();
-    let commands = fs::read_to_string(temp.0.join("data/fxwisp/function/tick.mcfunction")).unwrap();
+    let commands = time_table(&temp.0.join("data/fxwisp/function"));
     assert!(commands.contains("matches 25 positioned ~0 ~1.15 ~2.35 run function fxwisp:frames/0"));
 }
 
@@ -453,9 +463,7 @@ fn project_roundtrip_keeps_other_tools_and_detects_conflicts() {
         "{}"
     );
     assert!(
-        fs::read_to_string(dir.join("wisp/tick.mcfunction"))
-            .unwrap()
-            .contains("run function long_namespace:mcfx/wisp/frames/0")
+        time_table(&dir.join("wisp")).contains("run function long_namespace:mcfx/wisp/frames/0")
     );
     let mut bytes = WISP.to_vec();
     bytes.push(b'\n');

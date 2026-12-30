@@ -30,6 +30,13 @@ fn tools(write: bool) -> Vec<V> {
     let read = json!({"id":id});
     let mut defs = vec![
         definition(
+            "runtime_analyze",
+            "Compare vanilla dispatch, shared and per-viewer distance LOD at 1/4/8/16 concurrent pattern instances. Distances in blocks from the moving anchor. Counts are bounds. Does not run a server or edit the project.",
+            json!({"id":id,"distances":{"type":"array","items":{"type":"number","minimum":0,"maximum":4096},"minItems":1,"maxItems":32}}),
+            &["id"],
+            false,
+        ),
+        definition(
             "project_list",
             "List available pattern IDs, scene IDs, version and edit permission.",
             json!({}),
@@ -213,12 +220,18 @@ fn call(
             trials.gestures(&mut p, name, args)?
         }
         "motion_store" if write => trials.gestures(&mut p, name, args)?,
+        "appearance_read" | "appearance_compare" | "appearance_preview" => {
+            trials.appearance(&p, name, args)?
+        }
         "cadence_compare" => trials.compare(&p, args)?,
         "cadence_preview" => trials.preview(&p, args)?,
         "selection_read" | "viewport_capture" | "contour_analyze" | "contour_optimize"
         | "stroke_repair" | "candidate_compare" | "candidate_render" | "experiment_history"
         | "observer_review" | "observer_plan" => trials.workflow(&p, name, args)?,
-        "cadence_apply" | "cadence_undo" | "motion_apply" | "motion_undo" if write => {
+        "cadence_apply" | "cadence_undo" | "motion_apply" | "motion_undo" | "appearance_apply"
+        | "appearance_undo"
+            if write =>
+        {
             trials.commit(&mut p, name, args)?
         }
         "project_list" => {
@@ -282,6 +295,21 @@ fn call(
                 _ => bail!("unknown kind"),
             };
             serde_json::from_str(s)?
+        }
+        "runtime_analyze" => {
+            let bytes = p.read(id()?)?;
+            let policy = p
+                .read_policy(id()?)?
+                .as_deref()
+                .map(Policy::parse)
+                .transpose()?
+                .unwrap_or_default();
+            let distances = if let Some(input) = args.get("distances") {
+                serde_json::from_value::<Vec<f64>>(input.clone())?
+            } else {
+                mcfx::audience::DISTANCES.to_vec()
+            };
+            mcfx::audience::analyze(&bytes, &policy, &distances)?
         }
         "pattern_get" => {
             let bytes = p.read(id()?)?;

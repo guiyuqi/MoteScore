@@ -9,6 +9,7 @@ use mcfx::{
 };
 use serde_json::Value;
 mod allocation;
+mod audience;
 mod client_jvm;
 mod io;
 mod isolation;
@@ -39,6 +40,7 @@ pub(super) struct Controls {
     transport: transport::Viewer,
     pulse: pulse::Viewer,
     allocation: allocation::Viewer,
+    audience: audience::Panel,
     load: Option<Value>,
     pending_load: Option<std::sync::mpsc::Receiver<Result<Value>>>,
 }
@@ -60,6 +62,7 @@ impl Default for Controls {
             transport: transport::Viewer::default(),
             pulse: pulse::Viewer::default(),
             allocation: allocation::Viewer::default(),
+            audience: audience::Panel::default(),
             load: None,
             pending_load: None,
         }
@@ -85,6 +88,7 @@ impl Studio {
     }
     pub(super) fn refresh_output(&mut self) {
         self.perf.forecast = None;
+        self.perf.audience.reset();
         self.perf.load = None;
         self.perf.pending_load = None;
         let result = self.effect.set_output(&self.perf.policy, self.perf.band());
@@ -273,10 +277,11 @@ impl Studio {
         }
     }
     pub(super) fn budget_inspector(&mut self, ui: &mut Ui) {
-        let mut p = self.perf.policy.clone();
         if let Some(data) = self.effect.particles() {
             super::palette::breakdown(ui, data);
         }
+        ui.collapsing("多人投递与同步施放", |ui| self.audience_panel(ui));
+        let mut p = self.perf.policy.clone();
         ui.collapsing("加载成本与轻量导出", |ui| self.load_comparison(ui));
         ui.collapsing("Observer · 播放环境对照", |ui| {
             self.perf.isolation.show(ui)
@@ -342,6 +347,8 @@ impl Studio {
             }
         });
         if p.culling.enabled {
+            ui.checkbox(&mut p.per_viewer, "分别按每位观众的距离投递")
+                .on_hover_text("启用自动抽稀时生效。近景保留细节，远景只接收轮廓。原版服务器需要额外计算玩家选择器。");
             let c = &mut p.culling;
             ui.horizontal(|ui| {
                 ui.label("近");
@@ -359,7 +366,7 @@ impl Studio {
             })
             .response
             .on_hover_text(
-                "距实例运动原点最近的同维度玩家。超出最远范围或无人时不发射，时间继续。",
+                "按移动原点测距。逐人投递预览该玩家自身距离，共享分档预览最近的玩家。超出最远范围或无人时继续计时。",
             );
         }
         ui.separator();

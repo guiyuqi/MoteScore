@@ -138,6 +138,12 @@ def inspect(root, plan, name, timing):
     shots = plan["shots"] if phase == "exact" else []
     raw = read_run(folder, "exact" if shots else "live", plan["length"], shots,
                    bool(shots and pack.get("calibrate")))
+    if plan.get("delivery") and phase != "exact":
+        from transport_report import delivery
+        receipt = delivery(raw["fences"])
+        if (not receipt or receipt["missingTicks"] or receipt["serverMs"] is None
+                or receipt["clientMs"] is None or receipt != raw.get("delivery")):
+            raise ValueError("投递测量没有逐刻完整覆盖")
     if timing and any(f.get("queueMs", -1) < 0 or "serverMs" not in f for f in raw["fences"]):
         raise ValueError("双端计时不完整")
     camera = json.loads((folder / "camera.json").read_bytes())

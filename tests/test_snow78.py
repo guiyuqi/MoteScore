@@ -296,20 +296,20 @@ class WindStudy(unittest.TestCase):
         self.assertEqual(rows[0]["stalls"], [dict(t=143, stage="client")])
 
 
-@unittest.skipUnless(os.environ.get("MCFX_SNOW_STUDY"), "需要 0.78 的 Observer 原始存档")
-class Captures(unittest.TestCase):
+class ScreenArchiveChecks:
+    """Shared contracts for distinct, versioned captures of both renderers."""
     @classmethod
     def setUpClass(cls):
-        cls.root = Path(os.environ["MCFX_SNOW_STUDY"])
+        cls.root = Path(os.environ[cls.study])
         cls.gallery = cls.root / "gallery"
-        cls.data = report.read(cls.gallery / "report.json")
+        cls.data = cls.report.read(cls.gallery / "report.json")
         cls.groups = cls.data["groups"]
 
     def test_lifetime_forecast_and_fixed_sample_size_experiment(self):
         for group in self.groups:
             for item in group["ids"]:
                 key = item["id"]
-                commands = report.scheduled_particles(self.root / group["name"], item)
+                commands = self.report.scheduled_particles(self.root / group["name"], item)
                 life = self.data["schedules"][key]["lifetime"]
                 duration = len(item["packets"])
                 self.assertEqual(fixed_dust_interval(commands, duration),
@@ -319,31 +319,31 @@ class Captures(unittest.TestCase):
                 elif key == "ear78":
                     self.assertEqual(fixed_dust_interval(commands, duration, .92), (78, 91, 114, 82))
 
-    def test_archives_match_captures_packets_and_original_bamboo(self):
+    def test_archives_match_captures_packets_and_original(self):
         path = self.root / "schedules.json.gz"
-        self.assertEqual(self.data["schedulesSha256"], report.digest(path))
+        self.assertEqual(self.data["schedulesSha256"], self.report.digest(path))
         versions = json.loads(gzip.decompress(path.read_bytes()))
-        self.assertEqual(report.common.schedules(versions, report.SERIES), self.data["schedules"])
-        self.assertEqual(self.groups, report.read(self.root / "art.json"))
-        self.assertEqual(report.read(self.root / "repeats.json"), [])
+        self.assertEqual(self.report.common.schedules(versions, self.report.SERIES), self.data["schedules"])
+        self.assertEqual(self.groups, self.report.read(self.root / "art.json"))
+        self.assertEqual(self.report.read(self.root / "repeats.json"), [])
         commands, shots = {}, set()
-        for group, (tag, ids) in zip(self.groups, GROUPS, strict=True):
+        for group, (tag, ids) in zip(self.groups, self.groups_plan, strict=True):
             self.assertEqual(group["name"], tag)
-            self.assertEqual(group["shots"], report.SERIES.captures(tag))
+            self.assertEqual(group["shots"], self.report.SERIES.captures(tag))
             self.assertEqual(tuple(item["id"] for item in group["ids"]), ids)
             with ZipFile(self.root / tag / "profile.zip") as z:
                 plan = json.loads(z.read("plan.json"))
                 self.assertEqual(plan["shots"], group["shots"])
-                self.assertEqual(plan["length"], report.SERIES.length(tag) + 80)
+                self.assertEqual(plan["length"], self.report.SERIES.length(tag) + 80)
                 self.assertEqual(tuple(p["id"] for p in plan["packs"]), ids)
                 for slot, item, pack in zip("ABC", group["ids"], plan["packs"]):
                     key = item["id"]
-                    self.assertEqual(report.digest(report.pack_path(self.root / tag, key)), pack["sha256"])
+                    self.assertEqual(self.report.digest(self.report.pack_path(self.root / tag, key)), pack["sha256"])
                     counts = item["packets"]
                     self.assertEqual((max(counts), sum(counts), self.data["schedules"][key]["limit"]),
-                                     BUDGETS[key])
+                                     self.budgets[key])
                     self.assertFalse(any(counts[-80:]))
-                    commands[key] = report.scheduled_particles(self.root / tag, item)
+                    commands[key] = self.report.scheduled_particles(self.root / tag, item)
                     for view in VIEWS:
                         for mode in ("exact", "live-1"):
                             raw = json.loads(z.read(f"{slot}/{view}/{mode}/raw.json"))
@@ -360,7 +360,7 @@ class Captures(unittest.TestCase):
                             self.assertEqual(image.read_bytes(), z.read(f"{slot}/{view}/exact/{tick:04}.png"))
                             shots.add(image)
         self.assertEqual(len(shots), 924)
-        self.assertEqual(self.data["baseline"], report.baseline(self.root, self.groups[2], commands))
+        self.assertEqual(self.data["baseline"], self.report.baseline(self.root, self.groups[2], commands))
 
     def test_vanilla_shader_and_embedded_payload(self):
         html = (self.gallery / "index.html").read_text(encoding="utf-8")
@@ -370,20 +370,20 @@ class Captures(unittest.TestCase):
         seen = set()
         for mode, folder in (("vanilla", self.root), ("shader", self.root / "shader")):
             film = self.data["films"][mode]
-            meta = report.read(folder / "film.json")
-            self.assertEqual(film["traceSha256"], report.common.check_film(
+            meta = self.report.read(folder / "film.json")
+            self.assertEqual(film["traceSha256"], self.report.common.check_film(
                 meta, self.groups[0]["ids"][0], camera, seen))
             self.assertEqual(film["mp4Sha256"], meta["mp4Sha256"])
-            self.assertEqual(report.digest(self.gallery / film["file"]), film["mp4Sha256"])
+            self.assertEqual(self.report.digest(self.gallery / film["file"]), film["mp4Sha256"])
         self.assertEqual(len(seen), 20)
         self.assertEqual(len({f["traceSha256"] for f in self.data["films"].values()}), 1)
         self.assertEqual(len({f["mp4Sha256"] for f in self.data["films"].values()}), 2)
 
     def test_host_warnings_survive_the_playback_ledger(self):
         path = self.root / "server-clock/host.json"
-        ledger = report.read(Path(__file__).resolve().parents[1]/report.SERIES.ledger)
+        ledger = self.report.read(Path(__file__).resolve().parents[1]/self.report.SERIES.ledger)
         self.assertEqual(ledger["sourceSha256"]["server-clock/host.json"], sha256(path.read_bytes()).hexdigest())
-        samples = report.read(path)
+        samples = self.report.read(path)
         self.assertEqual(ledger["environmentSamples"], samples)
         self.assertEqual({s["stage"] for s in samples},
                          {"beforeShader", "beforeStills", "beforeVanilla", "beforeLive", "closed"})
@@ -394,9 +394,9 @@ class Captures(unittest.TestCase):
 
     def test_shaded_stills_are_independent_server_clock_runs(self):
         stills = self.data["shaderStills"]
-        self.assertEqual(stills["shots"],render.MOMENTS)
+        self.assertEqual(stills["shots"],self.report.MOMENTS)
         self.assertEqual((stills["exactRuns"],stills["images"]),(32,192))
-        records = report.read(self.root/"server-clock/runs.json")["records"]
+        records = self.report.read(self.root/"server-clock/runs.json")["records"]
         paths = []
         for group in self.groups:
             name = group["name"]
@@ -407,12 +407,12 @@ class Captures(unittest.TestCase):
                         plain = json.loads(a.read(p+"/camera.json"))
                         render.pen_camera(json.loads(z.read(p+"/camera.json")),plain,p)
                         raw = z.read(p+"/raw.json")
-                        r = render.trace(json.loads(raw),item,render.MOMENTS[name])
+                        r = render.trace(json.loads(raw),item,self.report.MOMENTS[name])
                         row = stills["samples"][item["id"]][view]
                         self.assertEqual(row,dict(r,rawSha256=sha256(raw).hexdigest()))
                         self.assertEqual(records[r["run"]]["mode"],"shader")
                         self.assertEqual(records[r["run"]]["rawSha256"],row["rawSha256"])
-                        for t in render.MOMENTS[name]:
+                        for t in self.report.MOMENTS[name]:
                             rel = f"shaded/{item['id']}/{view}/{t:04}.png"
                             data = (self.gallery/rel).read_bytes()
                             self.assertEqual(data,z.read(f"{p}/{t:04}.png"))
@@ -421,17 +421,17 @@ class Captures(unittest.TestCase):
         self.assertEqual(sha256("".join(sorted(paths)).encode()).hexdigest(),stills["sha256"])
 
     def test_all_realtime_alerts_have_their_original_window(self):
-        clock = report.read(self.root / "gaps.json")
-        runs = report.common.compact_runs(clock["runs"], report.SERIES)
+        clock = self.report.read(self.root / "gaps.json")
+        runs = self.report.common.compact_runs(clock["runs"], self.report.SERIES)
         self.assertEqual(self.data["runs"], runs)
         self.assertEqual(self.data["blocked"], clock["blocked"])
         self.assertEqual(self.data["repeated"], clock["repeated"])
         primary = [r for r in clock["runs"] if r["test"] == "profile"]
         self.assertEqual(len(primary), 32)
-        self.assertEqual(primary, report.read(self.root / "diagnosis.json"))
+        self.assertEqual(primary, self.report.read(self.root / "diagnosis.json"))
         def identity(r):
             return (r["group"], r.get("series", r.get("test")), r["id"], r["view"], r["trial"])
-        incidents = report.read(self.root / "incidents.json")
+        incidents = self.report.read(self.root / "incidents.json")
         self.assertEqual(incidents["liveRuns"], len(runs))
         expected = {identity(r): Counter([("receive", s["t"]) for s in r["stalls"]] +
                                          [("frame", f["t"]) for f in r["longFrames"]])
@@ -441,6 +441,14 @@ class Captures(unittest.TestCase):
             self.assertEqual(Counter((e["kind"],e["tick"]) for e in w["events"]), expected[identity(w)])
             with ZipFile(self.root / w["group"] / (w["test"]+".zip")) as z:
                 self.assertEqual(w["raw"], sha256(z.read(w["path"])).hexdigest())
+
+
+@unittest.skipUnless(os.environ.get("MCFX_SNOW_STUDY"), "需要 0.78 的 Observer 原始存档")
+class Captures(ScreenArchiveChecks, unittest.TestCase):
+    study = "MCFX_SNOW_STUDY"
+    report = report
+    groups_plan = GROUPS
+    budgets = BUDGETS
 
 
 if __name__ == "__main__":

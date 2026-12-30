@@ -27,7 +27,20 @@ struct Run {
     max_callback_ms: Option<f64>,
     max_loop_ms: Option<f64>,
     max_pending_markers: Option<usize>,
+    delivery: Option<Delivery>,
     incidents: Vec<Incident>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Delivery {
+    bytes: Option<u64>,
+    peak_bytes: Option<u64>,
+    missing_ticks: usize,
+    server_ms: Option<f64>,
+    client_ms: Option<f64>,
+    server_peak_ms: Option<f64>,
+    client_peak_ms: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -85,6 +98,16 @@ fn parse(bytes: &[u8]) -> Result<Report> {
                 && valid(&[Some(r.max_handle_ms), r.max_callback_ms, r.max_loop_ms]),
             "轮次数据无效"
         );
+        if let Some(d) = &r.delivery {
+            ensure!(
+                valid(&[d.server_ms, d.client_ms, d.server_peak_ms, d.client_peak_ms])
+                    && d.missing_ticks <= r.ticks
+                    && (d.missing_ticks > 0 && d.bytes.is_none() && d.peak_bytes.is_none()
+                        || d.missing_ticks == 0
+                            && d.bytes.zip(d.peak_bytes).is_some_and(|(n, p)| p <= n)),
+                "原版投递字段无效"
+            );
+        }
         for i in &r.incidents {
             ensure!(
                 i.tick < r.ticks
@@ -256,6 +279,23 @@ impl Viewer {
             _ => "未记录供电",
         };
         ui.small(format!("{} 刻 · {} 包 · {power}", r.ticks, r.packets));
+        if let Some(d) = &r.delivery {
+            if let Some((n, peak)) = d.bytes.zip(d.peak_bytes) {
+                ui.small(format!("粒子协议 {n} B  ·  单刻峰值 {peak} B"));
+            } else {
+                ui.colored_label(AMBER, format!("缺少 {} 刻字节计数", d.missing_ticks));
+            }
+            ui.small(format!(
+                "发射 / 处理合计  {} / {} ms",
+                ms(d.server_ms),
+                ms(d.client_ms)
+            ));
+            ui.small(format!(
+                "各自单刻峰值  {} / {} ms",
+                ms(d.server_peak_ms),
+                ms(d.client_peak_ms)
+            ));
+        }
         ui.small(format!(
             "最大间隔 ms   网络回调 {}   游戏线程 {:.2}",
             ms(r.max_callback_ms),

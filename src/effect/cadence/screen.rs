@@ -292,5 +292,7 @@ pub fn survival(fx: &crate::effect::Effect, scale: f64, age: u32) -> f64 {
 }
 
 mod measure;
+mod readback;
+pub use readback::{Fidelity, refine_cameras};
 mod optimize;
 pub(super) use optimize::refine;

@@ -4,6 +4,8 @@ use eframe::egui::{Key, Painter, PointerButton, Shape};
 use mcfx::effect::morph::{self, Net};
 
 mod links;
+mod refine;
+pub(super) use refine::BrushDrag;
 mod marks;
 mod wind;
 pub(super) use wind::WindDrag;
@@ -571,6 +573,9 @@ impl Studio {
     }
 
     pub(in crate::studio) fn pen_input(&mut self, ui: &Ui, r: &Response) {
+        if self.pen.appearance_tracks() {
+            return refine::input(self, ui, r);
+        }
         if self.pen.mode == Mode::Edit && self.pen.page == Page::Motion {
             return wind::input(self, ui, r);
         }
@@ -684,6 +689,9 @@ impl Studio {
             return;
         }
         let paint = ui.painter_at(r.rect);
+        if self.pen.appearance_tracks() {
+            return refine::paint(self, r, &paint);
+        }
         if self.pen.mode == Mode::Edit && self.pen.page == Page::Motion {
             return wind::paint(self, r, &paint);
         }

@@ -75,6 +75,7 @@ pub(in crate::effect) struct Plan {
 
 pub(in crate::effect) struct Change {
     pub output: usize,
+    pub arc: f64,
     source: usize,
     pub delta: Vec3,
     pub color: Option<Vec3>,
@@ -451,7 +452,7 @@ impl Effect {
                     .and_then(|p| p.get(site.emitter))
                     .and_then(|layer| layer.get(&(t, i)));
                 let (arc, mut delta) = layer.choose(t, slot, cell, site, map, center);
-                if let Some((exact, _)) = fixed {
+                if let Some((exact, _, _)) = fixed {
                     delta = *exact;
                 }
                 let position = add(center, delta);
@@ -476,7 +477,7 @@ impl Effect {
                         .all(|(v, d)| v.abs() <= 30_000_000. && (v - d).abs() <= 30_000_000.),
                     "时域采样位置超出世界坐标范围"
                 );
-                let color = if let Some((_, color)) = fixed {
+                let color = if let Some((_, color, _)) = fixed {
                     *color
                 } else if !pen.temporal.stable_color && !painted && !pen.style.colors.is_empty() {
                     let mut dust = site.dust;
@@ -487,6 +488,7 @@ impl Effect {
                 };
                 plan.rows[t as usize].push(Change {
                     output,
+                    arc: fixed.map_or(arc, |(_, _, s)| s.unwrap_or(pen.samples[i].s)),
                     source,
                     delta,
                     color,

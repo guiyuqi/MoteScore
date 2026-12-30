@@ -70,6 +70,7 @@ def main():
     parser.add_argument("--deployment", choices=("auto", "reload", "resident"),
                         help="profile 部署策略，逐包复用、每轮强制重载或多包常驻")
     parser.add_argument("--timing", action="store_true", help="启用双端时钟，需要从停服状态启动或已带探针")
+    parser.add_argument("--delivery", action="store_true", help="实测粒子协议字节、服务端发射与客户端逐刻生成耗时，自动启用双端时钟")
     parser.add_argument("--avoid-save", action="store_true", help="实时采样前避开即将发生的自动存档，最多等 30 秒，需要实验服计时探针")
     build_policy = parser.add_mutually_exclusive_group()
     build_policy.add_argument("--concurrent-builds", action="store_true", help="压力对照允许并发构建，覆盖 --timing 默认的独占采样")
@@ -148,6 +149,12 @@ def main():
         args.frame_ms = 16.67 if args.frame_ms is None else args.frame_ms
         if not (1 <= args.max_rounds <= 6 and 0 < args.retention <= 1 and 1 <= args.frame_ms <= 1000):
             parser.error("轮数应为 1 至 6，画面保留比例应在 (0,1]，帧间隔应为 1 至 1000 ms")
+    if args.delivery:
+        if action != "profile" or args.runs == 0:
+            parser.error("--delivery 需要带实时轮次的 profile")
+        os.environ["MCFX_TRANSPORT"] = "1"
+        os.environ["MCFX_DELIVERY"] = "1"
+        args.timing = True
     if args.avoid_save:
         if action != "profile":
             parser.error("--avoid-save 仅用于 profile")

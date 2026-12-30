@@ -57,6 +57,15 @@ class ExampleCache(unittest.TestCase):
                              "[MCP](../MCP.md) [影片](../observation/edge73/edge73-shader.mp4) "
                              "[实测](../observation/edge73/film.json)")
 
+    def test_portable_example_uses_the_same_mcp_manual_as_the_editor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "FROST79.md"
+            path.write_text("[MCP](../docs/MCP.md) [精修](../docs/REFINE.md) "
+                            "[画廊](../dist/studies/frost79/gallery/index.html)", encoding="utf-8")
+            self.assertEqual(workspace.windows_guide(path),
+                             "[MCP](../MCP.md) [精修](../docs/REFINE.md) "
+                             "[画廊](../observation/frost79/index.html)")
+
     def test_archive_requires_every_local_guide_reference(self):
         for with_frame in [False, True]:
             with ZipFile(io.BytesIO(), "w") as z:

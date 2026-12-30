@@ -1073,11 +1073,53 @@
       "properties":{"master":{"$ref":"#/$defs/id"},"from":{"enum":["left","right","base","tip"]},
         "to":{"enum":["left","right","base","tip"]},"flip":{"type":"boolean"},"smooth":{"type":"boolean"}}
     },
+    "strokeLook": {
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "size":{"type":"number","minimum":0.1,"maximum":4,"default":1},
+        "gain":{"type":"number","minimum":0,"maximum":4,"default":1},
+        "tint":{"$ref":"#/$defs/rgb","default":[1,1,1]},
+        "mix":{"$ref":"#/$defs/visionWeight","default":0},
+        "fade":{"$ref":"#/$defs/visionWeight","default":0}
+      }
+    },
+    "finishTick":{"type":"integer","minimum":0,"maximum":71999},
+    "finishRadius":{"type":"number","minimum":0.002,"maximum":1},
+    "strokeRefine":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "locked":{"type":"boolean","default":true},
+        "base":{"$ref":"#/$defs/strokeLook"},
+        "keys":{"type":"array","maxItems":128,"items":{
+          "type":"object","additionalProperties":false,"required":["tick","look"],
+          "properties":{"tick":{"$ref":"#/$defs/finishTick"},"look":{"$ref":"#/$defs/strokeLook"},"smooth":{"type":"boolean","default":false}}
+        }},
+        "marks":{"type":"array","maxItems":128,"items":{
+          "type":"object","additionalProperties":false,"required":["arc","radius","look"],
+          "properties":{
+            "arc":{"$ref":"#/$defs/visionWeight"},"radius":{"$ref":"#/$defs/finishRadius"},
+            "hardness":{"$ref":"#/$defs/visionWeight","default":0},"look":{"$ref":"#/$defs/strokeLook"}
+          }
+        }},
+        "sweep":{
+          "type":"object","additionalProperties":false,"required":["start","end","from","to","radius","look"],
+          "properties":{
+            "start":{"$ref":"#/$defs/finishTick"},"end":{"$ref":"#/$defs/finishTick"},
+            "from":{"$ref":"#/$defs/visionWeight"},"to":{"$ref":"#/$defs/visionWeight"},
+            "radius":{"$ref":"#/$defs/finishRadius"},"look":{"$ref":"#/$defs/strokeLook"}
+          }
+        },
+        "reference":{"$ref":"#/$defs/strokeRefine","required":["locked"],"properties":{"locked":{"const":false},"reference":false}}
+      },
+      "dependentSchemas":{"reference":{"properties":{"locked":{"const":true}}}}
+    },
     "emitter": {
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "source", "schedule", "output"],
+      "dependentSchemas":{"refine":{"properties":{"source":{"required":["kind"],"properties":{"kind":{"const":"ink_stroke"}}}}}},
       "properties": {
+        "refine":{"$ref":"#/$defs/strokeRefine"},
         "id": {"$ref": "#/$defs/id"},
         "label": {"type": "string"},
         "group": {"$ref": "#/$defs/id"},

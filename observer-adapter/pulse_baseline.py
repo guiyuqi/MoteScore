@@ -21,18 +21,10 @@ def schedule(path, expected, packets):
     """Expand frame ranges without sorting or deduplicating particle lines."""
     if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
         raise ValueError(f"{path.name} 与实测数据包哈希不同，需使用当时的 ZIP")
-    rows = [[] for _ in packets]
+    import dispatch_table
     with ZipFile(path) as z:
         ns = json.loads(z.read("mcfx-manifest.json"))["namespace"]
-        root = f"data/{ns}/function"
-        rule = re.compile(r"matches (\d+)(?:\.\.(\d+))? run function "
-                          + re.escape(ns) + r":frames/(\d+)$", re.MULTILINE)
-        for start, stop, frame in rule.findall(z.read(f"{root}/tick.mcfunction").decode()):
-            if not 0 <= int(start) <= int(stop or start) < len(packets):
-                raise ValueError("粒子帧调度越界")
-            lines = z.read(f"{root}/frames/{frame}.mcfunction").splitlines()
-            for tick in range(int(start), int(stop or start) + 1):
-                rows[tick].extend(line for line in lines if line.startswith(b"particle "))
+        rows = dispatch_table.schedule(z, ns, len(packets))
     if list(map(len, rows)) != packets:
         raise ValueError(f"{path.name} 发射行与实收包数不一致")
     return rows

@@ -85,17 +85,33 @@ impl Scene {
                 let t = clip.first + i;
                 let mut choice = String::new();
                 let origin = clip.origin(s, t);
+                let mut layers = Vec::new();
+                let mut views = Vec::new();
                 for (b, radius) in [
                     (Band::Near, c.near),
                     (Band::Middle, c.middle),
                     (Band::Far, c.max_distance),
                 ] {
-                    let points = clip.sample(s, t, &policy, b)?;
+                    let mut ids = Vec::new();
+                    let points = clip.sample_ids(
+                        s,
+                        t,
+                        &policy,
+                        b,
+                        policy.split_audience().then_some(&mut ids),
+                    )?;
+                    layers.push(ids);
+                    views.push((radius, points));
+                    if !policy.distance_enabled() {
+                        break;
+                    }
+                }
+                for (j, (radius, points)) in views.into_iter().enumerate() {
                     if points.is_empty() {
                         break;
                     }
                     let mut body = format!("scoreboard players set #sent {sent}.t 1\n");
-                    for site in &points {
+                    for (k, site) in points.iter().enumerate() {
                         ensure!(
                             site.position
                                 .iter()
@@ -103,7 +119,13 @@ impl Scene {
                                 .all(|(v, x)| (v + x).abs() <= 1_000_000.),
                             "场景坐标超出范围"
                         );
-                        body.push_str(&particle(site));
+                        optimized::append(
+                            &mut body,
+                            site,
+                            &policy,
+                            layers[j].get(k).copied().unwrap_or_default(),
+                            &layers,
+                        );
                     }
                     let id = frames.len();
                     let path = frames

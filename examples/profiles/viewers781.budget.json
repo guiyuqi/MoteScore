@@ -1,0 +1,13 @@
+{
+  "mode": "enforce",
+  "quality": "high",
+  "commands": 420,
+  "requested": 640,
+  "per_viewer": true,
+  "culling": {
+    "enabled": true,
+    "near": 12,
+    "middle": 20,
+    "max_distance": 24
+  }
+}
