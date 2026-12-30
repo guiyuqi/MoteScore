@@ -271,17 +271,6 @@ fn writing70_schedule_cadence_and_independent_tail() -> Result<()> {
 
 #[test]
 fn writing70_select_insert_delete_and_pan_without_ink() -> Result<()> {
-    fn double_click(r: &mut Session, p: Pos2) {
-        // Separate distinct double clicks from the ribbon / previous one.
-        // egui counts presses across widgets for a full triple-click window.
-        r.time += 0.65;
-        r.draw(vec![Event::PointerMoved(p)]);
-        for _ in 0..2 {
-            r.draw(vec![down(p, true)]);
-            r.draw(vec![down(p, false)]);
-        }
-        r.draw(vec![]);
-    }
     let mut r = write_session()?;
     let pts = trace(&mut r);
     let old = settings(&r, 0);
@@ -1373,5 +1362,231 @@ fn frost79_keys_have_their_own_lane_and_can_freeze_a_new_layout() -> Result<()> 
     assert_eq!(settings(&r, 0).write, write);
     key(&mut r, Key::Z, Modifiers::COMMAND);
     assert_eq!(r.app.snapshot, before);
+    Ok(())
+}
+
+fn double_click(r: &mut Session, p: Pos2) {
+    // Separate distinct double clicks from the ribbon / previous one.
+    // egui counts presses across widgets for a full triple-click window.
+    r.time += 0.65;
+    r.draw(vec![Event::PointerMoved(p)]);
+    for _ in 0..2 {
+        r.draw(vec![down(p, true)]);
+        r.draw(vec![down(p, false)]);
+    }
+    r.draw(vec![]);
+}
+
+fn color_session(id: &str) -> Result<Session> {
+    let mut r = motion41_session(flow::builtin_bytes(id)?)?;
+    r.click("书写笔外观");
+    r.click("精修色彩");
+    r.app.jump(104);
+    r.draw(vec![]);
+    Ok(r)
+}
+#[test]
+fn autumn80_move_add_stops_and_reopen_shared_ink() -> Result<()> {
+    let mut r = color_session("link80")?;
+    let start = r.app.snapshot.clone();
+    let original = mcfx::effect::Effect::parse(&start)?;
+    let stops = "/color_score/assets/0/grade/stops";
+    let a = at_arc(&r, 0.50);
+    let b = at_arc(&r, 0.76);
+    motion41_drag(&mut r, a, b, true);
+    assert_eq!(r.app.snapshot, start);
+    motion41_drag(&mut r, a, b, false);
+    let mid = r.app.doc.pointer(stops).unwrap()[1]["at"].as_f64().unwrap();
+    // The selected returning stroke maps screen arc 0.76 to material 0.24.
+    // Both opposite directions share the same movable gradient stop.
+    let reverse = r.app.doc["emitters"][r.app.selected]["refine"]["color"]["reverse"] == true;
+    let expected = if reverse { 0.24 } else { 0.76 };
+    assert!((mid - expected).abs() < 0.04, "{mid} {}", r.app.message);
+    assert!(!r.app.message.contains("已取消"));
+    let moved = r.app.snapshot.clone();
+    assert_eq!(
+        r.app.doc["emitters"],
+        serde_json::from_slice::<Value>(&start)?["emitters"]
+    );
+    let delta = original.sampling_delta(&r.app.effect)?;
+    assert!(delta.identical && delta.resized == 0 && delta.output_recolored > 0);
+    let p = at_arc(&r, 0.30);
+    drag(&mut r, &[p], Modifiers::SHIFT);
+    assert_eq!(
+        r.app.doc.pointer(stops).unwrap().as_array().unwrap().len(),
+        4
+    );
+    let saved = r.app.snapshot.clone();
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, moved);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, start);
+    let restored = motion41_session(&saved)?;
+    assert_eq!(restored.app.snapshot, saved);
+    Ok(())
+}
+#[test]
+fn autumn80_three_timing_lanes_are_independent_and_undoable() -> Result<()> {
+    let mut r = color_session("link80")?;
+    let start = r.app.snapshot.clone();
+    let mut docs = vec![start.clone()];
+    let h = (field(&r, "书写时间轴").height() - 22.) / 3.;
+    let local = format!("/emitters/{}/refine/color/grade/keys", r.app.selected);
+    for (i, path) in [
+        "/color_score/master/keys",
+        "/color_score/assets/0/grade/keys",
+        &local,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let y = 21. + (i as f32 + 0.5) * h;
+        let t = 26 + 46 * i as u32;
+        let p = motion78_at(&r, t, y);
+        let q = motion78_at(&r, t + 23, y);
+        double_click(&mut r, p);
+        let key_at = |r: &Session| r.app.doc.pointer(path).and_then(|k| k[0]["tick"].as_u64());
+        assert_eq!(key_at(&r), Some(t as u64), "{path}: {}", r.app.message);
+        let created = r.app.snapshot.clone();
+        motion41_drag(&mut r, p, q, true);
+        assert_eq!(r.app.snapshot, created);
+        motion41_drag(&mut r, p, q, false);
+        assert_eq!(key_at(&r), Some((t + 23) as u64));
+        docs.push(r.app.snapshot.clone());
+        key(&mut r, Key::Delete, Modifiers::default());
+        assert_eq!(key_at(&r), None);
+        key(&mut r, Key::Z, Modifiers::COMMAND);
+        assert_eq!(&r.app.snapshot, docs.last().unwrap());
+    }
+    for doc in docs[..3].iter().rev() {
+        key(&mut r, Key::Z, Modifiers::COMMAND);
+        key(&mut r, Key::Z, Modifiers::COMMAND);
+        assert_eq!(&r.app.snapshot, doc);
+    }
+    Ok(())
+}
+#[test]
+fn autumn80_scheme_and_local_copy_preserve_locked_budget() -> Result<()> {
+    let mut r = color_session("red80")?;
+    let start = r.app.snapshot.clone();
+    let original = mcfx::effect::Effect::parse(&start)?;
+    r.click("色彩色板");
+    r.click("配色霜蓝");
+    assert_eq!(r.app.doc["color_score"]["active"], "snow");
+    let cold = r.app.snapshot.clone();
+    let d = original.sampling_delta(&r.app.effect)?;
+    assert!(d.identical && d.resized == 0 && d.output_recolored > 1000);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, start);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, cold);
+    r.click("色彩关联");
+    r.click("当前笔转为独立副本");
+    assert_eq!(
+        r.app.doc["color_score"]["assets"].as_array().unwrap().len(),
+        4
+    );
+    let d = mcfx::effect::Effect::parse(&cold)?.sampling_delta(&r.app.effect)?;
+    assert!(d.identical && d.resized + d.recolored == 0);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, cold);
+    Ok(())
+}
+
+#[test]
+fn autumn80_library_refresh_rejects_stale_disk_and_undo_only_changes_the_work() -> Result<()> {
+    use mcfx::project::Project;
+    use std::{
+        fs,
+        time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    };
+    fn wait_button(r: &mut Session, label: &str) {
+        let key = egui::Id::new(("assembly", label));
+        let until = Instant::now() + Duration::from_secs(20);
+        loop {
+            r.ctx.data_mut(|d| d.remove::<Rect>(key));
+            r.draw(vec![]);
+            if r.ctx.data(|d| d.get_temp::<Rect>(key)).is_some() {
+                break;
+            }
+            assert!(Instant::now() < until, "{label} · {}", r.app.message);
+            std::thread::sleep(Duration::from_millis(18));
+        }
+    }
+    let root = std::env::temp_dir().join(format!(
+        "mcfx-shared-{}-{}",
+        std::process::id(),
+        SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
+    ));
+    fs::create_dir_all(root.join("src/game"))?;
+    fs::write(
+        root.join("src/game/pack.mcmeta"),
+        r#"{"pack":{"pack_format":81}}"#,
+    )?;
+    fs::write(
+        root.join("project.json"),
+        r#"{"minecraft_version":"1.21.8","id":"game","namespace":"game","datapack":"src/game"}"#,
+    )?;
+    let mut r = color_session("link80")?;
+    r.app.workspace.project = Some(Project::open(&root)?);
+    r.click("色彩工程库");
+    r.click("保存为工程外观");
+    let mut second = Project::open(&root)?;
+    let (mut look, first) = second.read_look("lantern")?;
+    let linked = r.app.snapshot.clone();
+    assert_eq!(
+        r.app.doc["color_score"]["assets"][0]["origin"]["revision"],
+        look.revision()?
+    );
+    r.click("预览刷新本作");
+    wait_button(&mut r, "应用到作品 · 可撤销");
+    look.asset.grade.tone.lightness = 0.17;
+    let changed = second.save_look(&look, Some(&first))?;
+    r.click("应用到作品 · 可撤销");
+    assert!(
+        r.app.message.contains("预览期间已更改"),
+        "{}",
+        r.app.message
+    );
+    assert_eq!(r.app.snapshot, linked);
+    r.click("重新读取");
+    r.click("预览刷新本作");
+    wait_button(&mut r, "应用到作品 · 可撤销");
+    r.click("应用到作品 · 可撤销");
+    assert_eq!(
+        r.app.doc["color_score"]["assets"][0]["origin"]["revision"],
+        look.revision()?
+    );
+    let delta = mcfx::effect::Effect::parse(&linked)?.sampling_delta(&r.app.effect)?;
+    assert!(delta.identical && delta.output_recolored > 0 && delta.output_resized == 0);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, linked);
+    assert_eq!(second.read_look("lantern")?.1, changed);
+    fs::remove_dir_all(root)?;
+    Ok(())
+}
+
+#[test]
+fn autumn80_flow_inspector_keeps_long_shared_timings_on_short_works() -> Result<()> {
+    let mut d: Value = serde_json::from_slice(flow::builtin_bytes("link80")?)?;
+    d["emitters"][0]["refine"]["color"]["delay"] = json!(-487);
+    d["color_score"]["assets"][0]["flow"] =
+        json!({"mode":"sequence","span":462.0,"hold":690,"step":289.0});
+    let mut r = motion41_session(&serde_json::to_vec(&d)?)?;
+    let saved = r.app.snapshot.clone();
+    r.click("书写笔外观");
+    r.click("精修色彩");
+    for name in [
+        "色彩流动",
+        "色彩关联",
+        "色彩色板",
+        "色彩工程库",
+        "色彩调色",
+        "色彩流动",
+    ] {
+        r.click(name);
+        r.draw(vec![]);
+        assert_eq!(saved, r.app.snapshot, "打开 {name} 不应改写时长或延迟");
+    }
     Ok(())
 }

@@ -22,8 +22,45 @@ pub(in crate::studio) struct Filter {
     pub mode: usize,
     pub child: bool,
     pub debug: bool,
+    pub background: Option<mcfx::color::Backdrop>,
+    pub grade: usize,
 }
 impl Filter {
+    pub(in crate::studio) fn paper(self) -> Color32 {
+        let Some(bg) = self.background else {
+            return Color32::from_rgb(5, 10, 20);
+        };
+        let [r, g, b] = bg.rgb().map(|c| (c * 255.).round() as u8);
+        Color32::from_rgb(r, g, b)
+    }
+    fn lab(c: Color32) -> [f64; 3] {
+        let [r, g, b, _] = c.to_srgba_unmultiplied();
+        mcfx::color::oklab([r, g, b].map(|v| f64::from(v) / 255.))
+    }
+    fn contrast(self, c: Color32) -> f64 {
+        mcfx::color::difference(Self::lab(c), Self::lab(self.paper()))
+    }
+    pub(in crate::studio) fn tint(self, src: Color32) -> Color32 {
+        match self.grade {
+            1 => {
+                let [v, _, _] = mcfx::color::srgb([Self::lab(src)[0], 0., 0.]);
+                let l = (v * 255.).round() as u8;
+                Color32::from_rgba_unmultiplied(l, l, l, src.a())
+            }
+            2 => {
+                let delta = self.contrast(src);
+                let [r, g, b] = if delta < 0.18 {
+                    [255, 70, 62]
+                } else if delta < 0.32 {
+                    [255, 185, 62]
+                } else {
+                    [31, 217, 213]
+                };
+                Color32::from_rgba_unmultiplied(r, g, b, src.a())
+            }
+            _ => src,
+        }
+    }
     pub(super) fn accepts(self, v: &Live) -> bool {
         (!self.child || v.tag.child)
             && match self.mode {
@@ -42,6 +79,7 @@ struct Stats {
     tiny: usize,
     hits: Vec<egui::Pos2>,
     shown: usize,
+    weak: usize,
 }
 impl Simulation {
     fn stats(&self, rect: Rect, camera: Camera, filter: Filter) -> Stats {
@@ -60,6 +98,9 @@ impl Simulation {
             }
             let cell = ((p.x / 4.).floor() as i32, (p.y / 4.).floor() as i32);
             out.shown += usize::from(filter.accepts(v));
+            if filter.grade == 2 && filter.accepts(v) && filter.contrast(v.tint) < 0.18 {
+                out.weak += 1;
+            }
             if v.age > 0 {
                 history.insert(cell);
                 out.after += 1;
@@ -87,6 +128,12 @@ impl Simulation {
             "屏内估计   显示 {}    当刻 {}    余辉 {}    当刻轮廓 {}",
             s.shown, s.now, s.after, s.outline
         );
+        if filter.grade == 2 {
+            caption += &format!(
+                "\n弱对比 {} / {}   红 < 0.18　橙 < 0.32　青 ≥ 0.32　按模拟粒子色与背景估计",
+                s.weak, s.shown
+            );
+        }
         if filter.debug {
             caption += &format!("    叠影 {}    细点 {}", s.hits.len(), s.tiny);
             let advice = if s.now == 0 {
@@ -140,6 +187,7 @@ mod tests {
                     mode,
                     child,
                     debug: true,
+                    ..Default::default()
                 },
             )
         };

@@ -17,6 +17,7 @@ pub(super) mod flex;
 pub use flex::{Bend, Bind, Flex, StrokePose};
 pub(super) mod motion;
 pub use motion::{Drive, ReleaseCue, StrokeMotion, TipSample, WindKind, WindZone};
+pub mod palette;
 mod path;
 pub mod refine;
 pub(super) use refine::FinishPass;

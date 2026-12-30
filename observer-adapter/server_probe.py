@@ -6,6 +6,26 @@ SAFETY = re.compile(r'^\[(\d+)ns\] Safepoint "([^"]+)".*?Total: (\d+) ns')
 GC = re.compile(r'^\[(\d+)ns\] GC\((\d+)\) Pause .*? ([\d.]+)ms$')
 
 
+STAGES = ("setup", "functions", "worlds", "connections", "players", "gui", "chunks", "finish")
+
+
+def tick_stages(row, tick_ns, cpu_ns):
+    """Local deltas only. Fail closed when a provider has changed the marker sequence."""
+    if len(row) != 15 or row[0] != 7:
+        raise ValueError("服务端阶段边界与 1.21.8 不符")
+    out = {}
+    for label, values in (("ms", [*row[1::2],tick_ns]), ("cpuMs", [*row[2::2],cpu_ns])):
+        if label == "cpuMs" and all(t == -1 for t in values):
+            continue
+        prev = 0
+        for section, cur in zip(STAGES, values, strict=True):
+            if cur < prev:
+                raise ValueError("分段计时倒退或缺失")
+            out.setdefault(section, {})[label] = (cur-prev)/1e6
+            prev = cur
+    return out
+
+
 def main_thread(write, end, main):
     """Thread counters cover the whole server tick, not just particle commands."""
     tick, funcs, particle, count, queued, _ = write

@@ -579,7 +579,15 @@ impl Simulation {
                 continue;
             }
             let uv = atlas.uv(tile, v.age, v.life);
-            mesh.add_rect_with_uv(dest, uv, if local { v.texture_tint } else { v.tint });
+            mesh.add_rect_with_uv(
+                dest,
+                uv,
+                filter.tint(if local && filter.grade == 0 {
+                    v.texture_tint
+                } else {
+                    v.tint
+                }),
+            );
         }
         ui.painter_at(rect).add(egui::Shape::mesh(mesh));
     }

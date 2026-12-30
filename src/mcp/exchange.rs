@@ -2,7 +2,10 @@
 //! outside cadence, motion or stroke finish fields, automatic writes or project authority.
 #[path = "motion_patch.rs"]
 mod motion_patch;
-use crate::{effect::cadence::Settings, quality::Policy};
+use crate::{
+    effect::{cadence::Settings, stroke::palette::GradePatch},
+    quality::Policy,
+};
 use anyhow::{Context, Result, ensure};
 use motion_patch::MotionPatch;
 use serde::{Deserialize, Serialize};
@@ -57,6 +60,8 @@ struct Patch {
     changes: Vec<Change>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     motion: Option<MotionPatch>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    grading: Option<GradePatch>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     appearance: BTreeMap<String, Value>,
 }
@@ -142,8 +147,11 @@ impl Draft {
             }
         }
         let motion = MotionPatch::diff(&original, edited)?;
+        let grading = GradePatch::diff(&original, edited)?;
         let patch = Patch {
-            format: if !appearance.is_empty() {
+            format: if grading.is_some() {
+                "mcfx-grading-patch-v1"
+            } else if !appearance.is_empty() {
                 "mcfx-appearance-patch-v1"
             } else if motion.is_some() {
                 "mcfx-motion-patch-v1"
@@ -152,6 +160,7 @@ impl Draft {
             }
             .into(),
             motion,
+            grading,
             appearance,
             id: original["id"].as_str().context("缺少作品 ID")?.into(),
             base: digest(&serde_json::to_vec(self)?),
@@ -175,7 +184,9 @@ impl Draft {
         )?;
         ensure!(
             patch.format
-                == if !patch.appearance.is_empty() {
+                == if patch.grading.is_some() {
+                    "mcfx-grading-patch-v1"
+                } else if !patch.appearance.is_empty() {
                     "mcfx-appearance-patch-v1"
                 } else if patch.motion.is_some() {
                     "mcfx-motion-patch-v1"
@@ -188,7 +199,8 @@ impl Draft {
         ensure!(
             patch.changes.len() <= LAYERS
                 && patch.appearance.len() <= LAYERS
-                && (patch.motion.is_some()
+                && (patch.grading.is_some()
+                    || patch.motion.is_some()
                     || !patch.changes.is_empty()
                     || !patch.appearance.is_empty()),
             "需要 1 至 {LAYERS} 个实际变更的图层"
@@ -231,6 +243,9 @@ impl Draft {
                 row["refine"] = finish;
             }
             ids.insert(id);
+        }
+        if let Some(grading) = patch.grading {
+            ids.extend(grading.apply(&mut doc)?);
         }
         if let Some(motion) = patch.motion {
             ids.extend(motion.apply(&mut doc)?);

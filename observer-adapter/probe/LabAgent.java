@@ -30,6 +30,35 @@ public final class LabAgent implements ClassFileTransformer {
                 MethodVisitor mv = super.visitMethod(flags,method,desc,signature,exceptions);
                 boolean server = owner.equals("net/minecraft/server/MinecraftServer");
                 boolean saving = server && method.equals("bD") && desc.equals("()V");
+                // Vanilla 1.21.8 tickChildren. Use the existing profiler section
+                // boundaries so we include *all* dimensions and all connections.
+                if (server && method.equals("c") && desc.equals(target) && Boolean.getBoolean("mcfx.phases")) {
+                    return new MethodVisitor(Opcodes.ASM9,mv) {
+                        void stage(int n) {
+                            super.visitIntInsn(Opcodes.BIPUSH,n);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC,"mcfx/lab/Trace","stage","(I)V",false);
+                        }
+                        @Override public void visitLdcInsn(Object constant) {
+                            if (constant instanceof String section) {
+                                int id = switch (section) {
+                                    case "commandFunctions" -> 1;
+                                    case "levels" -> 2;
+                                    case "connection" -> 3;
+                                    case "players" -> 4;
+                                    case "server gui refresh" -> 5;
+                                    case "send chunks" -> 6;
+                                    default -> 0;
+                                };
+                                if (id != 0) stage(id);
+                            }
+                            super.visitLdcInsn(constant);
+                        }
+                        @Override public void visitInsn(int op) {
+                            if (op == Opcodes.RETURN) stage(7);
+                            super.visitInsn(op);
+                        }
+                    };
+                }
                 // The top-level data pack function enclosing the lab marker has
                 // a distinct entry point from its nested sample.mcfunction.
                 boolean entry = owner.equals("amt") && method.equals("a") && desc.equals("(Lib;Lek;)V");

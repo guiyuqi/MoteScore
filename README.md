@@ -4,13 +4,31 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.79.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.80.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.79.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.80.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.80 · 共享外观与色彩编排
+
+首页打开「墨境 · 染秋」，定位到第 167 刻。点「外观 → 色彩 → 色板」切到「霜蓝」，同一枝枫叶会换上另一套颜色。切到「流动」，在视口内点一片叶子，看颜色什么时候传到叶尖。按 F6 可在同一刻、同一机位对照调色前后。
+
+「墨境 · 初红」只用一枝一叶。三个练习依次演示多笔联动、局部遮罩与颜色沿枝传播。「霜菊」从原作提取共享外观后，9,138 条粒子命令全部一致。循光版只改其中 3,830 条的颜色。Agent 能从同一原稿试六种调色方案，预览后再决定是否采用。
+
+四个机位共测了 36 轮，发射量全部与导出一致。「初红」侧面首测出现一次收包间隔超限和两个长帧，四轮换序复测没有重现。收包异常与客户端窗口交换在时间上重叠，根因待查。[查看播放证据](docs/playback-0800.json)
+
+另做了 24 轮独立调色复测。第 167 刻近景里，提亮候选在光影下的枝干对比度提高，在原版下却降低。可在[调色复测页](dist/studies/autumn80/gallery/grade/index.html)拖动分割线，并切换两次原稿核对。
+
+[调色操作](docs/COLOR.md) · [八件作品](examples/AUTUMN80.md) · [原版与光影画廊](dist/studies/autumn80/gallery/index.html) · [MCP 自动调色](docs/MCP.md) · [安装画廊](docs/DISTRIBUTION.md)
+
+## 0.79.1 · 外观评价与播放异常诊断
+
+同样的点位，在暗场和浅色背景上的清晰度可能相反。五个机位的分析增加背景对比、前景遮挡、亮点重叠和明度变化。「预算」里可以按事件查看前后各四刻的服务端、收包和客户端计时。原有 56 轮实时测试的八项告警全部保留。
+
+[诊断指南](docs/ANOMALY.md) · [旧档复核](docs/playback-0791.json)
 
 ## 0.79 · 粒子外观精修与采样锁定
 

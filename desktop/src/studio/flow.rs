@@ -106,6 +106,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "maple80",
+        "墨境 · 染秋",
+        include_bytes!("../../../examples/maple80.mcfx.json"),
+    ),
+    (
+        "red80",
+        "墨境 · 初红",
+        include_bytes!("../../../examples/red80.mcfx.json"),
+    ),
+    (
+        "link80",
+        "一色多笔",
+        include_bytes!("../../../examples/link80.mcfx.json"),
+    ),
+    (
+        "vein80",
+        "点染一叶",
+        include_bytes!("../../../examples/vein80.mcfx.json"),
+    ),
+    (
+        "relay80",
+        "逐枝入秋",
+        include_bytes!("../../../examples/relay80.mcfx.json"),
+    ),
+    (
+        "ju80_a",
+        "霜菊 · 原版",
+        include_bytes!("../../../examples/ju80_a.mcfx.json"),
+    ),
+    (
+        "ju80_b",
+        "霜菊 · 共享外观",
+        include_bytes!("../../../examples/ju80_b.mcfx.json"),
+    ),
+    (
+        "ju80_c",
+        "霜菊 · 循光",
+        include_bytes!("../../../examples/ju80_c.mcfx.json"),
+    ),
+    (
         "frost79",
         "墨境 · 霜菊",
         include_bytes!("../../../examples/frost79.mcfx.json"),

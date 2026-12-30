@@ -38,7 +38,7 @@ fn tools(write: bool) -> Vec<V> {
         ),
         definition(
             "project_list",
-            "List available pattern IDs, scene IDs, version and edit permission.",
+            "List available pattern IDs, scene IDs, shared_looks, version and edit permission.",
             json!({}),
             &[],
             false,
@@ -102,7 +102,7 @@ fn tools(write: bool) -> Vec<V> {
         definition(
             "schema_get",
             "Get JSON Schema before creating a document.",
-            json!({"kind":{"type":"string","enum":["pattern","gesture","scene","budget","battle","flight","skill","style","behavior","accord","melee","trial"]}}),
+            json!({"kind":{"type":"string","enum":["pattern","gesture","look","scene","budget","battle","flight","skill","style","behavior","accord","melee","trial"]}}),
             &["kind"],
             false,
         ),
@@ -235,7 +235,7 @@ fn call(
             trials.commit(&mut p, name, args)?
         }
         "project_list" => {
-            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"behaviors":p.behaviors,"stroke_motions":p.gestures,"writable":write})
+            json!({"label":p.label,"namespace":p.namespace,"minecraft_version":"1.21.8","patterns":p.effects,"scenes":p.scenes,"battles":p.battles,"flights":p.flights,"skills":p.skills,"trials":p.trials,"styles":p.styles,"behaviors":p.behaviors,"stroke_motions":p.gestures,"shared_looks":p.looks,"writable":write})
         }
         "particle_catalog" => {
             use mcfx::particle::{Kind, QUEUES, catalog};
@@ -280,6 +280,7 @@ fn call(
         }
         "schema_get" => {
             let s = match args["kind"].as_str() {
+                Some("look") => include_str!("../schema/look-v1.schema.json"),
                 Some("gesture") => include_str!("../schema/gesture-v1.schema.json"),
                 Some("behavior") => include_str!("../schema/behavior-v1.schema.json"),
                 Some("scene") => include_str!("../schema/scene-v1.schema.json"),
@@ -607,7 +608,7 @@ impl Session {
                 };
                 json!({"protocolVersion":protocol,"capabilities":{"tools":{"listChanged":false}},
                        "serverInfo":{"name":"mcfx-studio","version":env!("CARGO_PKG_VERSION")},
-                       "instructions":"Read project_list first. Use selection_read on a copied Studio draft, contour_optimize for bounded offline continuity trials or stroke_repair for a local rule, candidate_compare and candidate_render to inspect results, then cadence_preview before requesting approval. Observer evidence must be supplied separately. Proposal and undo tokens expire when this process closes. Reopen changed documents in Studio."})
+                       "instructions":"Read project_list first. Use selection_read on a copied Studio draft, contour_optimize for bounded offline continuity trials or stroke_repair for a local rule, candidate_compare and candidate_render to inspect results, then cadence_preview before requesting approval. For precise colour work use appearance_read, appearance_compare with mode=color, then appearance_preview. Treat review_tie and keep_original as no automatic choice. Observer evidence must be supplied separately. Proposal and undo tokens expire when this process closes. Reopen changed documents in Studio."})
             }
             _ if !self.ready => return Some(error(id, -32002, "Initialize the session first")),
             "tools/list" => json!({"tools":tools(self.write)}),

@@ -213,7 +213,7 @@ impl Baked {
             p
         }
     }
-    fn anchor(&self, t: u32, s: f64) -> Vec3 {
+    pub(super) fn anchor(&self, t: u32, s: f64) -> Vec3 {
         self.pose(self.path.at(s), s, t)
     }
     fn pin_nearest(&mut self, s: f64) {

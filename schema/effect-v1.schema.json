@@ -26,6 +26,7 @@
       "maximum": 2147483647,
       "default": 0
     },
+    "color_score": {"$ref":"#/$defs/colorScore"},
     "stroke_motions": {"type":"array","maxItems":64,"items":{"$ref":"#/$defs/strokeMotion"}},
     "parameters": {
       "type": "object",
@@ -1085,10 +1086,110 @@
     },
     "finishTick":{"type":"integer","minimum":0,"maximum":71999},
     "finishRadius":{"type":"number","minimum":0.002,"maximum":1},
+    "colorSwatch":{
+      "type":"object","additionalProperties":false,"required":["id", "rgb"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "rgb":{"$ref":"#/$defs/rgb"}
+      }
+    },
+    "colorScheme":{
+      "type":"object","additionalProperties":false,"required":["id", "label", "swatches"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "label":{"type":"string","minLength":1,"maxLength":64},
+        "swatches":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/colorSwatch"}}
+      }
+    },
+    "colorTone":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "hue":{"type":"number","minimum":-360,"maximum":360},
+        "saturation":{"type":"number","minimum":0,"maximum":3},
+        "lightness":{"type":"number","minimum":-1,"maximum":1},
+        "warmth":{"type":"number","minimum":-1,"maximum":1},
+        "mix":{"$ref":"#/$defs/visionWeight"}
+      }
+    },
+    "colorStop":{
+      "type":"object","additionalProperties":false,"required":["at", "color"],
+      "properties":{
+        "at":{"$ref":"#/$defs/visionWeight"},
+        "color":{"oneOf":[{"$ref":"#/$defs/id"},{"$ref":"#/$defs/rgb"}]}
+      }
+    },
+    "colorKey":{
+      "type":"object","additionalProperties":false,"required":["tick", "tone"],
+      "properties":{
+        "tick":{"$ref":"#/$defs/finishTick"},
+        "tone":{"$ref":"#/$defs/colorTone"},
+        "smooth":{"type":"boolean"}
+      }
+    },
+    "colorGrade":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "space":{"enum":["rgb","oklab"]},
+        "stops":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/colorStop"}},
+        "tone":{"$ref":"#/$defs/colorTone"},
+        "keys":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/colorKey"}}
+      }
+    },
+    "colorFlow":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "mode":{"enum":["sequence","branch","radial","ring","wave","arrival"]},
+        "start":{"$ref":"#/$defs/finishTick"},
+        "step":{"type":"number","minimum":0,"maximum":72000},
+        "span":{"type":"number","minimum":0,"maximum":72000},
+        "pace":{"type":"number","minimum":0.001,"maximum":72000},
+        "center":{"$ref":"#/$defs/vec3"},
+        "axis":{"$ref":"#/$defs/vec3"},
+        "angle":{"type":"number","minimum":-360,"maximum":360},
+        "clockwise":{"type":"boolean"},
+        "edge":{"type":"number","minimum":0,"maximum":72000},
+        "hold":{"type":"integer","minimum":0,"maximum":72000}
+      }
+    },
+    "sharedLook":{
+      "type":"object","additionalProperties":false,"required":["id", "label"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "label":{"type":"string","minLength":1,"maxLength":64},
+        "ink":{"$ref":"#/$defs/strokeRefine","properties":{"locked":{"const":true},"reference":false,"color":false}},
+        "grade":{"$ref":"#/$defs/colorGrade"},
+        "flow":{"$ref":"#/$defs/colorFlow"},
+        "origin":{"type":"object","additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/id"},"revision":{"type":"string","pattern":"^[0-9a-fA-F]{64}$"}},"required":["id","revision"]}
+      }
+    },
+    "colorScore":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "swatches":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/colorSwatch"}},
+        "schemes":{"type":"array","maxItems":16,"items":{"$ref":"#/$defs/colorScheme"}},
+        "active":{"anyOf":[{"$ref":"#/$defs/id"},{"const":""}]},
+        "assets":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/sharedLook"}},
+        "master":{"$ref":"#/$defs/colorGrade"}
+      }
+    },
+    "colorTrack":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "style":{"anyOf":[{"$ref":"#/$defs/id"},{"const":""}]},
+        "rank":{"type":"integer","minimum":0,"maximum":4095},
+        "delay":{"type":"integer","minimum":-72000,"maximum":72000},
+        "sweep_delay":{"type":"integer","minimum":-72000,"maximum":72000},
+        "reverse":{"type":"boolean"},
+        "amount":{"$ref":"#/$defs/visionWeight"},
+        "mask":{"type":"array","maxItems":64,"items":{"type":"array","maxItems":2,"items":{"$ref":"#/$defs/visionWeight"},"minItems":2}},
+        "grade":{"$ref":"#/$defs/colorGrade"}
+      }
+    },
     "strokeRefine":{
       "type":"object","additionalProperties":false,
       "properties":{
         "locked":{"type":"boolean","default":true},
+        "color":{"$ref":"#/$defs/colorTrack"},
         "base":{"$ref":"#/$defs/strokeLook"},
         "keys":{"type":"array","maxItems":128,"items":{
           "type":"object","additionalProperties":false,"required":["tick","look"],
@@ -1109,7 +1210,7 @@
             "radius":{"$ref":"#/$defs/finishRadius"},"look":{"$ref":"#/$defs/strokeLook"}
           }
         },
-        "reference":{"$ref":"#/$defs/strokeRefine","required":["locked"],"properties":{"locked":{"const":false},"reference":false}}
+        "reference":{"$ref":"#/$defs/strokeRefine","required":["locked"],"properties":{"locked":{"const":false},"reference":false,"color":false}}
       },
       "dependentSchemas":{"reference":{"properties":{"locked":{"const":true}}}}
     },

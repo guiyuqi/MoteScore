@@ -3,6 +3,7 @@
 use super::*;
 use egui::{RichText, Slider};
 use mcfx::effect::stroke::{Dab, Look, LookKey, Refine};
+mod colors;
 mod inspect;
 mod tracks;
 
@@ -12,6 +13,7 @@ pub(super) enum Tab {
     Base,
     Brush,
     Keys,
+    Colors,
     Check,
 }
 pub(super) struct Desk {
@@ -22,6 +24,7 @@ pub(super) struct Desk {
     pub(super) gesture: Option<pointer::BrushDrag>,
     timing: Option<tracks::Move>,
     check: inspect::Check,
+    colors: colors::Editor,
 }
 impl Default for Desk {
     fn default() -> Self {
@@ -43,6 +46,7 @@ impl Default for Desk {
             gesture: None,
             timing: None,
             check: Default::default(),
+            colors: Default::default(),
         }
     }
 }
@@ -126,11 +130,12 @@ fn budget(app: &Studio, ui: &mut Ui) {
 
 impl Desk {
     pub(super) fn dragging(&self) -> bool {
-        self.gesture.is_some() || self.timing.is_some()
+        self.gesture.is_some() || self.timing.is_some() || self.colors.dragging()
     }
     pub(super) fn reset_drag(&mut self) {
         self.gesture = None;
         self.timing = None;
+        self.colors.cancel();
     }
     pub(super) fn inspect(&mut self, app: &mut Studio, ui: &mut Ui, duration: u32) {
         let layer = &app.doc["emitters"][app.selected];
@@ -183,6 +188,7 @@ impl Desk {
                 (Tab::Base, "整笔"),
                 (Tab::Brush, "局部"),
                 (Tab::Keys, "动画"),
+                (Tab::Colors, "色彩"),
                 (Tab::Check, "对照"),
             ] {
                 if hit(
@@ -214,11 +220,21 @@ impl Desk {
                     r.keys.len()
                 ));
                 if active && button(ui, "移除本层精修") {
-                    app.doc["emitters"][app.selected]
-                        .as_object_mut()
-                        .unwrap()
-                        .remove("refine");
-                    app.finish_edit();
+                    if let Some(color) = r.color.take() {
+                        store(
+                            app,
+                            &Refine {
+                                color: Some(color),
+                                ..Default::default()
+                            },
+                        );
+                    } else {
+                        app.doc["emitters"][app.selected]
+                            .as_object_mut()
+                            .unwrap()
+                            .remove("refine");
+                        app.finish_edit();
+                    }
                     return;
                 }
             }
@@ -316,6 +332,7 @@ impl Desk {
                     ui.small("双击下方时间轴添加外观帧。首帧之前、末帧之后保持端点值。");
                 }
             }
+            Tab::Colors => self.colors.show(app, ui, duration),
             Tab::Check => self.check.show(app, ui),
         }
         if original != r {

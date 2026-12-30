@@ -1,0 +1,1347 @@
+{
+  "format": "mcfx-colour-a-b-a-v1",
+  "packs": [
+    "94041fc43998c2362cb114823726bac13b23e40218d9bf757efe4c55103c8018",
+    "2309784c79408c8163ce0c1c7ec7e7e1995f5fe7bcad24d3fc8a2e009bddd87d",
+    "94041fc43998c2362cb114823726bac13b23e40218d9bf757efe4c55103c8018"
+  ],
+  "shots": [
+    57,
+    95,
+    134,
+    167,
+    195,
+    232
+  ],
+  "views": [
+    "front",
+    "side",
+    "detail",
+    "top"
+  ],
+  "memory": 40,
+  "threshold": 32,
+  "original": "9daa6fcc6a633a8576776ecd603102ca67657977d6ddfb2baa2ea6b93ce9af7a",
+  "candidate": "991f422b8722688a3387d910b00e1e4ee026db943bc86a2084b791ec66340844",
+  "evaluation": {
+    "query": {
+      "mode": "color",
+      "id": "maple80",
+      "scope": "shared",
+      "style": "bark",
+      "background": "ink",
+      "intent": "contrast"
+    },
+    "source": "9daa6fcc6a633a8576776ecd603102ca67657977d6ddfb2baa2ea6b93ce9af7a",
+    "baseline": {
+      "weak_fraction": 0.0029356,
+      "effective_coverage": 0.436635,
+      "glare": 0.0,
+      "contrast": 0.4205827,
+      "occlusion": 0.0432473,
+      "flicker": 0.0021563,
+      "lightness": 0.5841432,
+      "available": 0.6613871,
+      "cost": 5.12885545,
+      "gap": 0.3378431701159674,
+      "longest_px": 468.88605001315386
+    },
+    "variants": [
+      {
+        "weak_fraction": 0.002824,
+        "effective_coverage": 0.4406159,
+        "glare": 0.0,
+        "contrast": 0.4342696,
+        "occlusion": 0.0432473,
+        "flicker": 0.0023456,
+        "lightness": 0.5983278,
+        "available": 0.6674241,
+        "cost": 5.12704986,
+        "gap": 0.3378431701159674,
+        "longest_px": 468.88605001315386,
+        "name": "contrast-subtle",
+        "delta": {
+          "hue": 0.0,
+          "lightness": 0.04047077021548195,
+          "mix": 1.0,
+          "saturation": 1.0,
+          "warmth": 0.0
+        },
+        "recolored": 2139,
+        "upper": 472,
+        "first": 75
+      },
+      {
+        "weak_fraction": 0.0025705,
+        "effective_coverage": 0.4450215,
+        "glare": 0.0,
+        "contrast": 0.4504663,
+        "occlusion": 0.0432473,
+        "flicker": 0.0026476,
+        "lightness": 0.615133,
+        "available": 0.6741048,
+        "cost": 5.12504545,
+        "gap": 0.3378431701159674,
+        "longest_px": 468.88605001315386,
+        "name": "contrast-separate",
+        "delta": {
+          "hue": 0.0,
+          "lightness": 0.09105923298483438,
+          "mix": 1.0,
+          "saturation": 1.0,
+          "warmth": 0.0
+        },
+        "recolored": 2140,
+        "upper": 472,
+        "first": 75
+      },
+      {
+        "weak_fraction": 0.0025641,
+        "effective_coverage": 0.4477486,
+        "glare": 0.0003559,
+        "contrast": 0.4611466,
+        "occlusion": 0.0432473,
+        "flicker": 0.0028763,
+        "lightness": 0.6262498,
+        "available": 0.6782401,
+        "cost": 5.12386256,
+        "gap": 0.3378431701159674,
+        "longest_px": 468.88605001315386,
+        "name": "contrast-bold",
+        "delta": {
+          "hue": 0.0,
+          "lightness": 0.1264711569233811,
+          "mix": 1.0,
+          "saturation": 1.0,
+          "warmth": 0.0
+        },
+        "recolored": 2140,
+        "upper": 472,
+        "first": 75
+      },
+      {
+        "weak_fraction": 0.0026044,
+        "effective_coverage": 0.4426686,
+        "glare": 0.0,
+        "contrast": 0.4412851,
+        "occlusion": 0.0432473,
+        "flicker": 0.002435,
+        "lightness": 0.6028866,
+        "available": 0.6705378,
+        "cost": 5.12609836,
+        "gap": 0.3378431701159674,
+        "longest_px": 468.88605001315386,
+        "name": "contrast-chroma",
+        "delta": {
+          "hue": 0.0,
+          "lightness": 0.056912020615521496,
+          "mix": 1.0,
+          "saturation": 1.2,
+          "warmth": 0.09
+        },
+        "recolored": 2140,
+        "upper": 472,
+        "first": 75
+      },
+      {
+        "weak_fraction": 0.0026044,
+        "effective_coverage": 0.4423715,
+        "glare": 1.38e-05,
+        "contrast": 0.440683,
+        "occlusion": 0.0432473,
+        "flicker": 0.0025115,
+        "lightness": 0.6081708,
+        "available": 0.670086,
+        "cost": 5.12624293,
+        "gap": 0.3378431701159674,
+        "longest_px": 468.88605001315386,
+        "name": "contrast-soft",
+        "delta": {
+          "hue": 0.0,
+          "lightness": 0.06702971316939198,
+          "mix": 1.0,
+          "saturation": 0.8,
+          "warmth": -0.09
+        },
+        "recolored": 2139,
+        "upper": 472,
+        "first": 75
+      },
+      {
+        "weak_fraction": 0.0040422,
+        "effective_coverage": 0.4292702,
+        "glare": 0.0,
+        "contrast": 0.397525,
+        "occlusion": 0.0432473,
+        "flicker": 0.0020631,
+        "lightness": 0.560592,
+        "available": 0.6502185,
+        "cost": 5.13232949,
+        "gap": 0.3378431701159674,
+        "longest_px": 468.88605001315386,
+        "name": "contrast-counter",
+        "delta": {
+          "hue": 0.0,
+          "lightness": -0.06702971316939198,
+          "mix": 1.0,
+          "saturation": 1.0,
+          "warmth": 0.0
+        },
+        "recolored": 2139,
+        "upper": 472,
+        "first": 75
+      }
+    ],
+    "guidance": "review_visual_gain",
+    "recommended": "contrast-bold"
+  },
+  "compared": 9138,
+  "recolored": 2140,
+  "first": 75,
+  "vanilla": {
+    "profile": "750d9faa83e633a67d0674dc7ebcc0ee3636e4a5f2eabe78ed629855db5aefd0",
+    "frames": [
+      {
+        "tick": 57,
+        "view": "front",
+        "pixels": 0,
+        "A": null,
+        "ASha": "620ff4f9fec836bf544b86f0a7a52cbdad50f0b0ac119645efa31fbbea750e24",
+        "B": null,
+        "BSha": "76a8404d9d5b0c1b00fbbf21c079b7785e29ae488a5c52683aa647138197e5b7",
+        "C": null,
+        "CSha": "c63aab71889cec3090ab62198a9baa51d7b72a569dc98cea3e0a035cfaf37502"
+      },
+      {
+        "tick": 95,
+        "view": "front",
+        "pixels": 203,
+        "A": {
+          "contrast": 0.0010206,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "ASha": "210db423ee52b1b6bcd83b4557fcae29d09c29c8fdd5e86e0e77f25fab281fa5",
+        "B": {
+          "contrast": 0.0010101,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "BSha": "a5ad03e8489d8a5b8c8f6023a845d0b904645931a66a922530977f46ac86a60b",
+        "C": {
+          "contrast": 0.00099262,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "CSha": "3a64fd0ee60e8cc0c6e51464e3989c4121a44234acafbaaf3b58eccb5224e46d"
+      },
+      {
+        "tick": 134,
+        "view": "front",
+        "pixels": 5641,
+        "A": {
+          "contrast": 0.02403094,
+          "visible": 432,
+          "density": 0.07658217,
+          "bright": 0
+        },
+        "ASha": "b64567d46122ba7709af35de7d24e75c09a2d1d85582b8d3b056e070e1616f2e",
+        "B": {
+          "contrast": 0.02819224,
+          "visible": 450,
+          "density": 0.07977309,
+          "bright": 0
+        },
+        "BSha": "a340c8c0af001a664e68041a34a3fd816d880a9685af90612852e8fafb24aa8f",
+        "C": {
+          "contrast": 0.02713442,
+          "visible": 497,
+          "density": 0.08810495,
+          "bright": 0
+        },
+        "CSha": "f33c6c8138f1b40497a956b573ee982c7f4dbea9590e35a9a3fc370bca633e2e"
+      },
+      {
+        "tick": 167,
+        "view": "front",
+        "pixels": 11686,
+        "A": {
+          "contrast": 0.03272933,
+          "visible": 1077,
+          "density": 0.09216156,
+          "bright": 0
+        },
+        "ASha": "0d6e80e3d54ca318dd7516737030a713e86386de9f18d3e23be94ef8129ccdd1",
+        "B": {
+          "contrast": 0.03661554,
+          "visible": 1052,
+          "density": 0.09002225,
+          "bright": 0
+        },
+        "BSha": "a748f7002fa06bbc27df54c601e8d786b10aff3f1501bf64e930a08ec5e5e2ab",
+        "C": {
+          "contrast": 0.03206369,
+          "visible": 1070,
+          "density": 0.09156255,
+          "bright": 0
+        },
+        "CSha": "db1cada31297276c9d541108f6e048b3a6fd02686dea2cae89708b4618676a37"
+      },
+      {
+        "tick": 195,
+        "view": "front",
+        "pixels": 12797,
+        "A": {
+          "contrast": 0.03406513,
+          "visible": 1215,
+          "density": 0.09494413,
+          "bright": 0
+        },
+        "ASha": "b62263bd08eafeee8b0e89cb34bcaf8b70b18f83630cb677d0a43be522088d5b",
+        "B": {
+          "contrast": 0.04047706,
+          "visible": 1279,
+          "density": 0.0999453,
+          "bright": 0
+        },
+        "BSha": "887310c9409aae84706b641a84e2292eaa764684bc76335e4dffea8fd91d6af3",
+        "C": {
+          "contrast": 0.03767857,
+          "visible": 1307,
+          "density": 0.10213331,
+          "bright": 0
+        },
+        "CSha": "59409d4ae562da67c6503534d9bdbc718e6cc66de50944f6ec847803767fc41f"
+      },
+      {
+        "tick": 232,
+        "view": "front",
+        "pixels": 11955,
+        "A": {
+          "contrast": 0.02816491,
+          "visible": 1064,
+          "density": 0.08900042,
+          "bright": 0
+        },
+        "ASha": "56071db806e5b7be088fe90ace64da97d4899a33a2160b57e062faf7cb990b25",
+        "B": {
+          "contrast": 0.02850293,
+          "visible": 917,
+          "density": 0.07670431,
+          "bright": 0
+        },
+        "BSha": "797f9c7a333a21584643656e19c3fa0dfc3f235e5a5e83d5eb0327dd90fd0b09",
+        "C": {
+          "contrast": 0.02580285,
+          "visible": 937,
+          "density": 0.07837725,
+          "bright": 0
+        },
+        "CSha": "9f7ca7a94836178996b32efdaaf0da5282d3e1001449eb8cf8e1e9240c46f81c"
+      },
+      {
+        "tick": 57,
+        "view": "side",
+        "pixels": 0,
+        "A": null,
+        "ASha": "07234c0d97ba9d680f42c7802e4ba9bf9e81d3c8d692f54b1233a9005eeb8816",
+        "B": null,
+        "BSha": "49eea28b106f8726639227a812692e8ed3da06180c753bd0258624d04185f1fc",
+        "C": null,
+        "CSha": "2e12e5d6452eb3bc9c177436b003a3275948b19ee18d9086638789947934ac43"
+      },
+      {
+        "tick": 95,
+        "view": "side",
+        "pixels": 81,
+        "A": {
+          "contrast": 0.00141906,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "ASha": "7edc7d558b2cba2f1ccf452e1ff4d68b840351aad17a0c700e5c5048e9350733",
+        "B": {
+          "contrast": 0.00141906,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "BSha": "03dd4742b0af457f918a674bd72022e2ef72a7669847e9d2c4735b2c90dc4258",
+        "C": {
+          "contrast": 0.00141906,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "CSha": "9bcfbe291c2edb91efec6408b50980d625b147e97ddbde9991db0d1ea4efc27a"
+      },
+      {
+        "tick": 134,
+        "view": "side",
+        "pixels": 983,
+        "A": {
+          "contrast": 0.01174186,
+          "visible": 23,
+          "density": 0.02339776,
+          "bright": 0
+        },
+        "ASha": "2493bb2361f916fb4387e1cff19154d887837755383bbd69e0e0c00d1af152e3",
+        "B": {
+          "contrast": 0.01158875,
+          "visible": 19,
+          "density": 0.01932859,
+          "bright": 0
+        },
+        "BSha": "ae2f20cd62e396dc176d376345483c08ed25b9de78cc1fd5749586681f8aeede",
+        "C": {
+          "contrast": 0.0136586,
+          "visible": 26,
+          "density": 0.02644964,
+          "bright": 0
+        },
+        "CSha": "8d9841af46ec428d852dc265322e715d0e712eb0926af1a1e64f913a10bc6d60"
+      },
+      {
+        "tick": 167,
+        "view": "side",
+        "pixels": 940,
+        "A": {
+          "contrast": 0.03859365,
+          "visible": 110,
+          "density": 0.11702128,
+          "bright": 0
+        },
+        "ASha": "76396a530284da6e8f533765e8366ebf309d725e7f526f2b2031dc1f5b130954",
+        "B": {
+          "contrast": 0.05220189,
+          "visible": 128,
+          "density": 0.13617021,
+          "bright": 0
+        },
+        "BSha": "b5ad2a5f091c962ac6e35119eef4acdce3001b4d094ddb423cb5c6f20f062496",
+        "C": {
+          "contrast": 0.04173248,
+          "visible": 113,
+          "density": 0.12021277,
+          "bright": 0
+        },
+        "CSha": "00561a65199029d7112843e6333b9838e096c512cf6657c76c30d6e8d0b0f61c"
+      },
+      {
+        "tick": 195,
+        "view": "side",
+        "pixels": 1836,
+        "A": {
+          "contrast": 0.03965665,
+          "visible": 221,
+          "density": 0.12037037,
+          "bright": 0
+        },
+        "ASha": "119ae0c2733246b4af13c549fb439e8e9481bfae736cdbd584652e56ae93bc03",
+        "B": {
+          "contrast": 0.03932396,
+          "visible": 188,
+          "density": 0.10239651,
+          "bright": 0
+        },
+        "BSha": "e3f3fc2b71cc14013c400b4392473fdb4627d2fd9ed6e8f0699a9604a8234f86",
+        "C": {
+          "contrast": 0.03615095,
+          "visible": 189,
+          "density": 0.10294118,
+          "bright": 0
+        },
+        "CSha": "8adcb789be759dc55f605c97490c7dc910aabd324a6e1bcd082230e4e25f4b3f"
+      },
+      {
+        "tick": 232,
+        "view": "side",
+        "pixels": 2766,
+        "A": {
+          "contrast": 0.02255251,
+          "visible": 209,
+          "density": 0.07556038,
+          "bright": 0
+        },
+        "ASha": "de41326928817762774c9149839a3573dd3739d91f7ebfc57ce73548d83c0b46",
+        "B": {
+          "contrast": 0.02494562,
+          "visible": 204,
+          "density": 0.07375271,
+          "bright": 0
+        },
+        "BSha": "ed72b59369db66a96c4eb9101f2ec0b69fbb70857f64b08cd9b4c060ac887d08",
+        "C": {
+          "contrast": 0.02393491,
+          "visible": 231,
+          "density": 0.0835141,
+          "bright": 0
+        },
+        "CSha": "0b6c7ebf6445cd66ea444d09489690abc03df4fa8e40b5aeb123ce414179517b"
+      },
+      {
+        "tick": 57,
+        "view": "detail",
+        "pixels": 0,
+        "A": null,
+        "ASha": "2136e871b71952f6569c962301dee1a71bcc1c20a7f451822ac7fefa03ed3cc4",
+        "B": null,
+        "BSha": "ec3482382cb159590cb70338d6b68d44b08dcf4b716a29b20e2624d341767357",
+        "C": null,
+        "CSha": "0d9eae73defe8fa663716960e8c504929f30696e70c2412bbcc67fe2fe66d2d7"
+      },
+      {
+        "tick": 95,
+        "view": "detail",
+        "pixels": 358,
+        "A": {
+          "contrast": 0.00336174,
+          "visible": 2,
+          "density": 0.00558659,
+          "bright": 0
+        },
+        "ASha": "6c7395738c11ccae1f19ad517c82af618632ff4a430968db43a901dfb7150750",
+        "B": {
+          "contrast": 0.00887682,
+          "visible": 7,
+          "density": 0.01955307,
+          "bright": 0
+        },
+        "BSha": "9b6824fbfcd37c6a3068b7c73f37e66120fde054bc8a7f1c3879bea0b9417ff1",
+        "C": {
+          "contrast": 0.00519901,
+          "visible": 5,
+          "density": 0.01396648,
+          "bright": 0
+        },
+        "CSha": "81938fa9ab810d20a447c70a9569b2b52cc6ff8e56ea518528ce84597df3d194"
+      },
+      {
+        "tick": 134,
+        "view": "detail",
+        "pixels": 8006,
+        "A": {
+          "contrast": 0.03215203,
+          "visible": 792,
+          "density": 0.09892581,
+          "bright": 0
+        },
+        "ASha": "ec990f7dcfea20159486793950bd5d7cc9cc509435d670e031f865a5198f0442",
+        "B": {
+          "contrast": 0.03634168,
+          "visible": 825,
+          "density": 0.10304771,
+          "bright": 0
+        },
+        "BSha": "e75057c31ac243b8e2bf58439670ecddf06d86c1d28de1ab3a1d034f1748bc06",
+        "C": {
+          "contrast": 0.02686251,
+          "visible": 645,
+          "density": 0.08056458,
+          "bright": 0
+        },
+        "CSha": "381f9a9d4c8e23046276fe49aa83e98747173be9b44a0ae1041e7dd46b47ac51"
+      },
+      {
+        "tick": 167,
+        "view": "detail",
+        "pixels": 15960,
+        "A": {
+          "contrast": 0.04277231,
+          "visible": 1902,
+          "density": 0.11917293,
+          "bright": 0
+        },
+        "ASha": "21023573b2eb76dbe5eb31282a7e6b8eedc9b88a47f1cb06b61d88d32cec098c",
+        "B": {
+          "contrast": 0.04033631,
+          "visible": 1610,
+          "density": 0.10087719,
+          "bright": 0
+        },
+        "BSha": "301f5877ed080da1def982e27fd51276b3ddfaa3396f9974ae87b801afe793e4",
+        "C": {
+          "contrast": 0.04262073,
+          "visible": 1905,
+          "density": 0.1193609,
+          "bright": 0
+        },
+        "CSha": "0a53a5a0cfa4759f5250cc8167222d2c7de19e5768930bc3f59ec1011d0697fa"
+      },
+      {
+        "tick": 195,
+        "view": "detail",
+        "pixels": 17768,
+        "A": {
+          "contrast": 0.04363631,
+          "visible": 2051,
+          "density": 0.11543224,
+          "bright": 0
+        },
+        "ASha": "af44405469943c38f2780b6c1fa5b1f6e791d8aa8c69e843f4f0323de3f3f205",
+        "B": {
+          "contrast": 0.05825355,
+          "visible": 2409,
+          "density": 0.13558082,
+          "bright": 0
+        },
+        "BSha": "297c2462a49f18aad4b3bc33187e23176031d6ecf1e6700b1808fd68119c27d3",
+        "C": {
+          "contrast": 0.04210299,
+          "visible": 1979,
+          "density": 0.11138001,
+          "bright": 0
+        },
+        "CSha": "0ff4a3697039b9b7de77ac657a3f74efe2251a3a47bc7294c95959f784f04eac"
+      },
+      {
+        "tick": 232,
+        "view": "detail",
+        "pixels": 17550,
+        "A": {
+          "contrast": 0.03119046,
+          "visible": 1560,
+          "density": 0.08888889,
+          "bright": 0
+        },
+        "ASha": "33c1cdde480c7206c277e2a985c5d88b33bf247aa473bcd1c84f805297d153ac",
+        "B": {
+          "contrast": 0.03602164,
+          "visible": 1655,
+          "density": 0.09430199,
+          "bright": 0
+        },
+        "BSha": "17102711ead3fa22f3e1375e9912c1d6f7b7dfbb15a5f6b30d9b3ff5ef4062f0",
+        "C": {
+          "contrast": 0.02925161,
+          "visible": 1513,
+          "density": 0.08621083,
+          "bright": 0
+        },
+        "CSha": "8ef0c5c911709b4ab1459c8ddb41d9ab0291293ef80c4269c1f26c3062582bad"
+      },
+      {
+        "tick": 57,
+        "view": "top",
+        "pixels": 0,
+        "A": null,
+        "ASha": "79c10ed0418f7a13511ab4942aac3b0480508552300474ec24c1605272f3d07e",
+        "B": null,
+        "BSha": "e996e9e3b0dbf601c1b88c72e17593e1851c840607ec5292d552d922abc049d9",
+        "C": null,
+        "CSha": "32e5657d85b92654d7fa4070ba24b95d4e9a8c359136e0c81f3beabf666b1e4a"
+      },
+      {
+        "tick": 95,
+        "view": "top",
+        "pixels": 0,
+        "A": null,
+        "ASha": "04ca5395e61d013c32983088de3ffdd42ce787ee845c58a412adbff5cf93ad85",
+        "B": null,
+        "BSha": "a43486a0ee7fdb446d8b0dc4aca32f4cbba705b3fc7ed3917cdf4d83bb1c3628",
+        "C": null,
+        "CSha": "2e02d86d2ddeb613d461b7aedea940e2bd244f06658c2f476863fec85767a88f"
+      },
+      {
+        "tick": 134,
+        "view": "top",
+        "pixels": 556,
+        "A": {
+          "contrast": 0.00751822,
+          "visible": 4,
+          "density": 0.00719424,
+          "bright": 0
+        },
+        "ASha": "9ba9071fed49e8d25e18de8b602bb9a1a6276956b3a4c73e892ecec71f358103",
+        "B": {
+          "contrast": 0.006774,
+          "visible": 3,
+          "density": 0.00539568,
+          "bright": 0
+        },
+        "BSha": "9b5236958e6c08d8d832e2edba221008c9f4929e423e9266da15ab9afc98709e",
+        "C": {
+          "contrast": 0.00746834,
+          "visible": 6,
+          "density": 0.01079137,
+          "bright": 0
+        },
+        "CSha": "8d4dcd16b9b1b05e61665d64e77382ed61079250d2e528ffe5e8660315eddabd"
+      },
+      {
+        "tick": 167,
+        "view": "top",
+        "pixels": 1204,
+        "A": {
+          "contrast": 0.0203213,
+          "visible": 61,
+          "density": 0.05066445,
+          "bright": 0
+        },
+        "ASha": "9032265ced7162d0e6cf3a77e940d0f70abc62e6770455046944f3b455ed7b99",
+        "B": {
+          "contrast": 0.02448719,
+          "visible": 66,
+          "density": 0.05481728,
+          "bright": 0
+        },
+        "BSha": "d66c71b9cad0133051896e910b273ce4cd0a28d6e448478a95a1b10aadb56dd8",
+        "C": {
+          "contrast": 0.017655,
+          "visible": 53,
+          "density": 0.04401993,
+          "bright": 0
+        },
+        "CSha": "b1a762959ad111dbd8da23b7b520c431d8d7d4e935bd3bf20d536f3df695e14d"
+      },
+      {
+        "tick": 195,
+        "view": "top",
+        "pixels": 1036,
+        "A": {
+          "contrast": 0.0326496,
+          "visible": 84,
+          "density": 0.08108108,
+          "bright": 0
+        },
+        "ASha": "d3648bb449c58660e6c69efe0a49465e94ad291023f5d9884835d18a893d3c38",
+        "B": {
+          "contrast": 0.03117314,
+          "visible": 72,
+          "density": 0.06949807,
+          "bright": 0
+        },
+        "BSha": "32982cdf4dbde0c794cbe162d2a6cb9bc8f07d3c724ddf97412cefb4e0956706",
+        "C": {
+          "contrast": 0.03328266,
+          "visible": 82,
+          "density": 0.07915058,
+          "bright": 0
+        },
+        "CSha": "8341af5f7cf03b2fc04ce87c9c896973098005e6620879a41dcf8c7024a4f745"
+      },
+      {
+        "tick": 232,
+        "view": "top",
+        "pixels": 1122,
+        "A": {
+          "contrast": 0.01867915,
+          "visible": 56,
+          "density": 0.04991087,
+          "bright": 0
+        },
+        "ASha": "577905bf689e490baba3bbd1d00ee77b6b46dfbf476722d6cf891c79e388b306",
+        "B": {
+          "contrast": 0.02100906,
+          "visible": 49,
+          "density": 0.04367201,
+          "bright": 0
+        },
+        "BSha": "e423bcb75a1e398f08535eebb2caedcd70a92b7d1ccc487e8b40c308d0dbfaa9",
+        "C": {
+          "contrast": 0.01845883,
+          "visible": 50,
+          "density": 0.04456328,
+          "bright": 0
+        },
+        "CSha": "9193de6095f6263249d27be63780a5790f65b29583172bbd8bc702028ee3d8fd"
+      }
+    ],
+    "count": 19,
+    "contrast": {
+      "above": 14,
+      "aboveSpread": 10,
+      "belowSpread": 3,
+      "baseline": 0.02446646,
+      "candidate": 0.02776582,
+      "medianChange": 0.00244007,
+      "medianSpread": 0.00183727
+    },
+    "density": {
+      "above": 7,
+      "aboveSpread": 5,
+      "belowSpread": 4,
+      "baseline": 0.06813681,
+      "candidate": 0.06867562,
+      "medianChange": -0.0018398,
+      "medianSpread": 0.00405223
+    }
+  },
+  "shader": {
+    "profile": "2840ffa7019a3a42e0e96ed82bca160e398c94cc6c545d3e38466f908f3ce483",
+    "frames": [
+      {
+        "tick": 57,
+        "view": "front",
+        "pixels": 0,
+        "A": null,
+        "ASha": "6005b37337ea815012418fa42486f0660c0b60015dbbf8e65678a192ed64d8d5",
+        "B": null,
+        "BSha": "148580104b8f375d635433442610f73d284933f48ca974bbba77357c04367fd8",
+        "C": null,
+        "CSha": "bd43e6184a9f06b6ea3d0090356d920de92734b950ca610c1a9f925bb74bb25f"
+      },
+      {
+        "tick": 95,
+        "view": "front",
+        "pixels": 203,
+        "A": {
+          "contrast": 0.00484674,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "ASha": "8048ff8e0a01ff72798de567f614a20297a9c4080a33da0f505bb2b910fe189d",
+        "B": {
+          "contrast": 0.00448556,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "BSha": "2aa1370d226c00987e7a836d023965b76128e9f4e62398018b23fe0bd8950194",
+        "C": {
+          "contrast": 0.00454039,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "CSha": "9a107083e4f4e74a2a451984baa2d935fa3444f52a14b7bdd83d401cec66dc17"
+      },
+      {
+        "tick": 134,
+        "view": "front",
+        "pixels": 5641,
+        "A": {
+          "contrast": 0.0435871,
+          "visible": 710,
+          "density": 0.12586421,
+          "bright": 0
+        },
+        "ASha": "d2d9ff8b54a6003d3fbc2434babf5876a3a674e2b5a44ff075dd85b5fe736474",
+        "B": {
+          "contrast": 0.04063338,
+          "visible": 592,
+          "density": 0.10494593,
+          "bright": 0
+        },
+        "BSha": "c1946723a70dbb3fccf2a30840b8efc80cf310b66b658bde7d52536c089c1025",
+        "C": {
+          "contrast": 0.04123692,
+          "visible": 675,
+          "density": 0.11965963,
+          "bright": 0
+        },
+        "CSha": "95043189fa9ad970637c7f821ec5015d9786c412a0665d11b2b5f1106cf83c37"
+      },
+      {
+        "tick": 167,
+        "view": "front",
+        "pixels": 11686,
+        "A": {
+          "contrast": 0.04604065,
+          "visible": 1546,
+          "density": 0.13229505,
+          "bright": 0
+        },
+        "ASha": "49dade71465bd03c83b168bee30c817d196e85d32de47d5810b24c57e9181a64",
+        "B": {
+          "contrast": 0.04984854,
+          "visible": 1510,
+          "density": 0.12921444,
+          "bright": 24
+        },
+        "BSha": "a257838856f65d1b5a840856995fbc8372f21972908bec9486dcc3046d759e87",
+        "C": {
+          "contrast": 0.04539188,
+          "visible": 1504,
+          "density": 0.12870101,
+          "bright": 0
+        },
+        "CSha": "8f54ea93a1431978bafc146a9dddfb3a1c2816d5c92ae9879c10ef4c559049d6"
+      },
+      {
+        "tick": 195,
+        "view": "front",
+        "pixels": 12797,
+        "A": {
+          "contrast": 0.04999546,
+          "visible": 1744,
+          "density": 0.13628194,
+          "bright": 0
+        },
+        "ASha": "b2ced7e13706b1eeaaaa5558bbaa87905b82b744f667dbe28819e7a4504e9e46",
+        "B": {
+          "contrast": 0.05885965,
+          "visible": 1755,
+          "density": 0.13714152,
+          "bright": 59
+        },
+        "BSha": "9a40c0fcbc0d2376f0140146f494c41b50b612387b184282ceff9b1da990cfe3",
+        "C": {
+          "contrast": 0.05251914,
+          "visible": 1807,
+          "density": 0.14120497,
+          "bright": 2
+        },
+        "CSha": "31f3dc92d15b2e21aa8b0c4e65f1ea0056be9f12375170f5de4b2ef3e1fdcdf0"
+      },
+      {
+        "tick": 232,
+        "view": "front",
+        "pixels": 11955,
+        "A": {
+          "contrast": 0.03566958,
+          "visible": 1247,
+          "density": 0.10430782,
+          "bright": 0
+        },
+        "ASha": "a318b35260bfa5f15bfa43316a9f4184934cc4725836ad4bf2d026b29d958c8a",
+        "B": {
+          "contrast": 0.04585291,
+          "visible": 1417,
+          "density": 0.11852781,
+          "bright": 13
+        },
+        "BSha": "da1d4d7231d3b7cba97ab63080ebaa10473e87f5cd905c386d1f712e67ef43cd",
+        "C": {
+          "contrast": 0.04054239,
+          "visible": 1450,
+          "density": 0.12128816,
+          "bright": 0
+        },
+        "CSha": "a3d515bcbac2dff181adaf45bc958976f9ec434af3d2184cd5de77246af32349"
+      },
+      {
+        "tick": 57,
+        "view": "side",
+        "pixels": 0,
+        "A": null,
+        "ASha": "74478f92fd2b58ece0621706d1967a0b0a2c83f654e54c8014919fb833e9916c",
+        "B": null,
+        "BSha": "39a367ef6669d12f5087e2f6d905a9c4719e0ae8f887941a056d0eb2816cbf32",
+        "C": null,
+        "CSha": "9e748d48a725726ebf38cdde6ff9b96216653e02999ad15c72a0e0a64a89dd1d"
+      },
+      {
+        "tick": 95,
+        "view": "side",
+        "pixels": 81,
+        "A": {
+          "contrast": 0.01511225,
+          "visible": 3,
+          "density": 0.03703704,
+          "bright": 0
+        },
+        "ASha": "916faaaec7aa4aa18122b72ce372e59cab65cc62564b8f81fcf88fe854c297b5",
+        "B": {
+          "contrast": 0.00729724,
+          "visible": 1,
+          "density": 0.01234568,
+          "bright": 0
+        },
+        "BSha": "d6715fe067fba03b98761352a7ab5afc778e5a0b9544cd9013c082ecdce8a5eb",
+        "C": {
+          "contrast": 0.00389532,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "CSha": "bac35416c8e5b6c5f1fc7564d277dbdf8adf0c440e5a4a6535deacfe19e81139"
+      },
+      {
+        "tick": 134,
+        "view": "side",
+        "pixels": 983,
+        "A": {
+          "contrast": 0.02094402,
+          "visible": 47,
+          "density": 0.04781282,
+          "bright": 0
+        },
+        "ASha": "c47bd3cc9091cbce9730aa24b64c209cf5fd09d1d06df9f66a9f92562a0e62c8",
+        "B": {
+          "contrast": 0.0222432,
+          "visible": 43,
+          "density": 0.04374364,
+          "bright": 0
+        },
+        "BSha": "7b6b48d8cd8f008377af8ce8d966a08338b993cab8e3fb15bbb15a7cd6f014a8",
+        "C": {
+          "contrast": 0.01961936,
+          "visible": 41,
+          "density": 0.04170905,
+          "bright": 0
+        },
+        "CSha": "5a39d0f27cb9a9b7e40b6f8d4747beabee0ae96e6b94d2856d6d9ab69ea76cd2"
+      },
+      {
+        "tick": 167,
+        "view": "side",
+        "pixels": 940,
+        "A": {
+          "contrast": 0.05078826,
+          "visible": 151,
+          "density": 0.1606383,
+          "bright": 0
+        },
+        "ASha": "e5b23fa327835fa16f52c8c98145f710bfcfa8928abbe659225426f2ae60c3db",
+        "B": {
+          "contrast": 0.06048409,
+          "visible": 172,
+          "density": 0.18297872,
+          "bright": 2
+        },
+        "BSha": "7087b3b1868f509113e23d550a382173f573b2044a17ac196567f0cfe9fc3227",
+        "C": {
+          "contrast": 0.06013998,
+          "visible": 187,
+          "density": 0.19893617,
+          "bright": 0
+        },
+        "CSha": "825b1d770daa28aad9470b8aa06720a18f9fb2938d8d4fb1bf66cab28ac2102e"
+      },
+      {
+        "tick": 195,
+        "view": "side",
+        "pixels": 1836,
+        "A": {
+          "contrast": 0.05312686,
+          "visible": 277,
+          "density": 0.15087146,
+          "bright": 0
+        },
+        "ASha": "07ff7741b14d4e3e5769c4bf87ca0ce948bdeb7d6a1434ca7d064995ffe00492",
+        "B": {
+          "contrast": 0.06266541,
+          "visible": 308,
+          "density": 0.16775599,
+          "bright": 0
+        },
+        "BSha": "61c99046c0c52765be2c00d23ee5401ace166f32ea6243f2df1e8cd46581dafe",
+        "C": {
+          "contrast": 0.05133149,
+          "visible": 274,
+          "density": 0.14923747,
+          "bright": 0
+        },
+        "CSha": "59726636574b5b70adfcf115695395896c8bc0d8628bf71e0cb448cbfa499ce4"
+      },
+      {
+        "tick": 232,
+        "view": "side",
+        "pixels": 2766,
+        "A": {
+          "contrast": 0.03158493,
+          "visible": 263,
+          "density": 0.09508315,
+          "bright": 0
+        },
+        "ASha": "4ea87b67bd6cc4daa87e30368bd668442dda8728ed464ba393c9ab29c2b3f6fe",
+        "B": {
+          "contrast": 0.0379913,
+          "visible": 286,
+          "density": 0.10339841,
+          "bright": 0
+        },
+        "BSha": "d5c8f6147ccb4d377a59d2698e8b81fb0b3e2ee8b346068a40a03ead54fddf93",
+        "C": {
+          "contrast": 0.03158195,
+          "visible": 241,
+          "density": 0.08712943,
+          "bright": 0
+        },
+        "CSha": "bcff46ab03396b0820103e6860f77fec60a15450f8ffbd25b29dad590ec13a20"
+      },
+      {
+        "tick": 57,
+        "view": "detail",
+        "pixels": 0,
+        "A": null,
+        "ASha": "c81c9811f6410c1108903c8e81fcc128ce151596dba22e6fc4eb0d999c442637",
+        "B": null,
+        "BSha": "f85d7a95c37fc4ee03c9bc328379ebd574a44506ab24ec64d3512b491d3f741a",
+        "C": null,
+        "CSha": "2cc1c80910de1326513de56ba7726384076424af8ba132f030d968c1e0e6ac20"
+      },
+      {
+        "tick": 95,
+        "view": "detail",
+        "pixels": 358,
+        "A": {
+          "contrast": 0.0050906,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "ASha": "401655803e0e6174ec562197ec00d0e345d13f715eb05bc16cb6a44b9f04032d",
+        "B": {
+          "contrast": 0.01619508,
+          "visible": 18,
+          "density": 0.05027933,
+          "bright": 0
+        },
+        "BSha": "b234fcd881527312bb0ba6b0b8702dcf83b61048e5a3207fb0dc4b31bd5df5d6",
+        "C": {
+          "contrast": 0.00842599,
+          "visible": 7,
+          "density": 0.01955307,
+          "bright": 0
+        },
+        "CSha": "e7d92f97370456d7a329dcd47895b424a183a04531d4a7de20e4300a91ac3821"
+      },
+      {
+        "tick": 134,
+        "view": "detail",
+        "pixels": 8006,
+        "A": {
+          "contrast": 0.05379608,
+          "visible": 1236,
+          "density": 0.15438421,
+          "bright": 0
+        },
+        "ASha": "7e531fd4ed4d03a74555d454f927d5a8014f600251fc8402f190fb582c22ebb2",
+        "B": {
+          "contrast": 0.05302269,
+          "visible": 1043,
+          "density": 0.13027729,
+          "bright": 1
+        },
+        "BSha": "39cdd17754cbe1483240e3eafe608ace59fa2887273cb83e9d2f34880322bc56",
+        "C": {
+          "contrast": 0.04423768,
+          "visible": 999,
+          "density": 0.12478141,
+          "bright": 1
+        },
+        "CSha": "c8346261c6bca397b0e41830136babedfa85bac02620cedf075d65f5db323069"
+      },
+      {
+        "tick": 167,
+        "view": "detail",
+        "pixels": 15960,
+        "A": {
+          "contrast": 0.06081571,
+          "visible": 2639,
+          "density": 0.16535088,
+          "bright": 1
+        },
+        "ASha": "1643d2e36b2f74ee92d9fa7d88091ad2959ba1d7c074ce3d059f8791a611d9ce",
+        "B": {
+          "contrast": 0.07000048,
+          "visible": 2790,
+          "density": 0.17481203,
+          "bright": 38
+        },
+        "BSha": "5f6f0fbaaa39e2fe99fea1520f4ccfbb23ccf9f8488ad47b7c22593188e9664d",
+        "C": {
+          "contrast": 0.05827347,
+          "visible": 2510,
+          "density": 0.15726817,
+          "bright": 0
+        },
+        "CSha": "3785a6a7753ce959ac8d4c4dfbedca7d1e1fc1cbe28f5669e34c1a2c4f23ddc2"
+      },
+      {
+        "tick": 195,
+        "view": "detail",
+        "pixels": 17768,
+        "A": {
+          "contrast": 0.05953167,
+          "visible": 2754,
+          "density": 0.15499775,
+          "bright": 22
+        },
+        "ASha": "629411cd19280f852a0c2cc2403e30283bf12257b7af2a532457f5d5384c679f",
+        "B": {
+          "contrast": 0.06835426,
+          "visible": 2783,
+          "density": 0.1566299,
+          "bright": 92
+        },
+        "BSha": "85670ceb83f5d2ca765df57160b293431dfff6004bbfee43be0f15601c48d8c8",
+        "C": {
+          "contrast": 0.0625923,
+          "visible": 2856,
+          "density": 0.16073841,
+          "bright": 2
+        },
+        "CSha": "a6393a17c69938de59a91a0033a60f210ceef7db765c4746831c14b4442c0e2c"
+      },
+      {
+        "tick": 232,
+        "view": "detail",
+        "pixels": 17550,
+        "A": {
+          "contrast": 0.04990558,
+          "visible": 2452,
+          "density": 0.1397151,
+          "bright": 0
+        },
+        "ASha": "b0a00a7ae719fc7c3dab061cb112801c723e6a696c7950f53acbe852b2c021ac",
+        "B": {
+          "contrast": 0.05663239,
+          "visible": 2421,
+          "density": 0.13794872,
+          "bright": 8
+        },
+        "BSha": "0bc2badd1a51c0319906b39ec5dbb933f11805ae5a347b353c50987d0cc72163",
+        "C": {
+          "contrast": 0.04816692,
+          "visible": 2361,
+          "density": 0.13452991,
+          "bright": 0
+        },
+        "CSha": "a592bb2118319498154f67fd3b98fd8318ccc4a90e5db43576ededd7298cfe25"
+      },
+      {
+        "tick": 57,
+        "view": "top",
+        "pixels": 0,
+        "A": null,
+        "ASha": "62f69e8a36cad259ee00988033a7d613039fdd9060ad6d565de4147024f73e3a",
+        "B": null,
+        "BSha": "b80b3089fd440d4cc7fb58f4444a9313a6abf76830cb20b0fdae0faf34c7d7e0",
+        "C": null,
+        "CSha": "5442cd20c8d53b075c784436145af3ea5ac698f191e564763c18f4d0c404f900"
+      },
+      {
+        "tick": 95,
+        "view": "top",
+        "pixels": 0,
+        "A": null,
+        "ASha": "405e284785486a69f5c3a99bc73c8b704caa2e49cd19beebd1c41da37a1cdf91",
+        "B": null,
+        "BSha": "1579faf518cadc3720e98567de8bb8c8037df2616fa005b24ab5e70366566d8d",
+        "C": null,
+        "CSha": "9f618785c0a84f3e7095f7650cbb04b09272d75c96da8b5a9e6a70971d33fe93"
+      },
+      {
+        "tick": 134,
+        "view": "top",
+        "pixels": 556,
+        "A": {
+          "contrast": 0.00730298,
+          "visible": 0,
+          "density": 0.0,
+          "bright": 0
+        },
+        "ASha": "e7816c4317b3a0ba0c180624364966cf3827b540dc5f7962ac4c1f571acc5475",
+        "B": {
+          "contrast": 0.0149608,
+          "visible": 15,
+          "density": 0.02697842,
+          "bright": 0
+        },
+        "BSha": "9b21d4854576ddb3bd2923b307f06293dc49d38aba19f0dcac4108a3a4a1da8f",
+        "C": {
+          "contrast": 0.00891322,
+          "visible": 4,
+          "density": 0.00719424,
+          "bright": 0
+        },
+        "CSha": "c2bbc587f29ddec15de4c0feb58d4a7577e9fc24232b619e352c1bd0a4fdad56"
+      },
+      {
+        "tick": 167,
+        "view": "top",
+        "pixels": 1204,
+        "A": {
+          "contrast": 0.02476177,
+          "visible": 87,
+          "density": 0.07225914,
+          "bright": 0
+        },
+        "ASha": "f7c714ed539c8c21c1a741f52e10d7e435422bb2f3d46bbad90925df7fc20cca",
+        "B": {
+          "contrast": 0.03114733,
+          "visible": 94,
+          "density": 0.07807309,
+          "bright": 0
+        },
+        "BSha": "94c0c4ada053fc215821dbd1e90fbae0594eff695f225f01137094fed7613fcc",
+        "C": {
+          "contrast": 0.02133571,
+          "visible": 69,
+          "density": 0.05730897,
+          "bright": 0
+        },
+        "CSha": "fc159e3640cb2d046203d2e74a8022526c0b5339bfa5a800b29b52f519882710"
+      },
+      {
+        "tick": 195,
+        "view": "top",
+        "pixels": 1036,
+        "A": {
+          "contrast": 0.0294941,
+          "visible": 84,
+          "density": 0.08108108,
+          "bright": 0
+        },
+        "ASha": "4474d9d9776f9857d1f6c413eb104eabf853de03ce96f8ee296410ebd2e38bfc",
+        "B": {
+          "contrast": 0.04019063,
+          "visible": 108,
+          "density": 0.1042471,
+          "bright": 1
+        },
+        "BSha": "898263ff058c60cbd4a7a12bb62430919cf01ce838bfd8daafac2d6d5938bf50",
+        "C": {
+          "contrast": 0.03354537,
+          "visible": 88,
+          "density": 0.08494208,
+          "bright": 0
+        },
+        "CSha": "e916b746150581fce12398ef6a13cdf602adfa52c55ce2bfdc411a9b23543a92"
+      },
+      {
+        "tick": 232,
+        "view": "top",
+        "pixels": 1122,
+        "A": {
+          "contrast": 0.02137046,
+          "visible": 67,
+          "density": 0.0597148,
+          "bright": 0
+        },
+        "ASha": "65d3d2bdbc38ce46bfbe06236487d4e8e960f70baab309fcd354893167084e6d",
+        "B": {
+          "contrast": 0.02556376,
+          "visible": 73,
+          "density": 0.06506239,
+          "bright": 0
+        },
+        "BSha": "07747854f94ca75b6ec0f9e9e1ce36873be67a46431cf5ec03b5e6cdb434a5c7",
+        "C": {
+          "contrast": 0.02540748,
+          "visible": 84,
+          "density": 0.07486631,
+          "bright": 0
+        },
+        "CSha": "a58118e18572c933688cee7c8b825b6eec1dc5763f27b9ac0710d22fd1f94269"
+      }
+    ],
+    "count": 19,
+    "contrast": {
+      "above": 16,
+      "aboveSpread": 13,
+      "belowSpread": 0,
+      "baseline": 0.03488057,
+      "candidate": 0.04033835,
+      "medianChange": 0.0068527,
+      "medianSpread": 0.00254224
+    },
+    "density": {
+      "above": 10,
+      "aboveSpread": 6,
+      "belowSpread": 1,
+      "baseline": 0.09544061,
+      "candidate": 0.10128213,
+      "medianChange": 0.00082621,
+      "medianSpread": 0.00719424
+    }
+  }
+}

@@ -1,6 +1,61 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.79.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.80.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.80 试六种颜色，保留原稿
+
+在 Studio 里操作时，展开「书写笔 → 外观 → Agent 协作 → MCP 自动调色」。选本笔、共享或全作，选意图和参考背景，点「复制自动调色请求」。这会把完整草稿及相应的 `tools/call` 参数放入剪贴板。只交给可信任的 Agent。可以这样委托。
+
+> 请按我复制的参数试色。告诉我改善最大的机位和有退步的机位，列出导出改色数与在场上界。只有推荐明确、点位和粒径一致时，才用 appearance_preview 返回 studio_patch 让我在 Studio 预览。不要写盘。
+
+回到同一窗口，在「Agent 协作」粘贴补丁，点「预览候选」，展开参数变更，检查调色作用到了哪些笔触。自动调色会锁住复制时指定的范围，即使共享与全作碰巧影响同样几笔，也不能相互替换。组合编辑请改用「复制本次草稿」重新委托。继续编辑或重新复制草稿后，旧补丁会失效。
+
+用随附工程做一次局部自动调色。以下 JSON 是同一个 MCP 会话的 `tools/call` 参数。先读「染秋」的高枫叶缘，顺便查工程库中同名外观。`project_list` 的 `shared_looks` 返回库 ID，`schema_get` 的 `kind` 选 `look` 可取独立格式。`library.uses` 只列确实带有来源记录的作品，同名的独立外观不计入引用。
+
+```json
+{"name":"appearance_read","arguments":{"id":"maple80","emitters":["north"],"library":"leaf","background":"grove"}}
+```
+
+把 `revision` 替换成上一步的作品修订号。`mode` 选 `color`，省略 `variants` 时自动试六种方案。`intent` 选 `contrast` 改善对比、`warm` 偏暖、`cool` 偏冷或 `muted` 降低饱和度。背景可选 `ink` 暗场、`paper` 浅色、`grove` 林地。建议以实际使用环境为准。
+
+```json
+{"name":"appearance_compare","arguments":{"id":"maple80","revision":"作品修订号","emitters":["north"],"mode":"color","background":"grove","intent":"warm","limits":{"upper":488}}}
+```
+
+检查 `guidance`、`recommended` 和各候选的 `sampling`。自动试色只改选中笔触的本笔色调及调色帧，保留色标、遮罩、传播、扫光与工程库。采样与粒径必须不变。实际写出的 RGB 有变化，且同时满足锁点、可见和预算条件，才会进入排序。`rankable` 表示可以排序，`eligible` 表示来源和预算允许后续采纳。`keep_original` 和 `review_tie` 均不推荐改色，后者的 `tied_names` 列出同分方案。`cost_change` 小于零表示预估改善，偏暖等意图控制候选范围，不代表艺术优劣。
+
+在同一会话选一个返回的 `proposal` 替换占位文字，按第 167 刻预览。即使有推荐，也先在 Studio 和游戏中查看。
+
+```json
+{"name":"appearance_preview","arguments":{"proposal":"选中的令牌","tick":167,"include_document":true}}
+```
+
+如果已知道想要的调色幅度，提供 `variants` 并移除 `intent`。`balance` 对基础色调和每个调色帧叠加色相、明度、冷暖，乘以饱和度和混合量。`grade` 替换本笔调色，`track` 替换整条颜色配置，包含关联 ID、时差和遮罩。替换前先读原值。
+
+```json
+{"name":"appearance_compare","arguments":{"id":"maple80","emitters":["east"],"mode":"color","background":"ink","limits":{"upper":488},"variants":[
+  {"name":"暖一点","edits":[{"op":"balance","delta":{"warmth":0.16,"saturation":1.04}}]},
+  {"name":"收暗","edits":[{"op":"balance","delta":{"lightness":-0.045,"saturation":0.94}}]}
+]}}
+```
+
+批量调色可以省去逐笔替换。仅在自动试色时，把 `scope` 从默认的 `local` 设为 `shared`，同时指定 `style`（例如 `leaf`），即可统一调整作品里所有引用该外观的笔触。`scope` 设为 `master` 时调整全作。两种范围都要省略 `emitters` 和 `variants`，不写入工程库。受影响的笔触必须全部可见、锁定采样且至多 16 笔。预览列出 `appearance_review.affected`、`review_colors`，Studio 草稿以 `mcfx-grading-patch-v1` 返回调色层。
+
+```json
+{"name":"appearance_compare","arguments":{"id":"maple80","mode":"color","scope":"shared","style":"leaf","intent":"cool","background":"ink","limits":{"upper":488}}}
+```
+
+`sampling.recolored` 和 `resized` 统计内部差异，`output_recolored`、`output_resized` 和 `first_output_appearance` 统计导出格式实际可辨的差异。颜色分数为离线估计。原版和光影的配对画面、局部背景和实测在场峰值需另查。试算和预览都不写盘，采纳、撤销和草稿流程见下节。
+
+### 查看平均分之外的变化
+
+每个有效的颜色候选在 `trials` 和预览的 `appearance_review` 中都带有 `view_review`。`views` 逐机位列出相对原稿的对比、弱对比占比、亮点重叠、亮度变化和有效覆盖变化。正数表示变大。`higher_cost` 列出综合评分代价上升的机位，`missing` 列出无法比较的机位。单机位的最长断口也只取这个机位。全作排序采用跨机位最大断口，和单机位代价的平均值可能有差异。
+
+将上面共享请求里的 `style` 换成 `bark`，`intent` 设为 `contrast`，`background` 设为 `ink`，即可复现[「染秋」枝干复测](../examples/AUTUMN80.md#枝干提亮实机复测)。对应的那一个候选附带 `observer_reference`。只有保存过的同一份原始文件、无额外预算、相同调色条件和相同文档改动才能匹配。修改作品、传入草稿或换一轮候选后，未匹配的项不带这份参考。不要按作品名沿用统计。
+
+`observer_reference.vanilla` 和 `.shader` 各自返回能比较的组数、固定区域色差、可辨像素占比和 `contrast_drops_beyond_repeat`。最后一项列出降幅超过两次原稿差值的机位和刻。先检查这些位置，再决定是否交给用户预览。对比度估计与实测定格的取样不同，两者不能直接相减。定格复测不用于推断播放时延。
+
+[调色操作](COLOR.md) · [外观评分和播放异常](ANOMALY.md)
 
 ## 0.79 让 Agent 试笔
 
@@ -16,7 +71,7 @@ MCFX 0.79.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 
 不提供 `variants` 时，服务分别试验原始颗粒的 85%、90%、95%、105% 和 112%，每组先锁定当前采样。`recommended` 是合格候选里排位最高的令牌，也可能为空。还要查看 `guidance`。`keep_original` 表示原稿符合预算且候选没有改善，`review_budget_recovery` 表示候选让超限原稿回到预算内，`review_visual_gain` 表示值得检查视觉改善。没有同时满足可见、锁点和预算的候选时返回 `no_visible_locked_candidate_within_budget`。
 
-`sampling` 按当刻输出顺序核对位置、源点与发射层，另外列出尺寸和颜色变化。`first_change` 指向首个排布差异，`first_appearance` 指向同一位置与来源首个尺寸或颜色差异。没有差异时对应值为 `null`。`gap_change` 与 `longest_change_px` 为候选减原稿，负数代表估算缺口减小。排序指标是五个可见机位的平均缺口率与最坏断口像素数除以 100 的和，接近同分时倾向在场上界较低者。`views` 中有每个机位的平均颗粒直径、最坏断口时刻及弧长。投影按近景导出档求得，仍需用 Observer 验证实际播放。
+`sampling` 按当刻输出顺序核对位置、源点与发射层，另外列出尺寸和颜色变化。`first_change` 指向首个排布差异，`first_appearance` 指向同一位置与来源首个尺寸或颜色差异。没有差异时对应值为 `null`。`gap_change` 与 `longest_change_px` 为候选减原稿，负数代表估算缺口减小。0.79.1 起，排序在平均缺口率与最坏断口像素数除以 100 的基础上，加入可辨程度、低对比、亮点重叠与明度变化，八位小数同分时优先在场上界较低者。`views` 中有每个机位的平均颗粒直径、最坏断口时刻及弧长。投影按近景导出档求得，仍需用 Observer 验证实际播放。
 
 想只修一枚花瓣，指定图层与 1 至 6 个方案。每个方案从同一原稿出发，按顺序执行最多 128 步。省略 `emitters` 时优先采用 Studio 草稿内选中层，其他来源默认使用所有启用的笔触，一次至多 16 层。
 

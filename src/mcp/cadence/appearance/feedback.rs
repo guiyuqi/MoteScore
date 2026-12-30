@@ -1,0 +1,136 @@
+//! Relative changes use the same cost as ranking. Keep these predictions separate
+//! from actual Observer stills, which have a different camera set and denominator.
+use super::{Fidelity, V, cost, json};
+use std::slice::from_ref;
+use std::sync::LazyLock;
+
+pub(super) fn changes(before: &[Fidelity], after: &[Fidelity]) -> V {
+    let mut rows = Vec::new();
+    let mut worse = Vec::new();
+    let mut missing = Vec::new();
+    for a in before {
+        let Some(b) = after.iter().find(|v| v.camera == a.camera) else {
+            missing.push(&a.camera);
+            continue;
+        };
+        let (x, y) = (&a.readability, &b.readability);
+        if a.exposures == 0 || b.exposures == 0 || x.frames == 0 || y.frames == 0 {
+            missing.push(&a.camera);
+            continue;
+        }
+        let value = |r: &Fidelity| cost(from_ref(r), r.mean_gap, r.longest_px);
+        let (old, new) = (value(a), value(b));
+        if (new * 1e8).round() > (old * 1e8).round() {
+            worse.push(&a.camera);
+        }
+        rows.push(json!({
+            "camera":a.camera, "cost_change":new-old,
+            "contrast_change":y.contrast-x.contrast, "weak_fraction_change":y.weak_fraction-x.weak_fraction,
+            "glare_change":y.glare-x.glare, "flicker_change":y.flicker-x.flicker,
+            "effective_coverage_change":y.effective_coverage-x.effective_coverage,
+            "weak_tick":y.weak_tick
+        }));
+    }
+    json!({"compared":rows.len(),"higher_cost":worse,"missing":missing,"views":rows})
+}
+
+static CAPTURE: LazyLock<V> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../docs/grading-0800.json"))
+        .expect("invalid embedded Observer grade record")
+});
+
+/// This receipt certifies a single, additive shared lightness adjustment.
+/// Reconstruct its only allowed JSON change independently from GradePatch.
+/// Future archives with a different kind of edit require their own check.
+pub(super) fn reference(digest: &str, doc: &V, edited: &V, request: &V, review: &V) -> Option<V> {
+    let record = &*CAPTURE;
+    let evaluation = &record["evaluation"];
+    let query = &evaluation["query"];
+    if record["format"] != "mcfx-colour-a-b-a-v1"
+        || digest != record["original"]
+        || !query
+            .as_object()?
+            .iter()
+            .all(|(k, v)| request.get(k) == Some(v))
+        || review["name"] != evaluation["recommended"]
+        || review["sampling"]["output_recolored"] != record["recolored"]
+        || review["sampling"]["compared"] != record["compared"]
+        || review["sampling"]["first_output_appearance"] != record["first"]
+    {
+        return None;
+    }
+    let chosen = evaluation["variants"]
+        .as_array()?
+        .iter()
+        .find(|v| v["name"] == review["name"])?;
+    if chosen["delta"] != review["delta"] {
+        return None;
+    }
+    let mut expected = doc.clone();
+    let tone = &mut expected["color_score"]["assets"]
+        .as_array_mut()?
+        .iter_mut()
+        .find(|a| a["id"] == query["style"])?["grade"]["tone"];
+    tone["lightness"] = json!(tone["lightness"].as_f64()? + chosen["delta"]["lightness"].as_f64()?);
+    if expected != *edited {
+        return None;
+    }
+    let measured = |run: &V| -> Option<V> {
+        let mut dips = Vec::new();
+        for row in run["frames"].as_array()? {
+            if row["pixels"].as_u64()? < 32 {
+                continue;
+            }
+            let [a, b, c] = ["A", "B", "C"].map(|k| row[k]["contrast"].as_f64());
+            let (a, b, c) = (a?, b?, c?);
+            let delta = b - (a + c) * 0.5;
+            if delta < -(a - c).abs() {
+                dips.push(json!({"view":row["view"],"tick":row["tick"],"change":delta}));
+            }
+        }
+        Some(
+            json!({"compared":run["count"],"contrast":run["contrast"],"visible_fraction":run["density"],
+                    "contrast_drops_beyond_repeat":dips,"archive_sha256":run["profile"]}),
+        )
+    };
+    Some(json!({
+        "evidence":"observer_exact_stills","pack_sha256":record["packs"],
+        "vanilla":measured(&record["vanilla"])?,"shader":measured(&record["shader"])?,
+        "scope":"Four studio cameras, original / grade / original. Contrast uses the fixed changed-pixel region. Repeat spread is descriptive. Not a live performance test or a ranking score."
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_regressing_camera_and_an_unmeasured_view_survive_a_mean_gain() {
+        let view = |name: &str, n, ratio| {
+            let mut f = Fidelity {
+                camera: name.to_owned(),
+                exposures: 1,
+                ..Default::default()
+            };
+            f.readability.frames = n;
+            f.readability.available = ratio;
+            f
+        };
+        let a = [
+            view("side", 1, 0.5),
+            view("top", 1, 0.5),
+            view("front", 1, 0.5),
+        ];
+        let b = [
+            view("front", 1, 0.95),
+            view("side", 1, 0.42),
+            view("top", 0, 0.),
+        ];
+        let rows = changes(&a, &b);
+        assert_eq!(rows["higher_cost"], json!(["side"]));
+        assert_eq!(rows["missing"], json!(["top"]));
+        assert_eq!(rows["compared"], 2);
+        assert!(rows["views"][0]["cost_change"].as_f64().unwrap() > 0.);
+        assert!(rows["views"][1]["cost_change"].as_f64().unwrap() < 0.);
+    }
+}

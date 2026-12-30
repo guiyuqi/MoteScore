@@ -68,6 +68,16 @@ r|2 end 1200000000 0
             self.assertNotIn(key,report["serverProbe"]["main"])
         self.assertNotIn("cpuMs",report["stalls"][0]["main"])
 
+    def test_eight_sections_preserve_outer_clock(self):
+        values=" ".join(str(k) for i in range(1,8) for k in (i*500000,i*100000))
+        self.path.write_text(self.text.replace("main1\n","main1\nstages 1\n")+
+                             "".join(f"r|{j} stages 7 {values}\n" for j in range(3)))
+        self.join()
+        stage=self.data["fences"][0]["stages"]
+        self.assertEqual(stage["finish"],dict(ms=5.5,cpuMs=5.3))
+        self.assertEqual(sum(x["ms"] for x in stage.values()),9)
+        self.assertEqual(self.data["serverProbe"]["stageClock"],1)
+
     @patch('clocktrace.time.sleep')
     def test_missing_or_inconsistent_probe_fails(self,_):
         for source,bad in [("r|1 main","z|1 main"),("1180000000","900000000"),

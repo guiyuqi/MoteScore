@@ -23,6 +23,15 @@ public final class Trace {
     }
     private static final ThreadMXBean mx = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
     private static final boolean detailed = !Boolean.getBoolean("mcfx.basic") && mx != null;
+    private static final boolean phases = detailed && Boolean.getBoolean("mcfx.phases");
+    private static final long[] splits = new long[14];
+    private static int stages;
+    public static void stage(int id) {
+        if (!phases) return;
+        if (++stages != id) { stages=100; return; }
+        splits[2*id-2] = System.nanoTime()-start;
+        splits[2*id-1] = cpu ? ticks(mx.getCurrentThreadCpuTime(),cpu0) : -1;
+    }
     private static boolean contention, cpu, allocation;
     public static void begin() {
         try {
@@ -36,6 +45,7 @@ public final class Trace {
                     contention = mx.isThreadContentionMonitoringEnabled();
                 }
                 log.write("proc "+ProcessHandle.current().pid()+" main1\n");
+                if (phases) log.write("stages 1\n");
             }
             log.flush();
             Thread.ofPlatform().daemon().name("MCFX-clock").start(() -> {
@@ -135,12 +145,18 @@ public final class Trace {
         long blocked = info==null ? -1 : ticks(info.getBlockedTime(),blocked0);
         long waited = info==null ? -1 : ticks(info.getWaitedTime(),waited0);
         emit(marked+" main "+cpuNs+" "+allocated+" "+blocked+" "+waited+" "+dispatch+" "+first+" "+last);
+        if (phases) {
+            var row = new StringBuilder(marked).append(" stages ").append(stages);
+            for (long split:splits) row.append(" ").append(split);
+            emit(row.toString());
+        }
     }
     private static String marked;
     private static long saveStart, saveNs;
     public static void save() { saveStart = System.nanoTime(); }
     public static void saveEnd() { saveNs += System.nanoTime() - saveStart; }
     public static void tick(int untilSave) {
+        stages=0;
         start = System.nanoTime();
         if (detailed) baseline();
         top = first = last = 0;

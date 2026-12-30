@@ -1,7 +1,7 @@
 //! Appearance in material coordinates. The exposure clock, selected ordinals
 //! and xyz are immutable during a locked pass. The actual dust demands of the
 //! resulting rows replace the provisional budgets used to schedule the stroke.
-use super::{Vec3, lerp};
+use super::{Vec3, lerp, palette::Clock};
 use crate::budget::{Demand, LifetimeRange};
 use crate::effect::{Effect, PROTECTED_INDEX, Site};
 use anyhow::{Context, Result, ensure};
@@ -64,7 +64,7 @@ impl Look {
     fn factor(self) -> f64 {
         self.size * (1. - self.fade)
     }
-    fn color(self, rgb: Vec3) -> Vec3 {
+    pub(super) fn color(self, rgb: Vec3) -> Vec3 {
         lerp(rgb, self.tint, self.mix).map(|x| (x * self.gain * (1. - self.fade)).clamp(0., 1.))
     }
 }
@@ -155,6 +155,8 @@ pub struct Refine {
     pub marks: Vec<Dab>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sweep: Option<Sweep>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<Box<super::palette::Track>>,
 }
 impl Default for Refine {
     fn default() -> Self {
@@ -165,13 +167,19 @@ impl Default for Refine {
             keys: vec![],
             marks: vec![],
             sweep: None,
+            color: None,
         }
     }
 }
 impl Refine {
     pub fn set_locked(&mut self, locked: bool) {
         if locked != self.locked {
-            self.reference = locked.then(|| Box::new(self.clone()));
+            self.reference = locked.then(|| {
+                Box::new(Self {
+                    color: None,
+                    ..self.clone()
+                })
+            });
             self.locked = locked;
         }
     }
@@ -188,6 +196,7 @@ impl Refine {
                 self.locked && !reference.locked && reference.reference.is_none(),
                 "只能锁定一层重采样参考"
             );
+            ensure!(reference.color.is_none(), "采样参考不可包含共享外观");
             reference.validate(duration)?;
         }
         self.base.validate()?;
@@ -342,14 +351,25 @@ impl Effect {
         &mut self,
         previous: Option<&FinishPass>,
     ) -> Result<()> {
+        let blank = Refine::default();
+        let score = &self.color_score;
+        let master = (!score.master.idle()).then_some(&blank);
         let pens = self
             .emitters
             .iter()
             .filter_map(|e| {
                 let pen = e.geometry.stroke.as_ref()?;
-                Some((e.id.as_str(), (e, pen, pen.refine.as_deref()?)))
+                let r = pen.refine.as_deref().or(master)?;
+                let shared = r
+                    .color
+                    .as_ref()
+                    .and_then(|c| score.asset(&c.style).map(|asset| (c, asset)));
+                let clock = shared
+                    .and_then(|(track, a)| a.flow.map(|flow| Clock::new(self, &e.id, track, flow)))
+                    .transpose();
+                Some(clock.map(|clock| (e.id.as_str(), (e, pen, r, shared, clock))))
             })
-            .collect::<HashMap<_, _>>();
+            .collect::<Result<HashMap<_, _>>>()?;
         if pens.is_empty() {
             return Ok(());
         }
@@ -358,7 +378,7 @@ impl Effect {
             "精修前整段最多 100 万点，单刻最多 65536 点"
         );
         let mut pass = FinishPass {
-            locked: pens.values().all(|(_, _, r)| r.locked),
+            locked: pens.values().all(|(_, _, r, _, _)| r.locked),
             baseline: previous
                 .map(|p| p.baseline)
                 .or_else(|| self.lifetime_range())
@@ -383,7 +403,7 @@ impl Effect {
             let changes = self.temporal.rows.get(t as usize);
             let mut edits = Vec::new();
             for (output, site) in sites.iter_mut().enumerate() {
-                let Some(&(e, pen, r)) = pens.get(site.emitter) else {
+                let Some(&(e, pen, r, shared, clock)) = pens.get(site.emitter) else {
                     continue;
                 };
                 // Reused material IDs on detached trails, relays or secondary
@@ -406,8 +426,25 @@ impl Effect {
                 let key = r.at(t);
                 let local = r.local_at(t, arc, pen.closed);
                 let d = &mut site.dust;
+                let mut factor = 1.;
+                if let Some((track, asset)) = shared {
+                    let ink = &asset.ink;
+                    let s = if track.reverse { 1. - arc } else { arc };
+                    let light = (t as i32) - track.sweep_delay;
+                    let brush = if light >= 0 {
+                        ink.local_at(light as u32, s, pen.closed)
+                    } else {
+                        ink.local(s, pen.closed)
+                    };
+                    let time = ink.at(t);
+                    factor = ink.base.factor() * time.factor() * brush.factor();
+                    let rgb = time.color(brush.color(ink.base.color(d.color)));
+                    let w = track.weight(arc)
+                        * clock.map_or(1., |c| c.passage(t, s, site.position).weight);
+                    d.color = asset.grade.paint(score, t, s, rgb, w);
+                }
                 if r.locked {
-                    let value = r.base.factor() * key.factor() * local.factor();
+                    let value = r.base.factor() * key.factor() * local.factor() * factor;
                     if let Some(reference) = &r.reference {
                         // A reflowed material may have hit either dust limit
                         // before the author pinned it. Dividing that clamped
@@ -434,8 +471,14 @@ impl Effect {
                     } else {
                         d.scale = (d.scale * value).clamp(0.01, 4.);
                     }
+                } else if factor != 1. {
+                    d.scale = (d.scale * factor).clamp(0.01, 4.);
                 }
                 d.color = key.color(local.color(r.base.color(d.color)));
+                if let Some(c) = &r.color {
+                    d.color = c.grade.paint(score, t, arc, d.color, c.weight(arc));
+                }
+                d.color = score.master.paint(score, t, arc, d.color, 1.);
                 edits.push(Edit {
                     output,
                     scale: d.scale,

@@ -85,10 +85,18 @@ pub(super) struct Render {
     chase: Option<Chase>,
     following: bool,
     original: Option<(mcfx::effect::Effect, Simulation)>,
+    grade_pair: bool,
     textures: Materials,
 }
 #[cfg(test)]
 impl Render {
+    pub(super) fn grade_state(&self) -> (bool, usize, Option<mcfx::color::Backdrop>) {
+        (
+            self.grade_pair && self.original.is_some(),
+            self.filter.grade,
+            self.filter.background,
+        )
+    }
     pub(super) fn inspect(&mut self, mode: &str) {
         self.following = self.chase.is_some();
         self.filter.child = true;
@@ -181,7 +189,7 @@ impl Studio {
         if !self.can_render() {
             return;
         }
-        self.render = Some(Render {
+        self.render = Some(Box::new(Render {
             continuity: super::continuity::Review::new(self),
             review: super::focus::review::Review::new(self),
             vision: super::focus::vision::Review::new(self),
@@ -193,10 +201,11 @@ impl Studio {
             following: false,
             chase: Chase::for_editor(self),
             original: None,
+            grade_pair: false,
             span: self.effect.preview_duration(),
             millis: 50,
             textures: Materials::new(ctx),
-        });
+        }));
         self.running = true;
         self.time = Instant::now();
         ctx.request_repaint();
@@ -217,6 +226,43 @@ impl Studio {
             r.original = Some((original, Simulation::default()));
         }
         self.running = false;
+    }
+    // Preserve both the admitted slots and size/ink pass. Only suppress
+    // the three colour grades, using the very same deployment quality.
+    fn grade_original(&self) -> anyhow::Result<mcfx::effect::Effect> {
+        let mut doc = self.doc.clone();
+        let remove = |obj: &mut serde_json::Value, key: &str| {
+            if let Some(o) = obj.as_object_mut() {
+                o.remove(key);
+            }
+        };
+        if let Some(score) = doc.get_mut("color_score") {
+            remove(score, "master");
+        }
+        if let Some(assets) = doc
+            .pointer_mut("/color_score/assets")
+            .and_then(|v| v.as_array_mut())
+        {
+            for a in assets {
+                remove(a, "grade");
+            }
+        }
+        for e in doc["emitters"]
+            .as_array_mut()
+            .ok_or_else(|| anyhow::anyhow!("作品缺少笔触"))?
+        {
+            if let Some(v) = e.pointer_mut("/refine/color") {
+                remove(v, "grade");
+            }
+        }
+        let mut fx = mcfx::effect::Effect::parse(&serde_json::to_vec(&doc)?)?;
+        fx.set_output(&self.perf.policy, self.perf.band())?;
+        let delta = fx.sampling_delta(&self.effect)?;
+        anyhow::ensure!(
+            delta.identical && delta.resized == 0,
+            "调色前后采样或粒径变化，请先核对画质设置"
+        );
+        Ok(fx)
     }
     pub(super) fn show_render(&mut self, ctx: &egui::Context, duration: u32, looping: bool) {
         let mut render = self.render.take().unwrap();
@@ -303,6 +349,10 @@ impl Studio {
                             ui.label("投影估算");
                             return;
                         }
+                        if render.grade_pair && super::assembly::button(ui, "结束调色对照") {
+                            render.grade_pair = false;
+                            render.original = None;
+                        }
                         if !render.review.open && ui.button("复位视角").clicked() {
                             self.reset_camera();
                         }
@@ -372,6 +422,53 @@ impl Studio {
                             ui.selectable_value(&mut render.filter.mode, i, *label);
                         }
                         ui.separator();
+                        let (menu, _) = egui::containers::menu::MenuButton::new("背景与调色")
+                            .config(
+                                egui::containers::menu::MenuConfig::default()
+                                    .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside),
+                            )
+                            .ui(ui, |ui| {
+                                ui.label("参照背景");
+                                ui.selectable_value(&mut render.filter.background, None, "默认");
+                                for b in mcfx::color::Backdrop::ALL {
+                                    super::assembly::hit(
+                                        ui.selectable_value(
+                                            &mut render.filter.background,
+                                            Some(b),
+                                            b.label(),
+                                        ),
+                                        b.label(),
+                                    );
+                                }
+                                ui.separator();
+                                for (k, name) in
+                                    ["彩色", "灰度", "弱对比提示"].into_iter().enumerate()
+                                {
+                                    super::assembly::hit(
+                                        ui.selectable_value(&mut render.filter.grade, k, name),
+                                        name,
+                                    );
+                                }
+                                if (self.doc.get("color_score").is_some()
+                                    || self.doc["emitters"].as_array().is_some_and(|rows| {
+                                        rows.iter().any(|e| e.pointer("/refine/color").is_some())
+                                    }))
+                                    && super::assembly::button(ui, "调色前后同帧对照")
+                                {
+                                    self.running = false;
+                                    match self.grade_original() {
+                                        Ok(fx) => {
+                                            render.original = Some((fx, Simulation::default()));
+                                            render.grade_pair = true;
+                                        }
+                                        Err(e) => {
+                                            render.textures.error = format!("无法比较 · {e:#}")
+                                        }
+                                    }
+                                    ui.close();
+                                }
+                            });
+                        super::assembly::hit(menu, "背景与调色");
                         ui.checkbox(&mut render.filter.child, "只看二次发射");
                         if let Some(Chase { start, path, .. }) = &render.chase
                             && super::assembly::hit(
@@ -510,6 +607,22 @@ impl Studio {
                     }
                     return;
                 }
+                let light = render.filter.background == Some(mcfx::color::Backdrop::Paper);
+                let text_tint = if light {
+                    Color32::from_rgb(40, 55, 67)
+                } else {
+                    DIM
+                };
+                let paper = render.filter.paper();
+                painter.rect_filled(
+                    rect,
+                    0.,
+                    if render.filter.grade == 1 {
+                        render.filter.tint(paper)
+                    } else {
+                        paper
+                    },
+                );
                 if let Some((raw, sim)) = &mut render.original {
                     let mut left = rect;
                     left.max.x = rect.center().x;
@@ -530,14 +643,23 @@ impl Studio {
                             left,
                             &*raw,
                             sim,
-                            "原始".to_owned(),
+                            if render.grade_pair {
+                                "调色前"
+                            } else {
+                                "原始"
+                            }
+                            .to_owned(),
                             Color32::from_rgb(251, 193, 105),
                         ),
                         (
                             right,
                             &self.effect,
                             &mut render.simulation,
-                            format!("优化 · {caption}"),
+                            if render.grade_pair {
+                                "调色后".to_owned()
+                            } else {
+                                format!("优化 · {caption}")
+                            },
                             MINT,
                         ),
                     ] {
@@ -548,7 +670,7 @@ impl Studio {
                         } else {
                             let mut camera = self.camera;
                             camera.zoom *= 0.88;
-                            s.paint(ui, area, camera, &render.textures.atlas);
+                            s.filtered(ui, area, camera, &render.textures.atlas, render.filter);
                             format!(
                                 "{title}   ·   {} 颗{}",
                                 s.count(),
@@ -564,7 +686,7 @@ impl Studio {
                             egui::Align2::LEFT_TOP,
                             text,
                             egui::FontId::proportional(17.),
-                            tint,
+                            if light { text_tint } else { tint },
                         );
                         if let Some(profile) = e.load_profile() {
                             let total: u64 = profile.iter().map(|t| t.commands).sum();
@@ -578,7 +700,7 @@ impl Studio {
                                     "当前 {current} 条   /   峰值 {peak}   /   周期 {total} 条"
                                 ),
                                 egui::FontId::proportional(15.),
-                                DIM,
+                                text_tint,
                             );
                         }
                     }
@@ -608,7 +730,11 @@ impl Studio {
                         &render.textures.atlas,
                         render.filter,
                     );
-                    if render.filter.debug || render.filter.child || render.filter.mode != 0 {
+                    if render.filter.debug
+                        || render.filter.child
+                        || render.filter.mode != 0
+                        || render.filter.grade == 2
+                    {
                         render.simulation.diagnose(ui, rect, camera, render.filter);
                     }
                     if !render.textures.error.is_empty() {
@@ -641,14 +767,14 @@ impl Studio {
                     egui::Align2::LEFT_TOP,
                     msg,
                     egui::FontId::proportional(14.),
-                    color,
+                    if light { text_tint } else { color },
                 );
                 painter.text(
                     rect.right_bottom() - egui::vec2(18., 14.),
                     egui::Align2::RIGHT_BOTTOM,
                     "拖入 PNG / ZIP / JAR 预览本地材质",
                     egui::FontId::proportional(13.),
-                    DIM,
+                    text_tint,
                 );
             });
         if exit {

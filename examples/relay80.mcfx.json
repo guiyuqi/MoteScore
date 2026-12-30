@@ -1,0 +1,405 @@
+{
+  "color_score": {
+    "assets": [
+      {
+        "flow": {
+          "edge": 12,
+          "hold": 31,
+          "mode": "branch",
+          "pace": 23,
+          "start": 38
+        },
+        "grade": {
+          "stops": [
+            {
+              "at": 0,
+              "color": "rouge"
+            },
+            {
+              "at": 1,
+              "color": "silk"
+            }
+          ]
+        },
+        "id": "lantern",
+        "label": "秋灯"
+      }
+    ],
+    "swatches": [
+      {
+        "id": "amber",
+        "rgb": [
+          1.0,
+          0.68,
+          0.09
+        ]
+      },
+      {
+        "id": "silk",
+        "rgb": [
+          1.0,
+          0.94,
+          0.48
+        ]
+      },
+      {
+        "id": "rouge",
+        "rgb": [
+          1.0,
+          0.12,
+          0.025
+        ]
+      },
+      {
+        "id": "wine",
+        "rgb": [
+          0.61,
+          0.045,
+          0.12
+        ]
+      },
+      {
+        "id": "ochre",
+        "rgb": [
+          0.66,
+          0.28,
+          0.12
+        ]
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "start",
+      "label": "第一笔",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.51
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "refine": {
+        "color": {
+          "style": "lantern"
+        }
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 6,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.27,
+              2.33,
+              -0.21
+            ],
+            [
+              -1.38,
+              3.0,
+              -0.18
+            ],
+            [
+              -0.72,
+              3.17,
+              0.26
+            ],
+            [
+              0.0,
+              3.0,
+              0.0
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.15,
+                  0.32,
+                  0.36
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.62,
+                  0.49,
+                  0.25
+                ]
+              ],
+              [
+                1,
+                [
+                  0.13,
+                  0.81,
+                  0.61
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.93
+              ],
+              [
+                0.19,
+                1.1
+              ],
+              [
+                0.66,
+                0.96
+              ],
+              [
+                1,
+                0.88
+              ]
+            ],
+            "name": "第一笔",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "end",
+      "label": "第二笔",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.51
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "refine": {
+        "color": {
+          "rank": 1,
+          "style": "lantern"
+        }
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 1.0,
+            "parent": "start"
+          },
+          "count": 6,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.6,
+              0.34,
+              0.21
+            ],
+            [
+              1.27,
+              0.89,
+              0.42
+            ],
+            [
+              2.25,
+              0.93,
+              0.36
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.15,
+                  0.32,
+                  0.36
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.62,
+                  0.49,
+                  0.25
+                ]
+              ],
+              [
+                1,
+                [
+                  0.13,
+                  0.81,
+                  0.61
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.93
+              ],
+              [
+                0.19,
+                1.1
+              ],
+              [
+                0.66,
+                0.96
+              ],
+              [
+                1,
+                0.88
+              ]
+            ],
+            "name": "第二笔",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.5,
+                0.038
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "relay80",
+  "label": "逐枝入秋",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

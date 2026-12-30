@@ -45,6 +45,26 @@ fn num(n: f64) -> String {
     let s = s.trim_end_matches('0').trim_end_matches('.');
     if s == "-0" { "0".into() } else { s.into() }
 }
+/// Fast path for clearly different values. At rounding boundaries use the
+/// actual SNBT formatter, including its tie-breaking and signed-zero rules.
+fn different(a: f64, b: f64) -> bool {
+    a != b && ((a - b).abs() > 0.000002 || num(a) != num(b))
+}
+pub(crate) fn appearance_change(a: &Site, b: &Site) -> (bool, bool) {
+    use crate::particle::Kind;
+    let (a, b) = (a.dust, b.dust);
+    let sized = matches!(a.kind, Kind::Dust | Kind::Transition);
+    let colored = sized || matches!(a.kind, Kind::Entity | Kind::Flash);
+    (
+        sized && a.kind == b.kind && different(a.scale, b.scale),
+        colored
+            && a.kind == b.kind
+            && a.color
+                .into_iter()
+                .zip(b.color)
+                .any(|(x, y)| different(x, y)),
+    )
+}
 fn particle(s: &Site) -> String {
     let d = s.dust;
     let [x, y, z] = s.position.map(num);

@@ -2,7 +2,11 @@
 use super::{Camera, DIM, GOLD, MINT, Studio, Ui, button, egui, hit};
 use anyhow::{Context, Result, ensure};
 use mcfx::{
-    effect::Effect,
+    color::Backdrop,
+    effect::{
+        Effect,
+        stroke::palette::{GradePatch, GradeTarget},
+    },
     exchange::{Candidate, Draft, PATCH_BYTES, Selection},
     quality::{Band, totals},
 };
@@ -14,10 +18,96 @@ pub(super) struct Exchange {
     input: String,
     problem: String,
     preview: Option<Box<Preview>>,
+    request: GradeRequest,
+}
+
+#[derive(Default)]
+struct GradeRequest {
+    scope: usize,
+    intent: usize,
+    background: Backdrop,
+}
+
+const SCOPES: [(&str, &str); 3] = [("本笔", "local"), ("共享", "shared"), ("全作", "master")];
+const INTENTS: [(&str, &str); 4] = [
+    ("对比", "contrast"),
+    ("暖调", "warm"),
+    ("冷调", "cool"),
+    ("水墨", "muted"),
+];
+
+impl GradeRequest {
+    fn target(&self, app: &Studio) -> Result<(Vec<String>, Option<String>)> {
+        let layer = &app.doc["emitters"][app.selected];
+        let id = layer["id"].as_str().context("请先选择一笔")?;
+        ensure!(
+            layer["source"]["kind"] == "ink_stroke" && layer["enabled"] != false,
+            "请选择显示中的书写笔触"
+        );
+        if self.scope == 0 {
+            return Ok((vec![id.to_owned()], None));
+        }
+        let style = if self.scope == 1 {
+            Some(
+                layer["refine"]["color"]["style"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .context("当前笔没有关联共享外观")?
+                    .to_owned(),
+            )
+        } else {
+            None
+        };
+        let ids = GradePatch::layers(&app.doc, style.as_deref())?;
+        ensure!(
+            ids.len() <= mcfx::exchange::LAYERS,
+            "一次试色最多 16 笔，请缩小调色范围"
+        );
+        Ok((ids, style))
+    }
+    fn controls(&mut self, app: &Studio, ui: &mut Ui) -> bool {
+        ui.horizontal_wrapped(|ui| {
+            for (i, (title, _)) in SCOPES.iter().enumerate() {
+                hit(
+                    ui.selectable_value(&mut self.scope, i, *title),
+                    &format!("委托范围{title}"),
+                );
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            for (i, (title, _)) in INTENTS.iter().enumerate() {
+                hit(
+                    ui.selectable_value(&mut self.intent, i, *title),
+                    &format!("委托调色{title}"),
+                );
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            for bg in Backdrop::ALL {
+                hit(
+                    ui.selectable_value(&mut self.background, bg, bg.label()),
+                    &format!("委托背景{}", bg.label()),
+                );
+            }
+        });
+        match self.target(app) {
+            Ok((ids, _)) => {
+                ui.small(format!("试算 {} 笔 · 保留位置和粒径", ids.len()))
+                    .on_hover_text(ids.join("、"));
+                ui.small("含完整作品和预算。仅复制到剪贴板，交给已连接 MCP 的 Agent。");
+                button(ui, "复制自动调色请求")
+            }
+            Err(e) => {
+                ui.colored_label(GOLD, e.to_string());
+                false
+            }
+        }
+    }
 }
 
 struct Ticket {
     draft: Draft,
+    grading: Option<GradeTarget>,
     project: Option<PathBuf>,
     id: String,
 }
@@ -53,7 +143,7 @@ impl Ticket {
 }
 
 impl Exchange {
-    fn copy(&mut self, app: &Studio) -> Result<String> {
+    fn prepare(app: &Studio) -> Result<Ticket> {
         let mut draft = Draft::copy(&app.doc, &app.perf.policy)?;
         draft.selection = app.doc["emitters"][app.selected]["id"]
             .as_str()
@@ -64,22 +154,52 @@ impl Exchange {
         draft.validate()?;
         let ticket = Ticket {
             draft,
+            grading: None,
             project: app.workspace.project.as_ref().map(|p| p.root.clone()),
             id: app.workspace.id.clone(),
         };
         ticket.check(app)?;
-        let text = serde_json::to_string(&ticket.draft)?;
+        Ok(ticket)
+    }
+    fn share(&mut self, ticket: Ticket) {
         self.ticket = Some(ticket);
         self.input.clear();
         self.preview = None;
-        Ok(text)
     }
 
+    fn copy(&mut self, app: &Studio) -> Result<String> {
+        let ticket = Self::prepare(app)?;
+        let text = serde_json::to_string(&ticket.draft)?;
+        self.share(ticket);
+        Ok(text)
+    }
+    fn copy_grade(&mut self, app: &Studio) -> Result<String> {
+        let (ids, style) = self.request.target(app)?;
+        let mut ticket = Self::prepare(app)?;
+        ticket.grading = Some(match &style {
+            Some(id) => GradeTarget::Shared(id.clone()),
+            None if self.request.scope == 0 => GradeTarget::Local(ids[0].clone()),
+            None => GradeTarget::Master,
+        });
+        let mut args = serde_json::json!({"mode":"color","scope":SCOPES[self.request.scope].1,
+            "intent":INTENTS[self.request.intent].1,"background":self.request.background,"draft":ticket.draft});
+        if let Some(style) = style {
+            args["style"] = style.into();
+        }
+        let text = serde_json::to_string(
+            &serde_json::json!({"name":"appearance_compare","arguments":args}),
+        )?;
+        self.share(ticket);
+        Ok(text)
+    }
     fn inspect(&mut self, app: &Studio) -> Result<()> {
         self.preview = None;
         let ticket = self.ticket.as_ref().context("请先复制草稿")?;
         ticket.check(app)?;
         let candidate = ticket.draft.preview(&self.input)?;
+        if let Some(target) = &ticket.grading {
+            target.check(&app.doc, &candidate.document)?;
+        }
         let mut effect = Effect::parse(&serde_json::to_vec(&candidate.document)?)?;
         let a = totals(
             app.effect
@@ -109,24 +229,31 @@ impl Exchange {
             "全程 {} 至 {}　峰值 {} 至 {}",
             a["particle_commands"], b["particle_commands"], a["peak_sites"], b["peak_sites"]
         );
-        if candidate.document["emitters"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .enumerate()
-            .any(|(i, l)| l["refine"] != app.doc["emitters"][i]["refine"])
+        if candidate.document["color_score"] != app.doc["color_score"]
+            || candidate.document["emitters"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .enumerate()
+                .any(|(i, l)| l["refine"] != app.doc["emitters"][i]["refine"])
         {
             let delta = app.effect.sampling_delta(&effect)?;
+            if ticket.grading.is_some() {
+                ensure!(
+                    delta.identical && delta.resized == 0 && delta.output_recolored > 0,
+                    "自动调色需要保持点位、粒径，并且导出的颜色有变化"
+                );
+            }
             let status = if delta.identical {
                 "排布一致"
             } else {
                 "排布已变"
             };
             first_change = delta.first_change.or(first_change);
-            first_appearance = delta.first_appearance;
+            first_appearance = delta.first_output_appearance;
             summary.push_str(&format!(
-                "\n{status} · {} 处尺寸变化，{} 处颜色变化",
-                delta.resized, delta.recolored
+                "\n{status} · 导出改粒径 {} 处，变色 {} 处",
+                delta.output_resized, delta.output_recolored
             ));
             if let (Some(a), Some(b)) = (app.effect.lifetime_range(), effect.lifetime_range()) {
                 summary.push_str(&format!("\n在场上界 {} → {}", a.upper, b.upper));
@@ -165,6 +292,16 @@ impl Exchange {
     fn show(&mut self, app: &mut Studio, ui: &mut Ui) -> Result<()> {
         ui.small("复制作品、预算、选中层和当前刻。Agent 可用 appearance_compare 试算外观，motion_edit 调动作，或用 contour_optimize 和 stroke_repair 调采样。回传候选由你预览和采纳。");
         ui.small("补笔页待试算的内容需要先点「应用」，才会随作品一起复制。");
+        if app.pen.page == super::Page::Appearance
+            && ui
+                .collapsing("MCP 自动调色", |ui| self.request.controls(app, ui))
+                .body_returned
+                == Some(true)
+        {
+            ui.ctx().copy_text(self.copy_grade(app)?);
+            self.problem.clear();
+            app.message = "已复制 MCP 调色请求 · 请让 Agent 试色并返回 studio_patch".into();
+        }
         if button(ui, "复制本次草稿") {
             ui.ctx().copy_text(self.copy(app)?);
             self.problem.clear();
@@ -178,6 +315,14 @@ impl Exchange {
                 "复制时选中 {} · 第 {} 刻　屏幕估算需在实机复核",
                 selected.emitter, selected.tick
             ));
+        }
+        if let Some(target) = &ticket.grading {
+            let scope = match target {
+                GradeTarget::Local(id) => format!("本笔 {id}"),
+                GradeTarget::Shared(id) => format!("共享 {id}"),
+                GradeTarget::Master => "全作".to_owned(),
+            };
+            ui.small(format!("本次只接受调色 · {scope}"));
         }
         if !ticket.current(app) {
             self.preview = None;
@@ -324,6 +469,51 @@ impl Preview {
                 v.to_string()
             }
         };
+        ui.small(format!("影响笔触　{}", self.candidate.emitters.join("、")));
+        let a = &app.doc["color_score"];
+        let b = &self.candidate.document["color_score"];
+        let grade = |ui: &mut Ui, title: &str, old: &Value, new: &Value| {
+            if old == new {
+                return;
+            }
+            use mcfx::effect::stroke::palette::Grade;
+            let read = |v: &Value| serde_json::from_value::<Grade>(v.clone()).unwrap_or_default();
+            let (x, y) = (read(old), read(new));
+            ui.colored_label(MINT, title);
+            for (name, v, w) in [
+                ("色相 °", x.tone.hue, y.tone.hue),
+                ("饱和度", x.tone.saturation, y.tone.saturation),
+                ("冷暖", x.tone.warmth, y.tone.warmth),
+                ("明度", x.tone.lightness, y.tone.lightness),
+                ("混合量", x.tone.mix, y.tone.mix),
+            ] {
+                if v != w {
+                    ui.small(format!("{name}　{v:.3} → {w:.3}"));
+                }
+            }
+            if x.stops != y.stops || x.keys != y.keys || x.space != y.space {
+                ui.small(format!(
+                    "色标 {} → {}，调色帧 {} → {}",
+                    x.stops.len(),
+                    y.stops.len(),
+                    x.keys.len(),
+                    y.keys.len()
+                ));
+            }
+            ui.collapsing(format!("查看{title}参数"), |ui| {
+                ui.small(format!("原稿　{}\n候选　{}", display(old), display(new)));
+            });
+        };
+        grade(ui, "全作调色", &a["master"], &b["master"]);
+        for (i, asset) in b["assets"].as_array().into_iter().flatten().enumerate() {
+            let label = asset["label"].as_str().unwrap_or_default();
+            grade(
+                ui,
+                &format!("共享外观 · {label}"),
+                &a["assets"][i]["grade"],
+                &asset["grade"],
+            );
+        }
         let old = &app.doc["stroke_motions"];
         let new = &self.candidate.document["stroke_motions"];
         if old != new {
@@ -356,6 +546,24 @@ impl Preview {
             .iter()
             .enumerate()
         {
+            let first = &app.doc["emitters"][i]["refine"];
+            let second = &row["refine"];
+            if first != second {
+                let id = row["id"].as_str().unwrap_or_default();
+                grade(
+                    ui,
+                    &format!("{id} 本笔调色"),
+                    &first["color"]["grade"],
+                    &second["color"]["grade"],
+                );
+                ui.collapsing(format!("{id} 逐项精修"), |ui| {
+                    ui.small(format!(
+                        "原稿　{}\n候选　{}",
+                        display(first),
+                        display(second)
+                    ));
+                });
+            }
             let prev = &app.doc["emitters"][i]["source"]["settings"];
             let next = &row["source"]["settings"];
             if prev != next {
@@ -454,6 +662,69 @@ impl Studio {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn autumn80_agent_review_shared_scope_and_master_as_one_undo() -> Result<()> {
+        use mcfx::effect::stroke::palette::{GradePatch, Tone};
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/link80.mcfx.json"))?;
+        let before = app.snapshot.clone();
+        let mut exchange = Exchange::default();
+        exchange.request.scope = 1;
+        exchange.request.intent = 2;
+        exchange.request.background = Backdrop::Grove;
+        let request: serde_json::Value = serde_json::from_str(&exchange.copy_grade(&app)?)?;
+        assert_eq!(request["name"], "appearance_compare");
+        let args = &request["arguments"];
+        assert_eq!(args["mode"], "color");
+        assert_eq!(args["style"], "lantern");
+        assert_eq!(args["scope"], "shared");
+        assert_eq!(args["intent"], "cool");
+        assert_eq!(args["background"], "grove");
+        assert!(args.get("emitters").is_none());
+        let draft: Draft = serde_json::from_value(args["draft"].clone())?;
+        let shifted = GradePatch::balanced(
+            &app.doc,
+            Some("lantern"),
+            Tone {
+                warmth: -0.5,
+                ..Default::default()
+            },
+        )?;
+        let next = GradePatch::balanced(
+            &shifted,
+            None,
+            Tone {
+                lightness: 0.09,
+                ..Default::default()
+            },
+        )?;
+        // The two grades affect exactly the same layers. Only the
+        // explicitly commissioned grade may enter the colour preview.
+        exchange.input = draft.patch(&next)?.to_string();
+        assert!(exchange.inspect(&app).is_err());
+        assert!(exchange.preview.is_none());
+        exchange.input = draft.patch(&shifted)?.to_string();
+        exchange.inspect(&app)?;
+        assert_eq!(
+            exchange.preview.as_ref().unwrap().candidate.document,
+            shifted
+        );
+        // A general draft still accepts a chain of reviewed operations.
+        let draft: Draft = serde_json::from_str(&exchange.copy(&app)?)?;
+        exchange.input = draft.patch(&next)?.to_string();
+        exchange.inspect(&app)?;
+        let view = exchange.preview.as_ref().unwrap();
+        assert!(view.summary.contains("排布一致") && view.summary.contains("改粒径 0"));
+        assert!(view.first_appearance.is_some() && view.first_change.is_none());
+        assert_eq!(view.candidate.emitters, ["end", "start"]);
+        assert_eq!(app.snapshot, before);
+        exchange.accept(&mut app)?;
+        assert_eq!(app.doc, next);
+        app.history(true);
+        assert_eq!(app.snapshot, before);
+        Ok(())
+    }
 
     #[test]
     fn frost79_agent_review_seeks_an_appearance_edit_without_changing_sampling() -> Result<()> {

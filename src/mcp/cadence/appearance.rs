@@ -1,7 +1,10 @@
 //! Compare the actually exported near band. Do not allow an appearance
 //! proposal to edit geometry, timing or the original emitter output.
+mod feedback;
 use super::{Candidate, Input, LAYERS, Project, Trials, V, VARIANTS, definition, metrics};
 use anyhow::{Context, Result, ensure};
+use mcfx::color::{Backdrop, oklab};
+use mcfx::effect::stroke::palette::{GradePatch, Tone};
 use mcfx::effect::{
     Effect,
     cadence::screen::{Fidelity, refine_cameras},
@@ -18,6 +21,8 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     ] {
         input[k] = common[k].clone();
     }
+    input["background"] = json!({"type":"string","enum":["ink","paper","grove"],"default":"ink","description":"Reference surroundings. Keep the same for all trials."});
+    input["library"] = json!({"type":"string","pattern":"^[a-z0-9_]{1,48}$","description":"Optionally inspect a published look, its revision and all linked work snapshots."});
     let token = &common["proposal"];
     let rev = &common["revision"];
     let mut out = vec![definition(
@@ -27,16 +32,21 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
         &[],
         false,
     )];
+    input.as_object_mut().unwrap().remove("library");
+    input["mode"] = json!({"type":"string","enum":["grain","color"],"default":"grain","description":"color uses six adaptive OKLab grades or explicit colour-only variants and enforces identical sample slots, times, positions and sizes."});
+    input["scope"] = json!({"type":"string","enum":["local","shared","master"],"default":"local","description":"Automatic mode=color only for shared/master. Omit emitters to rate every linked stroke (all must be visible and locked, up to 16). Shared requires a style ID, master adjusts the whole stroke work."});
+    input["style"] = json!({"type":"string","pattern":"^[a-z0-9_]{1,48}$","description":"Required only with scope=shared. Uses a local look ID, never changes the published library."});
+    input["intent"] = json!({"type":"string","enum":["contrast","warm","cool","muted"],"description":"For automatic color trials only. Preserves each local gradient, mask, flow, swatch and tone key."});
     input["limits"] = common["limits"].clone();
     input["variants"] = json!({"type":"array","minItems":1,"maxItems":VARIANTS,
         "items":{"type":"object","additionalProperties":false,"required":["name","edits"],
             "properties":{"name":{"type":"string","minLength":1,"maxLength":64},
             "edits":{"type":"array","minItems":1,"maxItems":128,
               "items":{"type":"object","required":["op"],
-              "properties":{"op":{"enum":["base","lock","scale","key","delete_key","paint","sweep","erase","clear_marks","reset"]}},
-              "description":"Use {op:lock,locked:true}, {op:scale,factor:0.95}, {op:base,look}, {op:key,tick,look,smooth}, {op:delete_key,tick}, {op:paint,dab:{arc,radius,hardness,look}}, {op:sweep,sweep:{start,end,from,to,radius,look}} or null to clear, {op:erase,arc,radius}, {op:clear_marks} or {op:reset}. Look contains optional size (0.1-4), gain (0-4), tint (RGB 0-1), mix and fade (0-1)."}}}}});
+              "properties":{"op":{"enum":["base","lock","scale","key","delete_key","paint","sweep","erase","clear_marks","reset","grade","balance","track"]}},
+              "description":"Use {op:lock,locked:true}, {op:scale,factor:0.95}, {op:base,look}, {op:key,tick,look,smooth}, {op:delete_key,tick}, {op:paint,dab:{arc,radius,hardness,look}}, {op:sweep,sweep:{start,end,from,to,radius,look}} or null to clear, {op:erase,arc,radius}, {op:clear_marks} or {op:reset}. Colour-only: {op:balance,delta:{hue,lightness,warmth,saturation,mix}} offsets all local keys (saturation and mix multiply), {op:grade,grade:{tone,keys,space,stops}} replaces a local grade, {op:track,track:{style,rank,delay,amount,mask,grade}} replaces a local colour track. Look contains optional size (0.1-4), gain (0-4), tint (RGB 0-1), mix and fade (0-1)."}}}}});
     out.push(definition("appearance_compare",
-        "Compare up to 6 independent alternatives on the same strokes. Omit variants for automatic locked grain trials. Reports exact sampling deltas and five projected views. limits.upper caps the whole-cycle 90% upper lifetime prediction. A recommendation is an offline estimate and never writes.",
+        "Compare up to 6 independent alternatives on the same strokes. Omit variants for locked grain trials, or choose mode=color for adaptive colour grading against the selected background. Reports exact sampling deltas and five projected views. limits.upper caps the whole-cycle 90% upper lifetime prediction. Per-view changes in view_review can reveal higher-cost cameras. observer_reference is present only for a matching measured trial. A recommendation is an offline estimate and never writes.",
         input,&[],false));
     out.push(definition("appearance_preview",
         "Review one appearance proposal, exact edited fields and optional emitted tick. Return studio_patch for a copied draft. No writes.",
@@ -74,8 +84,68 @@ fn score(rows: &[Fidelity]) -> (f64, f64) {
 }
 // Keep the source as a real option. A small edit can be the best candidate
 // yet still create more holes than a source that already fits the envelope.
-fn cost(gap: f64, longest: f64, upper: Option<u64>) -> f64 {
-    gap + longest * 0.01 + upper.unwrap_or(0) as f64 * 1e-10
+fn cost(views: &[Fidelity], gap: f64, longest: f64) -> f64 {
+    let mut extra = 0.;
+    let mut n = 0;
+    for row in views.iter().filter(|r| r.exposures > 0) {
+        let v = &row.readability;
+        extra +=
+            0.30 * (1. - v.available) + 0.12 * v.weak_fraction + 0.10 * v.glare + 0.10 * v.flicker;
+        n += 1;
+    }
+    gap + longest * 0.01 + extra / n.max(1) as f64
+}
+
+// Choose the direction against the measured scene lightness. Keep a small
+// counter-direction probe since overlap can favour the opposite polarity.
+fn grades(views: &[Fidelity], bg: Backdrop, intent: &str) -> Result<Vec<Variant>> {
+    let mut sum = 0.;
+    let mut weight = 0.;
+    for v in views.iter().filter(|v| v.exposures > 0) {
+        let n = f64::from(v.readability.frames);
+        sum += v.readability.lightness * n;
+        weight += n;
+    }
+    let l = sum / f64::max(1., weight);
+    let background = oklab(bg.rgb())[0];
+    let dir = if (l - background).abs() < 0.12 {
+        if background < 0.5 { 1. } else { -1. }
+    } else {
+        (l - background).signum()
+    };
+    let d = (0.29 - (l - background).abs() * 0.40).clamp(0.09, 0.24) * dir;
+    let (warm, sat) = match intent {
+        "contrast" => (0., 1.),
+        "warm" => (0.46, 1.07),
+        "cool" => (-0.46, 1.03),
+        "muted" => (0., 0.62),
+        _ => anyhow::bail!("unknown colour intent"),
+    };
+    Ok([
+        ("subtle", 0.32, 0., 1.),
+        ("separate", 0.72, 0., 1.),
+        ("bold", 1., 0., 1.),
+        ("chroma", 0.45, 0.09, 1.2),
+        ("soft", 0.53, -0.09, 0.8),
+        ("counter", -0.53, 0., 1.),
+    ]
+    .into_iter()
+    .map(|(name, k, w, s)| {
+        let delta = Tone {
+            lightness: d * k,
+            warmth: warm + w,
+            saturation: sat * s,
+            ..Default::default()
+        };
+        Variant {
+            name: format!("{intent}-{name}"),
+            edits: vec![
+                RefineEdit::Lock { locked: true },
+                RefineEdit::Balance { delta },
+            ],
+        }
+    })
+    .collect())
 }
 
 impl Trials {
@@ -99,7 +169,30 @@ impl Trials {
         let doc: V = serde_json::from_slice(&base.bytes)?;
         let layers = doc["emitters"].as_array().context("missing emitters")?;
         let selected = base.studio.as_ref().and_then(|s| s.selection.as_ref());
-        let ids: Vec<String> = if let Some(v) = args.get("emitters") {
+        let scope = args
+            .get("scope")
+            .map(|v| v.as_str().context("expected grading scope"))
+            .transpose()?
+            .unwrap_or("local");
+        let style = args
+            .get("style")
+            .map(|v| v.as_str().context("expected look ID"))
+            .transpose()?;
+        ensure!(
+            matches!(scope, "local" | "shared" | "master")
+                && style.is_some() == (scope == "shared"),
+            "choose scope=local, shared (with style) or master"
+        );
+        let ids: Vec<String> = if scope != "local" {
+            ensure!(
+                name == "appearance_compare"
+                    && args["mode"] == "color"
+                    && args.get("variants").is_none()
+                    && args.get("emitters").is_none(),
+                "shared/master grading needs automatic mode=color and no emitters or variants"
+            );
+            GradePatch::layers(&doc, style)?
+        } else if let Some(v) = args.get("emitters") {
             serde_json::from_value(v.clone())?
         } else if let Some(sel) = selected {
             vec![sel.emitter.clone()]
@@ -118,7 +211,13 @@ impl Trials {
         let mut original = Effect::parse(&base.resolve(p)?)?;
         let (baseline, _) = metrics::report(&mut original, &base, &ids, None, None)?;
         let cameras = refine_cameras();
-        let views = original.refine_views(&ids, &cameras)?;
+        let background: Backdrop = args
+            .get("background")
+            .cloned()
+            .map(serde_json::from_value)
+            .transpose()?
+            .unwrap_or_default();
+        let views = original.appearance_views(&ids, &cameras, background)?;
         let visible = views.iter().any(|v| v.exposures > 0);
         let (gap, longest) = score(&views);
         let cap = original
@@ -134,30 +233,64 @@ impl Trials {
             .or(baseline["lifetime"]["upper"].as_u64());
         let revision = origin.as_ref().map(|s| &s.resolved);
         let source_ok = limits.check(&baseline).is_empty();
-        let source_cost = cost(gap, longest, baseline["lifetime"]["upper"].as_u64());
+        let source_cost = cost(&views, gap, longest);
         let rows=layers.iter().filter(|e|ids.iter().any(|id|e["id"]==*id))
             .map(|e|json!({"id":e["id"],"refine":e["refine"],"source_scale":e["output"]["config"]["scale"]})).collect::<Vec<_>>();
         let mut out = json!({"id":base.id,"revision":revision,"layers":rows,"baseline":baseline,
             "views":views,"limits":limits,"gap":gap,"longest_px":longest,"visible":visible,
             "baseline_within_budget":source_ok,"evidence":"offline_estimate",
-            "projection":"1280x720; near export tier, per-layer contours, before client culling or shaders"});
+            "background":background,"cost":source_cost,
+            "projection":"1280x720; near export tier, separate stroke geometry and estimated all-dust depth/contrast on a 4 px grid. No terrain, lighting or shaders."});
         if name == "appearance_read" {
+            out["color_score"] = doc["color_score"].clone();
+            out["library_ids"] = json!(p.looks);
+            if let Some(id) = args.get("library") {
+                let (item, _) = p.read_look(id.as_str().context("expected look id")?)?;
+                out["library"] =
+                    json!({"look":item,"revision":item.revision()?,"uses":p.look_users(&item)?});
+            }
             return Ok(out);
         }
         let automatic = args.get("variants").is_none();
+        let color = match args.get("mode") {
+            None => false,
+            Some(v) if v == "grain" => false,
+            Some(v) if v == "color" => true,
+            _ => anyhow::bail!("expected mode grain or color"),
+        };
+        ensure!(
+            args.get("intent").is_none() || color && automatic,
+            "intent is for automatic color trials"
+        );
+        let intent = args
+            .get("intent")
+            .map(|v| v.as_str().context("expected colour intent"))
+            .transpose()?
+            .unwrap_or("contrast");
+        let mode = if color { "color" } else { "grain" };
+        out["mode"] = json!(mode);
+        out["scope"] = json!(scope);
+        out["style"] = json!(style);
+        if automatic && color {
+            out["intent"] = json!(intent);
+        }
         let variants: Vec<Variant> = if let Some(v) = args.get("variants") {
             serde_json::from_value(v.clone())?
         } else {
-            [0.85, 0.9, 0.95, 1.05, 1.12]
-                .into_iter()
-                .map(|factor| Variant {
-                    name: format!("size-{factor}"),
-                    edits: vec![
-                        RefineEdit::Lock { locked: true },
-                        RefineEdit::Scale { factor },
-                    ],
-                })
-                .collect()
+            if color {
+                grades(&views, background, intent)?
+            } else {
+                [0.85, 0.9, 0.95, 1.05, 1.12]
+                    .into_iter()
+                    .map(|factor| Variant {
+                        name: format!("size-{factor}"),
+                        edits: vec![
+                            RefineEdit::Lock { locked: true },
+                            RefineEdit::Scale { factor },
+                        ],
+                    })
+                    .collect()
+            }
         };
         let mut names = BTreeSet::new();
         ensure!(
@@ -168,7 +301,8 @@ impl Trials {
             "supply 1-6 unique named variants"
         );
         let mut trials = Vec::new();
-        let mut best = None::<(f64, String)>;
+        let mut ranked = Vec::new();
+        let baseline_views = &views;
         let mut affected = ids.clone();
         if let Some(parent) = args.get("proposal") {
             for layer in &self.get(parent)?.touched {
@@ -178,18 +312,56 @@ impl Trials {
             }
         }
         ensure!(affected.len() <= LAYERS, "too many layers in this chain");
-        let conditions =
-            super::revision(&serde_json::to_vec(&(&ids, &cameras, &base.stamp.policy))?);
+        let conditions = super::revision(&serde_json::to_vec(&(
+            &ids,
+            &cameras,
+            &base.stamp.policy,
+            background,
+            mode,
+            scope,
+            style,
+            intent,
+        ))?);
         for v in variants {
             let trial = (|| -> Result<_> {
-                let edited = edit_refine(&doc, &ids, &v.edits)?;
+                if color {
+                    ensure!(
+                        v.edits.iter().all(|e| matches!(
+                            e,
+                            RefineEdit::Grade { .. }
+                                | RefineEdit::Balance { .. }
+                                | RefineEdit::Track { .. }
+                                | RefineEdit::Lock { locked: true }
+                        )),
+                        "colour trials accept only local grades, balances, tracks or locking"
+                    );
+                }
+                let balance = v.edits.iter().find_map(|e| {
+                    if let RefineEdit::Balance { delta } = e {
+                        Some(delta)
+                    } else {
+                        None
+                    }
+                });
+                let edited = if scope == "local" {
+                    edit_refine(&doc, &ids, &v.edits)?
+                } else {
+                    GradePatch::balanced(&doc, style, *balance.context("missing automatic grade")?)?
+                };
                 ensure!(edited != doc, "unchanged");
                 let src = base.changed(p, &edited)?;
                 let mut candidate = Effect::parse(&src.resolve(p)?)?;
                 let (measure, _) = metrics::report(&mut candidate, &src, &ids, None, None)?;
                 let sampling = original.sampling_delta(&candidate)?;
-                let views = candidate.refine_views(&ids, &cameras)?;
+                if color {
+                    ensure!(
+                        sampling.identical && sampling.resized == 0,
+                        "colour trial changes physical samples or grain size"
+                    );
+                }
+                let views = candidate.appearance_views(&ids, &cameras, background)?;
                 let (loss, px) = score(&views);
+                let score = cost(&views, loss, px);
                 let mut blocked = limits.check(&measure);
                 let locked = edited["emitters"]
                     .as_array()
@@ -201,29 +373,48 @@ impl Trials {
                 // scheduling. Never recommend one as a preserved lock.
                 let preserved = locked && sampling.identical;
                 let budget = blocked.is_empty();
-                let suitable =
-                    budget && preserved && visible && views.iter().any(|r| r.exposures > 0);
+                let changed_color = !color || sampling.output_recolored > 0;
+                let suitable = budget
+                    && changed_color
+                    && preserved
+                    && visible
+                    && views
+                        .iter()
+                        .any(|r| r.exposures > 0 && r.readability.frames > 0);
                 if origin.is_none() {
                     blocked.push("inline_document");
                 }
                 let eligible = blocked.is_empty();
-                let summary = json!({"name":v.name,"blocked":blocked,"conditions":conditions,
+                let mut summary = json!({"name":v.name,"mode":mode,"scope":scope,"style":style,"delta":balance,"cost_change":score-source_cost,"blocked":blocked,"conditions":conditions,
                     "input_sha256":src.stamp.resolved,"evidence":"offline_estimate","affected":affected,
                     "peak":measure["source"]["peak_sites"],"commands":measure["source"]["particle_commands"],
                     "lifetime":measure["lifetime"],"near":measure["near"],"warning":measure["warning"],
-                    "views":views,"gap":loss,"longest_px":px,"gap_change":loss-gap,
+                    "views":views,"background":background,"cost":score,"gap":loss,"longest_px":px,"gap_change":loss-gap,
                     "longest_change_px":px-longest,"sampling":sampling,"lock_preserved":preserved,
-                    "within_budget":budget,"eligible":eligible});
+                    "within_budget":budget,"rankable":suitable,"eligible":eligible});
+                if color {
+                    summary["view_review"] = feedback::changes(baseline_views, &views);
+                    if automatic
+                        && scope == "shared"
+                        && args.get("id").is_some()
+                        && base.stamp.policy.is_none()
+                        && base.stamp.raw == base.stamp.resolved
+                        && let Some(proof) =
+                            feedback::reference(&base.stamp.raw, &doc, &edited, &out, &summary)
+                    {
+                        summary["observer_reference"] = proof;
+                    }
+                }
                 let token = self.token("appearance", &src);
                 let mut response = summary.clone();
                 response["proposal"] = json!(token);
                 if suitable {
-                    // A one-pixel local break is worth one percentage point
-                    // of mean coverage. Use the smaller upper bound on ties.
-                    let cost = cost(loss, px, measure["lifetime"]["upper"].as_u64());
-                    if best.as_ref().is_none_or(|(b, _)| cost < *b) {
-                        best = Some((cost, token.clone()))
-                    }
+                    ranked.push((
+                        (score * 1e8).round() as u64,
+                        measure["lifetime"]["upper"].as_u64().unwrap_or(u64::MAX),
+                        v.name.clone(),
+                        token.clone(),
+                    ));
                 }
                 self.proposals.push_back((
                     token,
@@ -253,15 +444,28 @@ impl Trials {
         }
         out["automatic"] = json!(automatic);
         out["trials"] = json!(trials);
-        out["guidance"] = json!(match best.as_ref() {
+        ranked.sort();
+        let best = ranked.first();
+        let ties: Vec<_> = ranked
+            .iter()
+            .take_while(|x| best.is_some_and(|b| (b.0, b.1) == (x.0, x.1)))
+            .map(|v| &v.2)
+            .collect();
+        let tie = ties.len() > 1;
+        out["tied_names"] = if tie { json!(ties) } else { json!([]) };
+        out["guidance"] = json!(match best {
             None => "no_visible_locked_candidate_within_budget",
+            Some(_) if tie => "review_tie",
             Some(_) if !source_ok => "review_budget_recovery",
-            Some((cost, _)) if *cost < source_cost => "review_visual_gain",
+            Some(b) if b.0 < (source_cost * 1e8).round() as u64 => "review_visual_gain",
             Some(_) => "keep_original",
         });
-        out["recommended"] = json!(best.map(|(_, t)| t));
+        out["recommended"] = json!(
+            best.filter(|_| !tie && (!color || out["guidance"] != "keep_original"))
+                .map(|v| &v.3)
+        );
         out["criterion"] = json!(
-            "recommended ranks visible, locked, within-budget alternatives by mean_gap + longest_px/100. Ties prefer a lower upper bound. Check guidance before replacing the original."
+            "Minimize mean_gap + longest_px/100 + mean(0.30*(1-available) + 0.12*weak_fraction + 0.10*glare + 0.10*flicker) over exposed cameras. Costs tied at eight decimal places prefer the lower lifetime upper bound, then no automatic selection. Verify in game."
         );
         Ok(out)
     }

@@ -313,6 +313,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         }
         assert_eq!(result(call("project_check", json!({}))?)["scenes"], 1);
         appearance_walkthrough(dir, write, &mut call)?;
+        palette_walkthrough(dir, write, &mut call)?;
         if !write {
             motion_walkthrough(dir, &mut call)?;
         }
@@ -921,6 +922,73 @@ fn appearance_walkthrough(
     )?);
     assert!(veto.get("studio_patch").is_none());
     assert_eq!(veto["studio_blocked"], json!(["upper"]));
+    let shade =
+        |name: &str, gain: f64| json!({"name":name,"edits":[{"op":"base","look":{"gain":gain}}]});
+    let mut tests = vec![shade("dark", 0.12), shade("light", 0.94)];
+    for pass in 0..2 {
+        for (bg, wanted) in [("ink", "light"), ("paper", "dark")] {
+            let r = ok(call(
+                "appearance_compare",
+                json!({"document":doc,"background":bg,"variants":tests}),
+            )?);
+            let rows = r["trials"].as_array().unwrap();
+            let pick = rows
+                .iter()
+                .find(|v| v["proposal"] == r["recommended"])
+                .unwrap();
+            assert_eq!(pick["name"], wanted, "{bg}, {pass}");
+            assert_eq!(rows[0]["gap"], rows[1]["gap"]);
+            assert_ne!(
+                rows[0]["views"][0]["readability"]["contrast"],
+                rows[1]["views"][0]["readability"]["contrast"]
+            );
+        }
+        tests.reverse();
+    }
+    let tied = ok(call(
+        "appearance_compare",
+        json!({"id":"refine79","variants":[shade("B",0.7),shade("A",0.7)]}),
+    )?);
+    assert_eq!(tied["guidance"], "review_tie");
+    assert_eq!(tied["tied_names"], json!(["A", "B"]));
+    let color = ok(call(
+        "appearance_compare",
+        json!({"draft":draft,"mode":"color","intent":"warm","background":"paper"}),
+    )?);
+    assert_eq!(color["mode"], "color");
+    assert_eq!(color["trials"].as_array().unwrap().len(), 6);
+    for row in color["trials"].as_array().unwrap() {
+        assert!(
+            row["sampling"]["identical"] == true
+                && row["sampling"]["resized"] == 0
+                && row["delta"]["warmth"].as_f64().unwrap() > 0.
+        );
+    }
+    let first = &color["trials"][0];
+    let preview = ok(call(
+        "appearance_preview",
+        json!({"proposal":first["proposal"]}),
+    )?);
+    let after = draft.preview(&preview["studio_patch"].to_string())?;
+    assert_eq!(
+        after.document["emitters"][0]["refine"]["color"]["grade"]["tone"],
+        first["delta"]
+    );
+    let rejected = ok(call(
+        "appearance_compare",
+        json!({"id":"refine79","mode":"color",
+        "variants":[{"name":"resize","edits":[{"op":"scale","factor":0.9}]}]}),
+    )?);
+    assert!(rejected["trials"][0]["error"].is_string() && rejected["recommended"].is_null());
+    assert_eq!(fs::read(&path)?, orig);
+    assert!(tied["recommended"].is_null());
+    assert_eq!(
+        call(
+            "appearance_read",
+            json!({"document":doc,"background":"invalid"})
+        )?["result"]["isError"],
+        true
+    );
     fs::remove_file(path)?;
     Ok(())
 }
@@ -1157,5 +1225,169 @@ fn gesture_workflow(
         assert_eq!(fs::read(&path)?, original);
     }
     fs::remove_file(path)?;
+    Ok(())
+}
+
+/// A shared look is read independently of the source document. Do not
+/// overwrite the other stroke, the asset file or its swatches when grading.
+fn palette_walkthrough(
+    dir: &Path,
+    write: bool,
+    call: &mut impl FnMut(&str, Value) -> Result<Value>,
+) -> Result<()> {
+    let ok = |ans: Value| {
+        assert_eq!(ans["result"]["isError"], false, "{ans}");
+        ans["result"]["structuredContent"].clone()
+    };
+    let looks = dir.join("content/mcfx-looks");
+    fs::create_dir_all(&looks)?;
+    let look = looks.join("leaf.look.json");
+    let original = include_bytes!("../examples/autumn80/leaf.look.json");
+    fs::write(&look, original)?;
+    let saved = dir.join("content/mcfx/link80.mcfx.json");
+    let source = include_bytes!("../examples/link80.mcfx.json");
+    fs::write(&saved, source)?;
+    let base: Value = serde_json::from_slice(source)?;
+    assert_eq!(
+        ok(call("project_list", json!({}))?)["shared_looks"],
+        json!(["leaf"])
+    );
+    assert_eq!(
+        ok(call("schema_get", json!({"kind":"look"}))?)["properties"]["format"]["const"],
+        "mcfx-look-v1"
+    );
+    let read = ok(call(
+        "appearance_read",
+        json!({"id":"link80","emitters":["end"],"library":"leaf"}),
+    )?);
+    assert_eq!(read["color_score"], base["color_score"]);
+    assert_eq!(read["library"]["look"]["asset"]["id"], "leaf");
+    assert_eq!(read["library"]["revision"], mcfx::pack::hash(original));
+    let result = ok(call(
+        "appearance_compare",
+        json!({"id":"link80","revision":read["revision"],"emitters":["end"],"mode":"color","intent":"cool","background":"grove"}),
+    )?);
+    assert_eq!(result["trials"].as_array().unwrap().len(), 6);
+    for r in result["trials"].as_array().unwrap() {
+        assert_eq!(r["sampling"]["identical"], true, "{r}");
+        assert_eq!(r["sampling"]["resized"], 0);
+        assert!(r["sampling"]["output_recolored"].as_u64().unwrap() > 0);
+        assert_eq!(r["rankable"], true);
+        assert_eq!(r["eligible"], true);
+        assert_eq!(r["commands"], 948);
+        assert_eq!(r["peak"], 12);
+        assert!(r["delta"]["warmth"].as_f64().unwrap() < 0.);
+    }
+    let proposal = &result["trials"][0]["proposal"];
+    let save = json!({"proposal":proposal,"approve":true,"revision":read["revision"]});
+    if write {
+        assert_eq!(
+            call("appearance_apply", save.clone())?["result"]["isError"],
+            true
+        );
+    }
+    let preview = ok(call(
+        "appearance_preview",
+        json!({"proposal":proposal,"tick":96,"include_document":true}),
+    )?);
+    let change = &preview["document"];
+    assert_eq!(change["color_score"], base["color_score"]);
+    assert_eq!(change["emitters"][0], base["emitters"][0]);
+    assert_ne!(
+        change["emitters"][1]["refine"],
+        base["emitters"][1]["refine"]
+    );
+    assert_eq!(fs::read(&saved)?, source);
+    if write {
+        let commit = ok(call("appearance_apply", save)?);
+        assert_eq!(
+            &serde_json::from_slice::<Value>(&fs::read(&saved)?)?,
+            change
+        );
+        ok(call(
+            "appearance_undo",
+            json!({"revision":commit["revision"],"undo":commit["undo"]}),
+        )?);
+        assert_eq!(fs::read(&saved)?, source);
+    }
+    let ticket = mcfx::exchange::Draft::copy(&base, &Default::default())?;
+    for scope in ["master", "shared"] {
+        let mut query =
+            json!({"draft":ticket,"scope":scope,"intent":"warm","background":"ink","mode":"color"});
+        if scope == "shared" {
+            query["style"] = json!("lantern");
+        }
+        let evaluated = ok(call("appearance_compare", query.clone())?);
+        let trial = &evaluated["trials"][0];
+        assert_eq!(trial["scope"], scope);
+        let views = &trial["view_review"];
+        assert!(views["compared"].as_u64().unwrap() > 0);
+        assert_eq!(
+            views["views"].as_array().unwrap().len() + views["missing"].as_array().unwrap().len(),
+            5
+        );
+        assert!(trial.get("observer_reference").is_none());
+        assert_eq!(trial["affected"], json!(["start", "end"]));
+        assert_eq!(trial["rankable"], true, "{trial}");
+        let shown = ok(call(
+            "appearance_preview",
+            json!({"proposal":trial["proposal"],"include_document":true}),
+        )?);
+        assert_eq!(shown["review_colors"], shown["document"]["color_score"]);
+        let applied = ticket.preview(&shown["studio_patch"].to_string())?;
+        assert_eq!(applied.document, shown["document"]);
+        assert_eq!(applied.document["emitters"], base["emitters"]);
+        assert_ne!(applied.document["color_score"], base["color_score"]);
+        query["emitters"] = json!(["end"]);
+        assert_eq!(
+            call("appearance_compare", query)?["result"]["isError"],
+            true
+        );
+    }
+    if !write {
+        let hero = dir.join("content/mcfx/maple80.mcfx.json");
+        let source = include_bytes!("../examples/maple80.mcfx.json");
+        fs::write(&hero, source)?;
+        let study: Value = serde_json::from_str(include_str!("../docs/grading-0800.json"))?;
+        let trial = ok(call(
+            "appearance_compare",
+            study["evaluation"]["query"].clone(),
+        )?);
+        let mut measured = trial["trials"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|t| t.get("observer_reference").is_some());
+        let chosen = measured
+            .next()
+            .expect("the archived grade should have a reference");
+        assert!(measured.next().is_none());
+        assert_eq!(chosen["proposal"], trial["recommended"]);
+        let evidence = &chosen["observer_reference"];
+        for (name, drops) in [("vanilla", 3), ("shader", 0)] {
+            assert_eq!(evidence[name]["compared"], 19);
+            assert_eq!(evidence[name]["contrast"], study[name]["contrast"]);
+            assert_eq!(
+                evidence[name]["contrast_drops_beyond_repeat"]
+                    .as_array()
+                    .unwrap()
+                    .len(),
+                drops
+            );
+        }
+        let preview = ok(call(
+            "appearance_preview",
+            json!({"proposal":chosen["proposal"]}),
+        )?);
+        assert_eq!(
+            preview["appearance_review"]["observer_reference"],
+            *evidence
+        );
+        assert_eq!(fs::read(&hero)?, source);
+        fs::remove_file(hero)?;
+    }
+    assert_eq!(fs::read(&look)?, original);
+    fs::remove_file(look)?;
+    fs::remove_file(saved)?;
     Ok(())
 }

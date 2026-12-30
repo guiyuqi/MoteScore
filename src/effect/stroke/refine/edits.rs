@@ -1,6 +1,7 @@
 //! Narrow, serializable proposal operations. Only the emitter's dedicated
 //! refine block can change. Caller decides whether to preview, save or undo.
 use super::*;
+use crate::effect::stroke::palette::{Grade, Score, Tone, Track};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -35,6 +36,15 @@ pub enum RefineEdit {
         arc: f64,
         radius: f64,
     },
+    Grade {
+        grade: Grade,
+    },
+    Balance {
+        delta: Tone,
+    },
+    Track {
+        track: Box<Track>,
+    },
     ClearMarks,
     Reset,
 }
@@ -63,6 +73,7 @@ pub fn edit_refine(original: &Value, layers: &[String], edits: &[RefineEdit]) ->
             .as_u64()
             .context("缺少时长")?,
     )?;
+    let score = Score::read(original)?;
     let mut doc = original.clone();
     for id in layers {
         let row = doc["emitters"]
@@ -101,13 +112,29 @@ pub fn edit_refine(original: &Value, layers: &[String], edits: &[RefineEdit]) ->
                     closed,
                     true,
                 )?,
+                RefineEdit::Balance { delta } => {
+                    r.color
+                        .get_or_insert_with(Default::default)
+                        .grade
+                        .balance(delta)?;
+                }
+                RefineEdit::Grade { ref grade } => {
+                    r.color.get_or_insert_with(Default::default).grade = grade.clone()
+                }
+                RefineEdit::Track { ref track } => r.color = Some(track.clone()),
                 RefineEdit::ClearMarks => r.marks.clear(),
                 RefineEdit::Reset => {
-                    r = Refine::default();
-                    reset = true
+                    r = Refine {
+                        color: r.color.take(),
+                        ..Default::default()
+                    };
+                    reset = r.color.is_none()
                 }
             }
             r.validate(duration)?;
+            if let Some(track) = &r.color {
+                track.validate(&score, duration)?;
+            }
         }
         if reset {
             row.as_object_mut()
@@ -131,6 +158,11 @@ pub struct SamplingDelta {
     pub unpaired: u64,
     pub resized: u64,
     pub recolored: u64,
+    /// Changes that survive the Minecraft command serializer. Keep the raw
+    /// counts above for callers diagnosing tiny floating-point differences.
+    pub output_resized: u64,
+    pub output_recolored: u64,
+    pub first_output_appearance: Option<u32>,
     pub first_change: Option<u32>,
     /// First appearance difference at an otherwise unchanged material slot.
     pub first_appearance: Option<u32>,
@@ -167,6 +199,12 @@ impl Effect {
                 d.reassigned += u64::from(reassigned);
                 d.resized += u64::from(resized);
                 d.recolored += u64::from(recolored);
+                let (size, color) = crate::pack::appearance_change(x, y);
+                d.output_resized += u64::from(size);
+                d.output_recolored += u64::from(color);
+                if !moved && !reassigned && (size || color) {
+                    d.first_output_appearance.get_or_insert(t);
+                }
                 if !moved && !reassigned && (resized || recolored) {
                     d.first_appearance.get_or_insert(t);
                 }
@@ -193,6 +231,25 @@ impl Effect {
         }
         let mut before: Value = serde_json::from_slice(original)?;
         let next: Value = serde_json::from_slice(edited)?;
+        let mut score = if before.get("color_score") != next.get("color_score") {
+            let Some(value) = next.get("color_score").filter(|v| v.is_object()) else {
+                return Ok(false);
+            };
+            let s = Score::read(&next)?;
+            s.validate(self.duration)?;
+            if !self.color_score.master.idle()
+                && s.master.idle()
+                && !next["emitters"]
+                    .as_array()
+                    .is_some_and(|rows| rows.iter().any(|e| e.get("refine").is_some()))
+            {
+                return Ok(false);
+            }
+            before["color_score"] = value.clone();
+            Some(s)
+        } else {
+            None
+        };
         let Some(old) = before["emitters"].as_array_mut() else {
             return Ok(false);
         };
@@ -201,6 +258,10 @@ impl Effect {
         };
         let mut edits = vec![];
         for (a, b) in old.iter_mut().zip(new) {
+            if let Some(c) = b.get("refine").and_then(|r| r.get("color")) {
+                serde_json::from_value::<Track>(c.clone())?
+                    .validate(score.as_ref().unwrap_or(&self.color_score), self.duration)?;
+            }
             if a.get("refine") == b.get("refine") {
                 continue;
             }
@@ -222,7 +283,7 @@ impl Effect {
             a["refine"] = value.clone();
             edits.push((i, Some(settings)));
         }
-        if edits.is_empty() || before != next {
+        if (edits.is_empty() && score.is_none()) || before != next {
             return Ok(false);
         }
         let swap = |fx: &mut Self, edits: &mut Vec<(usize, Option<Box<Refine>>)>| {
@@ -231,10 +292,16 @@ impl Effect {
                 std::mem::swap(&mut pen.refine, value);
             }
         };
+        if let Some(s) = &mut score {
+            std::mem::swap(&mut self.color_score, s);
+        }
         swap(self, &mut edits);
         let previous = self.finish_pass.take();
         if let Err(err) = self.prepare_refine(previous.as_deref()) {
             swap(self, &mut edits);
+            if let Some(s) = &mut score {
+                std::mem::swap(&mut self.color_score, s);
+            }
             self.finish_pass = previous;
             return Err(err);
         }

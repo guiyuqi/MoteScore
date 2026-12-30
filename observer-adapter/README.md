@@ -185,3 +185,18 @@ python3 -B examples/frost79_report.py --plan complementary
 沿用上面的独立客户端和四机位流程。三组依次为霜菊与一瓣、三件练习、芦雪三版。实机近景的第 181 刻适合比较花心、瓣尖和霜色过渡。原版实时首测之外，芦雪三个版本的正面和俯视各复测两轮，再追加两轮。影片使用独立录制批次。
 
 查告警时同时读[实时峰值和前后采样](../docs/playback-0790.json)与[验收表](../docs/ART-ACCEPTANCE.md)。客户端可能在相邻两次采样之间处理多个服务端标记。缺少同刻采样时，应保留前后两次实际读数，将该刻的在场量标为未知。
+
+## 0.79.1 与 0.80 · 播放时窗、服务端阶段与画面对照
+
+从工作区根执行 `python3 mc-tools/mc.py server lab incident-report 采集包.zip --out 新报告.json`，可以一次列出多个原版实时归档。Studio 的「预算」可读取结果。新启动的隔离实验服设 `MCFX_PHASES=1` 并启用 `--timing` 才有八段计时。旧档没有的字段保持缺测。服务端、客户端和宿主时钟只在各自的时间线上求差。
+
+在引擎目录查看实际机位、各组刻表与拍摄参数。
+
+```sh
+python3 -B examples/autumn80_report.py --plan vanilla
+python3 -B examples/autumn80_report.py --plan complementary
+```
+
+两种渲染都使用同一份部署内容。以原版独立实时采集核对间隔和帧长。以同刻、同机位的画面观察「染秋」的渐变和霜菊 A/B/C 的变化。原版彩尘有随机性，不能拿单个像素判断两条发射命令是否相同。画廊提供逐刻命令核对和投影区域的背景对照。
+
+[异常时间窗与测量边界](../docs/ANOMALY.md) · [八件作品](../examples/AUTUMN80.md) · [播放清单](../docs/playback-0800.json)

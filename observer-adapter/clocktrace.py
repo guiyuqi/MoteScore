@@ -33,6 +33,10 @@ def jvm_options(root, jar):
         options.append("-Dmcfx.markerControl=true")
     if os.getenv("MCFX_PROBE_BASIC") == "1":
         options.append("-Dmcfx.basic=true")
+    if os.getenv("MCFX_PHASES") == "1":
+        if os.getenv("MCFX_PROBE_BASIC") == "1":
+            raise ValueError("分段计时需要完整服务端时钟")
+        options.append("-Dmcfx.phases=true")
     if os.getenv("MCFX_JFR") == "1":
         if os.getenv("MCFX_PROBE_BASIC") == "1":
             raise ValueError("JFR 需要主线程探针与时钟锚点")
@@ -81,25 +85,27 @@ def join(path, plan, fences, data=None):
     prefix = plan["id"] + "|"
     expected = set(range(len(fences)))
     for attempt in range(20):
-        rows, ends, completed, main = {}, {}, {}, {}
+        rows, ends, completed, main, stages = {}, {}, {}, {}, {}
         # The asynchronous writer can be between two records at EOF.
         content = path.read_text()
         modern = content.startswith("clock 2\n")
         detailed = modern and content.startswith("clock 2\nproc ")
         lines = (content.rpartition("\n")[0] if modern else content).splitlines()
+        phased = "stages 1" in lines[:3]
         for line in lines:
             if not line.startswith(prefix):
                 continue
             seq, kind, *values = line[len(prefix):].split()
-            result = {"write":rows, "end":ends, "complete":completed,"main":main}.get(kind)
+            result = {"write":rows, "end":ends, "complete":completed,"main":main,"stages":stages}.get(kind)
             if result is None or int(seq) in result:
                 raise ValueError("重复或未知的服务端时钟标记")
             result[int(seq)] = list(map(int, values))
         # A subsequent non-instrumented JVM may leave an old version-2 TSV
         # untouched. Absence of this nonce is distinct from a partial capture.
-        if not rows and not ends and not completed and not main and (not modern or attempt == 19):
+        if not rows and not ends and not completed and not main and not stages and (not modern or attempt == 19):
             return False
         if (set(rows) == set(ends) == expected and (not modern or set(completed)==expected)
+                and (set(stages)==expected if phased else not stages)
                 and (set(main)==expected if detailed else not main)):
             break
         time.sleep(.025)
@@ -115,6 +121,8 @@ def join(path, plan, fences, data=None):
                  writeMs=(write-origin)/1e6, tickCostMs=(ends[i][0]-tick)/1e6)
         if detailed:
             f["main"] = server_probe.main_thread(rows[i],ends[i],main[i])
+            if phased:
+                f["stages"] = server_probe.tick_stages(stages[i],ends[i][0]-tick,main[i][0])
         if modern:
             done, success = completed[i]
             if success != 1 or done < write or (i and done < completed[i-1][0]):
@@ -129,6 +137,8 @@ def join(path, plan, fences, data=None):
         data["serverProbe"]=server_probe.extract(lines,path.with_name("mcfx-gc.log"),origin,end)
         if detailed:
             data["serverProbe"]["mainThread"]=1
+            if phased:
+                data["serverProbe"]["stageClock"]=1
             data["serverProbe"]["processId"]=int(lines[1].split()[1])
     return True
 

@@ -57,6 +57,11 @@ class ExampleCache(unittest.TestCase):
                              "[MCP](../MCP.md) [影片](../observation/edge73/edge73-shader.mp4) "
                              "[实测](../observation/edge73/film.json)")
 
+    def test_portable_mcp_keeps_colour_study_anchor_after_moving_to_root(self):
+        notes = "[试色](../examples/AUTUMN80.md#枝干提亮实机复测) [操作](COLOR.md) [试笔](#试笔)"
+        self.assertEqual(workspace.portable_mcp(notes),
+                         "[试色](examples/AUTUMN80.md#枝干提亮实机复测) [操作](docs/COLOR.md) [试笔](#试笔)")
+
     def test_portable_example_uses_the_same_mcp_manual_as_the_editor(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "FROST79.md"

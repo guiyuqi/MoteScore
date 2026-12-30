@@ -5,6 +5,7 @@ pub mod audience;
 pub mod automation;
 pub mod battle;
 mod budget;
+pub mod color;
 pub mod effect;
 #[path = "mcp/exchange.rs"]
 pub mod exchange;

@@ -9,6 +9,8 @@ mod behaviors;
 pub use actions::{ActionClip, PoseAsset};
 mod cache;
 mod gestures;
+mod looks;
+pub use looks::{LibraryLook, LookUse};
 mod patterns;
 mod pens;
 use crate::{
@@ -50,6 +52,7 @@ pub struct Project {
     pub styles: Vec<String>,
     pub pens: Vec<String>,
     pub gestures: Vec<String>,
+    pub looks: Vec<String>,
     pub items: Vec<String>,
     pub poses: Vec<String>,
     pub legacy: Vec<String>,
@@ -192,6 +195,7 @@ impl Project {
             behaviors: list(&root, "content/mcfx-behaviors", ".behavior.json")?,
             styles: list(&root, "content/mcfx-styles", ".style.json")?,
             gestures: list(&root, "content/mcfx-gestures", ".gesture.json")?,
+            looks: list(&root, "content/mcfx-looks", ".look.json")?,
             pens: list(&root, "content/mcfx-pens", ".pen.json")?,
             label: c.label.unwrap_or(c.id),
             namespace: c.namespace,

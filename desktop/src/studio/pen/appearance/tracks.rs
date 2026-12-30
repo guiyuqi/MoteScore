@@ -54,6 +54,10 @@ impl Desk {
         bar: Rect,
         duration: u32,
     ) {
+        if self.tab == Tab::Colors {
+            self.colors.lane(app, ui, response, bar, duration);
+            return;
+        }
         let rect = response.rect;
         let p = ui.painter_at(rect);
         let font = FontId::proportional(12.);

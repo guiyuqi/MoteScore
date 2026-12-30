@@ -7,6 +7,7 @@ use super::{
 use eframe::egui::Ui;
 use serde_json::{Value, json};
 
+mod autumn;
 mod cloud;
 mod edge;
 mod frost;
@@ -375,6 +376,10 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
+    let autumn = autumn::offer(doc, l);
+    if !autumn.is_empty() {
+        return autumn;
+    }
     let frost = frost::offer(doc, l);
     if !frost.is_empty() {
         return frost;
@@ -383,6 +388,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "染秋起枝",
+            "初红起枝",
             "霜菊立茎",
             "一瓣起笔",
             "芦雪立苇",
@@ -545,6 +552,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "一色多笔",
+            "点染一叶",
+            "逐枝入秋",
             "锁点调锋",
             "淡墨点霜",
             "渐变收锋",
@@ -706,10 +716,15 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let action = match frost::apply(name, &mut self.doc).and_then(|step| match step {
-                Some(r) => Ok(Some(r)),
-                None => snow::apply(name, &mut self.doc),
-            }) {
+            let action = match autumn::apply(name, &mut self.doc)
+                .and_then(|step| match step {
+                    Some(r) => Ok(Some(r)),
+                    None => frost::apply(name, &mut self.doc),
+                })
+                .and_then(|step| match step {
+                    Some(r) => Ok(Some(r)),
+                    None => snow::apply(name, &mut self.doc),
+                }) {
                 Ok(step) => step,
                 Err(e) => {
                     self.message = format!("无法继续步骤 · {e:#}");
@@ -753,7 +768,9 @@ impl Studio {
                 self.open_pen();
                 self.jump(tick);
                 let s = &self.doc["emitters"][index]["source"]["settings"];
-                if self.doc["emitters"][index]["refine"].is_object() {
+                if self.doc["color_score"].is_object() {
+                    self.pen.colors();
+                } else if self.doc["emitters"][index]["refine"].is_object() {
                     self.pen.looks();
                 } else if s["drives"].is_array() {
                     self.pen.motions();

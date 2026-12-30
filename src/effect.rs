@@ -63,6 +63,8 @@ struct Document {
     #[serde(default)]
     stroke_motions: Vec<stroke::StrokeMotion>,
     #[serde(default)]
+    color_score: stroke::palette::Score,
+    #[serde(default)]
     transform: Transform,
     #[serde(default)]
     pivot: Vec3,
@@ -250,6 +252,7 @@ pub struct Effect {
     finish_pass: Option<Box<stroke::FinishPass>>,
     finish_input: Option<String>,
     attachments: stroke::flex::Links,
+    color_score: stroke::palette::Score,
     rhythm: Option<Box<cadence::Report>>,
     temporal: stroke::TemporalPlan,
     contacts: Option<contact::Plan>,
@@ -642,6 +645,12 @@ impl Effect {
                 );
             }
         }
+        doc.color_score.validate(duration)?;
+        for layer in &doc.emitters {
+            if let Some(track) = layer.refine.as_ref().and_then(|r| r.color.as_ref()) {
+                track.validate(&doc.color_score, duration)?;
+            }
+        }
         let motion_assets = std::mem::take(&mut doc.stroke_motions);
         let mut gestures = stroke::motion::Bank::new(&motion_assets)?;
         let mut links = stroke::flex::resolve(&mut doc.emitters, duration, &mut gestures)?;
@@ -827,6 +836,7 @@ impl Effect {
         };
         let mut effect = Self {
             attachments: links,
+            color_score: doc.color_score,
             finish_pass: None,
             finish_input: None,
             rhythm: None,

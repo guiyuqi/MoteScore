@@ -180,15 +180,37 @@ def workspace_stamp():
     return result.hexdigest()
 
 
+def host_cpu(stamp, warnings):
+    """Compare aggregate CPU time to an independent load sample, without averaging them."""
+    load, busy, idle = (stamp.get(k) for k in ("cpu", "processorTime", "idleTime"))
+    def valid(value):
+        return type(value) in (float, int) and 0 <= value <= 100
+    if valid(busy) and valid(idle) and abs(busy + idle - 100) <= 15:
+        # The two WMI samples need not be simultaneous. A high LoadPercentage
+        # alone is inconclusive, particularly on a large logical CPU count.
+        pressure = max(busy, 100 - idle)
+        if valid(load) and abs(load - pressure) >= 30:
+            warnings.append("CPU 负载与总占用读数相差较大")
+    else:
+        warnings.append("总占用缺失或与空闲时间不符")
+        pressure = load if valid(load) else None
+    if pressure is None or pressure > 70:
+        warnings.append("宿主 CPU 较忙或不可读")
+    return pressure
+
+
 def host():
     # Inspect only aggregate counters. No window titles or other process details.
     stamp = json.loads(cj._ps(r"""
 Add-Type -AssemblyName System.Windows.Forms
 $os = Get-CimInstance Win32_OperatingSystem
 $cpu = Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average
+$all = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -ErrorAction SilentlyContinue
 @{ availableMiB=[int]($os.FreePhysicalMemory/1024)
    power=[int][Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus
    cpu=$cpu.Average
+   processorTime=$all.PercentProcessorTime
+   idleTime=$all.PercentIdleTime
 } | ConvertTo-Json -Compress
 """))
     guest = server.host_sample(str(os.getpid()))
@@ -197,8 +219,7 @@ $cpu = Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage
     warnings = []
     if stamp["power"] != 1:
         warnings.append("未确认接通电源")
-    if stamp["cpu"] is None or stamp["cpu"] > 70:
-        warnings.append("宿主 CPU 较忙或不可读")
+    stamp["cpuBusy"] = host_cpu(stamp, warnings)
     if stamp["availableMiB"] < 3072 or stamp["guestAvailableMiB"] < 3072:
         warnings.append("可用内存较低")
     return dict(stamp, warnings=warnings)

@@ -30,6 +30,15 @@ pub(super) fn input(app: &mut Studio, ui: &Ui, r: &Response) {
             i.pointer.interact_pos(),
         )
     });
+    if app.pen.appearance.tab == Tab::Colors && !r.double_clicked() {
+        let layer = &app.doc["emitters"][app.selected];
+        if let Some(id) = layer["id"].as_str() {
+            let line = links::project_arc(app, r.rect, id, app.tick);
+            let s = mouse.and_then(|p| arc(&line, p));
+            appearance::Desk::color_input(app, ui, r, &line, s);
+        }
+        return;
+    }
     let desk = &mut app.pen.appearance;
     if cancel
         || desk.gesture.as_ref().is_some_and(|d| {
@@ -131,6 +140,10 @@ pub(super) fn paint(app: &Studio, r: &Response, p: &Painter) {
     let painting = desk.tab == Tab::Brush;
     let line = links::project_arc(app, r.rect, layer["id"].as_str().unwrap(), app.tick);
     let closed = layer["source"]["settings"]["closed"] == true;
+    if desk.tab == Tab::Colors {
+        appearance::Desk::color_overlay(app, r, p, &line);
+        return;
+    }
     let message = if desk.gesture.is_some() {
         "松手提交这一笔   ·   Esc 取消"
     } else if painting && line.is_empty() {

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mc-particle-engine:look-v1",
+  "title": "MoteScore · Shared stroke appearance snapshot",
+  "description": "A portable published look. All gradient colours are resolved in the publishing palette.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "asset"],
+  "properties": {
+    "format": {"const": "mcfx-look-v1"},
+    "asset": {
+      "$ref": "urn:mc-particle-engine:effect-v1#/$defs/sharedLook",
+      "properties": {
+        "origin": false,
+        "grade": {
+          "properties": {
+            "stops": {
+              "items": {"properties": {"color": {"$ref": "urn:mc-particle-engine:effect-v1#/$defs/rgb"}}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

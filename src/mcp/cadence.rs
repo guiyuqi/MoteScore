@@ -548,6 +548,9 @@ impl Trials {
         }
         if trial.requires_preview {
             let document: V = serde_json::from_slice(&src.bytes)?;
+            if let Some(score) = document.get("color_score") {
+                out["review_colors"] = score.clone();
+            }
             let edits: Vec<_> = document["emitters"]
                 .as_array()
                 .context("expected emitters")?

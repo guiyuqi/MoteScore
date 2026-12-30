@@ -13,6 +13,23 @@ import isolation_report as rpt
 import shaders
 
 
+class Processor(unittest.TestCase):
+    def test_high_load_is_not_silently_discarded(self):
+        w = []
+        self.assertEqual(iso.host_cpu(dict(cpu=97, processorTime=18, idleTime=76), w), 24)
+        self.assertEqual(w, ["CPU 负载与总占用读数相差较大"])
+        w.clear()
+        self.assertEqual(iso.host_cpu(dict(cpu=15, processorTime=86, idleTime=14), w), 86)
+        self.assertIn("宿主 CPU 较忙或不可读", w)
+
+    def test_bad_time_pair_and_missing_counters_fall_back_conservatively(self):
+        w = []
+        self.assertEqual(iso.host_cpu(dict(cpu=79, processorTime=14, idleTime=13), w), 79)
+        self.assertEqual(len(w), 2)
+        self.assertIsNone(iso.host_cpu(dict(cpu=None), w))
+        self.assertIn("宿主 CPU 较忙或不可读", w)
+
+
 def fake_run(mode, stamp, bad=False):
     network = mode not in ("idle", "local")
     return dict(mode=mode, network=network, maxGap=135 if network and bad else 50 if network else None,

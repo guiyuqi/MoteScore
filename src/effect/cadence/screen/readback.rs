@@ -3,9 +3,11 @@
 //! radius used by the scheduling optimizer.
 use super::{
     Camera, Settings,
+    contrast::{self, Grain, Readability},
     measure::{Dot, Row, footprint},
     standard_cameras,
 };
+use crate::color::{Backdrop, oklab};
 use crate::effect::{Effect, PROTECTED_INDEX, cadence::motion::Sample};
 use anyhow::{Result, ensure};
 use serde::Serialize;
@@ -26,6 +28,7 @@ pub fn refine_cameras() -> Vec<Camera> {
 
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Fidelity {
+    pub readability: Readability,
     pub camera: String,
     pub exposures: u64,
     pub visible_births: u64,
@@ -44,6 +47,14 @@ impl Effect {
     /// stroke/copy has equal weight, regardless of how many grains it emitted.
     /// Reference targets that are outside the frustum never reduce the score.
     pub fn refine_views(&self, layers: &[String], cameras: &[Camera]) -> Result<Vec<Fidelity>> {
+        self.appearance_views(layers, cameras, Backdrop::default())
+    }
+    pub fn appearance_views(
+        &self,
+        layers: &[String],
+        cameras: &[Camera],
+        background: Backdrop,
+    ) -> Result<Vec<Fidelity>> {
         ensure!((1..=6).contains(&cameras.len()), "外观对照需要一至六个机位");
         for c in cameras {
             c.validate()?
@@ -77,6 +88,8 @@ impl Effect {
                 vec![vec![Vec::<Dot>::new(); self.duration as usize]; e.placement.copies() as usize]
             })
             .collect::<Vec<_>>();
+        let mut picture = vec![Vec::new(); self.duration as usize];
+        let mut layer_ids = BTreeMap::new();
         for t in 0..self.duration {
             let (mut sites, slots) = self.material_frame(t)?;
             if self.contacts.is_none() {
@@ -87,23 +100,36 @@ impl Effect {
             }
             let offset = self.offset(t);
             for (i, s) in sites.iter().enumerate() {
-                let Some(&k) = lookup.get(s.emitter) else {
-                    continue;
-                };
                 if self
                     .output
                     .as_ref()
                     .is_some_and(|o| o.kept[t as usize].binary_search(&(i as u32)).is_err())
-                    || slots
-                        .binary_search_by_key(&self.focus_origin(t, i), |m| m.ordinal)
-                        .is_err()
                 {
                     continue;
                 }
+                let matching = lookup.get(s.emitter).copied();
+                let main = slots
+                    .binary_search_by_key(&self.focus_origin(t, i), |m| m.ordinal)
+                    .is_ok();
+                let pos = std::array::from_fn(|j| s.position[j] + offset[j]);
+                if s.dust.kind == crate::particle::Kind::Dust {
+                    let index = layer_ids.len();
+                    let layer = *layer_ids.entry(s.emitter).or_insert(index);
+                    picture[t as usize].push(Grain {
+                        pos,
+                        scale: s.dust.scale,
+                        layer,
+                        lab: oklab(s.dust.color),
+                        target: matching.is_some() && main,
+                    });
+                }
+                let Some(k) = matching.filter(|_| main) else {
+                    continue;
+                };
                 let copy = (s.index & !PROTECTED_INDEX) as usize / selected[k].1.ids.len();
                 if let Some(rows) = births[k].get_mut(copy) {
                     rows[t as usize].push(Dot {
-                        position: std::array::from_fn(|j| s.position[j] + offset[j]),
+                        position: pos,
                         scale: s.dust.scale,
                     });
                 }
@@ -196,9 +222,12 @@ impl Effect {
                 }
             }
         }
-        for s in &mut summaries {
+        let mut effort = 0;
+        for (s, camera) in summaries.iter_mut().zip(cameras) {
             s.mean_diameter_px /= s.visible_births.max(1) as f64;
             s.mean_gap /= s.exposures.max(1) as f64;
+            s.readability =
+                contrast::study(self, &picture, camera, background, s.mean_gap, &mut effort)?;
         }
         Ok(summaries)
     }

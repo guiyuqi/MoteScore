@@ -97,6 +97,11 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            for (id,name) in [("maple80","墨境 · 染秋"),("red80","初红"),("link80","一色多笔")] {
+                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
+                            }
+                        });
+                        ui.horizontal_wrapped(|ui|{
                             for (id,name) in [("frost79","墨境 · 霜菊"),("petal79","一瓣"),("pin79","锁点调锋")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
@@ -117,6 +122,8 @@ impl Flow {
                             }
                             ui.menu_button("更多习作…",|ui|{
                                 for (group,ids) in [
+                                    ("共享外观",&["maple80","red80","link80","vein80","relay80"][..]),
+                                    ("霜菊对照",&["ju80_a","ju80_b","ju80_c"]),
                                     ("外观精修",&["frost79","petal79","pin79","touch79","tint79"][..]),
                                     ("芦雪对照",&["lu79_a","lu79_b","lu79_c"]),
                                     ("共享风场",&["snow78","ear78","sync78","wave78","shed78"][..]),

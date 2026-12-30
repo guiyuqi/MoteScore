@@ -1,5 +1,6 @@
 //! Black-box creation exercise. Only GUI events are used after opening the
 //! welcome screen. The sole fixture override is a fresh output directory.
+mod autumn80;
 #[path = "contact/tests.rs"]
 mod contact60;
 mod edge73;

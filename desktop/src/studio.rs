@@ -79,6 +79,10 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "maple80" | "red80" => Some(167),
+        "link80" | "relay80" => Some(102),
+        "vein80" => Some(136),
+        "ju80_a" | "ju80_b" | "ju80_c" => Some(173),
         "frost79" | "petal79" => Some(181),
         "pin79" | "touch79" | "tint79" => Some(102),
         "lu79_a" | "lu79_b" | "lu79_c" => Some(142),
@@ -520,7 +524,8 @@ pub struct Studio {
     anim: Animation,
     arrange: Arrangement,
     tools: key_selection::Tools,
-    render: Option<render::Render>,
+    // Keep the optional comparison effect and simulations out of nested project opens.
+    render: Option<Box<render::Render>>,
     transfer: Option<Value>,
     root: PathBuf,
     namespace: String,

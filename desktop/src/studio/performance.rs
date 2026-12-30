@@ -9,6 +9,7 @@ use mcfx::{
 };
 use serde_json::Value;
 mod allocation;
+mod anomaly;
 mod audience;
 mod client_jvm;
 mod io;
@@ -36,6 +37,7 @@ pub(super) struct Controls {
     memory: memory::Viewer,
     client_jvm: client_jvm::Viewer,
     io: io::Viewer,
+    anomaly: anomaly::Viewer,
     isolation: isolation::Viewer,
     transport: transport::Viewer,
     pulse: pulse::Viewer,
@@ -58,6 +60,7 @@ impl Default for Controls {
             memory: memory::Viewer::default(),
             client_jvm: client_jvm::Viewer::default(),
             io: io::Viewer::default(),
+            anomaly: anomaly::Viewer::default(),
             isolation: isolation::Viewer::default(),
             transport: transport::Viewer::default(),
             pulse: pulse::Viewer::default(),
@@ -283,6 +286,15 @@ impl Studio {
         ui.collapsing("多人投递与同步施放", |ui| self.audience_panel(ui));
         let mut p = self.perf.policy.clone();
         ui.collapsing("加载成本与轻量导出", |ui| self.load_comparison(ui));
+        ui.collapsing("Observer · 播放异常时间窗", |ui| {
+            if let Some((id, t)) = self.perf.anomaly.show(ui) {
+                if self.doc["id"] == id && t >= 0 {
+                    self.jump(t as u32)
+                } else {
+                    self.message = format!("请先打开对应的 {id}，告警标记为第 {t} 刻");
+                }
+            }
+        });
         ui.collapsing("Observer · 播放环境对照", |ui| {
             self.perf.isolation.show(ui)
         });

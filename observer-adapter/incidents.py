@@ -104,6 +104,13 @@ def record(dest, data, mode, source):
     receipt = extract(data, mode)
     if receipt is None:
         return
+    # Non-network controls can still have long frames. When a full live
+    # timing receipt is available, attach the per-trigger stage windows too.
+    plan = data.get("plan", {})
+    if (plan.get("mode") == "live" and plan.get("treatment") != "local"
+            and data.get("frames") and len(data.get("fences", ())) >= 2):
+        import anomaly
+        receipt["timeline"] = anomaly.analyze(data)
     if dest.resolve() != dest or (dest/"raw.json").is_symlink():
         raise ValueError("异常窗口不能通过链接读取")
     name = dest.relative_to(base).as_posix()
