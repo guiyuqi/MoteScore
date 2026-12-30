@@ -79,6 +79,10 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "lamp81" | "wick81" => Some(142),
+        "pool81" => Some(85),
+        "hues81" | "gaze81" => Some(132),
+        "qiu81_a" | "qiu81_b" | "qiu81_c" => Some(167),
         "maple80" | "red80" => Some(167),
         "link80" | "relay80" => Some(102),
         "vein80" => Some(136),
@@ -2612,7 +2616,7 @@ mod tests {
                             app.start_render(&ctx);
                             ensure!(app.render.is_some(), "无法进入笔触渲染");
                             app.running = false;
-                        } else {
+                        } else if std::env::var("MCFX_PEN_PAGE").as_deref() != Ok("authored") {
                             app.pen.preview(
                                 std::env::var("MCFX_PEN_PAGE").as_deref().unwrap_or("shape"),
                             );

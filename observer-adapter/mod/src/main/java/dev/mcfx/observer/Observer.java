@@ -93,6 +93,10 @@ public final class Observer implements ClientModInitializer {
     }
 
     public static boolean active() { return job != null && job.active; }
+    static final boolean PACING = Boolean.getBoolean("mcfx.pacing");
+    public static void phase(int stage, int cap) {
+        if (PACING && active() && !job.exact) job.meter.mark(stage, cap);
+    }
     public static void swap(boolean begin) { if (active() && !job.exact) job.meter.swap(begin); }
     public static void created() { if (active() && !job.exact) job.meter.endSpawn(); }
     public static boolean exact() { return job != null && job.active && job.exact; }

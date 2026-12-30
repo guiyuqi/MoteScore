@@ -21,14 +21,43 @@ pub(super) struct Exchange {
     request: GradeRequest,
 }
 
-#[derive(Default)]
 struct GradeRequest {
     scope: usize,
     intent: usize,
+    light: usize,
+    guard: usize,
     background: Backdrop,
+    span: u32,
+    tolerance: f64,
 }
 
-const SCOPES: [(&str, &str); 3] = [("本笔", "local"), ("共享", "shared"), ("全作", "master")];
+impl Default for GradeRequest {
+    fn default() -> Self {
+        Self {
+            scope: 0,
+            intent: 0,
+            light: 0,
+            guard: 0,
+            background: Backdrop::default(),
+            span: 40,
+            tolerance: 0.01,
+        }
+    }
+}
+
+const SCOPES: [(&str, &str); 4] = [
+    ("本笔", "local"),
+    ("共享", "shared"),
+    ("全作", "master"),
+    ("光区", "light"),
+];
+const GUARDS: [(&str, &str); 5] = [
+    ("原版优先", "vanilla"),
+    ("兼顾明暗", "balanced"),
+    ("突出主体", "subject"),
+    ("柔和", "soft"),
+    ("仅看全程", ""),
+];
 const INTENTS: [(&str, &str); 4] = [
     ("对比", "contrast"),
     ("暖调", "warm"),
@@ -46,6 +75,17 @@ impl GradeRequest {
         );
         if self.scope == 0 {
             return Ok((vec![id.to_owned()], None));
+        }
+        if self.scope == 3 {
+            let light = app.doc["color_score"]["lighting"]["layers"][self.light]["id"]
+                .as_str()
+                .context("先创建光区或选择现有光区")?;
+            let ids = GradePatch::light_layers(&app.doc, light)?;
+            ensure!(
+                ids.len() <= mcfx::exchange::LAYERS,
+                "光区超过 16 笔，请缩小范围"
+            );
+            return Ok((ids, Some(light.into())));
         }
         let style = if self.scope == 1 {
             Some(
@@ -90,6 +130,55 @@ impl GradeRequest {
                 );
             }
         });
+        if self.scope == 3 {
+            ui.horizontal_wrapped(|ui| {
+                for (i, l) in app.doc["color_score"]["lighting"]["layers"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .enumerate()
+                {
+                    let name = l["label"].as_str().unwrap_or("光区");
+                    let key = l["id"].as_str().unwrap_or_default();
+                    hit(
+                        ui.selectable_value(&mut self.light, i, name)
+                            .on_hover_text(key),
+                        &format!("委托光区{key}"),
+                    );
+                }
+            });
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.label("分段保护");
+            for (i, (label, _)) in GUARDS.iter().enumerate() {
+                hit(
+                    ui.selectable_value(&mut self.guard, i, *label),
+                    &format!("调色保护{label}"),
+                );
+            }
+        });
+        if self.guard != 4 {
+            ui.horizontal_wrapped(|ui| {
+                ui.label("窗口");
+                ui.add(
+                    egui::DragValue::new(&mut self.span)
+                        .range(5..=160)
+                        .suffix(" 刻"),
+                )
+                .on_hover_text("短窗口适合观察转瞬的闪光。每 20 刻约合 1 秒。");
+                ui.label("容差");
+                ui.add(
+                    egui::DragValue::new(&mut self.tolerance)
+                        .speed(0.001)
+                        .fixed_decimals(3)
+                        .range(0.0..=0.04),
+                )
+                .on_hover_text(
+                    "越小越严格。默认 0.010。设为零时，任一窗口的对比度下降都将否决候选。",
+                );
+            });
+            ui.small("逐段核对五个机位，原稿也参评。预览后可让 Agent 用 appearance_retest 安排原稿、候选、原稿复拍。");
+        }
         match self.target(app) {
             Ok((ids, _)) => {
                 ui.small(format!("试算 {} 笔 · 保留位置和粒径", ids.len()))
@@ -177,12 +266,18 @@ impl Exchange {
         let (ids, style) = self.request.target(app)?;
         let mut ticket = Self::prepare(app)?;
         ticket.grading = Some(match &style {
+            Some(id) if self.request.scope == 3 => GradeTarget::Light(id.clone()),
             Some(id) => GradeTarget::Shared(id.clone()),
             None if self.request.scope == 0 => GradeTarget::Local(ids[0].clone()),
             None => GradeTarget::Master,
         });
         let mut args = serde_json::json!({"mode":"color","scope":SCOPES[self.request.scope].1,
             "intent":INTENTS[self.request.intent].1,"background":self.request.background,"draft":ticket.draft});
+        if self.request.guard != 4 {
+            args["guard"] = GUARDS[self.request.guard].1.into();
+            args["span"] = self.request.span.into();
+            args["tolerance"] = self.request.tolerance.into();
+        }
         if let Some(style) = style {
             args["style"] = style.into();
         }
@@ -318,6 +413,7 @@ impl Exchange {
         }
         if let Some(target) = &ticket.grading {
             let scope = match target {
+                GradeTarget::Light(id) => format!("光区 {id}"),
                 GradeTarget::Local(id) => format!("本笔 {id}"),
                 GradeTarget::Shared(id) => format!("共享 {id}"),
                 GradeTarget::Master => "全作".to_owned(),
@@ -505,6 +601,21 @@ impl Preview {
             });
         };
         grade(ui, "全作调色", &a["master"], &b["master"]);
+        for (i, light) in b["lighting"]["layers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let label = light["label"].as_str().unwrap_or("未命名");
+            let id = light["id"].as_str().unwrap_or_default();
+            grade(
+                ui,
+                &format!("光区 · {label}（{id}）"),
+                &a["lighting"]["layers"][i]["grade"],
+                &light["grade"],
+            );
+        }
         for (i, asset) in b["assets"].as_array().into_iter().flatten().enumerate() {
             let label = asset["label"].as_str().unwrap_or_default();
             grade(
@@ -662,6 +773,50 @@ impl Studio {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn lamp81_grade_request_bounds_changes_to_the_selected_light() -> Result<()> {
+        use mcfx::effect::stroke::palette::Tone;
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/qiu81_c.mcfx.json"))?;
+        let before = app.snapshot.clone();
+        let mut exchange = Exchange::default();
+        exchange.request.scope = 3;
+        exchange.request.span = 32;
+        let request: serde_json::Value = serde_json::from_str(&exchange.copy_grade(&app)?)?;
+        let a = &request["arguments"];
+        for (key, value) in [("scope", "light"), ("style", "pool"), ("guard", "vanilla")] {
+            assert_eq!(a[key], value);
+        }
+        assert_eq!(a["span"], 32);
+        assert_eq!(a["tolerance"], 0.01);
+        let draft: Draft = serde_json::from_value(a["draft"].clone())?;
+        let change = Tone {
+            lightness: 0.10,
+            ..Default::default()
+        };
+        let wrong = GradePatch::balanced(&app.doc, None, change)?;
+        exchange.input = draft.patch(&wrong)?.to_string();
+        assert!(exchange.inspect(&app).is_err());
+        assert!(exchange.preview.is_none());
+        let updated = GradePatch::balance_light(&app.doc, "pool", change)?;
+        exchange.input = draft.patch(&updated)?.to_string();
+        exchange.inspect(&app)?;
+        let review = exchange.preview.as_ref().unwrap();
+        assert_eq!(review.first_appearance, Some(54));
+        assert!(review.summary.contains("排布一致") && review.summary.contains("改粒径 0"));
+        assert_eq!(app.snapshot, before);
+        exchange.accept(&mut app)?;
+        assert_eq!(app.doc, updated);
+        app.history(true);
+        assert_eq!(app.snapshot, before);
+        exchange.request.guard = 4;
+        let open: serde_json::Value = serde_json::from_str(&exchange.copy_grade(&app)?)?;
+        for key in ["guard", "span", "tolerance"] {
+            assert!(open["arguments"].get(key).is_none());
+        }
+        Ok(())
+    }
 
     #[test]
     fn autumn80_agent_review_shared_scope_and_master_as_one_undo() -> Result<()> {

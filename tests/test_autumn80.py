@@ -120,33 +120,10 @@ class Appearance(unittest.TestCase):
         self.assertEqual(old,c)
 
 
-@unittest.skipUnless(os.environ.get("MCFX_AUTUMN_STUDY"), "需要 0.80 的 Observer 原始存档")
-class Captures(ScreenArchiveChecks, unittest.TestCase):
-    study = "MCFX_AUTUMN_STUDY"
-    report = report
-    groups_plan = GROUPS
-    budgets = BUDGETS
-
-    def test_shared_bark_rehearsal_contains_two_distinct_original_passes(self):
-        study = grade.analyze(self.root / "grade")
-        self.assertEqual(study, report.read(grade.LEDGER))
-        self.assertEqual((study["recolored"], study["first"]), (2140, 75))
-        self.assertEqual(study["packs"][::2], [self.data["groups"][0]["ids"][0]["sha"]] * 2)
-        self.assertNotEqual(study["packs"][0], study["packs"][1])
-        page = self.root / "gallery/grade/index.html"
-        self.assertEqual(page.read_text(encoding="utf-8"), grade.page(study))
-        for mode in ("vanilla", "shader"):
-            self.assertEqual(len(study[mode]["frames"]), 24)
-            for frame in study[mode]["frames"]:
-                if frame["tick"] < study["first"]:
-                    self.assertEqual(frame["pixels"], 0)
-                for slot in "ABC":
-                    file = f"{mode}-{frame['view']}-{frame['tick']}-{slot}.png"
-                    self.assertEqual(grade.digest(page.parent / file), frame[f"{slot}Sha"])
-
+class ColourReceipts:
     def test_color_and_eight_stage_ledger(self):
-        evidence = report.SERIES.live_evidence(self.root, self.data)
-        ledger = report.read(HERE.parent / report.SERIES.ledger)
+        evidence = self.report.SERIES.live_evidence(self.root, self.data)
+        ledger = self.report.read(HERE.parent / self.report.SERIES.ledger)
         for k, v in evidence.items():
             self.assertEqual(v,self.data[k])
             self.assertEqual(v,ledger[k])
@@ -182,6 +159,33 @@ class Captures(ScreenArchiveChecks, unittest.TestCase):
                         self.assertLessEqual(link["swapMaxMs"],link["queueInFrameMs"]+.002)
             self.assertEqual(set(r["stagePeakMs"]),
                 {"setup","functions","worlds","connections","players","gui","chunks","finish"})
+
+
+@unittest.skipUnless(os.environ.get("MCFX_AUTUMN_STUDY"), "需要 0.80 的 Observer 原始存档")
+class Captures(ColourReceipts, ScreenArchiveChecks, unittest.TestCase):
+    study = "MCFX_AUTUMN_STUDY"
+    report = report
+    groups_plan = GROUPS
+    budgets = BUDGETS
+
+    def test_shared_bark_rehearsal_contains_two_distinct_original_passes(self):
+        study = grade.analyze(self.root / "grade")
+        self.assertEqual(study, report.read(grade.LEDGER))
+        self.assertEqual((study["recolored"], study["first"]), (2140, 75))
+        self.assertEqual(study["packs"][::2], [self.data["groups"][0]["ids"][0]["sha"]] * 2)
+        self.assertNotEqual(study["packs"][0], study["packs"][1])
+        page = self.root / "gallery/grade/index.html"
+        self.assertEqual(page.read_text(encoding="utf-8"), grade.page(study))
+        for mode in ("vanilla", "shader"):
+            self.assertEqual(len(study[mode]["frames"]), 24)
+            for frame in study[mode]["frames"]:
+                if frame["tick"] < study["first"]:
+                    self.assertEqual(frame["pixels"], 0)
+                for slot in "ABC":
+                    file = f"{mode}-{frame['view']}-{frame['tick']}-{slot}.png"
+                    self.assertEqual(grade.digest(page.parent / file), frame[f"{slot}Sha"])
+
+    def test_shared_grade_changes_only_colours(self):
         data=self.data["baseline"]
         self.assertEqual(data["layout"],list(GROUPS[2][1]))
         self.assertEqual(data["equivalent"],list(GROUPS[2][1][:2]))

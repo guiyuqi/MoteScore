@@ -141,6 +141,57 @@ impl Sum {
         Ok(())
     }
 }
+mod lighting;
+pub use lighting::{LightAudit, LightFrame, LightView, LightWindow};
+
+fn project(
+    fx: &Effect,
+    births: &[Vec<Grain>],
+    camera: &Camera,
+    t: usize,
+    stamps: &mut Vec<Stamp>,
+    effort: &mut u64,
+) -> Result<()> {
+    let view = camera.at(t as u32, fx.duration);
+    stamps.clear();
+    let max_age = if fx.looping { MAX_AGE } else { MAX_AGE.min(t) };
+    for age in 0..=max_age {
+        let idx = (t + births.len() - age % births.len()) % births.len();
+        for &g in &births[idx] {
+            *effort += 1;
+            ensure!(
+                *effort <= 90_000_000,
+                "合成分析超出上限，请减少机位或粒子数"
+            );
+            if age as f64 > 40. * g.scale {
+                continue;
+            }
+            let life = survival(fx, g.scale, age as u32).clamp(0., 1.);
+            if life <= 0. {
+                continue;
+            }
+            let mut p = g.pos;
+            p[1] += 0.003 * age as f64;
+            let Some(center @ [x, y, z]) = view.project(p) else {
+                continue;
+            };
+            let radius = g.scale * 0.05 * view.focal / z;
+            if x + radius <= 0. || x - radius >= 1280. || y + radius <= 0. || y - radius >= 720. {
+                continue;
+            }
+            ensure!(stamps.len() < 100_000, "单刻合成点过多，请减少参与层");
+            stamps.push(Stamp {
+                center,
+                radius,
+                life,
+                grain: g,
+            });
+        }
+    }
+    stamps.sort_by(|a, b| a.center[2].total_cmp(&b.center[2]));
+
+    Ok(())
+}
 pub(super) fn study(
     fx: &Effect,
     births: &[Vec<Grain>],
@@ -161,44 +212,7 @@ pub(super) fn study(
     let mut prev: Option<f64> = None;
     let mut jumps = 0;
     for t in 0..births.len() {
-        let view = camera.at(t as u32, fx.duration);
-        stamps.clear();
-        let max_age = if fx.looping { MAX_AGE } else { MAX_AGE.min(t) };
-        for age in 0..=max_age {
-            let idx = (t + births.len() - age % births.len()) % births.len();
-            for &g in &births[idx] {
-                *effort += 1;
-                ensure!(
-                    *effort <= 90_000_000,
-                    "合成分析超出上限，请减少机位或粒子数"
-                );
-                if age as f64 > 40. * g.scale {
-                    continue;
-                }
-                let life = survival(fx, g.scale, age as u32).clamp(0., 1.);
-                if life <= 0. {
-                    continue;
-                }
-                let mut p = g.pos;
-                p[1] += 0.003 * age as f64;
-                let Some(center @ [x, y, z]) = view.project(p) else {
-                    continue;
-                };
-                let radius = g.scale * 0.05 * view.focal / z;
-                if x + radius <= 0. || x - radius >= 1280. || y + radius <= 0. || y - radius >= 720.
-                {
-                    continue;
-                }
-                ensure!(stamps.len() < 100_000, "单刻合成点过多，请减少参与层");
-                stamps.push(Stamp {
-                    center,
-                    radius,
-                    life,
-                    grain: g,
-                });
-            }
-        }
-        stamps.sort_by(|a, b| a.center[2].total_cmp(&b.center[2]));
+        project(fx, births, camera, t, &mut stamps, effort)?;
         let w = total.weight;
         let light = total.light;
         let legible = total.legible;

@@ -234,6 +234,10 @@ impl Panel {
         self.mode = Mode::Edit;
         self.page = Page::Appearance;
     }
+    pub(super) fn lights(&mut self, doc: &Value) {
+        self.looks();
+        self.appearance.open_lights(doc);
+    }
     pub(super) fn colors(&mut self) {
         self.looks();
         self.appearance.open_colors();
@@ -443,7 +447,11 @@ impl Studio {
         let settings = &self.doc["emitters"][self.selected]["cadence"]["screen"];
         // The first study deliberately keeps the 0.74 schedule. Open all
         // three fish on the same inspection page even when the pass is off.
-        if self.doc["color_score"].is_object() {
+        if self.doc["color_score"]["lighting"].is_object() {
+            self.pen.lights(&self.doc);
+            self.message =
+                "光色 · 在画面拖动光区，双击时间轴添加空间、光调或焦点帧，F6 同帧比较".into();
+        } else if self.doc["color_score"].is_object() {
             self.pen.colors();
             self.message = "色彩 · 点选共享外观联动多笔，拖动色标调渐变，双击时间轴加调色帧".into();
         } else if self.doc["emitters"]

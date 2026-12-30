@@ -57,10 +57,24 @@ class ExampleCache(unittest.TestCase):
                              "[MCP](../MCP.md) [影片](../observation/edge73/edge73-shader.mp4) "
                              "[实测](../observation/edge73/film.json)")
 
+    def test_start_guide_keeps_local_and_optional_light_links(self):
+        notes = ("[入门](LIGHT.md) [MCP](MCP.md) [习作](../examples/LAMP81.md) "
+                 "[图](../dist/studies/lamp81/gallery/index.html) [用时](../dist/studies/pacing801/index.html)")
+        self.assertEqual(workspace.portable_start(notes),
+                         "[入门](docs/LIGHT.md) [MCP](MCP.md) [习作](examples/LAMP81.md) "
+                         "[图](observation/lamp81/index.html) [用时](observation/pacing801/index.html)")
+
     def test_portable_mcp_keeps_colour_study_anchor_after_moving_to_root(self):
         notes = "[试色](../examples/AUTUMN80.md#枝干提亮实机复测) [操作](COLOR.md) [试笔](#试笔)"
         self.assertEqual(workspace.portable_mcp(notes),
                          "[试色](examples/AUTUMN80.md#枝干提亮实机复测) [操作](docs/COLOR.md) [试笔](#试笔)")
+
+    def test_portable_mcp_retains_light_evidence_and_finds_optional_gallery(self):
+        text = "[记录](grading-0810.json) [实机](../dist/studies/lamp81/gallery/grade/index.html)"
+        portable = workspace.portable_mcp(text)
+        self.assertEqual(portable, "[记录](docs/grading-0810.json) [实机](observation/lamp81/grade/index.html)")
+        self.assertEqual(workspace.gallery_release.core_links("MCP.md", portable, {"docs/grading-0810.json"}),
+                         "[记录](docs/grading-0810.json) [实机 · 选装](gallery.html#lamp81)")
 
     def test_portable_example_uses_the_same_mcp_manual_as_the_editor(self):
         with tempfile.TemporaryDirectory() as directory:

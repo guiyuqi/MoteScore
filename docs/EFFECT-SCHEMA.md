@@ -5,6 +5,38 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.81 书写光区与焦点
+
+`color_score.lighting` 是可选的作品属性。下面这段可放到带有 `wood` 笔触、时长超过 60 刻的色彩编排里。沿枝移动时，中心相对当前笔触一半弧长处偏移。两帧使用一样的半径，重点观察空间移动时笔尾的颜色。
+
+```json
+{
+  "lighting": {
+    "layers": [{
+      "id": "pool", "label": "枝头余光", "shape": "sphere",
+      "layers": ["wood"], "follow": {"layer": "wood", "arc": 0.5},
+      "keys": [
+        {"tick": 0, "pose": {"center": [-1,0,0], "radius": 1.7}, "smooth": true},
+        {"tick": 60, "pose": {"center": [1,0,0], "radius": 1.7}}
+      ],
+      "mask": [[0,0],[0.25,1],[0.75,1],[1,0]],
+      "grade": {"tone": {"warmth": 0.35, "lightness": 0.08}}
+    }],
+    "attention": {"enabled": true, "keys": [
+      {"tick": 20, "subjects": ["wood"], "amount": 0.7, "smooth": true},
+      {"tick": 60, "subjects": ["wood"], "amount": 0}
+    ]}
+  }
+}
+```
+
+- `lighting.layers` 最多 24 层，按数组顺序处理。`enabled` 的独奏层存在时，只计算这些独奏层。单层的 `layers` 是笔触 ID 列表，留空表示所有可用笔触。`role` 和弧长遮罩进一步限制选区。`protect` 内的笔触跳过光区与焦点，`respect_roles` 默认保护轮廓和豁免项。
+- `shape` 支持 `all`、`sphere`、`cylinder`、`cone`、`plane` 和 `path`。`route` 的点相对于光区中心，沿线光区需要 2–32 个点，至少有一条非零长度的线段。`pose` 中的方向必须非零。半径和长度均为 0.01–1024 格。`feather` 和 `amount` 为 0–1。
+- 空间帧 `keys`、`grade.keys` 与 `attention.keys` 独立排序。每轨最多 128 帧，时刻严格递增，必须小于作品时长。空间帧之前采用基础姿态，焦点帧之前不改变颜色。空的 `subjects` 沿用当前视觉角色。焦点时刻的权重同时决定主体和背景调色强度，设为 0 可退回上一步的颜色。
+- 光区在全作调色之后生效，最后处理焦点。启用层的工作量按每层 1 份、沿线按路径点数计，合计乘发射点数上限为 64,000,000。超出时拒绝这次计算，保留原稿。仅光色变更的对照应保持发射点、顺序、坐标和粒径一致，以原版命令格式化后的 RGB 核对改色数量。
+
+[光区操作](LIGHT.md) · [随枝映光完整样例](../examples/qiu81_c.mcfx.json) · [字段约束](../schema/effect-v1.schema.json)
+
 ## 0.64 事件片段
 
 在独立发射器的事件绑定中可选填 `clip`。缺省时继续使用原有图案。片段包含 `name`、`smart` 和 1 到 8 个 `layers`。不能同时指定外部 `pattern`。物理模拟完成后，每次触发独立取样。

@@ -60,9 +60,11 @@ def pack_meta(path, item, plan):
         sys.path.insert(0, str(ROOT / "observer-adapter"))
         try:
             from pulse_baseline import schedule
+            # schedule imports the matching dispatch reader lazily. A fresh
+            # MCP bridge has no earlier sample imports to put it on sys.path.
+            commands = schedule(path, item["sha256"], item["packets"])
         finally:
             sys.path.pop(0)
-        commands = schedule(path, item["sha256"], item["packets"])
         item["commands"] = [digest(b"\n".join(rows)) for rows in commands]
     return item
 

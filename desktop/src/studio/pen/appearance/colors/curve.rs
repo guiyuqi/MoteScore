@@ -45,7 +45,7 @@ pub(super) fn reposition(g: &mut Grade, index: usize, at: f64) -> usize {
     g.stops.insert(i, stop);
     i
 }
-fn tone(ui: &mut Ui, t: &mut Tone) {
+pub(super) fn tone(ui: &mut Ui, t: &mut Tone) {
     slider(ui, "色相 °", &mut t.hue, -360., 360.);
     slider(ui, "饱和度", &mut t.saturation, 0., 3.);
     slider(ui, "明度", &mut t.lightness, -1., 1.);
@@ -124,7 +124,24 @@ impl Editor {
             }
         });
         let mut g = m.grade(scope).clone();
-        self.gradient_strip(app, ui, &m.score, &mut g);
+        self.grade_controls(app, ui, &m.score, &mut g, t);
+        if scope != Scope::Master {
+            ui.collapsing("本笔染色遮罩", |ui| mask(ui, &mut m.track));
+        }
+        if button(ui, "清空这一级调色") {
+            g = Grade::default();
+        }
+        m.put(scope, g);
+    }
+    pub(super) fn grade_controls(
+        &mut self,
+        app: &mut Studio,
+        ui: &mut Ui,
+        score: &Score,
+        g: &mut Grade,
+        t: u32,
+    ) {
+        self.gradient_strip(app, ui, score, g);
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut g.space, Space::Oklab, "感知渐变");
             ui.selectable_value(&mut g.space, Space::Rgb, "RGB");
@@ -134,8 +151,7 @@ impl Editor {
                         .into_iter()
                         .enumerate()
                     {
-                        let c = m
-                            .score
+                        let c = score
                             .swatches
                             .get(i)
                             .map(|s| Pigment::Swatch(s.id.clone()))
@@ -152,12 +168,16 @@ impl Editor {
             }
         });
         if g.stops.is_empty() {
-            ui.small("当前沿用下层颜色。双击色带或 Shift 点选笔触创建色标。");
+            ui.small(if self.tool == Tool::Light {
+                "沿用底色。双击色带添加光色渐变，沿每笔的弧长变化。"
+            } else {
+                "当前沿用下层颜色。双击色带或 Shift 点选笔触创建色标。"
+            });
         } else {
-            self.edit_stop(ui, &m.score, &mut g);
+            self.edit_stop(ui, score, g);
         }
         ui.separator();
-        heading(ui, t, &mut g, app);
+        heading(ui, t, g, app);
         let current = g.at(t);
         if let Some(k) = g.keys.iter_mut().find(|k| k.tick == t) {
             ui.checkbox(&mut k.smooth, "平滑过渡到下帧");
@@ -180,13 +200,6 @@ impl Editor {
                 });
             }
         }
-        if scope != Scope::Master {
-            ui.collapsing("本笔染色遮罩", |ui| mask(ui, &mut m.track));
-        }
-        if button(ui, "清空这一级调色") {
-            g = Grade::default();
-        }
-        m.put(scope, g);
     }
     fn edit_stop(&mut self, ui: &mut Ui, score: &Score, g: &mut Grade) {
         self.stop = self.stop.min(g.stops.len() - 1);
@@ -340,19 +353,22 @@ impl Editor {
 fn mask(ui: &mut Ui, track: &mut Track) {
     slider(ui, "染色强度", &mut track.amount, 0., 1.);
     ui.small("沿本笔弧长控制共享渐变和本笔调色，保留原有颗粒尺寸。");
+    arc_mask(ui, &mut track.mask);
+}
+pub(super) fn arc_mask(ui: &mut Ui, mask: &mut Vec<(f64, f64)>) {
     ui.horizontal_wrapped(|ui| {
         if button(ui, "只染尖端") {
-            track.mask = vec![(0., 0.), (0.42, 0.), (1., 1.)];
+            *mask = vec![(0., 0.), (0.42, 0.), (1., 1.)];
         }
         if button(ui, "只染中段") {
-            track.mask = vec![(0., 0.), (0.5, 1.), (1., 0.)];
+            *mask = vec![(0., 0.), (0.5, 1.), (1., 0.)];
         }
         if button(ui, "全笔") {
-            track.mask.clear();
+            mask.clear();
         }
     });
     let mut del = None;
-    for (i, (s, w)) in track.mask.iter_mut().enumerate() {
+    for (i, (s, w)) in mask.iter_mut().enumerate() {
         ui.horizontal(|ui| {
             ui.add(
                 egui::DragValue::new(s)
@@ -372,17 +388,17 @@ fn mask(ui: &mut Ui, track: &mut Track) {
         });
     }
     if let Some(i) = del {
-        track.mask.remove(i);
+        mask.remove(i);
     }
-    if track.mask.len() < 64 && button(ui, "插入遮罩点") {
+    if mask.len() < 64 && button(ui, "插入遮罩点") {
         let mut values = vec![0.];
-        values.extend(track.mask.iter().map(|v| v.0));
+        values.extend(mask.iter().map(|v| v.0));
         values.push(1.);
         let pair = values
             .windows(2)
             .max_by(|a, b| (a[1] - a[0]).total_cmp(&(b[1] - b[0])))
             .unwrap();
-        track.mask.push(((pair[0] + pair[1]) * 0.5, 1.));
-        track.mask.sort_by(|a, b| a.0.total_cmp(&b.0));
+        mask.push(((pair[0] + pair[1]) * 0.5, 1.));
+        mask.sort_by(|a, b| a.0.total_cmp(&b.0));
     }
 }

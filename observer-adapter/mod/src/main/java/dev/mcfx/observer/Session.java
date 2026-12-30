@@ -100,6 +100,11 @@ final class Session {
         Map<String,Object> result = new HashMap<>(Map.of("calibration", calibration == null ? Map.of() : calibration.traces, "plan", plan, "fences", fences, "samples", samples, "frames", meter.frames,
             "width", width, "height", height, "maxFps", mc().options.getMaxFps().getValue(),
             "vsync", mc().options.getEnableVsync().getValue(), "particles", mc().options.getParticles().getValue().toString()));
+        if (Observer.PACING) {
+            var window = mc().getWindow();
+            result.put("pacing", Map.of("version", 1, "fullscreen", window.isFullscreen(),
+                "refreshHz", window.getRefreshRate()));
+        }
         if (!exact) {
             var diagnostics = meter.report();
             result.put("diagnostics",diagnostics);

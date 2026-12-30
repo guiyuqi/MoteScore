@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 
 mod curve;
 mod library;
+mod lighting;
 mod links;
 mod timing;
 mod viewport;
@@ -23,6 +24,7 @@ enum Tool {
     Flow,
     Swatches,
     Library,
+    Light,
 }
 #[derive(Default, PartialEq, Clone, Copy)]
 enum Scope {
@@ -56,6 +58,7 @@ pub(super) struct Editor {
     pointer: Option<viewport::Move>,
     slider: Option<curve::Slide>,
     probe: f64,
+    lighting: Box<lighting::Board>,
 }
 
 struct Model {
@@ -174,6 +177,31 @@ fn chip(ui: &mut Ui, c: Point, text: &str, active: bool) -> bool {
     ui.add(b).clicked()
 }
 impl Desk {
+    pub(in crate::studio::pen) fn open_lights(&mut self, doc: &Value) {
+        self.tab = Tab::Colors;
+        let mut colors = Editor {
+            doc_key: doc["id"].as_str().unwrap_or_default().to_owned(),
+            tool: Tool::Light,
+            ..Default::default()
+        };
+        let lights = &doc["color_score"]["lighting"];
+        if let Some(rows) = lights["layers"].as_array().filter(|v| !v.is_empty()) {
+            // Prefer a visible handle over a full-work grade. Also works
+            // for imported projects whose light IDs are arbitrary.
+            let solo = rows
+                .iter()
+                .any(|l| l["enabled"] != false && l["solo"] == true);
+            colors.lighting.index = rows
+                .iter()
+                .position(|l| {
+                    l["shape"] != "all" && l["enabled"] != false && (!solo || l["solo"] == true)
+                })
+                .unwrap_or(0);
+        } else if lights["attention"]["enabled"] == true {
+            colors.lighting.page = lighting::Page::Focus;
+        }
+        self.colors = colors;
+    }
     pub(in crate::studio::pen) fn open_colors(&mut self) {
         self.tab = Tab::Colors;
         self.colors.tool = Tool::Grade;
@@ -183,12 +211,18 @@ impl Desk {
 }
 impl Editor {
     pub(super) fn dragging(&self) -> bool {
-        self.drag.is_some() || self.pointer.is_some() || self.slider.is_some()
+        self.drag.is_some()
+            || self.pointer.is_some()
+            || self.slider.is_some()
+            || self.lighting.moving.is_some()
+            || self.lighting.timing.is_some()
     }
     pub(super) fn cancel(&mut self) {
         self.drag = None;
         self.pointer = None;
         self.slider = None;
+        self.lighting.moving = None;
+        self.lighting.timing = None;
     }
     pub(super) fn show(&mut self, app: &mut Studio, ui: &mut Ui, duration: u32) {
         if let Err(e) = self.inspect(app, ui, duration) {
@@ -203,6 +237,7 @@ impl Editor {
             self.selection.clear();
             self.doc_key = id.into();
             self.target.clear();
+            *self.lighting = Default::default();
             self.cancel();
         }
         let initial = (m.score.clone(), m.track.clone());
@@ -211,6 +246,7 @@ impl Editor {
             ui.spacing_mut().item_spacing.x = 3.;
             for (t, n) in [
                 (Tool::Grade, "调色"),
+                (Tool::Light, "光色"),
                 (Tool::Link, "关联"),
                 (Tool::Flow, "流动"),
                 (Tool::Swatches, "色板"),
@@ -226,7 +262,10 @@ impl Editor {
             self.cancel();
         }
         let uses = m.score.users(&app.doc, &m.track.style).len();
-        if let Some(a) = m.score.asset(&m.track.style) {
+        if self.tool == Tool::Light {
+            ui.weak("仅给新发出的彩尘上色，保留笔触排布。")
+                .on_hover_text("先计算笔触外观和调色，按顺序应用光区，最后调整焦点。");
+        } else if let Some(a) = m.score.asset(&m.track.style) {
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(MINT, format!("{} · 共 {uses} 笔", a.label))
                     .on_hover_text(&a.id);
@@ -240,6 +279,10 @@ impl Editor {
         let next = match self.tool {
             Tool::Grade => {
                 self.grade_panel(app, ui, &mut m, duration);
+                None
+            }
+            Tool::Light => {
+                self.light_panel(app, ui, &mut m, duration)?;
                 None
             }
             Tool::Link => self.links(app, ui, &mut m, duration)?,

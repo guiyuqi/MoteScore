@@ -285,7 +285,7 @@ fn dye(doc: &mut Value, lite: bool) -> Result<()> {
     score.write(doc)
 }
 
-fn lesson(doc: &mut Value, name: &str) {
+pub(super) fn lesson(doc: &mut Value, name: &str) {
     let pair = |id: &str, label: &str, points: &[V]| {
         let mut p = limb(id, label, points, 6, [3, 0, 200], true);
         p["cadence"]["alive_limit"] = json!(54);

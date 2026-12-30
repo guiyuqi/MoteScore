@@ -50,7 +50,8 @@ fn num(n: f64) -> String {
 fn different(a: f64, b: f64) -> bool {
     a != b && ((a - b).abs() > 0.000002 || num(a) != num(b))
 }
-pub(crate) fn appearance_change(a: &Site, b: &Site) -> (bool, bool) {
+/// Return changes to emitted (scale, RGB) at command precision for sites of the same kind.
+pub fn appearance_change(a: &Site, b: &Site) -> (bool, bool) {
     use crate::particle::Kind;
     let (a, b) = (a.dust, b.dust);
     let sized = matches!(a.kind, Kind::Dust | Kind::Transition);

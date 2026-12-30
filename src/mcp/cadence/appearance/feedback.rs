@@ -39,23 +39,45 @@ static CAPTURE: LazyLock<V> = LazyLock::new(|| {
         .expect("invalid embedded Observer grade record")
 });
 
-/// This receipt certifies a single, additive shared lightness adjustment.
-/// Reconstruct its only allowed JSON change independently from GradePatch.
-/// Future archives with a different kind of edit require their own check.
+static LIGHT: LazyLock<V> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../docs/grading-0810.json"))
+        .expect("invalid embedded Observer light record")
+});
+
+/// Receipts cover one specific additive lightness edit each. Verify the edit
+/// separately from GradePatch and keep real stills out of the ranking score.
 pub(super) fn reference(digest: &str, doc: &V, edited: &V, request: &V, review: &V) -> Option<V> {
-    let record = &*CAPTURE;
+    let (record, format, collection) = match request["scope"].as_str()? {
+        "shared" if request["guard"].is_null() => {
+            (&*CAPTURE, "mcfx-colour-a-b-a-v1", &["assets"][..])
+        }
+        "light" if review["time_review"]["safe"] == true && review["rankable"] == true => {
+            (&*LIGHT, "mcfx-light-a-b-a-v1", &["lighting", "layers"][..])
+        }
+        _ => return None,
+    };
     let evaluation = &record["evaluation"];
     let query = &evaluation["query"];
-    if record["format"] != "mcfx-colour-a-b-a-v1"
+    if record["format"] != format
         || digest != record["original"]
-        || !query
-            .as_object()?
-            .iter()
-            .all(|(k, v)| request.get(k) == Some(v))
+        || !query.as_object()?.iter().all(|(k, v)| {
+            if k == "span" {
+                request["guard_settings"].get(k) == Some(v)
+            } else {
+                request.get(k) == Some(v)
+            }
+        })
         || review["name"] != evaluation["recommended"]
         || review["sampling"]["output_recolored"] != record["recolored"]
         || review["sampling"]["compared"] != record["compared"]
         || review["sampling"]["first_output_appearance"] != record["first"]
+    {
+        return None;
+    }
+    if query["scope"] == "light"
+        && (review["input_sha256"] != record["candidate"]
+            || review["conditions"] != evaluation["conditions"]
+            || request["guard_settings"]["tolerance"] != evaluation["tolerance"])
     {
         return None;
     }
@@ -67,7 +89,11 @@ pub(super) fn reference(digest: &str, doc: &V, edited: &V, request: &V, review: 
         return None;
     }
     let mut expected = doc.clone();
-    let tone = &mut expected["color_score"]["assets"]
+    let mut items = &mut expected["color_score"];
+    for key in collection {
+        items = items.get_mut(*key)?;
+    }
+    let tone = &mut items
         .as_array_mut()?
         .iter_mut()
         .find(|a| a["id"] == query["style"])?["grade"]["tone"];
@@ -75,29 +101,37 @@ pub(super) fn reference(digest: &str, doc: &V, edited: &V, request: &V, review: 
     if expected != *edited {
         return None;
     }
-    let measured = |run: &V| -> Option<V> {
-        let mut dips = Vec::new();
-        for row in run["frames"].as_array()? {
-            if row["pixels"].as_u64()? < 32 {
-                continue;
-            }
-            let [a, b, c] = ["A", "B", "C"].map(|k| row[k]["contrast"].as_f64());
+    Some(json!({
+        "evidence":"observer_exact_stills","pack_sha256":record["packs"],
+        "views":record["views"],"ticks":record["shots"],"recommended":V::Null,
+        "vanilla":measured(&record["vanilla"])?,"shader":measured(&record["shader"])?,
+        "scope":"Four studio cameras, original / grade / original. Fixed changed-pixel region. Repeat spread is descriptive. Local stills have no say in ranking, approval or playback performance."
+    }))
+}
+
+fn measured(run: &V) -> Option<V> {
+    let mut contrast = Vec::new();
+    let mut density = Vec::new();
+    let mut omitted = Vec::new();
+    for row in run["frames"].as_array()? {
+        if row["pixels"].as_u64()? < 32 {
+            omitted.push(json!({"view":row["view"],"tick":row["tick"]}));
+            continue;
+        }
+        for (metric, drops) in [("contrast", &mut contrast), ("density", &mut density)] {
+            let [a, b, c] = ["A", "B", "C"].map(|k| row[k][metric].as_f64());
             let (a, b, c) = (a?, b?, c?);
             let delta = b - (a + c) * 0.5;
             if delta < -(a - c).abs() {
-                dips.push(json!({"view":row["view"],"tick":row["tick"],"change":delta}));
+                drops.push(json!({"view":row["view"],"tick":row["tick"],"change":delta}));
             }
         }
-        Some(
-            json!({"compared":run["count"],"contrast":run["contrast"],"visible_fraction":run["density"],
-                    "contrast_drops_beyond_repeat":dips,"archive_sha256":run["profile"]}),
-        )
-    };
-    Some(json!({
-        "evidence":"observer_exact_stills","pack_sha256":record["packs"],
-        "vanilla":measured(&record["vanilla"])?,"shader":measured(&record["shader"])?,
-        "scope":"Four studio cameras, original / grade / original. Contrast uses the fixed changed-pixel region. Repeat spread is descriptive. Not a live performance test or a ranking score."
-    }))
+    }
+    Some(
+        json!({"compared":run["count"],"contrast":run["contrast"],"visible_fraction":run["density"],
+               "contrast_drops_beyond_repeat":contrast, "density_drops_beyond_repeat":density,
+               "unmeasured":omitted, "archive_sha256":run["profile"]}),
+    )
 }
 
 #[cfg(test)]

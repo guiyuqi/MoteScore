@@ -13,7 +13,7 @@ import isolation as iso
 import stalls
 import transport_report
 
-NAMES = {"warmup": "预热", "blank": "零粒子计时", "idle-record": "空场录制", "idle": "本地空场",
+NAMES = {"full": "完整版", "warmup": "预热", "blank": "零粒子计时", "idle-record": "空场录制", "idle": "本地空场",
          "receive": "只收包", "play": "正常播放", "record": "作品录制", "local": "本地回放"}
 
 
@@ -92,11 +92,22 @@ def verify(root, plan, num):
     exact = iso.read(folder/"exact-0/raw.json")
     settings = [exact[k] for k in
                 ("width", "height", "maxFps", "vsync", "particles")]
-    if settings != [1280, 720, 120, False, "ALL"]:
+    if "pacing" in plan:
+        import pacing
+        for i in range(len(plan["packs"])):
+            pacing.check_settings(iso.read(folder/f"exact-{i}/raw.json"), plan, settings)
+    elif settings != [1280, 720, 120, False, "ALL"]:
         raise ValueError(f"隔离模式需要 1280×720、120 FPS 上限、关闭垂直同步并显示全部粒子，当前 {settings}")
     rows = []
     def inspect(*args):
-        rows.append(detail(*args, display=display, plan=plan, settings=settings))
+        row = detail(*args, display=display, plan=plan, settings=settings)
+        if "pacing" in plan:
+            pacing.check_settings(args[2], plan, settings)
+            row["pacing"] = pacing.analyze(args[2], plan["render"] == "complementary")
+            row["watch"] = pacing.at_tick(args[2], shader=plan["render"] == "complementary")
+            if row["pacing"] != iso.read(folder/f"live-{args[0]:03}"/"pacing.json"):
+                raise ValueError("帧同步分段读数复算不一致")
+        rows.append(row)
     summary = client_report.summarize(root, plan, 0, {}, inspect=inspect)
     if (summary["stats"]["over"][0] != sum(r["longFrames"] for r in rows[1:])
             or len(summary["gaps"]) != sum(r["gaps"] or 0 for r in rows[1:])):

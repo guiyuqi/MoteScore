@@ -604,6 +604,27 @@ impl Studio {
 
 // Keep undo atomic when deleting a layer or track from its own editor.
 pub(super) fn prune_layers(doc: &mut Value) {
+    if let Some(track) = doc.pointer("/color_score/lighting")
+        && let Ok(mut light) =
+            serde_json::from_value::<mcfx::effect::stroke::palette::light::Lighting>(track.clone())
+    {
+        let remaining: Vec<_> = doc["emitters"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|row| row["source"]["kind"] == "ink_stroke")
+            .filter_map(|e| e["id"].as_str())
+            .collect();
+        let old = light.clone();
+        light.retain_targets(&remaining);
+        if remaining.is_empty() {
+            if let Some(m) = doc["color_score"].as_object_mut() {
+                m.remove("lighting");
+            }
+        } else if light != old {
+            doc["color_score"]["lighting"] = json!(light);
+        }
+    }
     if doc.get("focus").is_none() {
         return;
     }

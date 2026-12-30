@@ -1169,7 +1169,60 @@
         "schemes":{"type":"array","maxItems":16,"items":{"$ref":"#/$defs/colorScheme"}},
         "active":{"anyOf":[{"$ref":"#/$defs/id"},{"const":""}]},
         "assets":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/sharedLook"}},
-        "master":{"$ref":"#/$defs/colorGrade"}
+        "master":{"$ref":"#/$defs/colorGrade"},
+        "lighting":{"$ref":"#/$defs/lighting"}
+      }
+    },
+    "lightPoint":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-4096,"maximum":4096}},
+    "lightTargets":{"type":"array","maxItems":128,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
+    "lightPose":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "center":{"$ref":"#/$defs/lightPoint"},
+        "axis":{"$ref":"#/$defs/lightPoint","not":{"const":[0,0,0]}},
+        "radius":{"type":"number","minimum":0.01,"maximum":1024},
+        "length":{"type":"number","minimum":0.01,"maximum":1024},
+        "feather":{"$ref":"#/$defs/visionWeight"},
+        "amount":{"$ref":"#/$defs/visionWeight"}
+      }
+    },
+    "lightLayer":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":64},
+        "enabled":{"type":"boolean"},"solo":{"type":"boolean"},
+        "layers":{"$ref":"#/$defs/lightTargets"},
+        "role":{"enum":["subject","contour","secondary","decoration","ambient","glow"]},
+        "shape":{"enum":["all","sphere","cylinder","cone","plane","path"]},
+        "pose":{"$ref":"#/$defs/lightPose"},
+        "route":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/lightPoint"}},
+        "keys":{"type":"array","maxItems":128,"items":{
+          "type":"object","additionalProperties":false,"required":["tick","pose"],
+          "properties":{"tick":{"$ref":"#/$defs/finishTick"},"pose":{"$ref":"#/$defs/lightPose"},"smooth":{"type":"boolean"}}
+        }},
+        "follow":{"type":"object","additionalProperties":false,"required":["layer","arc"],
+                  "properties":{"layer":{"$ref":"#/$defs/id"},"arc":{"$ref":"#/$defs/visionWeight"}}},
+        "mask":{"$ref":"#/$defs/colorTrack/properties/mask"},
+        "grade":{"$ref":"#/$defs/colorGrade"}
+      },
+      "if":{"required":["shape"],"properties":{"shape":{"const":"path"}}},
+      "then":{"required":["route"],"properties":{"route":{"minItems":2}}}
+    },
+    "lighting":{
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "layers":{"type":"array","maxItems":24,"items":{"$ref":"#/$defs/lightLayer"}},
+        "protect":{"$ref":"#/$defs/lightTargets"},
+        "respect_roles":{"type":"boolean"},
+        "attention":{"type":"object","additionalProperties":false,"properties":{
+          "enabled":{"type":"boolean"},
+          "subject":{"$ref":"#/$defs/colorTone"},"background":{"$ref":"#/$defs/colorTone"},
+          "keys":{"type":"array","maxItems":128,"items":{
+            "type":"object","additionalProperties":false,"required":["tick","subjects","amount"],
+            "properties":{"tick":{"$ref":"#/$defs/finishTick"},"smooth":{"type":"boolean"},
+              "subjects":{"$ref":"#/$defs/lightTargets"},"amount":{"$ref":"#/$defs/visionWeight"}}
+          }}
+        }}
       }
     },
     "colorTrack":{

@@ -4,13 +4,31 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.80.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.81.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.80.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.81.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.81 · 动态光色与视觉层次
+
+![Studio 里的枫灯光区](docs/images/lamp81.png)
+
+打开「墨境 · 枫灯」，停在第 142 刻。沿「形状 → 书写笔 → 外观 → 色彩 → 光色」选择灯芯层，拖动青点或金点，再按 F6 比较光色开关前后的画面。球形、圆柱、锥形、平面、沿线和全域光区都能在时间轴上移动，也能跟着指定笔触走。焦点帧可以把视线从灯移向落叶。
+
+光色只改变原版彩尘发射时的 RGB。原版数据包无需安装客户端模组，周围方块仍保留原有照明。主作沿用「染秋」每刻最多 45 条、全片 9,138 条的预算。简约版「一盏」每刻最多 12 条、全片 2,022 条。另有三个练习和「染秋」原色、整枝提亮、随枝映光三个同采样对照。
+
+原版 38 轮实时播放中，《染秋 · 原色》正面第 239 刻出现一次 103.123 ms 间隔，和服务端 G1 暂停重叠。同机位 6 次复测未再次超限。详见[播放记录](docs/playback-0810.json)。
+
+[光色操作](docs/LIGHT.md) · [八件作品](examples/LAMP81.md) · [原版与光影对照](dist/studies/lamp81/gallery/index.html) · [Agent 试色](docs/MCP.md) · [安装画廊](docs/DISTRIBUTION.md)
+
+## 0.80.1 · 客户端呈现与帧同步
+
+「预算」里可以查看渲染、复制、事件处理、缓冲交换、限帧和主线程排队的时间关系。0.80「初红」第 313 刻的 181.255 ms 处理间隔继续留档。原版和光影各测三种呈现设置，36 轮正式播放未复现该停顿，仍无法判定最初的根因。
+
+[诊断方法](docs/PACING.md) · [交互时间线](dist/studies/pacing801/index.html) · [原始摘要](docs/playback-0801.json)
 
 ## 0.80 · 共享外观与色彩编排
 

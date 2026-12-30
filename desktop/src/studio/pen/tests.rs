@@ -1590,3 +1590,146 @@ fn autumn80_flow_inspector_keeps_long_shared_timings_on_short_works() -> Result<
     }
     Ok(())
 }
+
+#[test]
+fn lamp81_reopen_and_scrub_each_study_keeps_original_palette_and_animation() -> Result<()> {
+    for id in [
+        "lamp81", "wick81", "pool81", "hues81", "gaze81", "qiu81_a", "qiu81_b", "qiu81_c",
+    ] {
+        let src = flow::builtin_bytes(id)?;
+        let mut r = motion41_session(src)?;
+        let before = r.app.snapshot.clone();
+        r.click("书写笔外观");
+        r.click("精修色彩");
+        r.click("色彩光色");
+        for (i, page) in ["光色叠层", "光色光调", "光色焦点", "光色检查", "光色光区"]
+            .into_iter()
+            .enumerate()
+        {
+            r.click(page);
+            let tick = 48 + 37 * i as u32;
+            let a = motion78_at(&r, tick - 17, 10.);
+            let b = motion78_at(&r, tick, 10.);
+            drag(&mut r, &[a, b], Modifiers::default());
+            assert_eq!(r.app.tick, tick, "{id} {page}");
+            assert_eq!(r.app.snapshot, before, "{id} {page}");
+        }
+        assert_eq!(r.app.doc, serde_json::from_slice::<Value>(src)?);
+        assert!(!r.app.dirty());
+    }
+    Ok(())
+}
+
+#[test]
+fn lamp81_direct_motion_cancels_and_commits_once() -> Result<()> {
+    let mut r = color_session("link80")?;
+    let original = r.app.snapshot.clone();
+    r.click("色彩光色");
+    for name in ["光色焦点", "光色检查", "光色叠层", "光色光区"] {
+        r.click(name);
+    }
+    assert_eq!(r.app.snapshot, original);
+    r.click("新建光区");
+    let pos = |r: &Session| {
+        let center = r.app.doc["color_score"]["lighting"]["layers"][0]["pose"]["center"].clone();
+        let p: [f32; 3] = serde_json::from_value(center).unwrap();
+        r.app.camera.project(r.app.editor.rect.unwrap(), p).0
+    };
+    let a = pos(&r);
+    let b = a + egui::vec2(41., -22.);
+    let initial = r.app.snapshot.clone();
+    motion41_drag(&mut r, a, b, true);
+    assert_eq!(r.app.snapshot, initial);
+    motion41_drag(&mut r, a, b, false);
+    assert!(
+        pos(&r).distance(b) < 1.5,
+        "{:?} {:?} {}",
+        pos(&r),
+        b,
+        r.app.message
+    );
+    let moved = r.app.snapshot.clone();
+    let delta = mcfx::effect::Effect::parse(&original)?.sampling_delta(&r.app.effect)?;
+    assert!(delta.identical && delta.resized == 0 && delta.output_recolored > 0);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, initial);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, moved);
+    r.click("跟随选中笔");
+    let l = mcfx::effect::stroke::palette::Score::read(&r.app.doc)?
+        .lighting
+        .unwrap()
+        .layers
+        .remove(0);
+    let c = l.world(&r.app.effect, r.app.tick).unwrap().center;
+    assert!(
+        r.app
+            .camera
+            .project(r.app.editor.rect.unwrap(), c.map(|x| x as f32))
+            .0
+            .distance(b)
+            < 1.5
+    );
+    r.click("加空间帧");
+    r.app.jump(130);
+    r.draw(vec![]);
+    let c = l.world(&r.app.effect, r.app.tick).unwrap().center;
+    let q = r
+        .app
+        .camera
+        .project(r.app.editor.rect.unwrap(), c.map(|x| x as f32))
+        .0;
+    drag(&mut r, &[q, q + egui::vec2(0., 42.)], Modifiers::SHIFT);
+    let stack = mcfx::effect::stroke::palette::Score::read(&r.app.doc)?
+        .lighting
+        .unwrap();
+    assert_eq!(stack.layers[0].keys.len(), 2);
+    assert_eq!(stack.layers[0].keys[1].tick, 130);
+    let restored = motion41_session(&r.app.snapshot)?;
+    assert_eq!(restored.app.snapshot, r.app.snapshot);
+    Ok(())
+}
+#[test]
+fn lamp81_independent_tracks_and_solo_undo() -> Result<()> {
+    let mut r = color_session("link80")?;
+    r.click("色彩光色");
+    r.click("新建光区");
+    let h = (field(&r, "书写时间轴").height() - 22.) / 3.;
+    for (i, path) in [
+        "/color_score/lighting/layers/0/keys",
+        "/color_score/lighting/layers/0/grade/keys",
+        "/color_score/lighting/attention/keys",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let y = 21. + (i as f32 + 0.5) * h;
+        let t = 26 + 46 * i as u32;
+        let (p, q) = (motion78_at(&r, t, y), motion78_at(&r, t + 23, y));
+        double_click(&mut r, p);
+        let get = |s: &Session| s.app.doc.pointer(path).and_then(|v| v[0]["tick"].as_u64());
+        assert_eq!(get(&r), Some(t as u64), "{path} {}", r.app.message);
+        let created = r.app.snapshot.clone();
+        motion41_drag(&mut r, p, q, true);
+        assert_eq!(r.app.snapshot, created);
+        motion41_drag(&mut r, p, q, false);
+        assert_eq!(get(&r), Some(u64::from(t + 23)));
+        let moved = r.app.snapshot.clone();
+        key(&mut r, Key::Delete, Modifiers::default());
+        assert_eq!(get(&r), None);
+        key(&mut r, Key::Z, Modifiers::COMMAND);
+        assert_eq!(r.app.snapshot, moved);
+    }
+    r.click("光色叠层");
+    let before = r.app.snapshot.clone();
+    r.click("复制光区");
+    r.click("光区独奏");
+    assert_eq!(
+        r.app.doc["color_score"]["lighting"]["layers"][1]["solo"],
+        true
+    );
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, before);
+    Ok(())
+}

@@ -87,7 +87,7 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 49 } else { 38 }
+            if write { 50 } else { 39 }
         );
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
@@ -821,6 +821,9 @@ fn appearance_walkthrough(
             "settings":{"points":[[-1,3,0],[1,3.5,0]],"count":7}},
             "schedule":{"type":"repeating","start_tick":0,"end_tick":16,"interval_ticks":1},
             "output":{"particle":"minecraft:dust","config":{"color":{"const":[1,1,1]},"scale":{"const":1}}}}]});
+    if !write {
+        light81_walkthrough(doc.clone(), call)?;
+    }
     let orig = serde_json::to_vec(&doc)?;
     let path = dir.join("content/mcfx/refine79.mcfx.json");
     fs::write(&path, &orig)?;
@@ -1385,9 +1388,155 @@ fn palette_walkthrough(
         );
         assert_eq!(fs::read(&hero)?, source);
         fs::remove_file(hero)?;
+        let lamp = dir.join("content/mcfx/qiu81_c.mcfx.json");
+        let light = include_bytes!("../examples/qiu81_c.mcfx.json");
+        fs::write(&lamp, light)?;
+        let record: Value = serde_json::from_str(include_str!("../docs/grading-0810.json"))?;
+        let mut args = record["evaluation"]["query"].clone();
+        let k = ok(call("appearance_compare", args.clone())?);
+        let measured: Vec<_> = k["trials"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|v| v.get("observer_reference").is_some())
+            .collect();
+        assert_eq!(measured.len(), 1);
+        let c = measured[0];
+        assert_eq!(c["proposal"], k["recommended"]);
+        assert_eq!(c["input_sha256"], record["candidate"]);
+        let actual = &c["observer_reference"];
+        assert!(actual["recommended"].is_null());
+        assert_eq!(actual["ticks"], record["shots"]);
+        for mode in ["vanilla", "shader"] {
+            let a = &actual[mode];
+            assert_eq!(a["archive_sha256"], record[mode]["profile"]);
+            assert_eq!(a["compared"], record[mode]["count"]);
+            assert_eq!(
+                a["unmeasured"].as_array().unwrap().len() as u64,
+                record[mode]["unmeasured"]
+            );
+            for metric in ["contrast", "density"] {
+                assert_eq!(
+                    a[format!("{metric}_drops_beyond_repeat")]
+                        .as_array()
+                        .unwrap()
+                        .len(),
+                    record[mode]["drops"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .filter(|row| row["metric"] == metric)
+                        .count()
+                );
+            }
+        }
+        let preview = ok(call(
+            "appearance_preview",
+            json!({"proposal":c["proposal"]}),
+        )?);
+        assert_eq!(preview["appearance_review"]["observer_reference"], *actual);
+        args["tolerance"] = json!(0.02);
+        let changed = ok(call("appearance_compare", args)?);
+        assert!(
+            changed["trials"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|v| v.get("observer_reference").is_none())
+        );
+        assert_eq!(fs::read(&lamp)?, light);
+        fs::remove_file(lamp)?;
     }
     assert_eq!(fs::read(&look)?, original);
     fs::remove_file(look)?;
     fs::remove_file(saved)?;
+    Ok(())
+}
+
+fn light81_walkthrough(
+    mut doc: Value,
+    call: &mut impl FnMut(&str, Value) -> Result<Value>,
+) -> Result<()> {
+    let ok = |ans: Value| {
+        assert_eq!(ans["result"]["isError"], false, "{ans}");
+        ans["result"]["structuredContent"].clone()
+    };
+    doc["emitters"][0]["output"]["config"]["color"]["const"] = json!([0.12, 0.26, 0.39]);
+    doc["color_score"] = json!({"lighting":{"layers":[{"id":"spot","label":"灯芯","layers":["petal"],
+        "keys":[{"tick":0,"pose":{"center":[-0.6,3.,0.]}},{"tick":12,"pose":{"center":[0.4,3.1,0.]}}]}]}});
+    let draft = mcfx::exchange::Draft::copy(&doc, &Default::default())?;
+    let a = json!({"draft":draft,"mode":"color","guard":"balanced","scope":"light","style":"spot","span":6});
+    let r = ok(call("appearance_compare", a.clone())?);
+    assert_eq!(r["guard_settings"]["backgrounds"], json!(["ink", "paper"]));
+    assert_eq!(r["trials"].as_array().unwrap().len(), 6);
+    let c = &r["trials"][0];
+    assert!(
+        c["time_review"]["windows"].as_u64().is_some_and(|n| n > 0),
+        "{c}"
+    );
+    assert_eq!(c["sampling"]["identical"], true);
+    assert_eq!(c["sampling"]["resized"], 0);
+    let query = json!({"proposal":c["proposal"]});
+    assert_eq!(
+        call("appearance_retest", query.clone())?["result"]["isError"],
+        true
+    );
+    let preview = ok(call("appearance_preview", query.clone())?);
+    let patch = &preview["studio_patch"];
+    assert_eq!(patch["format"], "mcfx-grading-patch-v1", "{preview}");
+    let candidate = draft.preview(&patch.to_string())?;
+    let target = mcfx::effect::stroke::palette::GradeTarget::Light("spot".into());
+    target.check(&doc, &candidate.document)?;
+    assert_eq!(candidate.document["emitters"], doc["emitters"]);
+    let mut invalid = candidate.document.clone();
+    invalid["color_score"]["lighting"]["layers"][0]["keys"][0]["pose"]["center"][0] = json!(1.);
+    assert!(target.check(&doc, &invalid).is_err());
+    let plan = ok(call("appearance_retest", query.clone())?);
+    assert_eq!(plan["passes"], 3);
+    assert_eq!(plan["order"], json!(["A", "B", "A"]));
+    assert!(plan.get("texts").is_none());
+    let mut custom = query.clone();
+    custom["renderer"] = json!("complementary");
+    custom["views"] = json!(["detail", "top"]);
+    custom["ticks"] = json!([11, 7]);
+    custom["include_inputs"] = json!(true);
+    let b = ok(call("appearance_retest", custom.clone())?);
+    assert_eq!(b["passes"], 6);
+    assert_eq!(b["ticks"], json!([7, 11]));
+    assert!(b["texts"][0].is_string());
+    assert_ne!(plan["plan_sha256"], b["plan_sha256"]);
+    custom["include_inputs"] = Value::Bool(false);
+    assert_eq!(
+        ok(call("appearance_retest", custom.clone())?)["plan_sha256"],
+        b["plan_sha256"]
+    );
+    for (k, v) in [
+        ("ticks", json!([8, 8])),
+        ("ticks", json!([18])),
+        ("renderer", json!("auto")),
+        ("views", json!(["far"])),
+    ] {
+        let mut bad = custom.clone();
+        bad[k] = v;
+        assert_eq!(call("appearance_retest", bad)?["result"]["isError"], true);
+    }
+    for (k, v) in [
+        ("scope", json!("master")),
+        ("tolerance", json!(-0.1)),
+        ("guard", json!("magic")),
+        ("span", json!(0)),
+    ] {
+        let mut bad = a.clone();
+        bad[k] = v;
+        assert_eq!(call("appearance_compare", bad)?["result"]["isError"], true);
+    }
+    let control = ok(call(
+        "appearance_compare",
+        json!({"draft":draft,"emitters":["petal"],
+        "mode":"color","guard":"vanilla","tolerance":0.,"variants":[{"name":"blackout",
+            "edits":[{"op":"balance","delta":{"lightness":-1.}}]}]}),
+    )?);
+    assert!(control["recommended"].is_null(), "{control}");
+    assert_eq!(control["guidance"], "keep_original");
     Ok(())
 }

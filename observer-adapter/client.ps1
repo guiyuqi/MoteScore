@@ -70,6 +70,15 @@ if ($spec.isolated -or !(Test-Path "$game\options.txt")) { Copy-Item -Force -Lit
 # Keep the dedicated observer at the same frame cap during unattended runs.
 $options = [IO.File]::ReadAllLines("$game\options.txt") | Where-Object { $_ -notmatch '^(inactivityFpsLimit|maxFps):' }
 [IO.File]::WriteAllLines("$game\options.txt", ($options + @('inactivityFpsLimit:"minimized"','maxFps:120')))
+if ($spec.pacing) {
+    $cfg = $spec.pacing
+    if (!$spec.isolated -or !$spec.experiment -or $cfg.fps -notin @(60,120) -or
+        $cfg.sync -isnot [bool] -or $cfg.fullscreen -isnot [bool]) { throw 'Invalid frame study profile' }
+    $options = [IO.File]::ReadAllLines("$game\options.txt") |
+        Where-Object { $_ -notmatch '^(enableVsync|fullscreen|maxFps):' }
+    [IO.File]::WriteAllLines("$game\options.txt", ($options + @("maxFps:$($cfg.fps)",
+        "enableVsync:$($cfg.sync.ToString().ToLowerInvariant())","fullscreen:$($cfg.fullscreen.ToString().ToLowerInvariant())")))
+}
 $cp = $spec.classpath -join ';'
 # On this Windows JDK, AF_UNIX binds but fails to connect. Let PipeImpl
 # fall back to TCP loopback by using an absent socket directory.
@@ -114,6 +123,7 @@ if ($spec.experiment) {
         $vm += "-XX:StartFlightRecording=name=mcfx_client,settings=profile,disk=true,maxage=3h,maxsize=256m,dumponexit=true,filename=$folder/exit.jfr,jdk.ClassUnload#enabled=true,jdk.GCPhasePauseLevel3#enabled=true,jdk.GCPhasePauseLevel4#enabled=true"
     }
 }
+if ($spec.pacing) { $vm += '-Dmcfx.pacing=true' }
 $arguments = $vm + @('-Dfile.encoding=UTF-8','-Djava.net.preferIPv4Stack=true',
     ('"-Djdk.net.unixdomain.tmpdir=' + $game + '\no-sockets"'),
     '-cp',('"' + $cp + '"'),'net.fabricmc.loader.impl.launch.knot.KnotClient',

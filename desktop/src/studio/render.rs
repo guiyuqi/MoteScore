@@ -229,7 +229,7 @@ impl Studio {
     }
     // Preserve both the admitted slots and size/ink pass. Only suppress
     // the three colour grades, using the very same deployment quality.
-    fn grade_original(&self) -> anyhow::Result<mcfx::effect::Effect> {
+    fn grade_original(&self, light_only: bool) -> anyhow::Result<mcfx::effect::Effect> {
         let mut doc = self.doc.clone();
         let remove = |obj: &mut serde_json::Value, key: &str| {
             if let Some(o) = obj.as_object_mut() {
@@ -237,22 +237,27 @@ impl Studio {
             }
         };
         if let Some(score) = doc.get_mut("color_score") {
-            remove(score, "master");
-        }
-        if let Some(assets) = doc
-            .pointer_mut("/color_score/assets")
-            .and_then(|v| v.as_array_mut())
-        {
-            for a in assets {
-                remove(a, "grade");
+            remove(score, "lighting");
+            if !light_only {
+                remove(score, "master");
             }
         }
-        for e in doc["emitters"]
-            .as_array_mut()
-            .ok_or_else(|| anyhow::anyhow!("作品缺少笔触"))?
-        {
-            if let Some(v) = e.pointer_mut("/refine/color") {
-                remove(v, "grade");
+        if !light_only {
+            if let Some(assets) = doc
+                .pointer_mut("/color_score/assets")
+                .and_then(|v| v.as_array_mut())
+            {
+                for a in assets {
+                    remove(a, "grade");
+                }
+            }
+            for e in doc["emitters"]
+                .as_array_mut()
+                .ok_or_else(|| anyhow::anyhow!("作品缺少笔触"))?
+            {
+                if let Some(v) = e.pointer_mut("/refine/color") {
+                    remove(v, "grade");
+                }
             }
         }
         let mut fx = mcfx::effect::Effect::parse(&serde_json::to_vec(&doc)?)?;
@@ -449,14 +454,19 @@ impl Studio {
                                         name,
                                     );
                                 }
-                                if (self.doc.get("color_score").is_some()
-                                    || self.doc["emitters"].as_array().is_some_and(|rows| {
-                                        rows.iter().any(|e| e.pointer("/refine/color").is_some())
-                                    }))
-                                    && super::assembly::button(ui, "调色前后同帧对照")
+                                let light_only =
+                                    self.doc.pointer("/color_score/lighting").is_some()
+                                        && super::assembly::button(ui, "只对照动态光色");
+                                if light_only
+                                    || (self.doc.get("color_score").is_some()
+                                        || self.doc["emitters"].as_array().is_some_and(|rows| {
+                                            rows.iter()
+                                                .any(|e| e.pointer("/refine/color").is_some())
+                                        }))
+                                        && super::assembly::button(ui, "调色前后同帧对照")
                                 {
                                     self.running = false;
-                                    match self.grade_original() {
+                                    match self.grade_original(light_only) {
                                         Ok(fx) => {
                                             render.original = Some((fx, Simulation::default()));
                                             render.grade_pair = true;

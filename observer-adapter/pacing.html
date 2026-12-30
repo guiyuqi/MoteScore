@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星尘谱 · 客户端呈现与帧同步</title>
+<style>
+:root{color-scheme:dark;background:#12191e;color:#dbebee;font:16px/1.65 system-ui,sans-serif}
+body{max-width:1320px;padding:clamp(1rem,4vw,3rem);margin:auto}h1,h2,summary{color:#abe8ce}strong{color:#fed386}a{color:#9ecfff}
+p{max-width:56em}div{overflow:auto}table{white-space:nowrap;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+tr:hover{background:#253744}th,td{padding:.48rem .8rem;text-align:right;border-bottom:1px solid #34434b}
+th{font-weight:500;color:#acc3d1}td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#17252c}
+details{margin-top:1rem}summary{cursor:pointer}h3{font-size:1rem}button{padding:.25rem .6rem}
+p,summary,h3{overflow-wrap:anywhere}
+@media(max-width:560px){h1{font-size:1.5rem}th,td{padding:.4rem .6rem}table{font-size:.875rem}}
+</style>
+<h1>客户端呈现与帧同步</h1>
+<p><strong>{{totals}}</strong>　<a href="pacing.json">下载分轮记录</a></p>
+<p>每组使用新的服务端和图形客户端。空场保留标记，简约版与完整版使用相同时间轴。第二次启动时倒序播放。预热单列，未计入上方统计。</p>
+<p>window 以 120 帧为上限，cap60 改为 60 帧，vsync 开启垂直同步。fullscreen 采用全屏模式。shader 前缀表示加载光影。请分别看相同分辨率下的结果。</p>
+<h2>每个环境的播放分布</h2>
+<label><input id="warm" type="checkbox"> 显示预热</label>　
+<label>筛选 <select id="sel"><option value="">全部</option><option>零粒子计时</option><option>简约版</option><option>完整版</option></select></label>
+<p>下表所有时间以毫秒计。P99 列取各轮帧耗时 P99 的中位数，最后八列为各轮分段 P95 的中位数。分位数可能取自不同帧，不能相加。</p>
+<div tabindex="0"><table><thead><tr><th>配置<th>作品<th>有告警<th>间隔超限<th>长帧<th>最大间隔<th>最长帧<th>P99<th>最长排队{{stages}}</thead>
+<tbody id="rows">{{rows}}</tbody></table></div>
+<h2>逐次检查</h2>
+<p>标记处理间隔超过 100 ms、帧长超过 50 ms 分别保留。整帧显示各段耗时，标记行只显示排队与各段的相交时长。缺测表示队列有一段在可观测帧之外或未取得有效分段。两种告警可以来自同一次等待。窗口交换调用的时间包含可能的等待，不能据此推断 GPU 耗时或显示完成时刻。</p>
+{{groups}}
+<script>
+const warm=document.querySelector('#warm'),sel=document.querySelector('#sel');
+function filter(){for(const row of document.querySelector('#rows').rows){
+ const k=row.cells[1].textContent; row.hidden=(k==='预热'&&!warm.checked)||(sel.value&&sel.value!==k)
+}}
+warm.onchange=sel.onchange=filter;filter()
+</script></html>

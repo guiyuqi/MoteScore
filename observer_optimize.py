@@ -170,7 +170,7 @@ def progress(root, state):
         if latest["phase"] in ("complete", "failed"):
             return latest
         state.update(phase="interrupted", error="后台任务已中止，请检查采集日志与预览服恢复状态")
-    if capturing and state.get("group") in GROUPS:
+    if capturing and state.get("group") in (*GROUPS,"grade"):
         log = root / (state["group"] + ".log")
         folder = capture_folder(log) if log.is_file() else None
         if folder and (folder / "checkpoint.json").is_file():
@@ -179,13 +179,16 @@ def progress(root, state):
     return state
 
 
-def profile(root, group, paths, ticks, views, deployment):
+def profile(root, group, paths, ticks, views, deployment, renderer=None):
     env = dict(os.environ, MCFX_PREVIEW="1", MCFX_SHADER="", PYTHONDONTWRITEBYTECODE="1")
+    if renderer is not None:
+        check(renderer in ("vanilla","complementary"), "未知调色呈现模式")
+        env["MCFX_SHADER"] = "complementary" if renderer == "complementary" else ""
     tool = [sys.executable, "-B", ROOT.parent / "mc.py", "server", "lab"]
     args = [*tool, "profile", paths[0], paths[2], "--middle", paths[1],
             "--views", ",".join(views), "--deployment", deployment, "--lighting", "studio",
             "--aim", "3.15", "--ticks", ",".join(map(str, ticks)), "--tail", "80",
-            "--runs", "1", "--compact", "--timing", "--quiet-builds", "--avoid-save"]
+            "--runs", "0" if renderer else "1", "--compact", "--timing", "--quiet-builds", "--avoid-save"]
     # Let the lab's existing lock, checkpoint and rollback logic finish. Killing
     # a live profile on an RPC timeout could leave a temporary pack deployed.
     log = root / (group + ".log")
@@ -195,7 +198,7 @@ def profile(root, group, paths, ticks, views, deployment):
     check(folder is not None, "采集未输出批次编号")
     result = subprocess.run([*tool, "profile-status", folder], check=True, env=env, stdout=subprocess.PIPE)
     status = json.loads(result.stdout)
-    check(status["verified"] == 6 * len(views) and not status["pending"] and status["needsRollback"] is False,
+    check(status["verified"] == (3 if renderer else 6) * len(views) and not status["pending"] and status["needsRollback"] is False,
           "采集未通过检查或未恢复原部署")
     return folder
 
@@ -215,6 +218,11 @@ def worker(root, compiler, request_sha):
         plan = json.loads(data)
         snapshot.unlink()
         update("building")
+        if plan.get("evidence") == "grade_retest_plan":
+            import observer_grade
+            result = observer_grade.run(root, compiler, plan, update, profile)
+            update("complete", result_sha256=save(root / "result.json",result))
+            return
         views = cameras(plan)
         deployment = plan.get("deployment", "reload")
         check(deployment in ("auto", "reload"), "未知部署方式")
@@ -239,6 +247,10 @@ def worker(root, compiler, request_sha):
 
 
 def enqueue(project, compiler, plan):
+    is_grade = plan.get("evidence") == "grade_retest_plan"
+    if is_grade:
+        import observer_grade
+        observer_grade.verify(plan)
     root = locate(project, secrets.token_hex(12))
     HOME.mkdir(exist_ok=True)
     with (HOME / "capture.lock").open("a+b") as lock:
@@ -250,7 +262,7 @@ def enqueue(project, compiler, plan):
         lock.truncate(0)
         lock.write(root.name.encode())
         lock.flush()
-        status = dict(job=root.name, phase="queued", completed=0, passes=18*len(cameras(plan)), archives={},
+        status = dict(job=root.name, phase="queued", completed=0, passes=plan["passes"] if is_grade else 18*len(cameras(plan)), archives={},
                       plan_sha256=plan["plan_sha256"])
         save(root / "status.json", status)
         sha = save(root / "snapshot.json", plan)
@@ -288,8 +300,8 @@ def tools(capture):
                oneOf=[dict(required=["study"]), dict(required=["job"])],
                dependencies={"view": ["tick"], "tick": ["view"]})
     if capture:
-        yield tool("observer_enqueue", "After explicit user approval of the latest observer_plan or observer_retest, "
-                   "launch one three-way trial (18 passes per view) in the dedicated local preview lab. "
+        yield tool("observer_enqueue", "After explicit user approval of the latest observer_plan, observer_retest or appearance_retest, "
+                   "launch the specified local trial in the preview lab. Colour retests use three exact passes per view and require the selected renderer already running. "
                    "Temporarily deploys packs. Never writes project sources.",
                    dict(plan_sha256=dict(type="string", pattern="^[a-f0-9]{64}$"),
                         approve=dict(type="boolean", const=True)), True, required=["plan_sha256", "approve"])
@@ -323,6 +335,19 @@ class Bridge:
         check(not result["isError"], result["content"][0]["text"])
         return result["structuredContent"]
 
+    def check_source(self, result):
+        """Keep verified receipts readable if the artist has since edited or removed the source."""
+        if result["revision"] is None:
+            return
+        effect = result["id"] if result.get("evidence") == "observer_grade_exact" else result["inputs"][0]["id"]
+        try:
+            current = self.call("selection_read", {"id": effect, "emitters": result["emitters"]})
+        except ValueError:
+            result.update(recommended=None, obsolete=True, guidance="source_unavailable")
+            return
+        if current["revision"] != result["revision"] or current["policy"] != result["policy"]:
+            result.update(recommended=None, obsolete=True, guidance="source_changed")
+
     def local(self, name, args):
         check(isinstance(args, dict), "需要对象参数")
         if name == "observer_retest":
@@ -334,7 +359,9 @@ class Bridge:
                   args["approve"] is True and self.last and args["plan_sha256"] == self.last[0],
                   "需启用采集并明确批准当前计划")
             previous = self.last[1]
-            if "study" in previous or "job" in previous:
+            if "proposal" in previous:
+                plan = self.call("appearance_retest", dict(previous, include_inputs=True))
+            elif "study" in previous or "job" in previous:
                 plan = retest_plan(self.args.project, previous)
             else:
                 plan = self.call("observer_plan", dict(previous, include_inputs=True))
@@ -353,10 +380,12 @@ class Bridge:
         if name == "observer_status":
             return progress(root, state)
         result = completed(root, state)
-        if result["revision"] is not None:
-            current = self.call("selection_read", {"id": result["inputs"][0]["id"], "emitters": result["emitters"]})
-            if current["revision"] != result["revision"] or current["policy"] != result["policy"]:
-                result.update(recommended=None, obsolete=True)
+        if result.get("evidence") == "observer_grade_exact":
+            import observer_grade
+            result = observer_grade.recheck(root, state, result, PROFILES)
+            self.check_source(result)
+            return result
+        self.check_source(result)
         runs = result.pop("runs")
         tokens = self.submitted.get(args["job"])
         if tokens and result.get("scope") != "local" and not result.get("obsolete"):
@@ -398,9 +427,13 @@ class Bridge:
             result = reply["result"]
             if method == "initialize":
                 self.initialized = True
-                result["instructions"] += " Use observer_plan before any optional capture. No automatic saving."
+                result["instructions"] += (" Preview observer_plan, observer_retest or appearance_retest first. "
+                                           "Only enqueue the current plan with explicit approval. No automatic saving.")
             if method == "tools/list":
                 result["tools"].extend(self.extra.values())
+            if name == "appearance_retest" and not result["isError"]:
+                plan = result["structuredContent"]
+                self.last = plan["plan_sha256"], dict(args)
             if name == "observer_plan" and not result["isError"]:
                 plan = result["structuredContent"]
                 self.last = plan["plan_sha256"], dict(args, proposals=plan["proposals"])

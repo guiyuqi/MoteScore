@@ -12,6 +12,7 @@ mod cloud;
 mod edge;
 mod frost;
 mod kite;
+mod lamp;
 mod leap;
 mod reed;
 mod snow;
@@ -376,6 +377,10 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
+    let lamp = lamp::offer(doc);
+    if !lamp.is_empty() {
+        return lamp;
+    }
     let autumn = autumn::offer(doc, l);
     if !autumn.is_empty() {
         return autumn;
@@ -555,6 +560,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
             "一色多笔",
             "点染一叶",
             "逐枝入秋",
+            "灯下",
+            "冷暖",
+            "移目",
             "锁点调锋",
             "淡墨点霜",
             "渐变收锋",
@@ -716,7 +724,11 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let action = match autumn::apply(name, &mut self.doc)
+            let action = match lamp::apply(name, &mut self.doc)
+                .and_then(|step| match step {
+                    Some(r) => Ok(Some(r)),
+                    None => autumn::apply(name, &mut self.doc),
+                })
                 .and_then(|step| match step {
                     Some(r) => Ok(Some(r)),
                     None => frost::apply(name, &mut self.doc),
@@ -768,7 +780,9 @@ impl Studio {
                 self.open_pen();
                 self.jump(tick);
                 let s = &self.doc["emitters"][index]["source"]["settings"];
-                if self.doc["color_score"].is_object() {
+                if self.doc["color_score"]["lighting"].is_object() {
+                    self.pen.lights(&self.doc);
+                } else if self.doc["color_score"].is_object() {
                     self.pen.colors();
                 } else if self.doc["emitters"][index]["refine"].is_object() {
                     self.pen.looks();

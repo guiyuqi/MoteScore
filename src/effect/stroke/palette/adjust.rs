@@ -1,5 +1,5 @@
 //! Scoped colour trials and clipboard exchange. Only the grade of an existing
-//! shared look or the work's master grade can be replaced. An agent never
+//! spatial layer, shared look or the work's master grade can be replaced. An agent never
 //! overwrites the palette, the flow clock, the project library or the origin.
 use super::{Grade, Score, Tone};
 use anyhow::{Context, Result, ensure};
@@ -33,6 +33,8 @@ pub struct GradePatch {
     master: Option<Grade>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     shared: BTreeMap<String, Grade>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    lights: BTreeMap<String, Grade>,
 }
 
 /// A Studio request for automatic colour is more specific than an open
@@ -41,6 +43,7 @@ pub struct GradePatch {
 pub enum GradeTarget {
     Local(String),
     Shared(String),
+    Light(String),
     Master,
 }
 impl GradeTarget {
@@ -68,6 +71,10 @@ impl GradeTarget {
                 if let Self::Shared(id) = self {
                     let grade = score.asset(id).context("共享外观不存在")?.grade.clone();
                     patch.shared.insert(id.clone(), grade);
+                } else if let Self::Light(id) = self {
+                    patch
+                        .lights
+                        .insert(id.clone(), GradePatch::light(&score, id)?.grade.clone());
                 } else {
                     patch.master = Some(score.master);
                 }
@@ -85,6 +92,52 @@ impl GradeTarget {
 }
 
 impl GradePatch {
+    fn light<'a>(score: &'a Score, id: &str) -> Result<&'a super::light::Light> {
+        let stack = score.lighting.as_ref().context("还没有光色层")?;
+        let layer = stack
+            .layers
+            .iter()
+            .find(|l| l.id == id)
+            .context("没有对应的光区")?;
+        ensure!(
+            layer.enabled && (!stack.solo() || layer.solo),
+            "光区未启用或已被另一光区独奏静音"
+        );
+        Ok(layer)
+    }
+    pub fn light_layers(doc: &Value, id: &str) -> Result<Vec<String>> {
+        let score = Score::read(doc)?;
+        let l = Self::light(&score, id)?;
+        let stack = score.lighting.as_ref().unwrap();
+        let mut ids = vec![];
+        for row in doc["emitters"].as_array().context("缺少笔触")? {
+            if row["source"]["kind"] != "ink_stroke" {
+                continue;
+            }
+            let key = row["id"].as_str().context("缺少笔触 ID")?;
+            if stack.protect.iter().any(|s| s == key)
+                || !l.layers.is_empty() && !l.layers.iter().any(|s| s == key)
+            {
+                continue;
+            }
+            ensure!(
+                row["enabled"] != false && row["refine"]["locked"] != false,
+                "光区包含隐藏或未锁点的笔触 {key}"
+            );
+            ids.push(key.to_owned());
+        }
+        ensure!(!ids.is_empty(), "光区内没有未保护的笔触");
+        Ok(ids)
+    }
+    pub fn balance_light(doc: &Value, id: &str, delta: Tone) -> Result<Value> {
+        let mut g = Self::light(&Score::read(doc)?, id)?.grade.clone();
+        g.balance(delta)?;
+        let mut patch = Self::default();
+        patch.lights.insert(id.to_owned(), g);
+        let mut next = doc.clone();
+        patch.apply(&mut next)?;
+        Ok(next)
+    }
     /// Include *every* layer referencing the grade. The caller refuses an
     /// unmeasurable group instead of rating only a convenient subset.
     pub fn layers(doc: &Value, style: Option<&str>) -> Result<Vec<String>> {
@@ -141,12 +194,29 @@ impl GradePatch {
                 shared.insert(item.id, item.grade);
             }
         }
+        let mut lights = BTreeMap::new();
+        if let Some(stack) = &new.lighting {
+            for l in &stack.layers {
+                let prior = old
+                    .lighting
+                    .as_ref()
+                    .and_then(|s| s.layers.iter().find(|p| p.id == l.id))
+                    .context("候选不能新增光色层")?;
+                if prior.grade != l.grade {
+                    lights.insert(l.id.clone(), l.grade.clone());
+                }
+            }
+        }
         let master = (old.master != new.master).then_some(new.master);
         ensure!(
-            master.is_some() || !shared.is_empty(),
+            master.is_some() || !shared.is_empty() || !lights.is_empty(),
             "候选只能替换现有调色层"
         );
-        Ok(Some(Self { master, shared }))
+        Ok(Some(Self {
+            master,
+            shared,
+            lights,
+        }))
     }
     pub(crate) fn apply(self, doc: &mut Value) -> Result<BTreeSet<String>> {
         let duration = u32::try_from(
@@ -174,6 +244,20 @@ impl GradePatch {
                 .find(|a| a["id"] == id)
                 .context("共享外观不存在")?;
             asset["grade"] = serde_json::to_value(grade)?;
+        }
+        for (id, grade) in self.lights {
+            ensure!(
+                Self::light(&current, &id)?.grade != grade,
+                "光区调色没有变化"
+            );
+            ids.extend(Self::light_layers(doc, &id)?);
+            let l = doc["color_score"]["lighting"]["layers"]
+                .as_array_mut()
+                .context("缺少光色层")?
+                .iter_mut()
+                .find(|l| l["id"] == id)
+                .context("光色层不存在")?;
+            l["grade"] = serde_json::to_value(grade)?;
         }
         ensure!(!ids.is_empty(), "空调色补丁");
         Score::read(doc)?.validate(duration)?;

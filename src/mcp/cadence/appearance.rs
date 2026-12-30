@@ -1,6 +1,8 @@
 //! Compare the actually exported near band. Do not allow an appearance
 //! proposal to edit geometry, timing or the original emitter output.
 mod feedback;
+mod guard;
+mod retest;
 use super::{Candidate, Input, LAYERS, Project, Trials, V, VARIANTS, definition, metrics};
 use anyhow::{Context, Result, ensure};
 use mcfx::color::{Backdrop, oklab};
@@ -33,9 +35,12 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
         false,
     )];
     input.as_object_mut().unwrap().remove("library");
+    input["guard"] = json!({"type":"string","enum":["vanilla","balanced","subject","soft"],"description":"Colour only. Compare time windows in five views. balanced also checks a contrasting matte. No simulated shader measurements. Keep source on a tie or local regression."});
+    input["span"] = json!({"type":"integer","minimum":5,"maximum":160,"description":"Ticks per guard window. Default 40."});
+    input["tolerance"] = json!({"type":"number","minimum":0,"maximum":0.04,"description":"Maximum local cost/contrast loss. Default 0.01, 0 for strict mode."});
     input["mode"] = json!({"type":"string","enum":["grain","color"],"default":"grain","description":"color uses six adaptive OKLab grades or explicit colour-only variants and enforces identical sample slots, times, positions and sizes."});
-    input["scope"] = json!({"type":"string","enum":["local","shared","master"],"default":"local","description":"Automatic mode=color only for shared/master. Omit emitters to rate every linked stroke (all must be visible and locked, up to 16). Shared requires a style ID, master adjusts the whole stroke work."});
-    input["style"] = json!({"type":"string","pattern":"^[a-z0-9_]{1,48}$","description":"Required only with scope=shared. Uses a local look ID, never changes the published library."});
+    input["scope"] = json!({"type":"string","enum":["local","shared","master","light"],"default":"local","description":"Automatic mode=color only for shared/master/light. Omit emitters to rate every linked stroke (all must be visible and locked, up to 16). Shared requires a style ID, light requires a spatial layer ID in style and tests the full allowed target list, master adjusts the whole stroke work."});
+    input["style"] = json!({"type":"string","pattern":"^[a-z0-9_]{1,48}$","description":"Required for scope=shared or light. Uses a local look or light ID, never changes the published library."});
     input["intent"] = json!({"type":"string","enum":["contrast","warm","cool","muted"],"description":"For automatic color trials only. Preserves each local gradient, mask, flow, swatch and tone key."});
     input["limits"] = common["limits"].clone();
     input["variants"] = json!({"type":"array","minItems":1,"maxItems":VARIANTS,
@@ -51,6 +56,7 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     out.push(definition("appearance_preview",
         "Review one appearance proposal, exact edited fields and optional emitted tick. Return studio_patch for a copied draft. No writes.",
         json!({"proposal":token,"tick":{"type":"integer","minimum":0},"include_document":{"type":"boolean"}}),&["proposal"],false));
+    out.push(retest::definition_for(token));
     if write {
         out.push(definition("appearance_apply","Save an eligible saved-source proposal after preview and explicit user approval. No build.",
             json!({"proposal":token,"revision":rev,"approve":{"type":"boolean","const":true}}),&["proposal","revision","approve"],true));
@@ -150,6 +156,9 @@ fn grades(views: &[Fidelity], bg: Backdrop, intent: &str) -> Result<Vec<Variant>
 
 impl Trials {
     pub(in crate::mcp) fn appearance(&mut self, p: &Project, name: &str, args: &V) -> Result<V> {
+        if name == "appearance_retest" {
+            return self.grade_plan(p, args);
+        }
         if name == "appearance_preview" {
             ensure!(
                 args["proposal"]
@@ -179,9 +188,9 @@ impl Trials {
             .map(|v| v.as_str().context("expected look ID"))
             .transpose()?;
         ensure!(
-            matches!(scope, "local" | "shared" | "master")
-                && style.is_some() == (scope == "shared"),
-            "choose scope=local, shared (with style) or master"
+            matches!(scope, "local" | "shared" | "master" | "light")
+                && style.is_some() == matches!(scope, "shared" | "light"),
+            "choose scope=local, shared/light (with style) or master"
         );
         let ids: Vec<String> = if scope != "local" {
             ensure!(
@@ -189,9 +198,13 @@ impl Trials {
                     && args["mode"] == "color"
                     && args.get("variants").is_none()
                     && args.get("emitters").is_none(),
-                "shared/master grading needs automatic mode=color and no emitters or variants"
+                "shared/master/light grading needs automatic mode=color and no emitters or variants"
             );
-            GradePatch::layers(&doc, style)?
+            if scope == "light" {
+                GradePatch::light_layers(&doc, style.unwrap())?
+            } else {
+                GradePatch::layers(&doc, style)?
+            }
         } else if let Some(v) = args.get("emitters") {
             serde_json::from_value(v.clone())?
         } else if let Some(sel) = selected {
@@ -292,6 +305,12 @@ impl Trials {
                     .collect()
             }
         };
+        let guard = guard::Guard::new(args, &original, &ids, background)?;
+        let rank_baseline = guard.as_ref().map_or(source_cost, guard::Guard::baseline);
+        if let Some(g) = &guard {
+            out["guard"] = args["guard"].clone();
+            out["guard_settings"] = g.settings();
+        }
         let mut names = BTreeSet::new();
         ensure!(
             (1..=VARIANTS).contains(&variants.len())
@@ -321,6 +340,8 @@ impl Trials {
             scope,
             style,
             intent,
+            &out["guard"],
+            &out["guard_settings"],
         ))?);
         for v in variants {
             let trial = (|| -> Result<_> {
@@ -345,6 +366,12 @@ impl Trials {
                 });
                 let edited = if scope == "local" {
                     edit_refine(&doc, &ids, &v.edits)?
+                } else if scope == "light" {
+                    GradePatch::balance_light(
+                        &doc,
+                        style.unwrap(),
+                        *balance.context("missing automatic grade")?,
+                    )?
                 } else {
                     GradePatch::balanced(&doc, style, *balance.context("missing automatic grade")?)?
                 };
@@ -362,6 +389,11 @@ impl Trials {
                 let views = candidate.appearance_views(&ids, &cameras, background)?;
                 let (loss, px) = score(&views);
                 let score = cost(&views, loss, px);
+                let review = guard
+                    .as_ref()
+                    .map(|g| g.review(&candidate, &ids))
+                    .transpose()?;
+                let rank_cost = review.as_ref().map_or(score, |x| x.cost);
                 let mut blocked = limits.check(&measure);
                 let locked = edited["emitters"]
                     .as_array()
@@ -374,7 +406,16 @@ impl Trials {
                 let preserved = locked && sampling.identical;
                 let budget = blocked.is_empty();
                 let changed_color = !color || sampling.output_recolored > 0;
+                if let Some(x) = &review {
+                    if !x.safe {
+                        blocked.push("local_regression_or_missing");
+                    }
+                    if !changed_color || !preserved {
+                        blocked.push("unchanged_or_unlocked");
+                    }
+                }
                 let suitable = budget
+                    && blocked.is_empty()
                     && changed_color
                     && preserved
                     && visible
@@ -392,10 +433,17 @@ impl Trials {
                     "views":views,"background":background,"cost":score,"gap":loss,"longest_px":px,"gap_change":loss-gap,
                     "longest_change_px":px-longest,"sampling":sampling,"lock_preserved":preserved,
                     "within_budget":budget,"rankable":suitable,"eligible":eligible});
+                if let Some(review) = review {
+                    summary["time_review"] = review.details;
+                    summary["guard_settings"] = out["guard_settings"].clone();
+                    summary["guard"] = args["guard"].clone();
+                    summary["rank_cost"] = json!(rank_cost);
+                    summary["rank_change"] = json!(rank_cost - rank_baseline);
+                }
                 if color {
                     summary["view_review"] = feedback::changes(baseline_views, &views);
                     if automatic
-                        && scope == "shared"
+                        && matches!(scope, "shared" | "light")
                         && args.get("id").is_some()
                         && base.stamp.policy.is_none()
                         && base.stamp.raw == base.stamp.resolved
@@ -410,7 +458,7 @@ impl Trials {
                 response["proposal"] = json!(token);
                 if suitable {
                     ranked.push((
-                        (score * 1e8).round() as u64,
+                        (rank_cost * 1e8).round() as u64,
                         measure["lifetime"]["upper"].as_u64().unwrap_or(u64::MAX),
                         v.name.clone(),
                         token.clone(),
@@ -457,7 +505,7 @@ impl Trials {
             None => "no_visible_locked_candidate_within_budget",
             Some(_) if tie => "review_tie",
             Some(_) if !source_ok => "review_budget_recovery",
-            Some(b) if b.0 < (source_cost * 1e8).round() as u64 => "review_visual_gain",
+            Some(b) if b.0 < (rank_baseline * 1e8).round() as u64 => "review_visual_gain",
             Some(_) => "keep_original",
         });
         out["recommended"] = json!(
@@ -467,6 +515,17 @@ impl Trials {
         out["criterion"] = json!(
             "Minimize mean_gap + longest_px/100 + mean(0.30*(1-available) + 0.12*weak_fraction + 0.10*glare + 0.10*flicker) over exposed cameras. Costs tied at eight decimal places prefer the lower lifetime upper bound, then no automatic selection. Verify in game."
         );
+        if guard.is_some() {
+            out["criterion"] = json!(
+                "Original competes against every safe variant. Minimize mean window cost plus 0.24 times maximum cost. Per-window vetoes precede ranking. Projection only."
+            );
+            if source_ok
+                && (best.is_none_or(|v| v.0 >= (rank_baseline * 1e8).round() as u64) || tie)
+            {
+                out["guidance"] = json!("keep_original");
+                out["recommended"] = V::Null;
+            }
+        }
         Ok(out)
     }
 }

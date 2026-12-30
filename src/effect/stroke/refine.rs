@@ -353,7 +353,14 @@ impl Effect {
     ) -> Result<()> {
         let blank = Refine::default();
         let score = &self.color_score;
-        let master = (!score.master.idle()).then_some(&blank);
+        let lights = score.lighting.as_deref().filter(|l| l.active());
+        if let Some(l) = lights {
+            ensure!(
+                l.work().saturating_mul(self.counts.total as u64) <= 64_000_000,
+                "空间光色超过计算上限，请减少沿线路径点或光色层"
+            );
+        }
+        let master = (!score.master.idle() || lights.is_some()).then_some(&blank);
         let pens = self
             .emitters
             .iter()
@@ -401,6 +408,8 @@ impl Effect {
         for t in 0..self.duration {
             let (mut sites, slots) = self.material_frame_for_finish(t)?;
             let changes = self.temporal.rows.get(t as usize);
+            let lighting = lights.map(|l| l.frame(self, t)).transpose()?;
+            let offset = self.offset(t);
             let mut edits = Vec::new();
             for (output, site) in sites.iter_mut().enumerate() {
                 let Some(&(e, pen, r, shared, clock)) = pens.get(site.emitter) else {
@@ -425,6 +434,11 @@ impl Effect {
                     .unwrap_or_else(|| pen.arc(t, i));
                 let key = r.at(t);
                 let local = r.local_at(t, arc, pen.closed);
+                let cue = lighting.as_ref().and_then(|_| {
+                    self.focus
+                        .as_ref()?
+                        .color_cue(t, site, e.geometry.skeleton.is_some())
+                });
                 let d = &mut site.dust;
                 let mut factor = 1.;
                 if let Some((track, asset)) = shared {
@@ -479,6 +493,16 @@ impl Effect {
                     d.color = c.grade.paint(score, t, arc, d.color, c.weight(arc));
                 }
                 d.color = score.master.paint(score, t, arc, d.color, 1.);
+                if let Some(l) = &lighting {
+                    d.color = l.paint(
+                        score,
+                        site.emitter,
+                        arc,
+                        super::add(site.position, offset),
+                        cue,
+                        d.color,
+                    );
+                }
                 edits.push(Edit {
                     output,
                     scale: d.scale,

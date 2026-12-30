@@ -10,7 +10,32 @@ import java.util.concurrent.atomic.AtomicLong;
  * describe the main thread. Swap may include event polling or driver waits. */
 final class FrameMeter {
     record Frame(int tick, double elapsedMs, double intervalMs, double renderMs, double swapMs,
-                 double spawnMs, double updateMs, double cpuMs, double watchdogMs, int created) {}
+                 double spawnMs, double updateMs, double cpuMs, double watchdogMs, int created, Pacing sync) {}
+    // Pairs of offsets relative to this frame's start on the same clock as fences.
+    // A missing pair is -1/-1. A duplicate is an invalid sample, never zero time.
+    record Pacing(long[] ns, int limit, boolean focused, boolean duplicate) {}
+    private long[] ns;
+    private int limit;
+    private boolean duplicate;
+
+    void mark(int index, int cap) {
+        if (ns == null) return;
+        long now = System.nanoTime();
+        if ((index == 2 || index == 3) && ns[5] >= 0) index += 4;
+        if (ns[index] >= 0) duplicate = true;
+        ns[index] = now-last;
+        if (cap > 0) limit = cap;
+    }
+
+    private Pacing sample() {
+        if (!Observer.PACING) return null;
+        Pacing row = new Pacing(ns, limit, Observer.mc().isWindowFocused(), duplicate);
+        ns = new long[12];
+        Arrays.fill(ns,-1L);
+        duplicate = false;
+        limit = 0;
+        return row;
+    }
     record Load(double elapsedMs, long heapBytes, long processCpuNs) {}
     private final java.lang.management.ThreadMXBean cpu = ManagementFactory.getThreadMXBean();
     private final boolean timed = cpu.isCurrentThreadCpuTimeSupported() && cpu.isThreadCpuTimeEnabled();
@@ -58,8 +83,9 @@ final class FrameMeter {
     void next(int index, long now, long start) {
         long used = timed ? cpu.getCurrentThreadCpuTime() : -1;
         long gap = Math.max(now-pulse, longest.getAndSet(0));
+        Pacing sync = sample();
         if (last != 0) frames.add(new Frame(index,(now-start)/1e6,(now-last)/1e6,
-            render/1e6,swap/1e6,spawn/1e6,tick/1e6,timed ? (used-lastCpu)/1e6 : -1,gap/1e6,created));
+            render/1e6,swap/1e6,spawn/1e6,tick/1e6,timed ? (used-lastCpu)/1e6 : -1,gap/1e6,created,sync));
         render = swap = spawn = tick = created = 0;
         lastCpu = used;
         last = now;

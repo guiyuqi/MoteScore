@@ -43,14 +43,17 @@ def sequence(reverse):
     return [mode for block in (blocks[::-1] if reverse else blocks) for mode in block]
 
 
-def order(names, rounds):
-    if (len(names) != len(set(names)) or not 1 <= len(names) <= len(PROFILES)
-            or any(n not in PROFILES for n in names) or type(rounds) is not int or not 1 <= rounds <= 6):
+def order(names, rounds, profiles=PROFILES):
+    if (len(names) != len(set(names)) or not 1 <= len(names) <= len(profiles)
+            or any(n not in profiles for n in names) or type(rounds) is not int or not 1 <= rounds <= 6):
         raise ValueError("隔离配置不能重复，轮次应在 1 到 6 之间")
     return [(i, name) for i in range(rounds) for name in (names[::-1] if i % 2 else names)]
 
 
 def plans(sources, config):
+    if config.get("pacing"):
+        import pacing
+        return pacing.plans(sources, config)
     rows = order(config["profiles"], config["rounds"])
     plan = server.plan_for(sources, "default", "clean", 1, config["view"], config["aim"], config["tail"])
     a, b = plan["packs"]
@@ -82,6 +85,9 @@ def create(args):
     config = dict(profiles=args.profiles.split(","), rounds=args.rounds, view=args.view,
                   aim=args.aim, tail=args.tail)
     sources = [args.blank, args.pack]
+    if getattr(args, "full_pack", None):
+        config["pacing"] = 1
+        sources.append(args.full_pack)
     trials = plans(sources, config)
     name = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     root = ROOT / name
@@ -107,7 +113,7 @@ def open_batch(name, *, verify=True):
     if root.resolve() != root or (root/"batch.json").is_symlink():
         raise ValueError("隔离测试不能通过链接读写")
     batch = read(root/"batch.json")
-    if batch["protocol"] != PROTOCOL or not 1 <= len(batch["trials"]) <= 36:
+    if batch["protocol"] != PROTOCOL or not 1 <= len(batch["trials"]) <= (48 if batch.get("config", {}).get("pacing") else 36):
         raise ValueError("无效的隔离计划")
     trials = []
     for i, digest in enumerate(batch["trials"]):
@@ -122,15 +128,17 @@ def open_batch(name, *, verify=True):
                 if checkpoint.sha(dest/f"source-{j}.zip") != pack["sha256"]:
                     raise ValueError("隔离组原包已变化")
         trials.append(trial)
-    if verify and plans([group(root, 0)/f"source-{i}.zip" for i in range(2)], batch["config"]) != trials:
+    if verify and plans([group(root, 0)/f"source-{i}.zip" for i in range(3 if batch["config"].get("pacing") else 2)], batch["config"]) != trials:
         raise ValueError("配置与封存的测试矩阵不一致")
     return root, trials
 
 
 @contextmanager
-def environment(render, isolated=True):
+def environment(render, isolated=True, pacing=""):
     changes = dict(MCFX_ISOLATED=str(int(isolated)), MCFX_SHADER="" if render == "vanilla" else render,
-                   MCFX_TRANSPORT="1", MCFX_STEADY="0")
+                   MCFX_TRANSPORT="1", MCFX_STEADY="0", MCFX_PACING=pacing)
+    if pacing:
+        changes["MCFX_PHASES"] = "1"
     old = {key: os.environ.get(key) for key in changes}
     try:
         os.environ.update(changes)
@@ -381,7 +389,7 @@ def run(root, trials, stop, min_free_mib=0):
         if i not in pending:
             continue
         stop()
-        with environment(plan["render"]):
+        with environment(plan["render"], pacing=plan["profile"] if "pacing" in plan else ""):
             attempt = len(list(dest.glob("session-*")))
             witness = dest/f"witness-{attempt:03}.json"
             stamp = host()
@@ -414,7 +422,8 @@ def main(argv):
                                      allow_abbrev=False)
     parser.add_argument("--blank", type=Path)
     parser.add_argument("--pack", type=Path)
-    parser.add_argument("--profiles", default="base,server,client,shader", help=",".join(PROFILES))
+    parser.add_argument("--full-pack", type=Path, help="另加完整作品进入帧同步实验，--pack 为简约版")
+    parser.add_argument("--profiles", help="常规 " + ",".join(PROFILES) + "。帧同步 window,cap60,vsync,fullscreen 及 shader- 同名组，默认不进全屏")
     parser.add_argument("--rounds", type=int, default=2)
     parser.add_argument("--view", choices=lab.VIEWS, default="side")
     parser.add_argument("--aim", type=float, default=3.15)
@@ -427,6 +436,9 @@ def main(argv):
     action.add_argument("--pause")
     action.add_argument("--report")
     args = parser.parse_args(argv)
+    if not args.profiles:
+        args.profiles = ("window,cap60,vsync,shader-window,shader-cap60,shader-vsync"
+                         if args.full_pack else "base,server,client,shader")
     name = args.status or args.resume or args.report or args.recover or args.pause
     if args.min_free_mib < 0:
         raise ValueError("可用内存下限不能为负数")
@@ -442,7 +454,11 @@ def main(argv):
         return request_pause(open_batch(args.pause, verify=False)[0])
     if args.report is not None:
         import isolation_report
-        return isolation_report.write(*open_batch(args.report))
+        root, trials = open_batch(args.report)
+        if "pacing" in trials[0]:
+            import pacing
+            return pacing.write(root, trials)
+        return isolation_report.write(root, trials)
     if lab.ROOT != lab.HOME_LAB:
         raise ValueError("隔离测试不能在预览模式下运行")
     if args.recover is not None:

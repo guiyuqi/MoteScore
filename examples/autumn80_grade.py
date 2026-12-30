@@ -45,7 +45,7 @@ def screen_sample(pic, indexes):
                 density=round(float(visible.mean()), 8), bright=int((colors[:, 0] >= .85).sum()))
 
 
-def masks(original, candidate, cameras):
+def masks(original, candidate, cameras, shots=SHOTS):
     same, changed = Counter(), Counter()
     for t, (a, b) in enumerate(zip(original, candidate, strict=True)):
         for x, y in zip(a, b, strict=True):
@@ -58,7 +58,7 @@ def masks(original, candidate, cameras):
         return y * WIDTH + x
 
     return {(view, t): np.setdiff1d(area(target, cam, t), area(other, cam, t), assume_unique=True)
-            for view, cam in cameras.items() for t in SHOTS}
+            for view, cam in cameras.items() for t in shots}
 
 
 def summarize(rows):
@@ -160,15 +160,15 @@ def analyze(root):
                 memory=MEMORY, threshold=CONTRAST, **proof, **diff, **stats)
 
 
-def page(report):
-    text = Path(__file__).with_name("autumn80_grade.html").read_text(encoding="utf-8")
+def page(report, template="autumn80_grade.html"):
+    text = Path(__file__).with_name(template).read_text(encoding="utf-8")
     if text.count("__GRADE_DATA__") != 1:
         raise ValueError("调色页数据插槽错误")
     return text.replace("__GRADE_DATA__", json.dumps(report, ensure_ascii=False, separators=(",", ":"),
                                                    allow_nan=False).replace("<", "\\u003c"))
 
 
-def publish(root, report, dest):
+def publish(root, report, dest, render_page=page):
     """Render only verified stills and the portable report, never raw client data."""
     dest.mkdir(exist_ok=True, parents=True)
     for render in ("vanilla", "shader"):
@@ -180,7 +180,7 @@ def publish(root, report, dest):
                     if sha256(pic).hexdigest() != row[f"{slot}Sha"]:
                         raise ValueError("定格复测原件发生变化")
                     (dest / f"{render}-{view}-{t}-{slot}.png").write_bytes(pic)
-    (dest / "index.html").write_text(page(report), encoding="utf-8")
+    (dest / "index.html").write_text(render_page(report), encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -646,6 +646,12 @@ impl Effect {
             }
         }
         doc.color_score.validate(duration)?;
+        if let Some(light) = &doc.color_score.lighting {
+            light.check_targets(doc.emitters.iter().filter_map(|e| {
+                matches!(&e.source,Source::Generator{kind,..} if kind=="ink_stroke")
+                    .then_some(e.id.as_str())
+            }))?;
+        }
         for layer in &doc.emitters {
             if let Some(track) = layer.refine.as_ref().and_then(|r| r.color.as_ref()) {
                 track.validate(&doc.color_score, duration)?;

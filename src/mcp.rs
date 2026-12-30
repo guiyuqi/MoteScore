@@ -220,7 +220,7 @@ fn call(
             trials.gestures(&mut p, name, args)?
         }
         "motion_store" if write => trials.gestures(&mut p, name, args)?,
-        "appearance_read" | "appearance_compare" | "appearance_preview" => {
+        "appearance_read" | "appearance_compare" | "appearance_preview" | "appearance_retest" => {
             trials.appearance(&p, name, args)?
         }
         "cadence_compare" => trials.compare(&p, args)?,

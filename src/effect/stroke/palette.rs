@@ -15,6 +15,7 @@ pub use timing::{Flow, Mode, Passage};
 mod adjust;
 pub use adjust::{GradePatch, GradeTarget};
 mod editing;
+pub mod light;
 pub use editing::{bind, extract, isolate};
 
 pub(crate) fn label(s: &str) -> bool {
@@ -288,6 +289,8 @@ pub struct Score {
     pub active: String,
     pub assets: Vec<Asset>,
     pub master: Grade,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lighting: Option<Box<light::Lighting>>,
 }
 impl Score {
     pub fn color(&self, id: &str) -> Option<Vec3> {
@@ -333,6 +336,9 @@ impl Score {
             asset
                 .validate(self, duration)
                 .with_context(|| format!("共享外观 {}", asset.id))?;
+        }
+        if let Some(light) = &self.lighting {
+            light.validate(self, duration)?;
         }
         self.master.validate(self, duration)
     }

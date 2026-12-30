@@ -31,12 +31,26 @@ impl Score {
     pub fn write(&self, doc: &mut Value) -> Result<()> {
         let d = duration(doc)?;
         self.validate(d)?;
+        self.check_targets(doc)?;
         for row in doc["emitters"].as_array().context("缺少笔触")? {
             if let Some(color) = row.get("refine").and_then(|x| x.get("color")) {
                 serde_json::from_value::<Track>(color.clone())?.validate(self, d)?;
             }
         }
         doc["color_score"] = serde_json::to_value(self)?;
+        Ok(())
+    }
+    pub fn check_targets(&self, doc: &Value) -> Result<()> {
+        if let Some(light) = &self.lighting {
+            light.check_targets(
+                doc["emitters"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|row| row["source"]["kind"] == "ink_stroke")
+                    .filter_map(|row| row["id"].as_str()),
+            )?;
+        }
         Ok(())
     }
     pub fn users<'a>(&self, doc: &'a Value, id: &str) -> Vec<&'a str> {

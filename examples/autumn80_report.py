@@ -32,6 +32,8 @@ MOMENTS = {"leap": [57, 95, 134, 167, 195, 232],
 
 
 class ColorSeries(FrostSeries):
+    moments = MOMENTS
+
     def captures(self, group):
         return TICKS[group]
 
@@ -42,13 +44,13 @@ class ColorSeries(FrostSeries):
         out = super().live_evidence(folder, report)
         paths = sorted({folder / row["group"] / (row["series"] + ".zip") for row in report["runs"]})
         proof = analyze(paths)
-        audit(proof, report["runs"], out["livePeaks"])
+        audit(proof, report["runs"], out["livePeaks"], self.groups[1][1])
         out["anomaly"] = proof
-        out["stillColor"] = tones.measure(folder, report["groups"], MOMENTS)
+        out["stillColor"] = tones.measure(folder, report["groups"], self.moments)
         return out
 
 
-def audit(proof, runs, peaks):
+def audit(proof, runs, peaks, practices=AUTUMN[1][1]):
     """Bind clock coverage, participant, trial and evidence to each recorded run."""
     keys = ("raw", "id", "view", "trial")
     signatures = Counter(tuple(p[k] for k in keys) for p in peaks)
@@ -74,7 +76,7 @@ def audit(proof, runs, peaks):
         if expected_events != seen:
             raise ValueError("告警必须与对应轮次的种类、次数、时刻逐项吻合")
         del signatures[key]
-        expected = 320 if row["id"] in AUTUMN[1][1] else 400
+        expected = 320 if row["id"] in practices else 400
         if row["stageTicks"] != expected or row["ticks"] != expected:
             raise ValueError("分段计时缺刻")
     if signatures or proof["stageTicks"] != sum(r["ticks"] for r in proof["runs"]):

@@ -1,0 +1,272 @@
+//! A comparison belongs to a particular immutable revision and export band.
+//! Repositioning the playhead is free. Editing invalidates both sides.
+use super::*;
+use mcfx::{
+    color::Backdrop,
+    effect::{
+        Effect,
+        cadence::screen::{LightAudit, LightWindow, refine_cameras},
+        stroke::refine::SamplingDelta,
+    },
+    quality::{Band, Policy},
+};
+use std::sync::mpsc::{Receiver, TryRecvError};
+#[derive(PartialEq)]
+struct Input {
+    bytes: Vec<u8>,
+    ids: Vec<String>,
+    policy: Policy,
+    band: Band,
+    bg: Backdrop,
+    span: u32,
+}
+struct Pair {
+    before: LightAudit,
+    after: LightAudit,
+    delta: SamplingDelta,
+    duration: u32,
+}
+impl Input {
+    fn analyze(&self) -> Result<Pair> {
+        let mut doc: Value = serde_json::from_slice(&self.bytes)?;
+        let mut score = Score::read(&doc)?;
+        score.lighting = None;
+        score.write(&mut doc)?;
+        let mut before = Effect::parse(&serde_json::to_vec(&doc)?)?;
+        let mut after = Effect::parse(&self.bytes)?;
+        before.set_output(&self.policy, self.band)?;
+        after.set_output(&self.policy, self.band)?;
+        let cameras = refine_cameras();
+        Ok(Pair {
+            delta: before.sampling_delta(&after)?,
+            duration: doc["timeline"]["duration_ticks"]
+                .as_u64()
+                .context("缺少时长")? as u32,
+            before: before.light_audit(&self.ids, &cameras, self.bg, self.span)?,
+            after: after.light_audit(&self.ids, &cameras, self.bg, self.span)?,
+        })
+    }
+}
+#[derive(Default)]
+pub(super) struct Inspector {
+    bg: Backdrop,
+    selected: bool,
+    span: usize,
+    job: Option<Receiver<(Input, Result<Pair>)>>,
+    latest: Option<(Input, Result<Pair>)>,
+}
+impl Inspector {
+    pub(super) fn show(&mut self, app: &mut Studio, ui: &mut Ui, id: &str) {
+        if let Some(job) = &self.job {
+            match job.try_recv() {
+                Ok(r) => {
+                    self.latest = Some(r);
+                    self.job = None;
+                }
+                Err(TryRecvError::Disconnected) => {
+                    self.job = None;
+                    ui.colored_label(GOLD, "检查中断，可重新测量");
+                }
+                Err(TryRecvError::Empty) => {
+                    ui.label("正在分段比较五个机位…");
+                    ui.ctx()
+                        .request_repaint_after(std::time::Duration::from_millis(180));
+                    return;
+                }
+            }
+        }
+        ui.horizontal_wrapped(|ui| {
+            for bg in Backdrop::ALL {
+                ui.selectable_value(&mut self.bg, bg, bg.label());
+            }
+        });
+        let spans = [40, 20, 80, 10];
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(&mut self.selected, false, "整幅");
+            ui.selectable_value(&mut self.selected, true, "选中笔");
+            egui::ComboBox::from_id_salt("lighting_audit_span")
+                .width(82.)
+                .selected_text(format!("每 {} 刻", spans[self.span]))
+                .show_ui(ui, |ui| {
+                    for (i, n) in spans.iter().enumerate() {
+                        ui.selectable_value(&mut self.span, i, format!("{n} 刻"));
+                    }
+                });
+        });
+        if button(ui, "检查光色前后") {
+            let input = Input {
+                bytes: app.snapshot.clone(),
+                ids: if self.selected {
+                    vec![id.into()]
+                } else {
+                    vec![]
+                },
+                policy: app.perf.policy.clone(),
+                band: app.perf.band(),
+                bg: self.bg,
+                span: spans[self.span],
+            };
+            let ctx = ui.ctx().clone();
+            let (tx, rx) = std::sync::mpsc::channel();
+            match std::thread::Builder::new()
+                .name("mcfx-light-views".into())
+                .spawn(move || {
+                    let r = input.analyze();
+                    let _ = tx.send((input, r));
+                    ctx.request_repaint();
+                }) {
+                Ok(_) => {
+                    self.job = Some(rx);
+                    self.latest = None;
+                }
+                Err(e) => app.message = format!("无法开始检查 · {e}"),
+            }
+        }
+        ui.small(
+            "仅关闭动态光色作参照。按导出档位估算余辉、遮挡与明暗跳动。请用 Observer 核对光影。",
+        );
+        let Some((input, result)) = &self.latest else {
+            return;
+        };
+        if input.bytes != app.snapshot
+            || input.bg != self.bg
+            || input.span != spans[self.span]
+            || input.band != app.perf.band()
+            || input.policy != app.perf.policy
+            || self.selected == input.ids.is_empty()
+            || self.selected && input.ids[0] != id
+        {
+            ui.colored_label(GOLD, "内容、范围或画质已变，请复测。");
+            return;
+        }
+        match result {
+            Err(e) => {
+                ui.colored_label(GOLD, format!("{e:#}"));
+            }
+            Ok(p) => p.display(app, ui),
+        }
+    }
+}
+fn risk(w: &LightWindow) -> String {
+    format!(
+        "{}–{} 刻　风险 {:.3}\n对比 {:.3}　弱边 {:.1}%　遮挡 {:.1}%\n高亮 {:.1}%　亮度跳动 {:.3}\n最弱 t{} · {}",
+        w.start,
+        w.end - 1,
+        w.mean,
+        w.contrast,
+        100. * w.weak,
+        100. * w.hidden,
+        100. * w.glare,
+        w.flicker,
+        w.worst.tick,
+        w.worst.layer
+    )
+}
+fn jump(app: &mut Studio, w: &LightWindow) {
+    app.jump(w.worst.tick);
+    app.message = format!("第 {} 刻 · {} 对损失贡献最大", w.worst.tick, w.worst.layer);
+}
+impl Pair {
+    fn display(&self, app: &mut Studio, ui: &mut Ui) {
+        let d = &self.delta;
+        if d.identical && d.resized == 0 {
+            ui.colored_label(
+                MINT,
+                format!(
+                    "{} 点排布与尺寸一致 · {} 点改色",
+                    d.compared, d.output_recolored
+                ),
+            );
+        } else {
+            ui.colored_label(
+                GOLD,
+                format!(
+                    "排布发生变化 · 移动 {} · 未配对 {} · 改尺寸 {}",
+                    d.moved, d.unpaired, d.resized
+                ),
+            );
+        }
+        ui.small("风险越低越好。青色改善，橙色上升，深灰无采样。点击色条跳到该段最弱一刻。");
+        for (before, after) in self.before.views.iter().zip(&self.after.views) {
+            let (Some(a), Some(b)) = (&before.summary, &after.summary) else {
+                ui.small(format!("{} · 未观测", after.camera));
+                continue;
+            };
+            ui.horizontal_wrapped(|ui| {
+                ui.strong(&after.camera);
+                ui.label(format!("{:.3} / {:.3}", a.mean, b.mean))
+                    .on_hover_text("关闭光色 / 当前作品的风险");
+                if ui
+                    .small_button(format!("最弱 t{}", b.worst.tick))
+                    .on_hover_text(risk(b))
+                    .clicked()
+                {
+                    jump(app, b);
+                }
+            });
+            let (rect, response) =
+                ui.allocate_exact_size(vec2(ui.available_width(), 20.), Sense::click());
+            let p = ui.painter();
+            p.rect_filled(rect, 2., Color32::from_gray(29));
+            let x = |t: u32| rect.left() + rect.width() * (t as f32 / self.duration as f32);
+            for w in &after.windows {
+                let rect =
+                    Rect::from_min_max(pos2(x(w.start), rect.top()), pos2(x(w.end), rect.bottom()));
+                let old = before
+                    .windows
+                    .binary_search_by_key(&w.start, |k| k.start)
+                    .ok()
+                    .map(|i| &before.windows[i]);
+                let col = match old {
+                    Some(q) if w.mean > q.mean + 1e-6 => GOLD,
+                    Some(q) if w.mean < q.mean - 1e-6 => MINT,
+                    _ => DIM,
+                };
+                let alpha = (0.34 + w.worst.risk * 0.65).clamp(0.34, 1.) as f32;
+                p.rect_filled(
+                    rect.shrink2(vec2(0.45_f32.min(rect.width() * 0.12), 0.)),
+                    1.,
+                    col.gamma_multiply(alpha),
+                );
+                if response.hover_pos().is_some_and(|q| rect.contains(q)) {
+                    response.clone().on_hover_text(format!(
+                        "{}\n{}",
+                        old.map_or_else(
+                            || "参照缺测".into(),
+                            |o| format!("参照风险 {:.3}", o.mean)
+                        ),
+                        risk(w)
+                    ));
+                    if response.clicked() {
+                        jump(app, w);
+                    }
+                }
+            }
+            p.vline(x(app.tick), rect.y_range(), (1.2, Color32::WHITE));
+            if let Some(w) = after
+                .windows
+                .iter()
+                .find(|k| (k.start..k.end).contains(&app.tick))
+            {
+                ui.small(format!(
+                    "弱边 {:.1}% · 遮挡 {:.1}% · 高亮 {:.1}% · ΔL {:.3}",
+                    w.weak * 100.,
+                    w.hidden * 100.,
+                    w.glare * 100.,
+                    w.flicker
+                ));
+                if let Some(i) = app.doc["emitters"]
+                    .as_array()
+                    .and_then(|v| v.iter().position(|l| l["id"] == w.worst.layer))
+                    && ui
+                        .small_button(format!("定位 {} · t{}", w.worst.layer, w.worst.tick))
+                        .clicked()
+                {
+                    jump(app, w);
+                    app.selected = i;
+                    app.pen.looks();
+                }
+            }
+        }
+    }
+}

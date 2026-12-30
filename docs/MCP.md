@@ -1,10 +1,64 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.80.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.81.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.81 给一盏灯试色，复测有风险的时刻
+
+用「书写笔 → 外观 → Agent 协作 → MCP 自动调色」选择「光区」。指定光区和意图，再选「分段保护」。可拖动窗口长度和容差，或点击数值直接输入。交付给 Agent 的草稿和返回的补丁都绑定原始内容和选定范围。补丁只允许调整这一层的调色，保留位置、半径、遮罩、发射器、层序和焦点帧。可以请 Agent 先保留原稿，列出每个候选退步最大的机位和时刻，再选择需要复测的候选。
+
+在随附工程的副本上，用同一连接发送以下 `tools/call` 请求。`scope` 选 `light` 时，`style` 填光区 ID。下例只调整「染秋 · 随枝映光」的局部光色。省略 `emitters` 时会自动找出作用范围，要求最多 16 笔并已锁定采样。
+
+```json
+{"name":"appearance_compare","arguments":{"id":"qiu81_c","scope":"light","style":"pool","mode":"color","intent":"contrast","guard":"balanced","span":32,"background":"ink"}}
+```
+
+| 保护目标 | 额外关注 |
+|---|---|
+| `vanilla` 原版优先 | 轮廓弱边 |
+| `balanced` 兼顾明暗 | 深浅两种底色、高亮与跳动 |
+| `subject` 突出主体 | 目标的弱边和局部对比 |
+| `soft` 柔和 | 过亮、跳动 |
+| 省略 `guard` | 沿用全程平均评价 |
+
+`span` 默认 40 刻，可选 5–160。`tolerance` 默认 0.01，可选 0–0.04。对齐五个机位下相同的可见区间。分段代价增加或对比下降超过容差、弱边或高亮增加超过两倍容差、单帧风险增加超过三倍容差、机位缺测都会阻止推荐。`time_review.risk_windows` 列出重点时段，`time_review.retest` 按可用实机机位列出建议点。只有安全候选在预算内胜过原稿并且无并列时，才优先考虑它。投影估算不会替代光影实测。
+
+把下面的「候选编号」换成 `trials` 里某一项的 `proposal`。即使没有推荐项，也可以检查退步的候选。请先预览。定向复测接受从已保存作品或 Studio 草稿出发的单步试色，要求点位和尺寸不变、输出有实际改色、固定原点、单次播放、`report_only` 预算、最多 600 刻、每刻 512 点、合计 100,000 点。
+
+```json
+{"name":"appearance_preview","arguments":{"proposal":"候选编号"}}
+```
+
+```json
+{"name":"appearance_retest","arguments":{"proposal":"候选编号","renderer":"vanilla","views":["detail","top"],"ticks":[134,167,195]}}
+```
+
+省略机位和时刻时，优先取有改色覆盖的局部风险点。若只剩极小波动，改取近十刻累计改色强度最高处及其前后两刻。手动最多设四个机位和十二个不同的有效时刻。每台机位从头走完原稿 A、候选 B、再次原稿 C，各有 80 刻尾窗。光影把 `renderer` 换成 `complementary`，单独生成计划。原生服务只生成计划，无需启动游戏。实机需要工作区中的 `observer_optimize.py --allow-capture`、独立实验预览服与对应渲染配置的客户端。确认计划后给桥接进程发送 `observer_enqueue`，传入刚返回的 `plan_sha256` 和 `approve: true`。用 `observer_status` 等待完成，再用 `observer_compare` 复算同一个 `job`。
+
+若复拍后已改稿、改预算或移除来源，`observer_compare` 会保留可复算的画面证据，返回 `obsolete: true` 和 `source_changed` 或 `source_unavailable`，并清空推荐。基于当前工程重新取样后再作决定。计划内容或原始图像校验失败时直接报错。
+
+比较只使用改色点近几刻的投影，剔除其他点覆盖的区域，少于 32 像素的样本单列。`drops` 表示候选比两次原稿的均值差，差幅超过两次原稿之间的差距。`no_support` 表示没有足够像素。结果始终保留 `recommended: null`，单次局部定格无法评估播放稳定性或整部作品。源文件、预算或计划变动后请重新预览。只有另行确认保存时，才对可写连接使用 `appearance_apply`。Studio 草稿请在原窗口审核后再接受。
+
+### 在《染秋 · 随枝映光》上复做实测
+
+上面的 `balanced` 会保留本次原稿。要复现已经拍过的候选，使用以下参数。请求中的 `qiu81_c` 是《染秋》三版里的 C，复拍页中叫作「原稿」。
+
+```json
+{"name":"appearance_compare","arguments":{"id":"qiu81_c","mode":"color","scope":"light","style":"pool","guard":"vanilla","background":"ink","intent":"contrast","span":32}}
+```
+
+在同一连接中选 `contrast-bold` 返回的 `proposal`，先请求 `appearance_preview`，再按需请求计划。自动选点给出俯视第 169、171、173 刻。实测把第 171 刻与五个前后对照时刻放在一起，用四个机位分别复拍。
+
+```json
+{"name":"appearance_retest","arguments":{"proposal":"候选编号","renderer":"vanilla","views":["front","side","detail","top"],"ticks":[95,134,167,171,195,232]}}
+```
+
+实测只提高 `pool` 层明度约 0.122，9,138 处输出有 1,328 处发生 RGB 改变。相同修订、参数与候选才能看到 `observer_reference`，其中包含来自[复测记录](grading-0810.json)的局部退步与样本不足位置。离线排序仍独立，只替你筛出值得看的方案。
+
+原版与光影各 23 组达到取样门槛。候选色差分别有 14 组和 18 组提高，3 组和 2 组降幅超过两次原稿之间的差距。打开[原稿与候选](../dist/studies/lamp81/gallery/grade/index.html)，先看正面第 134 刻，两种渲染器都有退步。想继续试，可以缩短此段提亮时间，在第 171 刻附近保留高光，然后为新的原稿和候选重新生成复测计划。
 
 ## 0.80 试六种颜色，保留原稿
 
-在 Studio 里操作时，展开「书写笔 → 外观 → Agent 协作 → MCP 自动调色」。选本笔、共享或全作，选意图和参考背景，点「复制自动调色请求」。这会把完整草稿及相应的 `tools/call` 参数放入剪贴板。只交给可信任的 Agent。可以这样委托。
+在 Studio 里操作时，展开「书写笔 → 外观 → Agent 协作 → MCP 自动调色」。选本笔、共享、全作或光区，选意图和参考背景，点「复制自动调色请求」。这会把完整草稿及相应的 `tools/call` 参数放入剪贴板。只交给可信任的 Agent。可以这样委托。
 
 > 请按我复制的参数试色。告诉我改善最大的机位和有退步的机位，列出导出改色数与在场上界。只有推荐明确、点位和粒径一致时，才用 appearance_preview 返回 studio_patch 让我在 Studio 预览。不要写盘。
 

@@ -8,6 +8,7 @@ mod edge73;
 mod focus59;
 mod frost79;
 mod kite75;
+mod lamp81;
 mod leap74;
 mod reed77;
 mod snow78;

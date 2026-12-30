@@ -31,6 +31,37 @@ class GalleryDistribution(unittest.TestCase):
                 "observation/kite75/kite75.mp4": movie,
                 "samples/a.zip": movie}
 
+    def test_observer_manual_points_to_the_root_mcp_guide(self):
+        src = ("[MCP](../../particle-engine/docs/MCP.md#试色) "
+               "[诊断](../../particle-engine/docs/PACING.md) "
+               "[示例](../../particle-engine/examples/LAMP81.md)")
+        shipped = workspace.portable_observer(src)
+        self.assertIn("[MCP](../MCP.md#试色)", shipped)
+        self.assertIn("[诊断](PACING.md)", shipped)
+        self.assertIn("[示例](../examples/LAMP81.md)", shipped)
+        self.assertNotIn("../../particle-engine/", shipped)
+
+    def test_light_comparisons_and_pacing_work_with_or_without_local_recordings(self):
+        sheet = "docs/LIGHT.md"
+        links = ("[试色](../observation/lamp81/grade/index.html) "
+                 "[时间线](../observation/pacing801/index.html)")
+        slim = gallery.core_links(sheet, links, {})
+        self.assertIn("gallery.html#lamp81", slim)
+        self.assertIn("时间线（开发环境中的诊断资料）", slim)
+        self.assertNotIn("observation/", slim)
+        installed = {"observation/lamp81/grade/index.html", "observation/pacing801/index.html"}
+        self.assertEqual(gallery.core_links(sheet, links, installed), links)
+        root = self.dist / "studies/pacing801"
+        root.mkdir(parents=True)
+        (root / "pacing.json").write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "帧同步"):
+            workspace.add_diagnostics({}, self.dist, False)
+        shutil.copyfile(workspace.ROOT / "docs/playback-0801.json", root / "pacing.json")
+        (root / "index.html").write_bytes(b"test")
+        files = {}
+        workspace.add_diagnostics(files, self.dist, False)
+        self.assertEqual(set(files), {"observation/pacing801/pacing.json", "observation/pacing801/index.html"})
+
     def test_no_study_in_core_no_dead_markdown_links(self):
         files = {}
         workspace.add_diagnostics(files, self.dist, False)

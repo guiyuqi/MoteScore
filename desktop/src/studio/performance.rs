@@ -15,6 +15,7 @@ mod client_jvm;
 mod io;
 mod isolation;
 mod memory;
+mod pacing;
 mod pulse;
 mod transport;
 const ABYSS_PROFILE: &[u8] = include_bytes!("../../../examples/profiles/abyss.budget.json");
@@ -38,6 +39,7 @@ pub(super) struct Controls {
     client_jvm: client_jvm::Viewer,
     io: io::Viewer,
     anomaly: anomaly::Viewer,
+    pacing: Box<pacing::Viewer>,
     isolation: isolation::Viewer,
     transport: transport::Viewer,
     pulse: pulse::Viewer,
@@ -61,6 +63,7 @@ impl Default for Controls {
             client_jvm: client_jvm::Viewer::default(),
             io: io::Viewer::default(),
             anomaly: anomaly::Viewer::default(),
+            pacing: Box::default(),
             isolation: isolation::Viewer::default(),
             transport: transport::Viewer::default(),
             pulse: pulse::Viewer::default(),
@@ -292,6 +295,15 @@ impl Studio {
                     self.jump(t as u32)
                 } else {
                     self.message = format!("请先打开对应的 {id}，告警标记为第 {t} 刻");
+                }
+            }
+        });
+        ui.collapsing("Observer · 客户端帧同步对照", |ui| {
+            if let Some((id, t)) = self.perf.pacing.show(ui) {
+                if self.doc["id"] == id && t >= 0 {
+                    self.jump(t as u32)
+                } else {
+                    self.message = format!("请先打开对应的 {id}，标记为第 {t} 刻");
                 }
             }
         });

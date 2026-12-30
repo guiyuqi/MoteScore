@@ -21,6 +21,10 @@ impl Editor {
         let Ok(mut m) = Model::load(app) else {
             return;
         };
+        if self.tool == Tool::Light {
+            self.lighting.lane(app, ui, response, bar, duration, &mut m);
+            return;
+        }
         let view = app.tools.view;
         let rect = response.rect;
         let draw = ui.painter_at(bar);

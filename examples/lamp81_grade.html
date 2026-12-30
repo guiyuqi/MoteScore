@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>染秋 · 随枝映光 | MoteScore 0.81</title>
+<style>
+:root{color-scheme:dark;--ink:#0c141f;--line:#35455b;--white:#fff1de;--muted:#c6b7ac;--gold:#ffc47f;--mint:#a2dceb;--rose:#ff9989;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--white);background:var(--ink)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 75% 450px at 8% 0,#313651,transparent)}
+main{width:min(1400px,93%);margin:auto;padding-bottom:46px}
+header,nav,.controls,.row,.group,.heading{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+header,.row,.controls,.heading{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:18px 0}
+header strong{letter-spacing:.13em}header span,h4{font:13px Consolas,monospace;color:var(--mint);letter-spacing:.1em}
+a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}
+h1,h2,h3,h4,p,figure{margin:0}h1,h2{font-weight:550;letter-spacing:.06em}h1{font-size:clamp(29px,3.8vw,52px)}
+h2{font-size:clamp(20px,2vw,28px)}
+h4{margin-bottom:7px}
+.heading{padding:34px 0 20px}
+p,small{color:var(--muted)}p{max-width:43em}small{font-size:13px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#252325;color:inherit;padding:5px 14px;border-radius:5px}
+button[aria-pressed=true]{color:#251609;background:var(--gold);border-color:var(--gold);font-weight:600}
+button:hover{border-color:var(--mint)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+.group{gap:6px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;margin-top:18px}
+figure{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:6px;background:#090b11;--cut:50%}
+figure img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;transition:opacity .1s}
+figure.busy img{opacity:0}
+#trialCrop{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+figure.zoom img{transform:scale(2);transform-origin:var(--pivot,50% 50%)}
+#line{position:absolute;top:0;bottom:0;left:var(--cut);width:2px;transform:translateX(-1px);background:#ffc47fa6;pointer-events:none}
+#line::after{content:'◀　▶';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;font:11px/35px "Segoe UI";color:var(--gold);background:#291e19de;width:38px;text-align:center;border-radius:100%;border:1px solid var(--gold)}
+figure input{position:absolute;inset:0;margin:0;width:100%;height:100%;cursor:ew-resize;opacity:0}
+figure:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#labels{pointer-events:none;position:absolute;top:10px;left:12px;right:12px;font-size:13px}
+#labels span{background:#0c0f11cc;border-radius:4px;padding:3px 9px}
+#labels span:last-child{color:var(--gold)}
+#files{margin:12px 0}
+#steps button{font-size:14px;flex:1;padding:4px 8px}
+aside{padding:18px 20px;background:linear-gradient(140deg,#2b2625,#201f20);border:1px solid var(--line);border-radius:6px}
+aside p{margin-top:10px;font-size:14px}
+b,strong,em{font-style:normal;font-weight:600}
+em{color:var(--mint)}
+#grade{color:var(--gold)}
+#delta{font:36px/1.4 Consolas,monospace;margin:8px 0 0;display:block}
+#readout{min-height:44px;color:var(--white)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;margin:12px 0 5px;font-size:14px}
+th,td{padding:8px 5px;border-top:1px solid var(--line)}
+th{font-weight:400;color:var(--muted)}
+tr>*:first-child{text-align:left}
+.chosen{color:var(--gold);background:#ffc47f0c}
+#pair{margin:16px 0}
+#pair button{flex:1}
+section{margin-top:32px;padding-top:25px;border-top:1px solid var(--line)}
+.columns{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:4vw}
+.help{color:var(--muted);font-size:14px}
+code,pre{font:14px/1.7 Consolas,monospace;color:var(--gold)}
+pre{border:1px solid var(--line);padding:12px 15px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+summary{cursor:pointer;color:var(--mint);margin-top:12px}
+details p{margin-top:10px}
+#load{color:var(--rose)}
+@media(max-width:1050px){.layout,.columns{grid-template-columns:minmax(0,1fr);gap:18px}aside{padding:14px 15px}th,td{padding:7px 3px}p{max-width:100%}}
+@media(max-width:600px){.heading{padding:16px 0 12px}.group{gap:5px}button{padding:5px 10px}table{font-size:12px}#labels{font-size:12px}.row{gap:5px}#steps button{min-width:28%}#files{font-size:13px}header span{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>星尘谱 <span> / MOTESCORE 0.81</span></strong><a href="../index.html">← 返回枫灯画廊</a></header>
+<div class="heading">
+  <div><h4>MCFX　/　MCP　+　OBSERVER</h4><h1>光落在哪一段枝上</h1></div>
+  <p>在「随枝映光」上只调光区明度。正面第 134 刻，原版和光影的枝干色差都下降了。拖动中线，再切换两次原稿，对照候选与原稿自身的波动。</p>
+</div>
+<div class="controls">
+  <nav class="group" id="renderer" aria-label="实机渲染模式"></nav>
+  <button type="button" id="zoom" aria-pressed="false" aria-controls="split" title="同步放大两幅画面。也可以双击想看的位置，再次双击还原。">同步放大 2×</button>
+  <nav class="group" id="views" aria-label="机位"></nav>
+</div>
+<div class="layout">
+ <div>
+  <figure id="split">
+    <img id="original" alt="原稿的游戏定格"><div id="trialCrop"><img id="trial" alt="局部光区调色后的游戏定格"></div>
+    <div id="line"></div>
+    <div class="row" id="labels"><span id="left">原稿 · 首遍</span><span>候选 · 调色</span></div>
+    <input id="cut" type="range" min="0" max="100" value="50" aria-label="原稿与调色的左右分界线">
+  </figure>
+  <div class="row" id="files"><a id="rawA" target="_blank" rel="noopener">原稿原图 ↗</a><b id="moment"></b><a id="rawB" target="_blank" rel="noopener">调色原图 ↗</a></div>
+  <div id="load" role="alert"></div>
+  <nav class="group" id="steps" aria-label="对照时刻"></nav>
+ </div>
+ <aside>
+   <h4>01　/　同一块画面</h4><h2>枝干与背景的色差</h2>
+   <div id="summary" aria-live="polite"><b id="delta"></b><p id="readout"></p></div>
+   <table><thead><tr><th>实录</th><th>色差</th><th>可辨占比</th><th>亮像素</th></tr></thead><tbody id="results"></tbody></table>
+   <p id="pixelNote"></p>
+   <div id="pair" class="group" aria-label="左侧原稿"></div>
+   <small>右侧始终是候选。上方增量以两遍原稿的平均值为基准，切换左图只影响对照画面。双击任一位置放大细看，再双击可还原。</small>
+ </aside>
+</div>
+<section class="columns">
+ <div>
+   <h4>02　/　四机位复核</h4><h2>提亮有多稳定</h2>
+   <table><thead><tr><th>渲染</th><th>原稿均值</th><th>调色均值</th><th>升高</th><th>高于波动</th></tr></thead><tbody id="totals"></tbody></table>
+   <p class="help">同一机位、同一刻组成一组。增加的色差大于两遍原稿之间的差值时，计入「高于波动」。两遍原稿只提供一组波动参照，结果只适用于本次场地与视角。</p>
+   <h3>需要回看的时刻</h3>
+   <p class="help" id="watchNote"></p>
+   <div id="watch" class="group"></div>
+   <details><summary>取样位置与读数</summary>
+     <p>发射表共 9,138 条，只有 1,328 条的 RGB 发生改变。取最近 40 刻这些位置在画面上半径 10 像素的区域，去掉与未改色点重叠的部分。三遍共用同一个取样范围。少于 32 个像素时不计算。</p>
+     <p>色差取全部取样像素与局部背景的 OKLab 距离均值。可辨占比指至少一个通道与背景相差超过 32 的像素比例。亮像素为明度达到 0.85 的像素数，包含光晕。截图无法直接给出粒子遮挡层数。</p>
+   </details>
+ </div>
+ <div>
+   <h4>03　/　离线选色</h4><h2>试色与局部保护</h2>
+   <p id="reason"></p>
+   <table><thead><tr><th>方案</th><th>参考色差</th><th>亮点重叠</th><th>风险 ↓</th><th>否决段</th></tr></thead><tbody id="ranking"></tbody></table>
+   <p class="help">给五个参考机位每 32 刻做一次检查。过亮、弱边或单帧风险超出容差时将否决该项。实机使用真实场地和另一组取样位置，两边的数值不能直接相减。</p>
+   <details><summary>在自己的工程复做这次试色</summary>
+     <p>将下方请求交给已连接 MCFX 的 Agent。在随附工程的副本中调用后，用 <code>appearance_preview</code> 检查候选。再用 <code>appearance_retest</code> 选机位和时刻，分别在两种配置下复测。请保留原稿。</p>
+     <pre id="request"></pre>
+   </details>
+ </div>
+</section>
+</main>
+<script type="application/json" id="payload">__GRADE_DATA__</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const data=JSON.parse(el('payload').textContent);
+const modes={vanilla:'原版',shader:'光影'}, views={front:'正面',side:'侧面',detail:'近景',top:'俯视'};
+const state={renderer:'vanilla',views:'front',steps:'134',pair:'A'};
+const pct=n=>(100*n).toFixed(2)+'%', fmt=(n,d=4)=>n.toFixed(d);
+function row(id,cells,selected){
+  const tr=document.createElement('tr');
+  if(selected)tr.className='chosen';
+  for(const text of cells){const td=document.createElement('td');td.textContent=text;tr.append(td)}
+  el(id).append(tr);
+}
+function choices(id,options){
+  for(const [key,label] of Object.entries(options)){
+    const btn=document.createElement('button');
+    btn.textContent=label;btn.dataset.key=key;
+    btn.addEventListener('click',()=>{state[id]=key;review()});
+    el(id).append(btn);
+  }
+}
+choices('renderer',modes);choices('views',views);choices('pair',{A:'原稿 · 首遍',C:'原稿 · 复拍'});
+choices('steps',Object.fromEntries(data.shots.map(t=>[t,'第 '+t+' 刻'])));
+el('cut').oninput=()=>el('split').style.setProperty('--cut',el('cut').value+'%');
+function zoomAt(x,y){
+  const f=el('split'),active=f.classList.toggle('zoom');
+  f.style.setProperty('--pivot',x+'% '+y+'%');
+  el('zoom').setAttribute('aria-pressed',String(active));
+}
+el('zoom').onclick=()=>zoomAt(50,50);
+el('split').ondblclick=e=>{
+  const box=e.currentTarget.getBoundingClientRect();
+  const pivot=v=>Math.min(100,Math.max(0,200*v-50));
+  zoomAt(pivot((e.clientX-box.left)/box.width),pivot((e.clientY-box.top)/box.height));
+};
+function overview(){
+  for(const [id,label] of Object.entries(modes)){
+    const d=data[id],c=d.contrast;
+    row('totals',[label,fmt(c.baseline),fmt(c.candidate),c.above+' / '+d.count,c.aboveSpread+' / '+d.count]);
+  }
+  const candidates=[];
+  for(const [renderer,label] of Object.entries(modes)){
+    const d=data[renderer];
+    for(const f of d.frames){
+      const bad=d.drops.filter(i=>i.view===f.view&&i.tick===f.tick);
+      if(!bad.length&&f.pixels>=32)continue;
+      const what=bad.map(i=>i.metric==='contrast'?'色差':'可辨占比').join('、')||'样本偏少';
+      const btn=document.createElement('button');
+      btn.textContent=label+' · '+views[f.view]+' · '+f.tick+'　'+what;
+      btn.onclick=()=>{
+         Object.assign(state,{renderer,views:f.view,steps:String(f.tick)});
+         review();
+         el('split').scrollIntoView({block:'center'});
+      };
+      el('watch').append(btn);
+      candidates.push(bad.length>0);
+    }
+  }
+  el('watchNote').textContent='两版共有 '+candidates.filter(Boolean).length+' 组局部读数低于两次原稿的波动范围，'+candidates.filter(v=>!v).length+' 组取样范围不足。'+(candidates.length?'点击下方任一项返回对应画面。':'检查只覆盖选定机位和时刻。');
+  const e=data.evaluation, winner=e.variants.find(v=>v.name===e.recommended);
+  const name={subtle:'微调',separate:'分离',bold:'提亮',chroma:'增艳',soft:'柔和',counter:'反向'};
+  el('reason').textContent='本轮选「'+name[winner.name.slice(9)]+'」，只提高枝上光区的明度 '+fmt(winner.delta.lightness)+'。自动选点指向第 171 刻，另测第 95、134、167、195、232 刻。原稿与候选的点位、尺寸和发射时刻一致。';
+  for(const c of [e.baseline,...e.variants]){
+    row('ranking',[c.name?name[c.name.slice(9)]:'原稿',fmt(c.contrast),pct(c.glare),fmt(c.cost,6),c.vetoes??'—'],c===winner);
+  }
+  el('request').textContent=JSON.stringify({name:'appearance_compare',arguments:e.query},null,2);
+}
+let loadId=0;
+async function review(){
+  for(const [id,v] of Object.entries(state))for(const btn of el(id).children)btn.setAttribute('aria-pressed',String(btn.dataset.key===v));
+  const {renderer:r,views:v,steps:t,pair:s}=state;
+  const m=data[r].frames.find(f=>f.view===v&&String(f.tick)===t);
+  el('left').textContent=s==='A'?'原稿 · 首遍':'原稿 · 复拍';
+  el('moment').textContent=views[v]+' · 第 '+t+' 刻';
+  el('results').replaceChildren();
+  const valid=m.pixels>=32;
+  for(const [id,title] of Object.entries({A:'首遍',B:'调色',C:'复拍'})){
+    const f=m[id];
+    row('results',[title,...(valid?[fmt(f.contrast),pct(f.density),f.bright]:['—','—','—'])],id==='B');
+  }
+  const delta=el('delta');
+  if(valid){
+    const a=m.A.contrast,b=m.B.contrast,c=m.C.contrast;
+    const diff=b-(a+c)/2,span=Math.abs(a-c);
+    delta.textContent=(diff>=0?'+':'')+fmt(diff,5);
+    delta.style.color=diff>span?'var(--mint)':diff< -span?'var(--rose)':'var(--gold)';
+    el('readout').textContent='原稿波动 '+fmt(span,5)+'。'+(Math.abs(diff)<=span?'差异仍在这次波动范围内。':diff>0?'增幅超过这次波动。':'降幅超过这次波动。');
+  }else{
+    delta.style.removeProperty('color');
+    delta.textContent='—';
+    el('readout').textContent=m.tick<data.first?'尚未改色，可观察原版彩尘之间的自然波动。':'独立的枝干区域不足，换个机位或时刻再看。';
+  }
+  el('pixelNote').textContent='取样区域 '+m.pixels.toLocaleString('en-US')+' 像素';
+  const n=++loadId;
+  el('load').textContent='';
+  el('split').classList.add('busy');
+  const path=slot=>r+'-'+v+'-'+t+'-'+slot+'.png';
+  el('rawA').href=el('original').src=path(s);
+  el('rawB').href=el('trial').src=path('B');
+  try{
+    await Promise.all([el('original').decode(),el('trial').decode()]);
+    if(n===loadId)el('split').classList.remove('busy');
+  }catch(e){if(n===loadId)el('load').textContent='定格没有读到，请检查画廊是否完整解压。'}
+}
+overview();review();
+</script>
+</body>
+</html>

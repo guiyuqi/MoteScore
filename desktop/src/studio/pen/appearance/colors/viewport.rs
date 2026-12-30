@@ -24,6 +24,10 @@ impl Desk {
         s: Option<f64>,
     ) {
         let Ok(mut m) = Model::load(app) else { return };
+        if app.pen.appearance.colors.tool == Tool::Light {
+            lighting::Board::input(app, ui, r, &mut m);
+            return;
+        }
         let (down, release, start, cancel, space, mods, pointer) = ui.input(|i| {
             (
                 i.pointer.primary_down(),
@@ -122,6 +126,10 @@ impl Desk {
     ) {
         let e = &app.pen.appearance.colors;
         let Ok(m) = Model::load(app) else { return };
+        if e.tool == Tool::Light {
+            e.lighting.draw(app, r, p, &m);
+            return;
+        }
         let flow = e.tool == Tool::Flow;
         let msg = if line.len() < 2 {
             "此类笔触可在右侧色带编辑"

@@ -357,6 +357,19 @@ pub(super) struct Plan {
     pub(super) vision: Option<vision::Plan>,
 }
 impl Plan {
+    pub(super) fn color_cue(
+        &self,
+        t: u32,
+        site: &Site<'_>,
+        rig: bool,
+    ) -> Option<(Role, bool, f64)> {
+        self.program
+            .cues
+            .iter()
+            .rev()
+            .find(|c| c.matches(site, t, rig))
+            .map(|c| (c.role, c.allow, c.envelope(t)))
+    }
     pub(super) fn temporal_gain(&self, t: u32, source: usize) -> f64 {
         self.edits[t as usize][source].gain
     }

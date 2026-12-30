@@ -237,8 +237,15 @@ impl Effect {
             };
             let s = Score::read(&next)?;
             s.validate(self.duration)?;
-            if !self.color_score.master.idle()
+            s.check_targets(&next)?;
+            if (!self.color_score.master.idle()
+                || self
+                    .color_score
+                    .lighting
+                    .as_ref()
+                    .is_some_and(|l| l.active()))
                 && s.master.idle()
+                && !s.lighting.as_ref().is_some_and(|l| l.active())
                 && !next["emitters"]
                     .as_array()
                     .is_some_and(|rows| rows.iter().any(|e| e.get("refine").is_some()))

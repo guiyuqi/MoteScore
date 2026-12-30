@@ -104,6 +104,8 @@ def graceful_stop():
 
 
 def treatment_for(mode):
+    if mode == "full":
+        return 2, None
     if mode in ("idle-record", "idle"):
         return 0, "record" if mode == "idle-record" else "local"
     if mode not in ("warmup", *MODES):
@@ -124,6 +126,9 @@ def measure(out, plan, deployment, builds, check_stop):
         if receipt["reloaded"] or receipt["changed"]:
             raise RuntimeError("实验中出现额外部署")
         data = sampling.capture_pass(view, aim, info, [], length, out/f"exact-{i}", False)
+        if "pacing" in plan:
+            import pacing
+            pacing.check_settings(data, plan)
         trace = stalls.trace(data, "exact", plan)
         if (any(a or b for a, b in trace[info["duration"]:])
                 or sum(a for a, b in trace) != info["costs"]["particle_commands"]
@@ -151,6 +156,9 @@ def measure(out, plan, deployment, builds, check_stop):
         if i == 0 and any(s["alive"] for s in data["samples"]):
             raise ValueError("空场基准出现非预期粒子")
         incidents.record(dest, data, treatment or mode, info["sha256"])
+        if "pacing" in plan:
+            pacing.check_settings(data, plan)
+            checkpoint.save(dest/"pacing.json", pacing.analyze(data, plan["render"] == "complementary"))
         checkpoint.save(dest/"checked.json", dict(mode=mode, source=info["sha256"],
             raw=checkpoint.sha(dest/"raw.json"), stats=result))
         server.progress(f'{n}/{len(plan["sequence"])} {mode} {result["count"]} 帧，'

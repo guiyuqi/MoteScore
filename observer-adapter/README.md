@@ -200,3 +200,22 @@ python3 -B examples/autumn80_report.py --plan complementary
 两种渲染都使用同一份部署内容。以原版独立实时采集核对间隔和帧长。以同刻、同机位的画面观察「染秋」的渐变和霜菊 A/B/C 的变化。原版彩尘有随机性，不能拿单个像素判断两条发射命令是否相同。画廊提供逐刻命令核对和投影区域的背景对照。
 
 [异常时间窗与测量边界](../docs/ANOMALY.md) · [八件作品](../examples/AUTUMN80.md) · [播放清单](../docs/playback-0800.json)
+
+## 0.80.1 · 客户端帧同步
+
+[分段定义与实验流程](../docs/PACING.md)。同步本目录中的客户端源码、两个新 Mixin 和注册表后，通过工作区的 `server lab build-mod` 重建。仅在 `server lab isolate --full-pack` 的专用配置中启用。`pacing.py` 保留逐帧事件轮询、交换调用、限帧和主线程任务的边界，`pacing.html` 是可离线阅读的报告模板。旧档案不推造缺失的时间戳。
+
+## 0.81 · 枫灯、染秋和定向试色
+
+在引擎根目录输出版本对应的机位与时刻清单。
+
+```bash
+python3 -B examples/lamp81_report.py --plan vanilla
+python3 -B examples/lamp81_report.py --plan complementary
+```
+
+数据包均为 1.21.8 普通发射命令。光影和原版控制组使用相同的部署、光照、机位和历史长度。切换客户端后先确认实际渲染器。两次启动期间保留场地和原始选包，结束后检查归还结果。实时时间窗仅取原版独立播放。录影片段按刻拼接，不能用视频文件测掉帧。
+
+MCP 的定向调色复拍另走 `appearance_retest`。专用环境须开启 `observer_optimize.py` 的采集权限，且由操作者确认指定的计划摘要。每个机位各拍两次原稿，中间拍一次候选。复验命令会检查发射表、镜头、每刻收包和图像摘要，再从逐帧原始截图重新计算色差。见 [操作步骤](../docs/MCP.md) 和 [八件作品](../examples/LAMP81.md)。
+
+核对 `profile-status` 或续测时请使用控制台给出的完整绝对批次目录，沿用相同的 `MCFX_PREVIEW` 环境。跨目录调用不要把含 `..` 的相对路径直接交给检查器。遇到目录提示，先核对批次编号、原始目录和回滚状态。`verified` 已完整且 `pending` 为空时可以直接复用这一批。
