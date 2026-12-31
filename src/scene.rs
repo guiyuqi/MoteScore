@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, path::Path, sync::Arc};
 
 mod cues;
+mod light;
 pub mod runtime;
 pub use cues::{Cue, Link, QualityKey};
 pub use runtime::{Gate, Runtime};
@@ -92,6 +93,8 @@ pub struct Scene {
     #[serde(rename = "loop")]
     pub looping: bool,
     pub clips: Vec<Clip>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_score: Option<Box<crate::effect::stroke::palette::Score>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cues: Vec<Cue>,
     #[serde(default, skip_serializing_if = "Runtime::empty")]
@@ -309,6 +312,7 @@ impl Scene {
             duration_ticks: 160,
             looping: false,
             clips: vec![],
+            color_score: None,
             cues: vec![],
             runtime: Runtime::default(),
             budget: Limits::default(),
@@ -349,6 +353,7 @@ impl Scene {
             "场景最长 72000 t，最多 64 条轨道"
         );
         self.check_cues()?;
+        self.check_lights()?;
         self.runtime.check(self)?;
         for (i, c) in self.clips.iter().enumerate() {
             let row = i + 1;
@@ -493,6 +498,7 @@ impl Scene {
                 points.len() + part.len() <= 65536,
                 "联合预览单帧超过 65536 点，请降低质量"
             );
+            self.grade_clip(lib, t, c, origin, &mut part);
             for point in &mut part {
                 for (v, x) in point.position.iter_mut().zip(origin) {
                     *v += x;

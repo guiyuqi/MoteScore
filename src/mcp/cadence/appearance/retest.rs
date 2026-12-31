@@ -4,15 +4,18 @@ use super::*;
 use crate::mcp::cadence::{Source, check_current, revision};
 use mcfx::quality::Band;
 
+mod spread;
 const VIEWS: [&str; 4] = ["front", "side", "detail", "top"];
 pub(super) fn definition_for(token: &V) -> V {
     definition(
         "appearance_retest",
-        "Plan a targeted A / grade / A exact replay of a previewed, single-step colour proposal. Use a saved source or a Studio draft, up to 4 views and 12 ticks. Defaults to an exposed risk increase or the strongest recent output colour change. Reports a content-bound plan only. The optional Observer bridge requires separate approval per renderer.",
+        "Plan a targeted A / grade / A exact replay of a previewed, single-step colour proposal. Use a saved source or a Studio draft, up to 4 views and 12 ticks. Long works default to four cameras, protection pins, known losses, exposure, weak edges and a holdout. compact uses one lens. Reports a content-bound plan only. The optional Observer bridge requires separate approval per renderer.",
         json!({"proposal":token,
             "renderer":{"type":"string","enum":["vanilla","complementary"]},
             "views":{"type":"array","items":{"type":"string","enum":VIEWS},"minItems":1,"maxItems":4,"uniqueItems":true},
             "ticks":{"type":"array","items":{"type":"integer","minimum":1,"maximum":599},"minItems":1,"maxItems":12,"uniqueItems":true},
+            "strategy":{"type":"string","enum":["spread","compact"],"description":"Omit ticks to use the planner. spread is default from 40 ticks or for protected works."},
+            "max_ticks":{"type":"integer","minimum":3,"maximum":12,"description":"Budget of spread time points per camera. Default 10."},
             "include_inputs":{"type":"boolean","description":"Include the exact resolved inputs for the local capture bridge."}}),
         &["proposal"],
         false,
@@ -198,7 +201,43 @@ impl Trials {
                     .sum::<f64>(),
             );
         }
-        let (views, ticks, reason) = target(summary, &changed, args)?;
+        let default_spread = duration >= 40 || !a.light_watches().is_empty();
+        let strategy = args
+            .get("strategy")
+            .map(|v| v.as_str().context("invalid strategy"))
+            .transpose()?
+            .unwrap_or(if default_spread { "spread" } else { "compact" });
+        ensure!(
+            matches!(strategy, "compact" | "spread"),
+            "unsupported retest strategy"
+        );
+        let spread = strategy == "spread" && args.get("ticks").is_none();
+        ensure!(
+            spread || args.get("max_ticks").is_none(),
+            "max_ticks needs automatic spread"
+        );
+        let mut sampled = args.clone();
+        if spread && args.get("views").is_none() {
+            sampled["views"] = json!(VIEWS);
+        }
+        let (views, mut ticks, mut reason) = target(summary, &changed, &sampled)?;
+        let mut sampling = V::Null;
+        if spread {
+            sampling = spread::select(
+                summary,
+                &changed,
+                args,
+                &revision(texts[0].as_bytes()),
+                &views,
+            )?;
+            ticks = sampling["points"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r["tick"].as_u64().unwrap() as u32)
+                .collect();
+            reason = "spread";
+        }
         let hashes = texts
             .iter()
             .map(|s| revision(s.as_bytes()))
@@ -210,6 +249,17 @@ impl Trials {
             "policy":before.policy,"input_sha256":hashes,"emitters":trial.emitters,"near":summary["near"],
             "packets":packets,"sampling":delta,"scope":"local","recommended":V::Null,
             "note":"Full history, fixed changed pixels only. Original repeat spread is descriptive. A local still cannot approve or replace the source."});
+        if summary["scope"] == "light"
+            && summary["guard"].is_string()
+            && summary["delta"].is_object()
+        {
+            plan["adjustment"] = json!({"style":summary["style"],"delta":summary["delta"],"background":summary["background"],
+            "guard":summary["guard"],"span":summary["guard_settings"]["span"],"tolerance":summary["guard_settings"]["tolerance"],
+            "round":summary["repair"]["round"].as_u64().unwrap_or(1),"protected":summary["repair"]["ticks"]});
+        }
+        if spread {
+            plan["inspection"] = sampling;
+        }
         plan["plan_sha256"] = json!(revision(&serde_json::to_vec(&plan)?));
         if args["include_inputs"] == true {
             plan["texts"] = json!(texts);

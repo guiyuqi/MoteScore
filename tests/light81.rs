@@ -247,3 +247,74 @@ fn segmented_audit_preserves_silent_gaps_and_multiple_views() -> Result<()> {
     assert!(a.light_audit(&[], &views, Backdrop::Ink, 0).is_err());
     Ok(())
 }
+
+#[test]
+fn watch_is_an_arc_and_a_time_window_not_a_change_to_paint() -> Result<()> {
+    let mut doc = sample();
+    let a = fx(&doc)?;
+    let w = json!({"layer":"leaf","arc":[0.36,0.64],"start":5,"pin":11,"end":19,"tolerance":0.01});
+    doc["color_score"] = json!({"lighting":{"watches":[w]}});
+    let b = fx(&doc)?;
+    let delta = a.sampling_delta(&b)?;
+    assert!(delta.identical && delta.output_recolored == 0 && delta.output_resized == 0);
+    let check = &b.light_watches()[0];
+    let ids = [String::from("leaf")];
+    let cams = refine_cameras();
+    let full = b.light_audit(&ids, &cams, Backdrop::Ink, 10)?;
+    let local = b.local_light_audit(&ids, &cams, Backdrop::Ink, 10, Some(check))?;
+    for (v, g) in local.views.iter().zip(&full.views) {
+        assert!(v.frames.iter().map(|f| f.tick).eq(5..19));
+        let mid = &v.frames[6];
+        assert!(mid.measured() && mid.support < g.frames[11].support);
+        assert_eq!(mid.loss(mid), Some(0.));
+    }
+    for (field, value) in [
+        ("layer", json!("unknown")),
+        ("arc", json!([0.7, 0.3])),
+        ("pin", json!(19)),
+        ("end", json!(65)),
+        ("tolerance", json!(-0.1)),
+    ] {
+        let mut invalid = doc.clone();
+        invalid["color_score"]["lighting"]["watches"][0][field] = value;
+        assert!(fx(&invalid).is_err(), "{field}");
+    }
+    Ok(())
+}
+
+#[test]
+fn protected_grade_is_local_and_preserves_knots_stops_and_sampling() -> Result<()> {
+    use mcfx::effect::stroke::palette::{GradePatch, GradeTarget, Tone};
+    let mut d = sample();
+    d["color_score"] = json!({"lighting":{"layers":[{"id":"beam","shape":"all","grade":{
+        "stops":[{"at":0.,"color":[0.2,0.3,0.6]}],"keys":[{"tick":4,"smooth":false,"tone":{"warmth":0.11}},{"tick":39,"tone":{"warmth":0.32}}]
+    }}]}});
+    let delta = Tone {
+        lightness: 0.08,
+        ..Tone::default()
+    };
+    let e = GradePatch::guard_light(&d, "beam", delta, &[17, 23], 0., 6)?;
+    GradeTarget::Light("beam".into()).check(&d, &e)?;
+    let old = Score::read(&d)?.lighting.unwrap().layers.remove(0).grade;
+    let next = Score::read(&e)?.lighting.unwrap().layers.remove(0).grade;
+    assert_eq!(old.stops, next.stops);
+    for k in old.keys {
+        assert!(
+            next.keys
+                .iter()
+                .any(|n| n.tick == k.tick && n.smooth == k.smooth)
+        );
+    }
+    for t in [11, 17, 19, 23, 26] {
+        eq(next.at(t).lightness, 0.);
+    }
+    for t in [0, 4, 39] {
+        eq(next.at(t).lightness, 0.08);
+    }
+    let diff = fx(&d)?.sampling_delta(&fx(&e)?)?;
+    assert!(diff.identical && diff.output_resized == 0 && diff.output_recolored > 0);
+    for points in [vec![], vec![0], vec![13, 12], vec![23, 23], vec![64]] {
+        assert!(GradePatch::guard_light(&d, "beam", delta, &points, 0., 6).is_err());
+    }
+    Ok(())
+}

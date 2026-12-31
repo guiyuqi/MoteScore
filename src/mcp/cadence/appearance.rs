@@ -42,6 +42,10 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     input["scope"] = json!({"type":"string","enum":["local","shared","master","light"],"default":"local","description":"Automatic mode=color only for shared/master/light. Omit emitters to rate every linked stroke (all must be visible and locked, up to 16). Shared requires a style ID, light requires a spatial layer ID in style and tests the full allowed target list, master adjusts the whole stroke work."});
     input["style"] = json!({"type":"string","pattern":"^[a-z0-9_]{1,48}$","description":"Required for scope=shared or light. Uses a local look or light ID, never changes the published library."});
     input["intent"] = json!({"type":"string","enum":["contrast","warm","cool","muted"],"description":"For automatic color trials only. Preserves each local gradient, mask, flow, swatch and tone key."});
+    input["repair"] = json!({"type":"object","additionalProperties":false,
+        "description":"A fresh protected light trial on the original: attenuate a previous delta near failed ticks. Offline input, not evidence. For verified receipts use observer_iterate.",
+        "required":["ticks","delta","round"],"properties":{"ticks":{"type":"array","minItems":1,"maxItems":12,"uniqueItems":true,"items":{"type":"integer","minimum":1,"maximum":599}},
+        "delta":{"type":"object"},"round":{"type":"integer","minimum":2,"maximum":4}}});
     input["limits"] = common["limits"].clone();
     input["variants"] = json!({"type":"array","minItems":1,"maxItems":VARIANTS,
         "items":{"type":"object","additionalProperties":false,"required":["name","edits"],
@@ -71,6 +75,13 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     out
 }
 
+#[derive(Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+struct Repair {
+    ticks: Vec<u32>,
+    delta: Tone,
+    round: u32,
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Variant {
@@ -287,7 +298,34 @@ impl Trials {
         if automatic && color {
             out["intent"] = json!(intent);
         }
-        let variants: Vec<Variant> = if let Some(v) = args.get("variants") {
+        let repair: Option<Repair> = args
+            .get("repair")
+            .cloned()
+            .map(serde_json::from_value)
+            .transpose()?;
+        let variants: Vec<Variant> = if let Some(r) = &repair {
+            ensure!(
+                scope == "light"
+                    && automatic
+                    && color
+                    && args.get("guard").is_some()
+                    && (2..=4).contains(&r.round)
+                    && (1..=12).contains(&r.ticks.len())
+                    && r.ticks.windows(2).all(|w| w[0] < w[1])
+                    && r.ticks.iter().all(|&t| t > 0
+                        && t < 600
+                        && u64::from(t) < doc["timeline"]["duration_ticks"].as_u64().unwrap_or(0)),
+                "repair requires an automatic guarded light grade, ascending valid ticks and round 2–4"
+            );
+            r.delta.validate()?;
+            ["shield", "partial", "gentle"]
+                .into_iter()
+                .map(|name| Variant {
+                    name: name.into(),
+                    edits: vec![RefineEdit::Balance { delta: r.delta }],
+                })
+                .collect()
+        } else if let Some(v) = args.get("variants") {
             serde_json::from_value(v.clone())?
         } else {
             if color {
@@ -305,6 +343,12 @@ impl Trials {
                     .collect()
             }
         };
+        // A marked work must not silently fall back to whole-picture averages.
+        let mut request = args.clone();
+        if color && !original.light_watches().is_empty() && request.get("guard").is_none() {
+            request["guard"] = json!("balanced");
+        }
+        let args = &request;
         let guard = guard::Guard::new(args, &original, &ids, background)?;
         let rank_baseline = guard.as_ref().map_or(source_cost, guard::Guard::baseline);
         if let Some(g) = &guard {
@@ -364,7 +408,21 @@ impl Trials {
                         None
                     }
                 });
-                let edited = if scope == "local" {
+                let edited = if let Some(r) = &repair {
+                    let floor = match v.name.as_str() {
+                        "shield" => 0.,
+                        "partial" => 0.18,
+                        _ => 0.42,
+                    };
+                    GradePatch::guard_light(
+                        &doc,
+                        style.unwrap(),
+                        r.delta,
+                        &r.ticks,
+                        floor,
+                        10 + (r.round - 2) * 7,
+                    )?
+                } else if scope == "local" {
                     edit_refine(&doc, &ids, &v.edits)?
                 } else if scope == "light" {
                     GradePatch::balance_light(
@@ -433,6 +491,9 @@ impl Trials {
                     "views":views,"background":background,"cost":score,"gap":loss,"longest_px":px,"gap_change":loss-gap,
                     "longest_change_px":px-longest,"sampling":sampling,"lock_preserved":preserved,
                     "within_budget":budget,"rankable":suitable,"eligible":eligible});
+                if let Some(r) = &repair {
+                    summary["repair"] = json!(r);
+                }
                 if let Some(review) = review {
                     summary["time_review"] = review.details;
                     summary["guard_settings"] = out["guard_settings"].clone();

@@ -47,7 +47,7 @@ impl Score {
                     .as_array()
                     .into_iter()
                     .flatten()
-                    .filter(|row| row["source"]["kind"] == "ink_stroke")
+                    .filter(|row| light.unified || row["source"]["kind"] == "ink_stroke")
                     .filter_map(|row| row["id"].as_str()),
             )?;
         }

@@ -7,6 +7,7 @@
   "required": ["format", "schema_version", "minecraft_version", "id", "label", "duration_ticks", "loop", "clips"],
   "properties": {
     "format": { "const": "mc-particle-scene" },
+    "color_score": { "$ref": "urn:mc-particle-engine:effect-v1#/$defs/colorScore" },
     "schema_version": { "const": 1 },
     "minecraft_version": { "const": "1.21.8" },
     "id": { "$ref": "#/$defs/id" },

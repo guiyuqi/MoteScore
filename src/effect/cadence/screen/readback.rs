@@ -74,8 +74,19 @@ impl Effect {
                 selected.push((e, pen));
             }
         }
+        let whole = self.unified_light()
+            || self
+                .emitters
+                .iter()
+                .any(|e| layers.contains(&e.id) && e.geometry.stroke.is_none());
         ensure!(
-            !selected.is_empty() && layers.iter().all(|s| lookup.contains_key(s.as_str())),
+            if whole {
+                layers
+                    .iter()
+                    .all(|s| self.emitters.iter().any(|e| e.id == *s))
+            } else {
+                !selected.is_empty() && layers.iter().all(|s| lookup.contains_key(s.as_str()))
+            },
             "请选择可见的笔触图层"
         );
         ensure!(
@@ -91,8 +102,12 @@ impl Effect {
         let mut picture = vec![Vec::new(); self.duration as usize];
         let mut layer_ids = BTreeMap::new();
         for t in 0..self.duration {
-            let (mut sites, slots) = self.material_frame(t)?;
-            if self.contacts.is_none() {
+            let (mut sites, slots) = if whole {
+                (self.raw_frame(t, true)?, vec![])
+            } else {
+                self.material_frame(t)?
+            };
+            if !whole && self.contacts.is_none() {
                 self.temporal.apply(t, &mut sites, false);
                 if let Some(p) = &self.finish_pass {
                     p.apply(t, &mut sites)
@@ -108,11 +123,15 @@ impl Effect {
                     continue;
                 }
                 let matching = lookup.get(s.emitter).copied();
-                let main = slots
-                    .binary_search_by_key(&self.focus_origin(t, i), |m| m.ordinal)
-                    .is_ok();
+                let main = if whole {
+                    crate::effect::stroke::palette::light::Part::Material.matches(s.index)
+                } else {
+                    slots
+                        .binary_search_by_key(&self.focus_origin(t, i), |m| m.ordinal)
+                        .is_ok()
+                };
                 let pos = std::array::from_fn(|j| s.position[j] + offset[j]);
-                if s.dust.kind == crate::particle::Kind::Dust {
+                if s.dust.kind == crate::particle::Kind::Dust || whole && s.dust.kind.tint() {
                     let index = layer_ids.len();
                     let layer = *layer_ids.entry(s.emitter).or_insert(index);
                     picture[t as usize].push(Grain {
@@ -120,7 +139,11 @@ impl Effect {
                         scale: s.dust.scale,
                         layer,
                         lab: oklab(s.dust.color),
-                        target: matching.is_some() && main,
+                        target: if whole {
+                            layers.is_empty() || layers.iter().any(|l| l == s.emitter)
+                        } else {
+                            matching.is_some() && main
+                        },
                     });
                 }
                 let Some(k) = matching.filter(|_| main) else {
@@ -228,6 +251,10 @@ impl Effect {
             s.mean_gap /= s.exposures.max(1) as f64;
             s.readability =
                 contrast::study(self, &picture, camera, background, s.mean_gap, &mut effort)?;
+            // Non-stroke emitters have no reference curve or contour gaps.
+            if whole && s.exposures == 0 {
+                s.exposures = u64::from(s.readability.frames);
+            }
         }
         Ok(summaries)
     }

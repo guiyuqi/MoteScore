@@ -79,8 +79,31 @@ fn lamp81_f6_compare_grey_and_background_leave_source_unchanged() -> Result<()> 
     r.click("只对照动态光色");
     assert_eq!(state(&r), (true, 2, Some(mcfx::color::Backdrop::Paper)));
     assert_eq!(r.app.tick, 147);
+    r.click("差异热图");
+    r.draw(vec![]);
     r.click("结束调色对照");
     assert!(!state(&r).0);
     assert_eq!(r.app.snapshot, original);
+    Ok(())
+}
+
+#[test]
+fn lamp81_watch_ui_marks_removes_and_undoes_material_without_resampling() -> Result<()> {
+    let mut r = motion41_session(flow::builtin_bytes("lamp81")?)?;
+    r.app.jump(134);
+    r.app.open_pen();
+    r.app.pen.lights(&r.app.doc);
+    let prior = r.app.snapshot.clone();
+    r.click("光色保护区");
+    r.click("保护笔触中段");
+    r.draw(vec![]);
+    assert_eq!(r.app.effect.light_watches()[0].pin, 134);
+    let after = r.app.snapshot.clone();
+    let delta = mcfx::effect::Effect::parse(&prior)?.sampling_delta(&r.app.effect)?;
+    assert!(delta.identical && delta.output_recolored == 0);
+    r.click("移除保护区");
+    assert!(r.app.effect.light_watches().is_empty());
+    r.app.history(true);
+    assert_eq!(r.app.snapshot, after);
     Ok(())
 }

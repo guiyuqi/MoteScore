@@ -133,17 +133,17 @@ pub(super) fn input(app: &mut Studio, ui: &Ui, r: &Response) {
 pub(super) fn paint(app: &Studio, r: &Response, p: &Painter) {
     let desk = &app.pen.appearance;
     let layer = &app.doc["emitters"][app.selected];
+    let line = links::project_arc(app, r.rect, layer["id"].as_str().unwrap(), app.tick);
+    if desk.tab == Tab::Colors {
+        appearance::Desk::color_overlay(app, r, p, &line);
+        return;
+    }
     let Ok(current) = Refine::read(layer) else {
         return;
     };
     let ink = desk.gesture.as_ref().map_or(&current, |d| &d.working);
     let painting = desk.tab == Tab::Brush;
-    let line = links::project_arc(app, r.rect, layer["id"].as_str().unwrap(), app.tick);
     let closed = layer["source"]["settings"]["closed"] == true;
-    if desk.tab == Tab::Colors {
-        appearance::Desk::color_overlay(app, r, p, &line);
-        return;
-    }
     let message = if desk.gesture.is_some() {
         "松手提交这一笔   ·   Esc 取消"
     } else if painting && line.is_empty() {

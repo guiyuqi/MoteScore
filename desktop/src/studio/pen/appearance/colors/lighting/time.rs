@@ -200,6 +200,13 @@ impl Board {
             self.timing = None;
         }
         if commit {
+            if !s.unified && app.doc["emitters"][m.row]["source"]["kind"] != KIND {
+                if m.score.lighting.is_some() {
+                    app.message = "请到「联动」启用统一光色后再编辑此层。".into();
+                    return;
+                }
+                s.unified = true;
+            }
             m.score.lighting = (*s != Lighting::default()).then(|| s.clone());
             m.commit(app);
         }

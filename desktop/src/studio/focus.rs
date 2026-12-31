@@ -612,7 +612,7 @@ pub(super) fn prune_layers(doc: &mut Value) {
             .as_array()
             .into_iter()
             .flatten()
-            .filter(|row| row["source"]["kind"] == "ink_stroke")
+            .filter(|row| light.unified || row["source"]["kind"] == "ink_stroke")
             .filter_map(|e| e["id"].as_str())
             .collect();
         let old = light.clone();

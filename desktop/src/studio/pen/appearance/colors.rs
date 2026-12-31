@@ -70,11 +70,15 @@ struct Model {
 impl Model {
     fn load(app: &Studio) -> Result<Self> {
         let layer = &app.doc["emitters"][app.selected];
-        let r = Refine::read(layer)?;
+        let track = if layer["source"]["kind"] == KIND {
+            Refine::read(layer)?.color.map(|b| *b).unwrap_or_default()
+        } else {
+            Track::default()
+        };
         Ok(Self {
             score: Score::read(&app.doc)?,
-            track: r.color.map(|b| *b).unwrap_or_default(),
-            id: layer["id"].as_str().context("请选择一笔")?.into(),
+            track,
+            id: layer["id"].as_str().context("请选择图层")?.into(),
             row: app.selected,
         })
     }
@@ -111,11 +115,15 @@ impl Model {
     fn draft(&self, doc: &Value) -> Result<Value> {
         let mut next = doc.clone();
         let l = &mut next["emitters"][self.row];
-        ensure!(l["id"] == self.id, "选中的笔触已变更");
-        let mut r = Refine::read(l)?;
-        if r.color.as_deref().unwrap_or(&Track::default()) != &self.track {
-            r.color = Some(Box::new(self.track.clone()));
-            l["refine"] = json!(r);
+        ensure!(l["id"] == self.id, "选中的图层已变更");
+        if l["source"]["kind"] == KIND {
+            let mut r = Refine::read(l)?;
+            if r.color.as_deref().unwrap_or(&Track::default()) != &self.track {
+                r.color = Some(Box::new(self.track.clone()));
+                l["refine"] = json!(r);
+            }
+        } else {
+            ensure!(self.track == Track::default(), "此图层仅支持统一光色");
         }
         if self.score != Score::read(doc)? {
             self.score.write(&mut next)?;
@@ -200,7 +208,27 @@ impl Desk {
         } else if lights["attention"]["enabled"] == true {
             colors.lighting.page = lighting::Page::Focus;
         }
+        if lights["unified"] == true && colors.lighting.page == lighting::Page::Space {
+            colors.lighting.page = lighting::Page::Bridge;
+        }
         self.colors = colors;
+    }
+    pub(in crate::studio::pen) fn open_bridge(&mut self) {
+        self.colors.lighting.page = lighting::Page::Bridge;
+    }
+    pub(in crate::studio::pen) fn editing_lights(&self) -> bool {
+        self.tab == Tab::Colors && self.colors.tool == Tool::Light
+    }
+    pub(in crate::studio::pen) fn inspect_lights(
+        &mut self,
+        app: &mut Studio,
+        ui: &mut Ui,
+        duration: u32,
+    ) {
+        ui.spacing_mut().item_spacing.y = 5.;
+        ui.spacing_mut().slider_width = (ui.available_width() - 124.).clamp(75., 146.);
+        self.preview_controls(app, ui);
+        self.colors.show(app, ui, duration);
     }
     pub(in crate::studio::pen) fn open_colors(&mut self) {
         self.tab = Tab::Colors;
@@ -223,6 +251,7 @@ impl Editor {
         self.slider = None;
         self.lighting.moving = None;
         self.lighting.timing = None;
+        self.lighting.picking = false;
     }
     pub(super) fn show(&mut self, app: &mut Studio, ui: &mut Ui, duration: u32) {
         if let Err(e) = self.inspect(app, ui, duration) {
@@ -242,29 +271,40 @@ impl Editor {
         }
         let initial = (m.score.clone(), m.track.clone());
         let prev = self.tool;
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing.x = 3.;
-            for (t, n) in [
-                (Tool::Grade, "调色"),
-                (Tool::Light, "光色"),
-                (Tool::Link, "关联"),
-                (Tool::Flow, "流动"),
-                (Tool::Swatches, "色板"),
-                (Tool::Library, "工程库"),
-            ] {
-                hit(
-                    ui.selectable_value(&mut self.tool, t, n),
-                    &format!("色彩{n}"),
-                );
-            }
-        });
+        let stroke = app.doc["emitters"][app.selected]["source"]["kind"] == KIND;
+        if !stroke {
+            self.tool = Tool::Light;
+        } else {
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 3.;
+                for (t, n) in [
+                    (Tool::Grade, "调色"),
+                    (Tool::Light, "光色"),
+                    (Tool::Link, "关联"),
+                    (Tool::Flow, "流动"),
+                    (Tool::Swatches, "色板"),
+                    (Tool::Library, "工程库"),
+                ] {
+                    hit(
+                        ui.selectable_value(&mut self.tool, t, n),
+                        &format!("色彩{n}"),
+                    );
+                }
+            });
+        }
         if prev != self.tool {
             self.cancel();
         }
         let uses = m.score.users(&app.doc, &m.track.style).len();
         if self.tool == Tool::Light {
-            ui.weak("仅给新发出的彩尘上色，保留笔触排布。")
-                .on_hover_text("先计算笔触外观和调色，按顺序应用光区，最后调整焦点。");
+            ui.small(
+                if !stroke || m.score.lighting.as_ref().is_some_and(|s| s.unified) {
+                    "统一光色 · 仅改变新发射的可调色粒子"
+                } else {
+                    "笔触光色 · 到「联动」照亮其他类型的图层"
+                },
+            )
+            .on_hover_text("先计算本层外观，按顺序应用光区，最后调整焦点。");
         } else if let Some(a) = m.score.asset(&m.track.style) {
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(MINT, format!("{} · 共 {uses} 笔", a.label))

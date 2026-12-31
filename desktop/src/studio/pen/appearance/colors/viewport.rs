@@ -10,7 +10,7 @@ pub(super) struct Move {
     index: usize,
     dest: f64,
 }
-fn pos(line: &[Pos2], arc: f64) -> Pos2 {
+pub(super) fn pos(line: &[Pos2], arc: f64) -> Pos2 {
     let s = arc.clamp(0., 1.) * (line.len() - 1) as f64;
     let i = (s.floor() as usize).min(line.len() - 2);
     line[i].lerp(line[i + 1], (s - i as f64) as f32)
@@ -25,7 +25,12 @@ impl Desk {
     ) {
         let Ok(mut m) = Model::load(app) else { return };
         if app.pen.appearance.colors.tool == Tool::Light {
-            lighting::Board::input(app, ui, r, &mut m);
+            let mut board = std::mem::take(&mut app.pen.appearance.colors.lighting);
+            let handled = board.mark(app, ui, r, &mut m, s);
+            app.pen.appearance.colors.lighting = board;
+            if !handled {
+                lighting::Board::input(app, ui, r, &mut m);
+            }
             return;
         }
         let (down, release, start, cancel, space, mods, pointer) = ui.input(|i| {
@@ -127,7 +132,9 @@ impl Desk {
         let e = &app.pen.appearance.colors;
         let Ok(m) = Model::load(app) else { return };
         if e.tool == Tool::Light {
-            e.lighting.draw(app, r, p, &m);
+            if !e.lighting.marks(app, r, p, &m, line) {
+                e.lighting.draw(app, r, p, &m);
+            }
             return;
         }
         let flow = e.tool == Tool::Flow;

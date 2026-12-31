@@ -79,7 +79,10 @@ impl Scene {
                     )
                 })
                 .unwrap_or_default();
-            for i in 0..clip.length {
+            let varying = self.active_lighting();
+            // A repeated source may see different master lighting on each pass.
+            for step in 0..if varying { clip.span() } else { clip.length } {
+                let i = step % clip.length;
                 let policy = self.policy_at(clip, s, i);
                 let c = policy.culling;
                 let t = clip.first + i;
@@ -93,13 +96,14 @@ impl Scene {
                     (Band::Far, c.max_distance),
                 ] {
                     let mut ids = Vec::new();
-                    let points = clip.sample_ids(
+                    let mut points = clip.sample_ids(
                         s,
                         t,
                         &policy,
                         b,
                         policy.split_audience().then_some(&mut ids),
                     )?;
+                    self.grade_clip(lib, clip.start + step, clip, origin, &mut points);
                     layers.push(ids);
                     views.push((radius, points));
                     if !policy.distance_enabled() {
@@ -163,8 +167,10 @@ impl Scene {
                         .clone();
                 }
                 let [x, y, z] = origin.map(num);
-                for r in 0..clip.repeats {
-                    let entry = lines.entry(clip.start + i + r * clip.length).or_default();
+                for r in 0..if varying { 1 } else { clip.repeats } {
+                    let entry = lines
+                        .entry(clip.start + step + r * clip.length)
+                        .or_default();
                     writeln!(
                         entry,
                         "execute {gate}positioned ~{x} ~{y} ~{z} run function {choice}"

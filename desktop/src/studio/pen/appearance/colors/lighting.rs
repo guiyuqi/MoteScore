@@ -6,22 +6,28 @@ use mcfx::effect::{
     stroke::palette::light::{Anchor, FocusKey, Light, Lighting, Pose, Shape as Volume},
 };
 mod audit;
+mod bridge;
 mod gizmo;
 mod stack;
 mod time;
+mod watch;
 #[derive(Default, PartialEq, Clone, Copy)]
 pub(super) enum Page {
     #[default]
     Space,
+    Bridge,
     Tone,
     Layers,
     Focus,
     Inspect,
+    Watch,
 }
 #[derive(Default)]
 pub(super) struct Board {
     pub(super) index: usize,
     pub(super) page: Page,
+    pub(super) picking: bool,
+    watch: usize,
     behind: bool,
     pub(super) moving: Option<gizmo::Motion>,
     pub(super) timing: Option<time::Shift>,
@@ -60,9 +66,11 @@ impl Editor {
             ui.spacing_mut().item_spacing.x = 3.;
             for (page, label) in [
                 (Page::Space, "光区"),
+                (Page::Bridge, "联动"),
                 (Page::Tone, "光调"),
                 (Page::Layers, "叠层"),
                 (Page::Focus, "焦点"),
+                (Page::Watch, "保护区"),
                 (Page::Inspect, "检查"),
             ] {
                 hit(
@@ -71,8 +79,24 @@ impl Editor {
                 );
             }
         });
-        if !matches!(board.page, Page::Focus | Page::Inspect) {
+        let stroke = app.doc["emitters"][app.selected]["source"]["kind"] == KIND;
+        let needs_unified = board.page == Page::Bridge || !stroke;
+        if needs_unified && !stack.unified && *stack != Lighting::default() {
+            ui.small("现有光区只照亮笔触。启用后，全作光区也会照亮其他可调色的粒子。");
+            if button(ui, "启用统一光色") {
+                stack.unified = true;
+            } else {
+                if board.page != old_page {
+                    self.cancel();
+                }
+                return Ok(());
+            }
+        }
+        if !matches!(board.page, Page::Focus | Page::Inspect | Page::Watch) {
             board.header(app, ui, m, &mut stack, t);
+        }
+        if board.page != Page::Bridge {
+            board.picking = false;
         }
         let id = stack.layers.get(board.index).map(|l| l.id.clone());
         if old_id != id || old_page != board.page {
@@ -82,12 +106,18 @@ impl Editor {
         let board = &mut self.lighting;
         let layer = stack.layers.get_mut(board.index);
         match board.page {
+            Page::Bridge => {
+                if let Some(l) = layer {
+                    board.bridge(app, ui, l, t, &m.id);
+                }
+            }
             Page::Focus => board.focus(app, ui, m, &mut stack, t),
+            Page::Watch => board.watch_panel(ui, app, &mut stack, &m.id, t, duration),
             Page::Inspect => board.audit.show(app, ui, &m.id),
             Page::Layers => board.layers(ui, app, m, &mut stack),
             Page::Space => {
                 if let Some(l) = layer {
-                    space(app, ui, l, t, &m.id)
+                    space(app, ui, l, t, &m.id, stack.unified || !stroke)
                 }
             }
             Page::Tone => {
@@ -100,14 +130,9 @@ impl Editor {
             }
         }
         if *stack != *m.score.lighting.as_deref().unwrap_or(&Lighting::default()) {
-            stack.check_targets(
-                app.doc["emitters"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter(|e| e["source"]["kind"] == KIND)
-                    .filter_map(|e| e["id"].as_str()),
-            )?;
+            if needs_unified && *stack != Lighting::default() {
+                stack.unified = true;
+            }
             m.score.lighting = (*stack != Lighting::default()).then_some(stack);
         }
         Ok(())
@@ -128,7 +153,7 @@ fn coords(ui: &mut Ui, label: &str, p: &mut Point) {
         }
     });
 }
-fn space(app: &mut Studio, ui: &mut Ui, l: &mut Light, t: u32, id: &str) {
+fn space(app: &mut Studio, ui: &mut Ui, l: &mut Light, t: u32, id: &str, unified: bool) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 2.;
         for s in Volume::ALL {
@@ -184,7 +209,12 @@ fn space(app: &mut Studio, ui: &mut Ui, l: &mut Light, t: u32, id: &str) {
                     snap = Some(None);
                 }
             }
-            if l.follow.as_ref().is_none_or(|a| a.layer != id) && button(ui, "跟随选中笔") {
+            if l.driven() {
+                ui.small("中心相对联动源。可到「联动」切换或解除。");
+            } else if app.doc["emitters"][app.selected]["source"]["kind"] == KIND
+                && l.follow.as_ref().is_none_or(|a| a.layer != id)
+                && button(ui, "跟随选中笔")
+            {
                 snap = Some(Some(Anchor {
                     layer: id.into(),
                     arc: 0.5,
@@ -217,7 +247,7 @@ fn space(app: &mut Studio, ui: &mut Ui, l: &mut Light, t: u32, id: &str) {
     if l.shape != Volume::All {
         coords(
             ui,
-            if l.follow.is_some() {
+            if l.follow.is_some() || l.driven() {
                 "偏移"
             } else {
                 "中心"
@@ -272,6 +302,6 @@ fn space(app: &mut Studio, ui: &mut Ui, l: &mut Light, t: u32, id: &str) {
         });
     }
     ui.collapsing("作用范围与弧长遮罩", |ui| {
-        stack::targets(ui, app, l, id)
+        stack::targets(ui, app, l, id, unified)
     });
 }

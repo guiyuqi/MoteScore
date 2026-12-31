@@ -27,6 +27,7 @@ mod panels;
 mod patterns;
 mod recovery_adapter;
 mod release;
+mod scene_lights;
 use lab::Lab;
 use mcfx::planning::{Plan, Priority, View};
 const TWINS: [&[u8]; 3] = [
@@ -104,6 +105,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         "shpair",
         "掠影 · 双",
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
+    ),
+    (
+        "ferry82",
+        "墨境 · 渡萤",
+        include_bytes!("../../../examples/ferry82.mcfx.json"),
+    ),
+    (
+        "mote82",
+        "墨境 · 一萤",
+        include_bytes!("../../../examples/mote82.mcfx.json"),
+    ),
+    (
+        "glow82",
+        "借光",
+        include_bytes!("../../../examples/glow82.mcfx.json"),
+    ),
+    (
+        "warm82",
+        "余温",
+        include_bytes!("../../../examples/warm82.mcfx.json"),
+    ),
+    (
+        "touch82",
+        "点水",
+        include_bytes!("../../../examples/touch82.mcfx.json"),
+    ),
+    (
+        "den82_a",
+        "枫灯 · 原作",
+        include_bytes!("../../../examples/den82_a.mcfx.json"),
+    ),
+    (
+        "den82_b",
+        "枫灯 · 同染",
+        include_bytes!("../../../examples/den82_b.mcfx.json"),
+    ),
+    (
+        "den82_c",
+        "枫灯 · 映夜",
+        include_bytes!("../../../examples/den82_c.mcfx.json"),
     ),
     (
         "lamp81",

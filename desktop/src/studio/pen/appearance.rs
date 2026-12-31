@@ -137,6 +137,27 @@ impl Desk {
         self.timing = None;
         self.colors.cancel();
     }
+    fn preview_controls(&mut self, app: &Studio, ui: &mut Ui) {
+        budget(app, ui);
+        ui.horizontal_wrapped(|ui| {
+            ui.label("各层取最近一批");
+            hit(
+                ui.add(
+                    egui::DragValue::new(&mut self.window)
+                        .range(1..=10)
+                        .suffix(" 刻"),
+                )
+                .on_hover_text(
+                    "几何预览专用。1 刻只显示本刻，交替发射时可设为间隔刻数。F6 查看余辉。",
+                ),
+                "精修合看",
+            );
+            if self.window > 1 && button(ui, "只看本刻") {
+                self.window = 1;
+            }
+        });
+        ui.separator();
+    }
     pub(super) fn inspect(&mut self, app: &mut Studio, ui: &mut Ui, duration: u32) {
         let layer = &app.doc["emitters"][app.selected];
         let active = layer.get("refine").is_some();
@@ -163,25 +184,7 @@ impl Desk {
             );
         });
         r.set_locked(locked);
-        budget(app, ui);
-        ui.horizontal_wrapped(|ui| {
-            ui.label("各层取最近一批");
-            hit(
-                ui.add(
-                    egui::DragValue::new(&mut self.window)
-                        .range(1..=10)
-                        .suffix(" 刻"),
-                )
-                .on_hover_text(
-                    "几何预览专用。1 刻只显示本刻，交替发射时可设为间隔刻数。F6 查看余辉。",
-                ),
-                "精修合看",
-            );
-            if self.window > 1 && button(ui, "只看本刻") {
-                self.window = 1;
-            }
-        });
-        ui.separator();
+        self.preview_controls(app, ui);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 3.;
             for (tab, label) in [

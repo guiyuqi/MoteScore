@@ -19,6 +19,7 @@ struct Input {
     band: Band,
     bg: Backdrop,
     span: u32,
+    watch: Option<mcfx::effect::stroke::palette::light::Watch>,
 }
 struct Pair {
     before: LightAudit,
@@ -30,7 +31,14 @@ impl Input {
     fn analyze(&self) -> Result<Pair> {
         let mut doc: Value = serde_json::from_slice(&self.bytes)?;
         let mut score = Score::read(&doc)?;
-        score.lighting = None;
+        // Keep the same population on both sides. Dropping unified here
+        // would limit the reference to ink strokes, excluding other layers.
+        if let Some(stack) = score.lighting.as_mut().filter(|s| s.unified) {
+            stack.layers.clear();
+            stack.attention.enabled = false;
+        } else {
+            score.lighting = None;
+        }
         score.write(&mut doc)?;
         let mut before = Effect::parse(&serde_json::to_vec(&doc)?)?;
         let mut after = Effect::parse(&self.bytes)?;
@@ -42,8 +50,20 @@ impl Input {
             duration: doc["timeline"]["duration_ticks"]
                 .as_u64()
                 .context("缺少时长")? as u32,
-            before: before.light_audit(&self.ids, &cameras, self.bg, self.span)?,
-            after: after.light_audit(&self.ids, &cameras, self.bg, self.span)?,
+            before: before.local_light_audit(
+                &self.ids,
+                &cameras,
+                self.bg,
+                self.span,
+                self.watch.as_ref(),
+            )?,
+            after: after.local_light_audit(
+                &self.ids,
+                &cameras,
+                self.bg,
+                self.span,
+                self.watch.as_ref(),
+            )?,
         })
     }
 }
@@ -51,6 +71,7 @@ impl Input {
 pub(super) struct Inspector {
     bg: Backdrop,
     selected: bool,
+    watch: Option<usize>,
     span: usize,
     job: Option<Receiver<(Input, Result<Pair>)>>,
     latest: Option<(Input, Result<Pair>)>,
@@ -82,8 +103,20 @@ impl Inspector {
         });
         let spans = [40, 20, 80, 10];
         ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut self.selected, false, "整幅");
-            ui.selectable_value(&mut self.selected, true, "选中笔");
+            if ui
+                .selectable_label(!self.selected && self.watch.is_none(), "整幅")
+                .clicked()
+            {
+                self.selected = false;
+                self.watch = None
+            }
+            if ui
+                .selectable_label(self.selected && self.watch.is_none(), "选中层")
+                .clicked()
+            {
+                self.selected = true;
+                self.watch = None
+            }
             egui::ComboBox::from_id_salt("lighting_audit_span")
                 .width(82.)
                 .selected_text(format!("每 {} 刻", spans[self.span]))
@@ -93,10 +126,29 @@ impl Inspector {
                     }
                 });
         });
+        let watches = app.effect.light_watches();
+        if self.watch.is_some_and(|i| i >= watches.len()) {
+            self.watch = None;
+        }
+        if !watches.is_empty() {
+            ui.horizontal_wrapped(|ui| {
+                for (i, w) in watches.iter().enumerate() {
+                    ui.selectable_value(
+                        &mut self.watch,
+                        Some(i),
+                        format!("保护区 {} · {}", i + 1, w.layer),
+                    );
+                }
+            });
+        }
+        let watch = self.watch.map(|i| watches[i].clone());
         if button(ui, "检查光色前后") {
             let input = Input {
                 bytes: app.snapshot.clone(),
-                ids: if self.selected {
+                watch: watch.clone(),
+                ids: if let Some(w) = &watch {
+                    vec![w.layer.clone()]
+                } else if self.selected {
                     vec![id.into()]
                 } else {
                     vec![]
@@ -133,8 +185,9 @@ impl Inspector {
             || input.span != spans[self.span]
             || input.band != app.perf.band()
             || input.policy != app.perf.policy
-            || self.selected == input.ids.is_empty()
-            || self.selected && input.ids[0] != id
+            || input.watch != watch
+            || watch.is_none()
+                && (self.selected == input.ids.is_empty() || self.selected && input.ids[0] != id)
         {
             ui.colored_label(GOLD, "内容、范围或画质已变，请复测。");
             return;
@@ -143,7 +196,37 @@ impl Inspector {
             Err(e) => {
                 ui.colored_label(GOLD, format!("{e:#}"));
             }
-            Ok(p) => p.display(app, ui),
+            Ok(p) => {
+                if let Some(w) = &watch {
+                    for (a, b) in p.before.views.iter().zip(&p.after.views) {
+                        let mut pin = false;
+                        let worst = a
+                            .frames
+                            .iter()
+                            .zip(&b.frames)
+                            .filter_map(|(x, y)| {
+                                let v = x.loss(y)?;
+                                pin |= x.tick == w.pin;
+                                Some((x.tick, v))
+                            })
+                            .max_by(|a, b| a.1.total_cmp(&b.1));
+                        let (tick, text, color) = match worst {
+                            Some((t, x)) if x > w.tolerance + 1e-8 => {
+                                (t, format!("t{t} 退步 {x:.3}"), GOLD)
+                            }
+                            Some(_) if pin => (w.pin, "在容差内".into(), MINT),
+                            _ => (w.pin, "关注刻样本不足".into(), DIM),
+                        };
+                        if ui
+                            .button(RichText::new(format!("{} · {text}", a.camera)).color(color))
+                            .clicked()
+                        {
+                            app.jump(tick);
+                        }
+                    }
+                }
+                p.display(app, ui);
+            }
         }
     }
 }
@@ -269,4 +352,30 @@ impl Pair {
             }
         }
     }
+}
+
+#[test]
+fn ferry82_unlit_reference_includes_non_stroke_receivers() -> Result<()> {
+    let doc = json!({"format":"mc-particle-effect","schema_version":1,"minecraft_version":"1.21.8",
+        "id":"audit_lamp", "timeline":{"duration_ticks":20,"loop":false},
+        "emitters":[{"id":"water", "source":{"type":"points","points":[{"position":[0.,3.,0.]}]},
+            "schedule":{"type":"once","at_tick":1},
+            "output":{"particle":"minecraft:dust","config":{"color":{"const":[0.4,0.5,0.6]},"scale":{"const":0.6}}}
+        }],
+        "color_score":{"lighting":{"unified":true, "layers":[{"id":"light"}]}}
+    });
+    let pair = Input {
+        bytes: serde_json::to_vec(&doc)?,
+        ids: vec![],
+        policy: Policy::default(),
+        band: Band::Near,
+        bg: Backdrop::Ink,
+        span: 20,
+        watch: None,
+    }
+    .analyze()?;
+    assert_eq!(pair.before.targets, ["water"]);
+    assert_eq!(pair.before.targets, pair.after.targets);
+    assert!(pair.delta.identical && pair.delta.output_recolored > 0);
+    Ok(())
 }

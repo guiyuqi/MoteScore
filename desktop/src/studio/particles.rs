@@ -8,6 +8,7 @@ use mcfx::effect::{CAPACITY, Effect, PROTECTED_INDEX, RELEASE_INDEX, Site, focus
 use mcfx::particle::{Kind, Params};
 use std::collections::{HashSet, VecDeque};
 
+pub(super) mod delta;
 mod readability;
 pub(super) use readability::Filter;
 use readability::Tag;

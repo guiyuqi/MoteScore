@@ -593,12 +593,13 @@ impl Panel {
         ui.spacing_mut().slider_width = 112.;
         ui.spacing_mut().item_spacing.y = 7.;
         if self.mode == Mode::Edit {
+            let all = self.appearance_tracks() && self.appearance.editing_lights();
             let mut selected = None;
             let mut count = 0;
             egui::ComboBox::from_id_salt("pen_layer")
                 .width(ui.available_width() - 6.)
                 .selected_text(
-                    if app.doc["emitters"][app.selected]["source"]["kind"] == KIND {
+                    if all || app.doc["emitters"][app.selected]["source"]["kind"] == KIND {
                         layer_name(&app.doc["emitters"][app.selected])
                     } else {
                         "选择笔触"
@@ -606,7 +607,7 @@ impl Panel {
                 )
                 .show_ui(ui, |ui| {
                     for (i, row) in app.doc["emitters"].as_array().unwrap().iter().enumerate() {
-                        if row["source"]["kind"] == KIND
+                        if (all || row["source"]["kind"] == KIND)
                             && ui
                                 .selectable_label(i == app.selected, layer_name(row))
                                 .clicked()
@@ -616,13 +617,17 @@ impl Panel {
                     }
                 });
             for row in app.doc["emitters"].as_array().unwrap() {
-                count += usize::from(row["source"]["kind"] == KIND);
+                count += usize::from(all || row["source"]["kind"] == KIND);
             }
             if let Some(i) = selected
                 && i != app.selected
                 && !(self.risk_tracks() && self.screen.block_switch(app))
             {
                 self.select(app, i);
+            }
+            if all && app.doc["emitters"][app.selected]["source"]["kind"] != KIND {
+                self.appearance.inspect_lights(app, ui, duration);
+                return;
             }
             if count == 0 {
                 ui.label("尚无书写笔触，点击「新笔触」后在视口落笔。");

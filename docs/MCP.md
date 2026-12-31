@@ -1,6 +1,32 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.81.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.82.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.82 让灯芯照亮暗枝
+
+打开已保存的星图工坊副本。以下 `tools/call` 请求只对「枫灯 · 映夜」的 `reflection` 光区试色。用 `appearance_preview` 查看候选。在同一连接把返回的 `proposal` 替换到后续请求中。没有推荐项时请看 `blocked`，不要自动放宽保护条件。
+
+```json
+{"name":"appearance_compare","arguments":{"id":"den82_c","mode":"color","scope":"light","style":"reflection","guard":"vanilla","background":"ink","intent":"contrast","span":32}}
+```
+
+```json
+{"name":"appearance_preview","arguments":{"proposal":"PROPOSAL"}}
+```
+
+```json
+{"name":"appearance_retest","arguments":{"proposal":"PROPOSAL","strategy":"spread","max_ticks":6,"renderer":"vanilla"}}
+```
+
+将 `renderer` 换成 `complementary` 获取光影计划。核对机位、时刻、抽检点和总预算。每份计划都要单独确认，收到原版和光影实拍结果后用 `observer_iterate` 决定是否继续。计划里的 `recommended` 或投影排名不能代替实拍判断。应用必须回到对应候选的原连接，先检查原稿版本并明确确认。
+
+- 用 `ferry82` 的 `relay` 光区试点集，用 `ripples` 试水纹。候选只改变所选光区的调色，来源、受光部位、时序、采样与颗粒尺寸都要不变。
+- 独立效果的自动试色支持统一光区。主轨光色在 Studio 的 Clip 属性里编辑。Observer 定向复测要求同一组可追踪的粉尘输出，遇到不支持的输出会拒绝创建计划。
+- [联动工作流](UNIFIED.md) · [局部实拍](../dist/studies/ferry82/gallery/grade/index.html) · [第二轮的停止实例](../dist/studies/inspect811/gallery/index.html)
+
+## 0.81.1 复测与迭代
+
+[保护区、抽检、第二轮校正和停止条件](INSPECTION.md) 介绍了完整操作。`observer_iterate` 读取已完成的任务和原始采集回执，接受一份原版任务或两种渲染条件下的配对任务。每轮只生成待确认候选与定向复测计划。长作品默认使用多视角选时，以下旧实验可用 `strategy: "compact"` 重放单机位选时。
 
 ## 0.81 给一盏灯试色，复测有风险的时刻
 

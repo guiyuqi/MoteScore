@@ -251,6 +251,7 @@ impl SiteCounts {
 pub struct Effect {
     finish_pass: Option<Box<stroke::FinishPass>>,
     finish_input: Option<String>,
+    light_stage: Option<Box<stroke::palette::light::Stage>>,
     attachments: stroke::flex::Links,
     color_score: stroke::palette::Score,
     rhythm: Option<Box<cadence::Report>>,
@@ -605,6 +606,7 @@ impl Effect {
             effect.finish_input = Some(crate::pack::hash(bytes));
             effect.prepare_refine(None)?;
         }
+        effect.prepare_light_stage()?;
         Ok(effect)
     }
     fn evaluate(bytes: &[u8], plan: Option<&cadence::Plan>) -> Result<Self> {
@@ -648,8 +650,9 @@ impl Effect {
         doc.color_score.validate(duration)?;
         if let Some(light) = &doc.color_score.lighting {
             light.check_targets(doc.emitters.iter().filter_map(|e| {
-                matches!(&e.source,Source::Generator{kind,..} if kind=="ink_stroke")
-                    .then_some(e.id.as_str())
+                (light.unified
+                    || matches!(&e.source,Source::Generator{kind,..} if kind=="ink_stroke"))
+                .then_some(e.id.as_str())
             }))?;
         }
         for layer in &doc.emitters {
@@ -845,6 +848,7 @@ impl Effect {
             color_score: doc.color_score,
             finish_pass: None,
             finish_input: None,
+            light_stage: None,
             rhythm: None,
             temporal: Default::default(),
             contacts: None,
@@ -1185,6 +1189,7 @@ impl Effect {
         if let Some(pass) = &self.finish_pass {
             pass.apply(tick, &mut raw);
         }
+        self.apply_light_stage(tick, &mut raw);
         Ok(raw)
     }
     fn source_frame(&self, tick: u32, optimized: bool) -> Result<Vec<Site<'_>>> {

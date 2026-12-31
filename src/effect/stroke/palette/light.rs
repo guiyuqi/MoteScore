@@ -9,6 +9,9 @@ use crate::effect::{
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+mod output;
+pub use output::{Link, Part};
+pub(crate) use output::{Signal, Stage};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -168,6 +171,8 @@ pub struct Anchor {
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Light {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link: Option<Link>,
     pub id: String,
     pub label: String,
     pub enabled: bool,
@@ -194,6 +199,7 @@ pub struct Light {
 impl Default for Light {
     fn default() -> Self {
         Self {
+            link: None,
             id: "light".into(),
             label: "暖光".into(),
             enabled: true,
@@ -247,6 +253,9 @@ impl Light {
         }
     }
     pub fn origin(&self, fx: &Effect, t: u32) -> Option<Vec3> {
+        if self.driven() {
+            return fx.light_signal(self, t).map(|s| s.center);
+        }
         if let Some(a) = &self.follow {
             fx.stroke_anchor(&a.layer, t, a.arc)
         } else {
@@ -255,6 +264,9 @@ impl Light {
     }
     pub fn world(&self, fx: &Effect, t: u32) -> Option<Pose> {
         let mut pose = self.at(t);
+        if self.driven() {
+            return fx.light_signal(self, t).map(|s| self.signal_pose(t, s));
+        }
         pose.center = add(pose.center, self.origin(fx, t)?);
         Some(pose)
     }
@@ -406,9 +418,43 @@ impl Attention {
     }
 }
 
+/// Author's inspection interval. This is measured in material coordinates
+/// even after temporal repair. It never changes the light stack or sampling.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Watch {
+    pub layer: String,
+    pub arc: [f64; 2],
+    pub start: u32,
+    pub pin: u32,
+    pub end: u32,
+    pub tolerance: f64,
+}
+impl Watch {
+    pub fn validate(&self, duration: u32) -> Result<()> {
+        ensure!(
+            self.arc.into_iter().all(in_unit)
+                && self.arc[0] < self.arc[1]
+                && self.pin > 0
+                && self.start <= self.pin
+                && self.pin < self.end
+                && self.end <= duration
+                && (0.0..=0.2).contains(&self.tolerance),
+            "保护区要求递增的弧长区间、区间内的关注刻和 0–0.2 的可辨性容差"
+        );
+        Ok(())
+    }
+    pub fn contains(&self, arc: f64) -> bool {
+        (self.arc[0]..=self.arc[1]).contains(&arc)
+    }
+}
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Lighting {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unified: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub watches: Vec<Watch>,
     pub layers: Vec<Light>,
     pub attention: Attention,
     pub protect: Vec<String>,
@@ -417,6 +463,8 @@ pub struct Lighting {
 impl Default for Lighting {
     fn default() -> Self {
         Self {
+            unified: false,
+            watches: vec![],
             layers: vec![],
             attention: Attention::default(),
             protect: vec![],
@@ -431,6 +479,12 @@ impl Lighting {
             "光色层最多 24 个，ID 需唯一且合法"
         );
         for x in &self.layers {
+            if let Some(l) = &x.link {
+                ensure!(
+                    self.unified && l.valid() && (l.source.is_empty() || x.follow.is_none()),
+                    "跨层联动需要统一光色、有效的强度和唯一的跟随方式"
+                );
+            }
             x.validate(score, d)
                 .with_context(|| format!("光色层 {}", x.label))?;
         }
@@ -438,6 +492,10 @@ impl Lighting {
             self.protect.len() <= 128 && unique(&self.protect),
             "保护列表重复或超过 128 笔"
         );
+        ensure!(self.watches.len() <= 8, "一件作品最多 8 个局部保护区");
+        for watch in &self.watches {
+            watch.validate(d)?;
+        }
         let a = &self.attention;
         a.subject.validate()?;
         a.background.validate()?;
@@ -455,12 +513,19 @@ impl Lighting {
     pub fn check_targets<'a>(&self, strokes: impl Iterator<Item = &'a str>) -> Result<()> {
         let ids: BTreeSet<_> = strokes.collect();
         ensure!(
-            !ids.is_empty() || (self.layers.is_empty() && !self.attention.enabled),
+            self.unified || !ids.is_empty() || (self.layers.is_empty() && !self.attention.enabled),
             "请先创建书写笔触"
         );
         for id in self
             .protect
             .iter()
+            .chain(self.watches.iter().map(|w| &w.layer))
+            .chain(
+                self.layers
+                    .iter()
+                    .filter_map(|x| x.link.as_ref().map(|l| &l.source))
+                    .filter(|s| !s.is_empty()),
+            )
             .chain(self.attention.keys.iter().flat_map(|k| &k.subjects))
             .chain(
                 self.layers
@@ -470,7 +535,7 @@ impl Lighting {
         {
             ensure!(
                 ids.contains(id.as_str()),
-                "光色或焦点引用了不可用的笔触 {id}"
+                "光色或焦点引用了不可用的图层 {id}"
             );
         }
         Ok(())
@@ -487,6 +552,7 @@ impl Lighting {
         let keep = |s: &String| remaining.contains(&s.as_str());
         let keyed = !self.attention.keys.is_empty();
         self.protect.retain(keep);
+        self.watches.retain(|w| keep(&w.layer));
         self.attention.keys.retain_mut(|k| {
             let inherit = k.subjects.is_empty();
             k.subjects.retain(keep);
@@ -498,7 +564,11 @@ impl Lighting {
         self.layers.retain_mut(|l| {
             let global = l.layers.is_empty();
             l.layers.retain(keep);
-            (global || !l.layers.is_empty()) && l.follow.as_ref().is_none_or(|a| keep(&a.layer))
+            (global || !l.layers.is_empty())
+                && l.follow.as_ref().is_none_or(|a| keep(&a.layer))
+                && l.link
+                    .as_ref()
+                    .is_none_or(|x| x.source.is_empty() || keep(&x.source))
         });
     }
     pub fn work(&self) -> u64 {

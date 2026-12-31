@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.81.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.82.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.81.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.82.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.82 · 统一光色与跨图层联动
+
+先看「渡萤」第 126 刻，再看第 210 刻。萤火从灯下经过，翅膀借到暖色。掠过水面时，光又传给水纹。新建「借光」练习，点选一团会移动的粒子，把颜色传给一笔草叶。也可以在主轨上让不同 Pattern 跟随同一盏灯。
+
+[八件作品](examples/FERRY82.md) · [光色联动](docs/UNIFIED.md) · [保护细节与智能复测](docs/INSPECTION.md) · [原版与光影实拍](dist/studies/ferry82/gallery/index.html) · [局部实拍对照](dist/studies/ferry82/gallery/grade/index.html)
+
+![渡萤的光色联动](docs/images/ferry82.png)
 
 ## 0.81 · 动态光色与视觉层次
 

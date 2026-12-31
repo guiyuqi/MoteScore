@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 mod autumn;
 mod cloud;
 mod edge;
+mod ferry;
 mod frost;
 mod kite;
 mod lamp;
@@ -377,6 +378,10 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
+    let ferry = ferry::offer(doc);
+    if !ferry.is_empty() {
+        return ferry;
+    }
     let lamp = lamp::offer(doc);
     if !lamp.is_empty() {
         return lamp;
@@ -393,6 +398,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "渡萤起枝",
+            "一萤起枝",
             "染秋起枝",
             "初红起枝",
             "霜菊立茎",
@@ -557,6 +564,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "借光",
+            "余温",
+            "点水",
             "一色多笔",
             "点染一叶",
             "逐枝入秋",
@@ -724,7 +734,11 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let action = match lamp::apply(name, &mut self.doc)
+            let action = match ferry::apply(name, &mut self.doc)
+                .and_then(|step| match step {
+                    Some(r) => Ok(Some(r)),
+                    None => lamp::apply(name, &mut self.doc),
+                })
                 .and_then(|step| match step {
                     Some(r) => Ok(Some(r)),
                     None => autumn::apply(name, &mut self.doc),

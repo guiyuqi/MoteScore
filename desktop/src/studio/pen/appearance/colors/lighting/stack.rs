@@ -1,13 +1,13 @@
 use super::*;
 
-fn list(ui: &mut Ui, doc: &Value, ids: &mut Vec<String>, tag: &str) {
+fn list(ui: &mut Ui, doc: &Value, ids: &mut Vec<String>, tag: &str, unified: bool) {
     ui.push_id(tag, |ui| {
         ui.horizontal_wrapped(|ui| {
             for layer in doc["emitters"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter(|v| v["source"]["kind"] == KIND)
+                .filter(|v| unified || v["source"]["kind"] == KIND)
             {
                 let Some(key) = layer["id"].as_str() else {
                     continue;
@@ -28,21 +28,42 @@ fn list(ui: &mut Ui, doc: &Value, ids: &mut Vec<String>, tag: &str) {
         })
     });
 }
-pub(super) fn targets(ui: &mut Ui, app: &Studio, l: &mut Light, id: &str) {
+pub(super) fn receivers(ui: &mut Ui, app: &Studio, l: &mut Light, id: &str, unified: bool) {
     ui.horizontal_wrapped(|ui| {
         ui.label(if l.layers.is_empty() {
-            "全作笔触".into()
+            if unified {
+                "全作图层".into()
+            } else {
+                "全作笔触".into()
+            }
         } else {
-            format!("指定 {} 笔", l.layers.len())
+            format!("指定 {} 层", l.layers.len())
         });
-        if button(ui, "只照选中笔") {
+        if button(
+            ui,
+            if unified {
+                "只照选中层"
+            } else {
+                "只照选中笔"
+            },
+        ) {
             l.layers = vec![id.into()];
         }
-        if button(ui, "全部笔触") {
+        if button(
+            ui,
+            if unified {
+                "全部图层"
+            } else {
+                "全部笔触"
+            },
+        ) {
             l.layers.clear();
         }
     });
-    list(ui, &app.doc, &mut l.layers, "照明");
+    list(ui, &app.doc, &mut l.layers, "照明", unified);
+}
+pub(super) fn targets(ui: &mut Ui, app: &Studio, l: &mut Light, id: &str, unified: bool) {
+    receivers(ui, app, l, id, unified);
     ui.small("下列角色与上方选区取交集，需有视觉焦点标记。");
     ui.horizontal_wrapped(|ui| {
         ui.selectable_value(&mut l.role, None, "不限");
@@ -105,11 +126,19 @@ impl Board {
                     label: format!("暖光 {}", stack.layers.len() + 1),
                     ..Default::default()
                 };
-                if let Some(p) = app.effect.stroke_anchor(&m.id, t, 0.5) {
+                stack.unified |= self.page == Page::Bridge
+                    || app.doc["emitters"][app.selected]["source"]["kind"] != KIND;
+                if let Some(p) = app
+                    .effect
+                    .stroke_anchor(&m.id, t, 0.5)
+                    .or_else(|| super::bridge::center(app, &m.id, t))
+                {
                     light.pose.center = p;
                 }
                 self.index = append(stack, light);
-                self.page = Page::Space;
+                if self.page != Page::Bridge {
+                    self.page = Page::Space;
+                }
             }
         });
         let solo = stack.solo();
@@ -123,15 +152,15 @@ impl Board {
                     ui.small(if l.layers.is_empty() {
                         "全作".into()
                     } else {
-                        format!("{} 笔", l.layers.len())
+                        format!("{} 层", l.layers.len())
                     });
                 }
                 if stack.protect.contains(&m.id) {
-                    ui.colored_label(GOLD, "本笔受保护");
+                    ui.colored_label(GOLD, "本层受保护");
                 }
             });
         } else {
-            ui.small("在当前笔触中点创建暖光。拖动中心和半径，给移动前后各加一帧。");
+            ui.small("新建光区后，可在视口拖动中心和半径。通过「联动」让其他图层带动它。");
         }
     }
     pub(super) fn layers(&mut self, ui: &mut Ui, app: &Studio, m: &Model, stack: &mut Lighting) {
@@ -182,14 +211,14 @@ impl Board {
             }
             if let Some(l) = stack.layers.get_mut(self.index) {
                 ui.separator();
-                targets(ui, app, l, &m.id);
+                targets(ui, app, l, &m.id, stack.unified);
             }
         }
         ui.separator();
         ui.strong("跨层保护");
         ui.checkbox(&mut stack.respect_roles, "保留轮廓与豁免标记");
-        ui.small("选中的笔触跳过全部光色层和焦点调色。");
-        list(ui, &app.doc, &mut stack.protect, "保护");
+        ui.small("选中的图层跳过全部光色层和焦点调色。");
+        list(ui, &app.doc, &mut stack.protect, "保护", stack.unified);
     }
     pub(super) fn focus(
         &mut self,
@@ -203,7 +232,14 @@ impl Board {
         hit(ui.checkbox(&mut a.enabled, "启用焦点调色"), "启用焦点调色");
         ui.horizontal_wrapped(|ui| {
             ui.label(format!("{t} 刻"));
-            if button(ui, "聚焦选中笔") {
+            if button(
+                ui,
+                if stack.unified {
+                    "聚焦选中层"
+                } else {
+                    "聚焦选中笔"
+                },
+            ) {
                 a.enabled = true;
                 a.put(FocusKey {
                     tick: t,
@@ -235,9 +271,9 @@ impl Board {
             ui.label(if key.subjects.is_empty() {
                 "沿用视觉焦点角色".into()
             } else {
-                format!("当前主体 {} 笔", key.subjects.len())
+                format!("当前主体 {} 层", key.subjects.len())
             });
-            list(ui, &app.doc, &mut key.subjects, "主体");
+            list(ui, &app.doc, &mut key.subjects, "主体", stack.unified);
             ui.horizontal_wrapped(|ui| {
                 if button(ui, "随角色") {
                     a.keys[i].subjects.clear();
@@ -248,7 +284,7 @@ impl Board {
             });
         } else if a.keys.is_empty() {
             ui.small(
-                "选一笔聚焦，再移到下一刻换一笔。无帧时沿用已有焦点角色，无标记的笔触保持原色。",
+                "选一层聚焦，再移到下一刻换一层。无帧时沿用已有焦点角色，无标记的层保持原色。",
             );
         } else {
             ui.small("双击底部焦点轨添加新主体，两个主体之间平滑交接。");

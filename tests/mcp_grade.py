@@ -124,7 +124,39 @@ class Grades(unittest.TestCase):
                     self.assertEqual(got, expected)
 
                 review()
+                # Reload a second real receipt in a new job and make the marked
+                # adjustment without capture permission or a writable project.
+                job2 = "c"*24
+                second = bridge.locate(project, job2)
+                second.mkdir()
+                other = grades.read(profiles / "complementary-plan.json")
+                measured = grades.read(profiles / "complementary-result.json")
+                for label in ("A.zip", "B.zip"):
+                    (second / label).write_bytes((folder / label).read_bytes())
+                bridge.save(second / "status.json", dict(phase="complete", archives={"grade":"shader"},
+                            plan_sha256=other["plan_sha256"],
+                            result_sha256=bridge.save(second / "result.json", measured),
+                            saved_plan_sha256=bridge.save(second / "plan.json", other)))
+                jobs = dict(jobs=[job, job2])
+                limited = client.local("observer_iterate", dict(jobs, max_rounds=1))
+                self.assertEqual(limited["stop"], "round_limit")
+                self.assertIsNone(client.last)
+                trial = client.local("observer_iterate", jobs)
+                self.assertEqual(trial["correction_ticks"], [95, 134, 167, 195, 232])
+                self.assertFalse(trial["project_written"])
+                self.assertIsNone(trial["recommended"])
+                proposal = trial["next_plan"]
+                self.assertEqual(proposal["packets"], plan["packets"])
+                self.assertEqual(proposal["input_sha256"][0], plan["input_sha256"][0])
+                self.assertNotEqual(proposal["input_sha256"][1], plan["input_sha256"][1])
+                self.assertNotIn("texts", proposal)
+                with self.assertRaises(ValueError):
+                    client.local("observer_enqueue", dict(approve=True, plan_sha256=proposal["plan_sha256"]))
+                self.assertEqual(fx.read_bytes(), original)
                 fx.write_bytes(original+b"\n")
+                with self.assertRaisesRegex(ValueError, "源工程"):
+                    client.local("observer_iterate", jobs)
+                self.assertIsNone(client.last)
                 review("source_changed")
                 fx.write_bytes(original)
                 budget = fx.with_name("qiu81_c.budget.json")

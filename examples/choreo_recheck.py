@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from choreo_report import DIST, VIEWS, CHOREO, POSE, FALL, CONTACT, EAVES, BAMBOO, LOTUS, BLOSSOM, BINDI, LANTERNS, STREAMS, INK, BRUSH, PEN, CLOUD, LAMP, AUTUMN, FROST, SNOW, REED, WILLOW, KITE, LEAP, EDGE, SWIFT, CONTOUR, pack_path, timing_report
+from choreo_report import DIST, VIEWS, CHOREO, POSE, FALL, CONTACT, EAVES, BAMBOO, LOTUS, BLOSSOM, BINDI, LANTERNS, STREAMS, INK, BRUSH, PEN, CLOUD, FERRY, LAMP, AUTUMN, FROST, SNOW, REED, WILLOW, KITE, LEAP, EDGE, SWIFT, CONTOUR, pack_path, timing_report
 import lab
 import sampling
 
@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--ink68', action='store_true')
     parser.add_argument('--brush69', action='store_true')
     parser.add_argument('--pen70', action='store_true')
+    parser.add_argument('--ferry82', action='store_true')
     parser.add_argument('--lamp81', action='store_true')
     parser.add_argument('--autumn80', action='store_true')
     parser.add_argument('--frost79', action='store_true')
@@ -71,6 +72,8 @@ def main():
         parser.error('--cloud71 复测组为 cloud、orchid、practice 或 rush')
     if args.swift72 and args.group not in dict(SWIFT + CONTOUR):
         parser.error('--swift72 复测组为 swift、practice、rush、echo、reprise、guard 或 reverse')
+    if args.ferry82 and args.group not in dict(FERRY):
+        parser.error("未知渡萤分组")
     if args.lamp81 and args.group not in dict(LAMP):
         parser.error("未知枫灯分组")
     if args.autumn80 and args.group not in dict(AUTUMN):
@@ -89,7 +92,7 @@ def main():
         parser.error('--leap74 复测组为 leap、practice、rush、echo 或 reprise')
     if args.edge73 and args.group not in dict(EDGE):
         parser.error('--edge73 复测组为 edge、practice、rush、echo 或 reprise')
-    studies = ("lamp81", "autumn80", "frost79", "snow78", "reed77", "willow76", "kite75", "leap74", "edge73", "swift72", "cloud71", "pen70", "brush69", "ink68", "stream67", "lantern66", "twins65", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror",
+    studies = ("ferry82", "lamp81", "autumn80", "frost79", "snow78", "reed77", "willow76", "kite75", "leap74", "edge73", "swift72", "cloud71", "pen70", "brush69", "ink68", "stream67", "lantern66", "twins65", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror",
                "wind", "fall", "feather", "plume", "retarget", "pose")
     if sum(getattr(args, name) for name in studies) > 1:
         parser.error("每次请选择一个系列复测")
@@ -104,11 +107,11 @@ def main():
     if (home/f'{result}.zip').exists():
         raise FileExistsError(f'{result} 已留档，请使用新目录')
     plan=json.loads((home/'plan.json').read_bytes())
-    if args.pen70 or args.cloud71 or args.swift72 or args.edge73 or args.leap74 or args.kite75 or args.willow76 or args.reed77 or args.snow78 or args.frost79 or args.autumn80 or args.lamp81:
+    if args.pen70 or args.cloud71 or args.swift72 or args.edge73 or args.leap74 or args.kite75 or args.willow76 or args.reed77 or args.snow78 or args.frost79 or args.autumn80 or args.lamp81 or args.ferry82:
         with ZipFile(home/'profile.zip') as first:
             if plan != json.loads(first.read('plan.json')):
                 raise ValueError("复测设置与首测留档不一致")
-    expected = {"lamp81": LAMP, "autumn80": AUTUMN, "frost79": FROST, "snow78": SNOW, "reed77": REED, "willow76": WILLOW, "kite75": KITE, "leap74": LEAP, "edge73": EDGE, "brush69": BRUSH, "pen70": PEN, "cloud71": CLOUD, "swift72": SWIFT + CONTOUR}.get(study)
+    expected = {"ferry82": FERRY, "lamp81": LAMP, "autumn80": AUTUMN, "frost79": FROST, "snow78": SNOW, "reed77": REED, "willow76": WILLOW, "kite75": KITE, "leap74": LEAP, "edge73": EDGE, "brush69": BRUSH, "pen70": PEN, "cloud71": CLOUD, "swift72": SWIFT + CONTOUR}.get(study)
     if expected and tuple(p["id"] for p in plan["packs"]) != dict(expected)[args.group]:
         raise ValueError("复测作品顺序与组别不符")
     if len(set(args.views))!=len(args.views) or not set(args.views)<=set(plan['views']):
@@ -125,7 +128,7 @@ def main():
             if info['sha256']!=p['sha256']:
                 raise ValueError(f'{name} 与首测不符')
             builds.append((dest,info))
-        if args.twins65 or args.lantern66 or args.stream67 or args.ink68 or args.brush69 or args.pen70 or args.cloud71 or args.swift72 or args.edge73 or args.leap74 or args.kite75 or args.willow76 or args.reed77 or args.snow78 or args.frost79 or args.autumn80 or args.lamp81:
+        if args.twins65 or args.lantern66 or args.stream67 or args.ink68 or args.brush69 or args.pen70 or args.cloud71 or args.swift72 or args.edge73 or args.leap74 or args.kite75 or args.willow76 or args.reed77 or args.snow78 or args.frost79 or args.autumn80 or args.lamp81 or args.ferry82:
             from wings_film import timed_study
             capture = timed_study()
         else:

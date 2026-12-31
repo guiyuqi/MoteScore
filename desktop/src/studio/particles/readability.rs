@@ -37,7 +37,7 @@ impl Filter {
         let [r, g, b, _] = c.to_srgba_unmultiplied();
         mcfx::color::oklab([r, g, b].map(|v| f64::from(v) / 255.))
     }
-    fn contrast(self, c: Color32) -> f64 {
+    pub(super) fn contrast(self, c: Color32) -> f64 {
         mcfx::color::difference(Self::lab(c), Self::lab(self.paper()))
     }
     pub(in crate::studio) fn tint(self, src: Color32) -> Color32 {

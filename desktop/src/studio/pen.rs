@@ -370,12 +370,26 @@ impl Studio {
     pub(super) fn preview_pen(&mut self, authored: Option<u32>) -> bool {
         let rows = self.doc["emitters"].as_array().unwrap();
         let first = rows.iter().position(|l| l["source"]["kind"] == KIND);
-        if first.is_none() && authored.is_none() {
+        let unified = self.doc["color_score"]["lighting"]["unified"] == true;
+        if first.is_none() && authored.is_none() && !unified {
             return false;
         }
         let write = lane::read(&rows[first.unwrap_or(0)]);
         let last = self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1;
-        let mut tick = authored.unwrap_or(write.start + write.duration).min(last);
+        let preview = if first.is_none() && unified {
+            self.effect
+                .load_profile()
+                .and_then(|a| {
+                    a.iter()
+                        .enumerate()
+                        .max_by_key(|(i, k)| (k.commands, std::cmp::Reverse(*i)))
+                        .map(|(i, _)| i as u32)
+                })
+                .unwrap_or_default()
+        } else {
+            write.start + write.duration
+        };
+        let mut tick = authored.unwrap_or(preview).min(last);
         if let Some(index) = first {
             let frame = self.effect.frame(tick).unwrap_or_default();
             let mut emitted = std::collections::BTreeMap::new();
@@ -494,6 +508,15 @@ impl Studio {
         self.jump(tick);
         true
     }
+    pub(super) fn open_unified_lights(&mut self) {
+        self.open_pen();
+        if self.pen_open() {
+            self.pen.lights(&self.doc);
+            self.pen.appearance.open_bridge();
+            self.message =
+                "统一光色 · 新建光区，拾取发光图层，再选要照亮的图层。F6 可比较原稿。".into();
+        }
+    }
     pub(super) fn open_pen(&mut self) {
         if self.sketch.as_ref().is_some_and(|sketch| sketch.active()) {
             self.message = "请先完成或取消手绘折线".into();
@@ -531,6 +554,9 @@ impl Studio {
                 self.pen.page = Page::Shape;
                 self.running = false;
             }
+            if button(ui, "统一光色") {
+                self.open_unified_lights();
+            }
             if button(ui, "收笔") {
                 self.pen.open = false;
                 self.pen.reset_drag();
@@ -546,23 +572,39 @@ impl Studio {
             // Keep the export group reachable alongside the camera controls.
             ui.spacing_mut().item_spacing.x = 3.;
             ui.spacing_mut().button_padding.x = 3.;
-            for (page, title) in PAGES {
-                if hit(
-                    ui.selectable_value(&mut self.pen.page, page, title),
-                    &format!("笔触{title}"),
-                ) {
-                    self.pen.reset_drag();
-                    if page == Page::Appearance {
-                        self.pen.looks()
+            let selected = self.pen.page;
+            let narrow = ui.ctx().content_rect().width() < 1110.;
+            let mut pages = |ui: &mut Ui| {
+                for (page, title) in PAGES {
+                    if hit(
+                        ui.selectable_value(&mut self.pen.page, page, title),
+                        &format!("笔触{title}"),
+                    ) {
+                        self.pen.reset_drag();
+                        if page == Page::Appearance {
+                            self.pen.looks()
+                        }
+                        if page == Page::Motion {
+                            self.pen.motions()
+                        }
+                        if page == Page::Screen {
+                            self.pen.screen();
+                        }
+                        self.running = false;
+                        if narrow {
+                            ui.close();
+                        }
                     }
-                    if page == Page::Motion {
-                        self.pen.motions()
-                    }
-                    if page == Page::Screen {
-                        self.pen.screen();
-                    }
-                    self.running = false;
                 }
+            };
+            if narrow {
+                let title = PAGES
+                    .iter()
+                    .find(|(page, _)| *page == selected)
+                    .map_or("属性", |v| v.1);
+                ui.menu_button(format!("{title} · 切换"), pages);
+            } else {
+                pages(ui);
             }
         });
         group(ui, "视口", |ui| {

@@ -1,0 +1,1544 @@
+{
+  "color_score": {
+    "assets": [
+      {
+        "flow": {
+          "angle": 0.0,
+          "axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "clockwise": false,
+          "edge": 16.0,
+          "mode": "branch",
+          "pace": 14.2,
+          "span": 36.0,
+          "start": 78,
+          "step": 8.0
+        },
+        "grade": {
+          "space": "oklab",
+          "stops": [
+            {
+              "at": 0.0,
+              "color": "ochre"
+            },
+            {
+              "at": 0.75,
+              "color": "amber"
+            },
+            {
+              "at": 1.0,
+              "color": "wine"
+            }
+          ],
+          "tone": {
+            "hue": 0.0,
+            "lightness": 0.0,
+            "mix": 0.74,
+            "saturation": 1.0,
+            "warmth": 0.0
+          }
+        },
+        "id": "bark",
+        "ink": {
+          "base": {
+            "fade": 0.0,
+            "gain": 1.0,
+            "mix": 0.0,
+            "size": 0.96,
+            "tint": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "locked": true
+        },
+        "label": "赭石 · 枝"
+      },
+      {
+        "grade": {
+          "space": "oklab",
+          "stops": [
+            {
+              "at": 0.0,
+              "color": [
+                1.0,
+                0.81,
+                0.27
+              ]
+            },
+            {
+              "at": 0.12,
+              "color": [
+                1.0,
+                0.56,
+                0.1
+              ]
+            },
+            {
+              "at": 0.23,
+              "color": [
+                0.99,
+                0.17,
+                0.08
+              ]
+            },
+            {
+              "at": 0.5,
+              "color": [
+                1.0,
+                0.31,
+                0.065
+              ]
+            },
+            {
+              "at": 0.78,
+              "color": [
+                0.99,
+                0.12,
+                0.045
+              ]
+            },
+            {
+              "at": 0.9,
+              "color": [
+                1.0,
+                0.53,
+                0.13
+              ]
+            },
+            {
+              "at": 1.0,
+              "color": [
+                1.0,
+                0.81,
+                0.27
+              ]
+            }
+          ],
+          "tone": {
+            "hue": 0.0,
+            "lightness": 0.0,
+            "mix": 1.0,
+            "saturation": 1.0,
+            "warmth": 0.0
+          }
+        },
+        "id": "paper",
+        "ink": {
+          "base": {
+            "fade": 0.0,
+            "gain": 1.0,
+            "mix": 0.0,
+            "size": 0.96,
+            "tint": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "locked": true
+        },
+        "label": "朱砂 · 灯衣"
+      },
+      {
+        "grade": {
+          "space": "oklab",
+          "stops": [
+            {
+              "at": 0.0,
+              "color": [
+                1.0,
+                0.46,
+                0.12
+              ]
+            },
+            {
+              "at": 0.3,
+              "color": [
+                1.0,
+                0.97,
+                0.65
+              ]
+            },
+            {
+              "at": 0.61,
+              "color": [
+                1.0,
+                0.63,
+                0.12
+              ]
+            },
+            {
+              "at": 1.0,
+              "color": [
+                0.95,
+                0.07,
+                0.04
+              ]
+            }
+          ],
+          "tone": {
+            "hue": 0.0,
+            "lightness": 0.0,
+            "mix": 1.0,
+            "saturation": 1.0,
+            "warmth": 0.0
+          }
+        },
+        "id": "filament",
+        "ink": {
+          "base": {
+            "fade": 0.0,
+            "gain": 1.0,
+            "mix": 0.0,
+            "size": 0.86,
+            "tint": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "locked": true
+        },
+        "label": "流苏 · 暖白"
+      }
+    ],
+    "lighting": {
+      "attention": {
+        "background": {
+          "lightness": -0.055,
+          "saturation": 0.71,
+          "warmth": -0.24
+        },
+        "enabled": true,
+        "keys": [
+          {
+            "amount": 0.0,
+            "subjects": [
+              "dawn",
+              "dusk"
+            ],
+            "tick": 0
+          },
+          {
+            "amount": 0.75,
+            "smooth": true,
+            "subjects": [
+              "dawn",
+              "dusk"
+            ],
+            "tick": 89
+          },
+          {
+            "amount": 0.84,
+            "smooth": true,
+            "subjects": [
+              "fly"
+            ],
+            "tick": 126
+          },
+          {
+            "amount": 1.0,
+            "smooth": true,
+            "subjects": [
+              "fly"
+            ],
+            "tick": 173
+          },
+          {
+            "amount": 0.92,
+            "smooth": true,
+            "subjects": [
+              "fly"
+            ],
+            "tick": 211
+          },
+          {
+            "amount": 0.58,
+            "smooth": true,
+            "subjects": [
+              "fly"
+            ],
+            "tick": 258
+          },
+          {
+            "amount": 0.0,
+            "subjects": [
+              "fly"
+            ],
+            "tick": 297
+          }
+        ],
+        "subject": {
+          "lightness": 0.044,
+          "warmth": 0.16
+        }
+      },
+      "layers": [
+        {
+          "grade": {
+            "tone": {
+              "lightness": 0.14,
+              "warmth": 0.42
+            }
+          },
+          "id": "relay",
+          "label": "借灯 · 杏黄",
+          "layers": [
+            "fly"
+          ],
+          "link": {
+            "delay": 1,
+            "mix": 0.65,
+            "source": "dawn",
+            "tail": 8
+          },
+          "pose": {
+            "center": [
+              0.0,
+              0.22,
+              0.16
+            ],
+            "radius": 1.65
+          }
+        },
+        {
+          "grade": {
+            "tone": {
+              "lightness": 0.13,
+              "saturation": 1.18
+            }
+          },
+          "id": "passing",
+          "label": "萤过 · 枝间返照",
+          "layers": [
+            "spray",
+            "dawn",
+            "dusk"
+          ],
+          "link": {
+            "delay": 2,
+            "mix": 0.57,
+            "source": "fly",
+            "tail": 12
+          },
+          "pose": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "feather": 0.88,
+            "radius": 1.7
+          }
+        }
+      ],
+      "unified": true
+    },
+    "master": {
+      "keys": [
+        {
+          "smooth": true,
+          "tick": 0,
+          "tone": {
+            "hue": 0.0,
+            "lightness": -0.08,
+            "mix": 1.0,
+            "saturation": 1.0,
+            "warmth": 0.0
+          }
+        },
+        {
+          "smooth": true,
+          "tick": 85,
+          "tone": {
+            "hue": 0.0,
+            "lightness": 0.0,
+            "mix": 1.0,
+            "saturation": 0.9,
+            "warmth": 0.0
+          }
+        },
+        {
+          "smooth": true,
+          "tick": 166,
+          "tone": {
+            "hue": 0.0,
+            "lightness": 0.0,
+            "mix": 1.0,
+            "saturation": 1.1,
+            "warmth": 0.07
+          }
+        },
+        {
+          "smooth": true,
+          "tick": 203,
+          "tone": {
+            "hue": 0.0,
+            "lightness": 0.045,
+            "mix": 1.0,
+            "saturation": 1.0,
+            "warmth": 0.0
+          }
+        },
+        {
+          "smooth": false,
+          "tick": 273,
+          "tone": {
+            "hue": 0.0,
+            "lightness": -0.19,
+            "mix": 1.0,
+            "saturation": 1.0,
+            "warmth": -0.18
+          }
+        }
+      ],
+      "space": "oklab",
+      "tone": {
+        "hue": 0.0,
+        "lightness": 0.0,
+        "mix": 1.0,
+        "saturation": 1.0,
+        "warmth": 0.0
+      }
+    },
+    "schemes": [
+      {
+        "id": "snow",
+        "label": "霜蓝",
+        "swatches": [
+          {
+            "id": "rouge",
+            "rgb": [
+              0.27,
+              0.66,
+              1.0
+            ]
+          },
+          {
+            "id": "wine",
+            "rgb": [
+              0.22,
+              0.14,
+              0.52
+            ]
+          },
+          {
+            "id": "amber",
+            "rgb": [
+              0.12,
+              0.85,
+              0.86
+            ]
+          },
+          {
+            "id": "silk",
+            "rgb": [
+              0.92,
+              1.0,
+              1.0
+            ]
+          },
+          {
+            "id": "ochre",
+            "rgb": [
+              0.22,
+              0.39,
+              0.55
+            ]
+          }
+        ]
+      }
+    ],
+    "swatches": [
+      {
+        "id": "amber",
+        "rgb": [
+          1.0,
+          0.68,
+          0.09
+        ]
+      },
+      {
+        "id": "silk",
+        "rgb": [
+          1.0,
+          0.94,
+          0.48
+        ]
+      },
+      {
+        "id": "rouge",
+        "rgb": [
+          1.0,
+          0.12,
+          0.025
+        ]
+      },
+      {
+        "id": "wine",
+        "rgb": [
+          0.61,
+          0.045,
+          0.12
+        ]
+      },
+      {
+        "id": "ochre",
+        "rgb": [
+          0.66,
+          0.28,
+          0.12
+        ]
+      }
+    ]
+  },
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "group": "maples",
+      "id": "spray",
+      "label": "一枝 · 悬丝",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.51
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "refine": {
+        "color": {
+          "rank": 0,
+          "style": "bark"
+        }
+      },
+      "schedule": {
+        "end_tick": 239,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 7,
+          "flex": {
+            "delay": 4,
+            "keys": [
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 0
+              },
+              {
+                "delta": [
+                  -0.11,
+                  0.0,
+                  0.041
+                ],
+                "tick": 81
+              },
+              {
+                "delta": [
+                  0.11,
+                  0.03,
+                  -0.045
+                ],
+                "tick": 122
+              },
+              {
+                "delta": [
+                  -0.11,
+                  0.012,
+                  0.028
+                ],
+                "tick": 160
+              },
+              {
+                "delta": [
+                  0.06709999999999999,
+                  0.008,
+                  -0.036
+                ],
+                "tick": 190
+              },
+              {
+                "delta": [
+                  -0.041800000000000004,
+                  0.004,
+                  0.023
+                ],
+                "tick": 223
+              },
+              {
+                "delta": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "tick": 260
+              }
+            ],
+            "length": 0.18,
+            "pin": 0.06,
+            "rebound": 0.06
+          },
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -1.98,
+              3.61,
+              -0.4
+            ],
+            [
+              -1.21,
+              4.07,
+              -0.09
+            ],
+            [
+              -0.37,
+              4.28,
+              0.15
+            ],
+            [
+              0.4,
+              4.25,
+              0.2
+            ],
+            [
+              0.42,
+              4.04,
+              0.2
+            ],
+            [
+              0.42,
+              3.56,
+              0.2
+            ]
+          ],
+          "smooth": 0.3,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.15,
+                  0.32,
+                  0.36
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.62,
+                  0.49,
+                  0.25
+                ]
+              ],
+              [
+                1,
+                [
+                  0.13,
+                  0.81,
+                  0.61
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.93
+              ],
+              [
+                0.19,
+                1.1
+              ],
+              [
+                0.66,
+                0.96
+              ],
+              [
+                1,
+                0.88
+              ]
+            ],
+            "name": "一枝 · 悬丝",
+            "scatter": 0.0,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.0
+              ],
+              [
+                1,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 46,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 150,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "dawn",
+      "label": "左弧 · 绯纱",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.51
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "refine": {
+        "color": {
+          "reverse": false,
+          "style": "paper"
+        }
+      },
+      "schedule": {
+        "end_tick": 241,
+        "interval_ticks": 3,
+        "start_tick": 52,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 1.0,
+            "parent": "spray",
+            "tangent": true
+          },
+          "count": 12,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.0,
+              0.0,
+              -0.0
+            ],
+            [
+              -0.26,
+              0.0,
+              -0.0
+            ],
+            [
+              -0.27,
+              -0.105,
+              -0.015
+            ],
+            [
+              -0.46,
+              -0.19,
+              -0.095
+            ],
+            [
+              -0.62,
+              -0.39,
+              -0.14
+            ],
+            [
+              -0.68,
+              -0.64,
+              -0.15
+            ],
+            [
+              -0.63,
+              -0.91,
+              -0.12
+            ],
+            [
+              -0.48,
+              -1.115,
+              -0.064
+            ],
+            [
+              -0.26,
+              -1.2,
+              -0.0
+            ],
+            [
+              -0.255,
+              -1.31,
+              -0.0
+            ],
+            [
+              -0.0,
+              -1.31,
+              -0.0
+            ]
+          ],
+          "smooth": 0.3,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.13,
+                  0.81,
+                  0.61
+                ]
+              ],
+              [
+                0.29,
+                [
+                  0.65,
+                  0.98,
+                  0.72
+                ]
+              ],
+              [
+                0.52,
+                [
+                  0.87,
+                  1.0,
+                  0.64
+                ]
+              ],
+              [
+                0.76,
+                [
+                  0.13,
+                  0.81,
+                  0.61
+                ]
+              ],
+              [
+                1,
+                [
+                  0.15,
+                  0.32,
+                  0.36
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.93
+              ],
+              [
+                0.19,
+                1.1
+              ],
+              [
+                0.66,
+                0.96
+              ],
+              [
+                1,
+                0.88
+              ]
+            ],
+            "name": "左弧 · 绯纱",
+            "scatter": 0.0,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.0
+              ],
+              [
+                1,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "continuity": 1.0,
+            "corners": false,
+            "mode": "interleave",
+            "phases": 3
+          },
+          "write": {
+            "duration": 49,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 100,
+            "start": 52,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "cadence": {
+        "alive_limit": 114,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "dusk",
+      "label": "右弧 · 绯纱",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "const": 0.51
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "refine": {
+        "color": {
+          "reverse": true,
+          "style": "paper"
+        }
+      },
+      "schedule": {
+        "end_tick": 241,
+        "interval_ticks": 3,
+        "start_tick": 62,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "bind": {
+            "arc": 1.0,
+            "parent": "spray",
+            "tangent": true
+          },
+          "count": 12,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.26,
+              0.0,
+              0.0
+            ],
+            [
+              0.27,
+              -0.105,
+              0.015
+            ],
+            [
+              0.46,
+              -0.19,
+              0.095
+            ],
+            [
+              0.62,
+              -0.39,
+              0.14
+            ],
+            [
+              0.68,
+              -0.64,
+              0.15
+            ],
+            [
+              0.63,
+              -0.91,
+              0.12
+            ],
+            [
+              0.48,
+              -1.115,
+              0.064
+            ],
+            [
+              0.26,
+              -1.2,
+              0.0
+            ],
+            [
+              0.255,
+              -1.31,
+              0.0
+            ],
+            [
+              0.0,
+              -1.31,
+              0.0
+            ]
+          ],
+          "smooth": 0.3,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.13,
+                  0.81,
+                  0.61
+                ]
+              ],
+              [
+                0.29,
+                [
+                  0.65,
+                  0.98,
+                  0.72
+                ]
+              ],
+              [
+                0.52,
+                [
+                  0.87,
+                  1.0,
+                  0.64
+                ]
+              ],
+              [
+                0.76,
+                [
+                  0.13,
+                  0.81,
+                  0.61
+                ]
+              ],
+              [
+                1,
+                [
+                  0.15,
+                  0.32,
+                  0.36
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.93
+              ],
+              [
+                0.19,
+                1.1
+              ],
+              [
+                0.66,
+                0.96
+              ],
+              [
+                1,
+                0.88
+              ]
+            ],
+            "name": "右弧 · 绯纱",
+            "scatter": 0.0,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0.0
+              ],
+              [
+                1,
+                0.0
+              ]
+            ]
+          },
+          "temporal": {
+            "continuity": 1.0,
+            "corners": false,
+            "mode": "interleave",
+            "phases": 3
+          },
+          "write": {
+            "duration": 47,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 92,
+            "start": 62,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "id": "fly",
+      "label": "流萤 · 灯腹",
+      "output": {
+        "config": {
+          "color": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 42,
+                "value": [
+                  0.12,
+                  0.66,
+                  0.93
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 89,
+                "value": [
+                  0.67,
+                  1.0,
+                  0.36
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 126,
+                "value": [
+                  1.0,
+                  0.98,
+                  0.54
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 168,
+                "value": [
+                  1.0,
+                  0.68,
+                  0.11
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 207,
+                "value": [
+                  1.0,
+                  0.99,
+                  0.78
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 250,
+                "value": [
+                  0.67,
+                  1.0,
+                  0.36
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 288,
+                "value": [
+                  0.12,
+                  0.66,
+                  0.93
+                ]
+              }
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 39,
+                "value": 0.26
+              },
+              {
+                "easing": "smooth",
+                "tick": 76,
+                "value": 0.61
+              },
+              {
+                "easing": "smooth",
+                "tick": 96,
+                "value": 0.49
+              },
+              {
+                "easing": "smooth",
+                "tick": 126,
+                "value": 0.72
+              },
+              {
+                "easing": "smooth",
+                "tick": 166,
+                "value": 0.59
+              },
+              {
+                "easing": "smooth",
+                "tick": 183,
+                "value": 0.47
+              },
+              {
+                "easing": "smooth",
+                "tick": 207,
+                "value": 0.83
+              },
+              {
+                "easing": "smooth",
+                "tick": 237,
+                "value": 0.56
+              },
+              {
+                "easing": "smooth",
+                "tick": 297,
+                "value": 0.17
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 298,
+        "interval_ticks": 3,
+        "start_tick": 39,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.05,
+              0.036,
+              0.04
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.047,
+              -0.047,
+              -0.029
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 30,
+              "value": [
+                -3.12,
+                1.32,
+                0.22
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 57,
+              "value": [
+                -2.33,
+                2.33,
+                0.52
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 78,
+              "value": [
+                -2.05,
+                3.24,
+                0.13
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 95,
+              "value": [
+                -1.22,
+                2.65,
+                0.91
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 111,
+              "value": [
+                -0.83,
+                2.03,
+                0.72
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 126,
+              "value": [
+                0.34,
+                2.33,
+                1.04
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 141,
+              "value": [
+                1.31,
+                2.59,
+                0.28
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 156,
+              "value": [
+                1.75,
+                3.52,
+                -0.05
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 165,
+              "value": [
+                2.43,
+                3.71,
+                0.17
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 177,
+              "value": [
+                3.16,
+                2.99,
+                0.66
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 192,
+              "value": [
+                2.83,
+                1.98,
+                0.86
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 207,
+              "value": [
+                2.12,
+                0.87,
+                0.56
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 219,
+              "value": [
+                1.54,
+                1.26,
+                0.08
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 237,
+              "value": [
+                2.53,
+                1.93,
+                -0.18
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 258,
+              "value": [
+                3.57,
+                1.59,
+                -0.62
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 276,
+              "value": [
+                4.41,
+                2.84,
+                -1.21
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 297,
+              "value": [
+                4.73,
+                3.58,
+                -1.75
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "groups": [
+    {
+      "id": "maples",
+      "label": "溪上灯",
+      "pivot": [
+        0,
+        3,
+        0
+      ],
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "tick": 0,
+              "value": [
+                0,
+                -10,
+                -3
+              ]
+            },
+            {
+              "tick": 86,
+              "value": [
+                4,
+                5,
+                1
+              ]
+            },
+            {
+              "tick": 149,
+              "value": [
+                2,
+                12,
+                -1.5
+              ]
+            },
+            {
+              "tick": 195,
+              "value": [
+                -3,
+                3,
+                2
+              ]
+            },
+            {
+              "tick": 273,
+              "value": [
+                1,
+                -9,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "id": "mote82",
+  "label": "墨境 · 一萤",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

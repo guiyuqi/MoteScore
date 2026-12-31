@@ -1435,6 +1435,22 @@ fn palette_walkthrough(
             json!({"proposal":c["proposal"]}),
         )?);
         assert_eq!(preview["appearance_review"]["observer_reference"], *actual);
+        let auto = ok(call(
+            "appearance_retest",
+            json!({"proposal":c["proposal"]}),
+        )?);
+        let times = auto["ticks"].as_array().unwrap();
+        assert_eq!(times.len(), 10);
+        assert!(times.contains(&json!(134)) && times.contains(&json!(171)));
+        assert!(times.contains(&auto["inspection"]["holdout"]));
+        assert_eq!(auto["passes"], 12);
+        assert!(auto["adjustment"]["delta"].is_object());
+        let compact = ok(call(
+            "appearance_retest",
+            json!({"proposal":c["proposal"], "strategy":"compact"}),
+        )?);
+        assert_eq!(compact["passes"], 3);
+        assert_ne!(compact["plan_sha256"], auto["plan_sha256"]);
         args["tolerance"] = json!(0.02);
         let changed = ok(call("appearance_compare", args)?);
         assert!(
@@ -1446,6 +1462,39 @@ fn palette_walkthrough(
         );
         assert_eq!(fs::read(&lamp)?, light);
         fs::remove_file(lamp)?;
+
+        // The same interface handles point and generator receivers. No stroke
+        // approximation may change the order of particles in the retest plan.
+        let fireflies = dir.join("content/mcfx/ferry82.mcfx.json");
+        let bytes = include_bytes!("../examples/ferry82.mcfx.json");
+        fs::write(&fireflies, bytes)?;
+        for (style, expected) in [
+            ("relay", json!(["fly", "wing_a", "wing_b"])),
+            ("ripples", json!(["water"])),
+        ] {
+            let suggestions = ok(call(
+                "appearance_compare",
+                json!({"id":"ferry82","mode":"color",
+                "scope":"light","style":style,"guard":"vanilla","intent":"contrast","span":32,"background":"ink"}),
+            )?);
+            let proposal = &suggestions["recommended"];
+            assert!(proposal.is_string());
+            let preview = ok(call("appearance_preview", json!({"proposal":proposal}))?);
+            assert_eq!(preview["appearance_review"]["sampling"]["identical"], true);
+            let retest = ok(call(
+                "appearance_retest",
+                json!({"proposal":proposal,"max_ticks":4}),
+            )?);
+            assert_eq!(retest["emitters"], expected);
+            assert_eq!(retest["sampling"]["compared"], 9138);
+            assert_eq!(retest["sampling"]["output_resized"], 0);
+            assert!(retest["sampling"]["output_recolored"].as_u64().unwrap() > 0);
+            let ticks = retest["ticks"].as_array().unwrap();
+            assert_eq!(ticks.len(), 4);
+            assert!(ticks.contains(&retest["inspection"]["holdout"]));
+            assert_eq!(fs::read(&fireflies)?, bytes);
+        }
+        fs::remove_file(fireflies)?;
     }
     assert_eq!(fs::read(&look)?, original);
     fs::remove_file(look)?;
@@ -1538,5 +1587,36 @@ fn light81_walkthrough(
     )?);
     assert!(control["recommended"].is_null(), "{control}");
     assert_eq!(control["guidance"], "keep_original");
+
+    // No material samples between two discrete sites. A missing pin on an
+    // otherwise readable layer must veto every automatic colour change.
+    doc["color_score"]["lighting"]["watches"] = json!([{"layer":"petal","arc":[0.735271,0.735272],"pin":6,"start":2,"end":9,"tolerance":0.2}]);
+    let protected = mcfx::exchange::Draft::copy(&doc, &Default::default())?;
+    let guard = ok(call(
+        "appearance_compare",
+        json!({"draft":protected,"mode":"color","scope":"light","style":"spot"}),
+    )?);
+    assert!(guard["recommended"].is_null());
+    assert_eq!(
+        guard["guard_settings"]["backgrounds"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    for trial in guard["trials"].as_array().unwrap() {
+        let rows = trial["time_review"]["protected"].as_array().unwrap();
+        assert!(!rows.is_empty());
+        assert!(
+            rows.iter()
+                .all(|row| row["pin_measured"] == false && row["veto"] == true)
+        );
+        assert!(
+            trial["blocked"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("local_regression_or_missing"))
+        );
+    }
     Ok(())
 }

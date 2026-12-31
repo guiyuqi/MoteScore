@@ -450,6 +450,7 @@ impl Studio {
                             Tab::Draw => {
                                 group(ui, "空间造型", |ui| {
                                     if assembly::button(ui, "书写笔"){ self.open_pen(); }
+                                    if assembly::button(ui, "统一光色"){ self.open_unified_lights(); }
                                     if ui.button("组合造型").clicked(){self.assemble();}
                                     ui.menu_button("形变曲面",|ui|{
                                         for form in mcfx::effect::morph::Form::ALL {

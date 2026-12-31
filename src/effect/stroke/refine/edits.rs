@@ -194,7 +194,10 @@ impl Effect {
                 let moved = x.position != y.position;
                 let reassigned = x.emitter != y.emitter || x.index != y.index;
                 let resized = x.dust.scale != y.dust.scale;
-                let recolored = x.dust.color != y.dust.color;
+                use crate::particle::Params;
+                let recolored = x.dust.color != y.dust.color
+                    || matches!((x.dust.params, y.dust.params),
+                        (Params::Transition(a), Params::Transition(b)) if a != b);
                 d.moved += u64::from(moved);
                 d.reassigned += u64::from(reassigned);
                 d.resized += u64::from(resized);
@@ -231,6 +234,9 @@ impl Effect {
         }
         let mut before: Value = serde_json::from_slice(original)?;
         let next: Value = serde_json::from_slice(edited)?;
+        if self.unified_light() || next["color_score"]["lighting"]["unified"] == true {
+            return Ok(false);
+        }
         let mut score = if before.get("color_score") != next.get("color_score") {
             let Some(value) = next.get("color_score").filter(|v| v.is_object()) else {
                 return Ok(false);

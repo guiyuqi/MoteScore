@@ -1186,11 +1186,18 @@
         "amount":{"$ref":"#/$defs/visionWeight"}
       }
     },
+    "lightPart":{"enum":["any","material","released","body","trail","event","surface"]},
     "lightLayer":{
       "type":"object","additionalProperties":false,
       "properties":{
         "id":{"$ref":"#/$defs/id"},"label":{"type":"string","minLength":1,"maxLength":64},
         "enabled":{"type":"boolean"},"solo":{"type":"boolean"},
+        "link":{"type":"object","additionalProperties":false,"properties":{
+          "source":{"anyOf":[{"const":""},{"$ref":"#/$defs/id"}]},
+          "part":{"$ref":"#/$defs/lightPart"},"receive":{"$ref":"#/$defs/lightPart"},
+          "delay":{"type":"integer","minimum":0,"maximum":160},"tail":{"type":"integer","minimum":0,"maximum":160},
+          "gain":{"$ref":"#/$defs/visionWeight"},"mix":{"$ref":"#/$defs/visionWeight"}
+        }},
         "layers":{"$ref":"#/$defs/lightTargets"},
         "role":{"enum":["subject","contour","secondary","decoration","ambient","glow"]},
         "shape":{"enum":["all","sphere","cylinder","cone","plane","path"]},
@@ -1212,7 +1219,18 @@
       "type":"object","additionalProperties":false,
       "properties":{
         "layers":{"type":"array","maxItems":24,"items":{"$ref":"#/$defs/lightLayer"}},
+        "unified":{"type":"boolean"},
         "protect":{"$ref":"#/$defs/lightTargets"},
+        "watches":{"type":"array","maxItems":8,"items":{
+          "type":"object","additionalProperties":false,
+          "required":["layer","arc","start","pin","end","tolerance"],
+          "properties":{
+            "layer":{"type":"string","pattern":"^[a-z0-9_]{1,48}$"},
+            "arc":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"maximum":1}},
+            "start":{"type":"integer","minimum":0},"pin":{"type":"integer","minimum":1},
+            "end":{"type":"integer","minimum":1},"tolerance":{"type":"number","minimum":0,"maximum":0.2}
+          }
+        }},
         "respect_roles":{"type":"boolean"},
         "attention":{"type":"object","additionalProperties":false,"properties":{
           "enabled":{"type":"boolean"},

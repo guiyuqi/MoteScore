@@ -4,6 +4,7 @@ mod autumn80;
 #[path = "contact/tests.rs"]
 mod contact60;
 mod edge73;
+mod ferry82;
 #[path = "focus/tests.rs"]
 mod focus59;
 mod frost79;

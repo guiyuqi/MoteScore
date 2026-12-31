@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星尘谱 · 局部复测</title>
+<style>
+:root{color-scheme:dark;--line:#344445;--pine:#8dd8bc;--mist:#a1b4b7;--amber:#f2cb88}
+*{box-sizing:border-box}body{margin:auto;width:min(96%,1600px);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;background:#10191e;color:#eaf0ed}
+header,nav,footer,.strip{display:flex;flex-wrap:wrap;align-items:center;gap:.55em 1.35em}
+header{justify-content:space-between;border-bottom:1px solid var(--line);margin-top:1.2rem}
+h1{font:500 clamp(24px,3vw,36px) "STSong","SimSun",serif;margin:.4em 0}
+small,label,p,footer{color:var(--mist)}small{letter-spacing:.15em}
+nav,.strip{margin:1em 0}select,button{cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:7px 13px;background:#1a282e;font:inherit;color:inherit;margin-left:.2em}
+button:hover,select:hover{border-color:var(--pine)}button[aria-pressed=true]{background:var(--pine);border-color:transparent;color:#0f211b}
+#ticks{display:flex;flex-wrap:wrap;gap:4px}#ticks button{border-radius:3px;font-variant-numeric:tabular-nums;min-width:66px}
+article{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin:1rem 0}
+figure{margin:0;min-width:0}img{display:block;width:100%;height:auto;aspect-ratio:16/9}figcaption{color:var(--mist);padding:.35em 0}
+section{position:relative;background:#080e10;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}.active{color:var(--pine)}
+#focus{max-width:1100px;margin:auto}#focus img{cursor:crosshair}
+#notes{font-variant-numeric:tabular-nums;color:#eae4cf}
+#loss{color:var(--amber)}#seek{margin:0}b{color:var(--pine);font-weight:500}
+footer{border-top:1px solid var(--line);margin-top:1.35rem;padding:1rem 0 2.5rem}
+@media(max-width:780px){article{grid-template-columns:1fr}button{padding:5px 9px}body{font-size:14px}}
+</style>
+<header><div><small>MOTESCORE　/　OBSERVER</small><h1 id="name"></h1></div><div id="info"></div></header>
+<nav>
+<label>条件<select id="renderer"><option value="vanilla">原版</option><option value="shader">Complementary</option></select></label>
+<label>机位<select id="view"></select></label>
+<label>分析<select id="metric"><option value="contrast">局部对比度</option><option value="density">可见像素占比</option></select></label>
+<label><input type="checkbox" id="overlay" checked> 标出变化</label>
+<button id="seek">下一个回退点</button>
+</nav>
+<div class="strip"><div id="ticks"></div><span id="loss"></span></div>
+<article id="triptych"></article>
+<div id="focus">
+<div class="strip"><span>放大查看</span><div id="slot"></div><span id="notes" aria-live="polite"></span></div>
+<section><img id="detail" alt="复测实拍原图"><canvas width="1280" height="720" id="heat"></canvas></section>
+<div class="strip"><span style="color:#6de1ad">■ 改善</span><span style="color:#ff958b">■ 退步</span><span style="color:#efd384">■ 原稿波动范围内</span><span style="color:#b1bdc8">■ 样本不足</span><span id="hover"></span></div>
+</div>
+<footer>三张均为独立逐刻拍摄。原稿重拍提供同条件下的波动参考。只统计本次调色命令投影与其他命令不重叠的位置。单格至少 16 像素、整图至少 32 像素才比较。方格大小与粒子实际尺寸无关，局部变化不能直接推断整片观感。方向键切换时刻，数字键 1 至 3 切换原图。</footer>
+<script>
+'use strict';
+const {report:r,cells,unit,title}=__EXPOSURES__;
+const $=id=>document.getElementById(id),views={front:'正面',side:'侧面',top:'俯视',detail:'近景'}, labels=['原稿','调色候选','原稿复拍'];
+let t=r.shots.includes(134)?134:r.shots[0],slot=1;
+const names=['A','B','C'],value=(v,m)=>m==='density'?(v*100).toFixed(2)+'%':v.toFixed(4);
+$('name').textContent=title;document.title=title+' · 星尘谱';
+r.views.forEach(v=>$('view').add(new Option(views[v],v)));
+const buttons=(id,values,select,active)=>{
+ $(id).replaceChildren(...values.map((s,i)=>{
+  const b=document.createElement('button');b.textContent=s;b.setAttribute('aria-pressed',String(i===active));b.onclick=()=>{select(i);show()};return b;
+ }));
+};
+function show(){
+ const mode=$('renderer').value,v=$('view').value,m=$('metric').value,n=m==='density'?4:3,k=[mode,v,t].join('-'),record=r[mode];
+ const row=record.frames.find(a=>a.tick===t && a.view===v);
+ const drops=record.drops.filter(q=>q.metric===m);
+ const number=record.summary?record.summary.count:0;
+ $('info').textContent=number+' 组可比　·　'+record.unmeasured+' 组样本不足　·　'+drops.length+' 处回退';
+ buttons('ticks',r.shots.map(s=>s+' 刻'+(drops.some(q=>q.tick===s&&q.view===v)?' ↓':'')),i=>{t=r.shots[i]},r.shots.indexOf(t));
+ buttons('slot',labels,i=>{slot=i},slot);
+ $('loss').textContent=(r.corrected||[]).includes(t)?'本轮局部修正时刻':r.holdout===t?'独立抽检':'对照时刻';
+ $('seek').disabled=!drops.length;
+ $('seek').onclick=()=>{const a=drops[(drops.findIndex(q=>q.view===v&&q.tick===t)+1)%drops.length];$('view').value=a.view;t=a.tick;show()};
+ const pic=i=>k+'-'+names[i]+'.png';
+ $('triptych').replaceChildren(...names.map((s,i)=>{
+   const fig=document.createElement('figure'),caption=document.createElement('figcaption'),img=new Image();
+   caption.textContent=labels[i]+'　'+(row.pixels>=32?value(row[s][m],m):'—');if(i===slot)caption.className='active';
+   img.src=pic(i);img.alt=[views[v],t,labels[i]].join(' · ');img.style.cursor='pointer';img.onclick=()=>{slot=i;show()};
+   fig.append(img,caption);return fig;
+ }));
+ $('detail').src=pic(slot);
+ const heat=$('heat'),ctx=heat.getContext('2d');
+ ctx.clearRect(0,0,heat.width,heat.height);
+ $('hover').textContent='移动鼠标查看局部';
+ if($('overlay').checked)for(const a of cells[k]){
+   const col=a[n]==null?'#b1bdc8':a[n]<0?'#ff796e':a[n]>0?'#56e3a3':'#edc768';
+   const x=a[0]*unit,y=a[1]*unit;
+   ctx.fillStyle=col+'44';ctx.strokeStyle=col;ctx.fillRect(x,y,unit,unit);ctx.strokeRect(x+.5,y+.5,unit-1,unit-1);
+ }
+ heat.onmousemove=e=>{
+   const box=heat.getBoundingClientRect(),ax=Math.floor((e.clientX-box.left)/box.width*heat.width/unit),ay=Math.floor((e.clientY-box.top)/box.height*heat.height/unit);
+   const a=cells[k].find(c=>c[0]===ax&&c[1]===ay);
+   $('hover').textContent=!a?'未覆盖':a[2]+' 像素 · '+(a[n]==null?'样本不足':a[n]<0?'退步':a[n]>0?'改善':'波动范围内');
+ };
+ let note=row.pixels+' 像素';
+ if(row.pixels>=32){
+  const delta=row.B[m]-(row.A[m]+row.C[m])/2;
+  note+='　变化 '+(delta>0?'+':'')+value(delta,m)+'　原稿波动 '+value(Math.abs(row.A[m]-row.C[m]),m);
+ }else note+='　证据不足';
+ $('notes').textContent=note;
+}
+for(const id of ['renderer','view','metric','overlay'])$(id).onchange=show;
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='SELECT')return;
+ if(['ArrowRight','ArrowLeft'].includes(e.key))t=r.shots[(r.shots.indexOf(t)+(e.key==='ArrowRight'?1:-1)+r.shots.length)%r.shots.length];
+ else if(['1','2','3'].includes(e.key))slot=Number(e.key)-1;else return;
+ e.preventDefault();show();
+});
+show();
+</script></html>

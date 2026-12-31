@@ -299,6 +299,11 @@ def tools(capture):
                     tick=dict(type="integer", minimum=2, maximum=599)),
                oneOf=[dict(required=["study"]), dict(required=["job"])],
                dependencies={"view": ["tick"], "tick": ["view"]})
+    yield tool("observer_iterate","Recheck one completed light-grade job or a matched vanilla / shader pair. Build a narrowed grade and a new plan only if local losses remain within the iteration limits. Each capture needs separate approval. Never writes a project.",
+        dict(jobs=dict(type="array", items=job, minItems=1, maxItems=2, uniqueItems=True),
+            renderer=dict(type="string", enum=["vanilla","complementary"]),
+            max_rounds=dict(type="integer", minimum=1, maximum=4),
+            seconds=dict(type="integer", minimum=30, maximum=7200)),required=["jobs"])
     if capture:
         yield tool("observer_enqueue", "After explicit user approval of the latest observer_plan, observer_retest or appearance_retest, "
                    "launch the specified local trial in the preview lab. Colour retests use three exact passes per view and require the selected renderer already running. "
@@ -350,6 +355,9 @@ class Bridge:
 
     def local(self, name, args):
         check(isinstance(args, dict), "需要对象参数")
+        if name == "observer_iterate":
+            from observer_iteration import iterate
+            return iterate(self, args, locate, encode)
         if name == "observer_retest":
             plan = retest_plan(self.args.project, args)
             self.last = plan["plan_sha256"], dict(args)
@@ -361,6 +369,9 @@ class Bridge:
             previous = self.last[1]
             if "proposal" in previous:
                 plan = self.call("appearance_retest", dict(previous, include_inputs=True))
+                if len(self.last) == 3:
+                    from observer_iteration import attach
+                    attach(plan, self.last[2], encode)
             elif "study" in previous or "job" in previous:
                 plan = retest_plan(self.args.project, previous)
             else:

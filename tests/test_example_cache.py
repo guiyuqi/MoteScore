@@ -12,6 +12,11 @@ import workspace
 
 
 class ExampleCache(unittest.TestCase):
+    def test_invalid_namespace_stops_before_the_first_compilation(self):
+        with patch.object(workspace, "EXAMPLES", ("valid", "too_long")):
+            with self.assertRaisesRegex(ValueError, "fxtoo_long"):
+                workspace.build_examples(None, iter(("valid", "too_long")), None)
+
     def test_windows_bundle_rejects_stale_scene_with_fresh_pattern(self):
         with tempfile.TemporaryDirectory() as directory:
             def sample(name, version, game="1.21.8"):
@@ -84,6 +89,20 @@ class ExampleCache(unittest.TestCase):
             self.assertEqual(workspace.windows_guide(path),
                              "[MCP](../MCP.md) [精修](../docs/REFINE.md) "
                              "[画廊](../observation/frost79/index.html)")
+
+    def test_study_guides_relocate_all_local_and_optional_galleries(self):
+        for group in workspace.STUDY_SOURCES.values():
+            for name in group:
+                if not name.endswith(".md"):
+                    continue
+                with self.subTest(name=name):
+                    self.assertIn(name, workspace.PORTABLE_GUIDES)
+                    text = workspace.windows_guide(workspace.ROOT / name)
+                    if name in ("docs/UNIFIED.md", "docs/INSPECTION.md", "examples/FERRY82.md"):
+                        self.assertNotIn("](../dist/studies/", text)
+                        slim = workspace.gallery_release.core_links(name, text, set())
+                        self.assertIn("gallery.html#ferry82", slim)
+                        self.assertNotIn("](../observation/", slim)
 
     def test_archive_requires_every_local_guide_reference(self):
         for with_frame in [False, True]:

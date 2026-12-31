@@ -97,6 +97,11 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            for (id,name) in [("ferry82","墨境 · 渡萤"),("mote82","一萤"),("glow82","借光")] {
+                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
+                            }
+                        });
+                        ui.horizontal_wrapped(|ui|{
                             for (id,name) in [("lamp81","墨境 · 枫灯"),("wick81","一盏"),("pool81","灯下")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
@@ -127,6 +132,8 @@ impl Flow {
                             }
                             ui.menu_button("更多习作…",|ui|{
                                 for (group,ids) in [
+                                    ("光色联动",&["ferry82","mote82","glow82","warm82","touch82"][..]),
+                                    ("枫灯对照",&["den82_a","den82_b","den82_c"]),
                                     ("动态光色",&["lamp81","wick81","pool81","hues81","gaze81"][..]),
                                     ("染秋对照",&["qiu81_a","qiu81_b","qiu81_c"]),
                                     ("共享外观",&["maple80","red80","link80","vein80","relay80"][..]),
@@ -1353,6 +1360,7 @@ impl Flow {
                 );
             }
             self.priority_ui(ui);
+            self.scene_lights(ui);
         }
         if self.step == Step::Time {
             section(ui, "整个场景");

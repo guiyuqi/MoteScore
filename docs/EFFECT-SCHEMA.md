@@ -5,6 +5,19 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.82 出图阶段的统一光色
+
+`color_score.lighting.unified` 默认关闭。开启后，光区在生成采样之后作用于所有可调色输出。`layers` 和 `protect` 里的引用改为发射器 ID。`watches` 与 `follow` 仍然要求书写笔触。光区 `link` 与 `follow` 不能同时绑定来源。
+
+| 联动字段 | 含义 |
+|---|---|
+| `source` | 来源 ID，空串表示固定光区 |
+| `part`、`receive` | 来源和受光部位，支持 `any`、`material`、`released`、`body`、`trail`、`event`、`surface` |
+| `delay`、`tail` | 取样延迟和空拍余韵，均为 0 到 160 刻的整数 |
+| `mix`、`gain` | 借色比例、接收强度 |
+
+场景也可保存同名 `color_score`。使用效果和场景两份 schema 时，请将 `effect-v1.schema.json` 按其 `$id` 注册。场景必须使用统一光区。引用的单位是 Pattern，不能绑定有条件触发器的来源，不能将笔触弧长、角色或来源部位筛选应用到主轨。主轨里的 `receive` 仍能筛选实际受光部位。每次重复片段都按照主轨时刻求值。
+
 ## 0.81 书写光区与焦点
 
 `color_score.lighting` 是可选的作品属性。下面这段可放到带有 `wood` 笔触、时长超过 60 刻的色彩编排里。沿枝移动时，中心相对当前笔触一半弧长处偏移。两帧使用一样的半径，重点观察空间移动时笔尾的颜色。
@@ -36,6 +49,8 @@
 - 光区在全作调色之后生效，最后处理焦点。启用层的工作量按每层 1 份、沿线按路径点数计，合计乘发射点数上限为 64,000,000。超出时拒绝这次计算，保留原稿。仅光色变更的对照应保持发射点、顺序、坐标和粒径一致，以原版命令格式化后的 RGB 核对改色数量。
 
 [光区操作](LIGHT.md) · [随枝映光完整样例](../examples/qiu81_c.mcfx.json) · [字段约束](../schema/effect-v1.schema.json)
+
+`color_score.lighting.watches` 可选，至多八处[保护区](INSPECTION.md)。例如 `{"layer":"leaf","arc":[0.36,0.64],"start":5,"pin":11,"end":19,"tolerance":0.01}` 检查这笔从 36% 至 64% 弧长的部分，时间含第 5 刻至第 18 刻，额外指定第 11 刻。`pin` 至少为 1，`tolerance` 为 0–0.2。标记只影响诊断和候选推荐。
 
 ## 0.64 事件片段
 

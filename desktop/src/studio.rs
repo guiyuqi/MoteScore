@@ -79,6 +79,11 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "ferry82" => Some(210),
+        "mote82" => Some(126),
+        "glow82" | "warm82" => Some(102),
+        "touch82" => Some(135),
+        "den82_a" | "den82_b" | "den82_c" => Some(167),
         "lamp81" | "wick81" => Some(142),
         "pool81" => Some(85),
         "hues81" | "gaze81" => Some(132),

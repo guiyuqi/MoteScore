@@ -52,18 +52,19 @@ fn different(a: f64, b: f64) -> bool {
 }
 /// Return changes to emitted (scale, RGB) at command precision for sites of the same kind.
 pub fn appearance_change(a: &Site, b: &Site) -> (bool, bool) {
-    use crate::particle::Kind;
+    use crate::particle::Params;
     let (a, b) = (a.dust, b.dust);
-    let sized = matches!(a.kind, Kind::Dust | Kind::Transition);
-    let colored = sized || matches!(a.kind, Kind::Entity | Kind::Flash);
+    if a.kind != b.kind {
+        return (false, false);
+    }
+    let changed = |x: [f64; 3], y| x.into_iter().zip(y).any(|(u, v)| different(u, v));
+    let end_changed = match (a.params, b.params) {
+        (Params::Transition(x), Params::Transition(y)) => changed(x, y),
+        _ => false,
+    };
     (
-        sized && a.kind == b.kind && different(a.scale, b.scale),
-        colored
-            && a.kind == b.kind
-            && a.color
-                .into_iter()
-                .zip(b.color)
-                .any(|(x, y)| different(x, y)),
+        a.kind.dust() && different(a.scale, b.scale),
+        a.kind.tint() && (changed(a.color, b.color) || end_changed),
     )
 }
 fn particle(s: &Site) -> String {

@@ -334,6 +334,28 @@ impl Effect {
             .ok()
             .map(|i| row[i].arc)
     }
+    /// Shared by the finish pass and local inspection on an unfinished work.
+    pub(in crate::effect) fn site_arc(
+        &self,
+        t: u32,
+        output: usize,
+        e: &crate::effect::EmitterIR,
+        index: u32,
+    ) -> Option<f64> {
+        let pen = e.geometry.stroke.as_ref()?;
+        let i = (index & !PROTECTED_INDEX) as usize % pen.ids.len();
+        let changes = self.temporal.rows.get(t as usize);
+        Some(
+            changes
+                .and_then(|c| {
+                    c.binary_search_by_key(&output, |x| x.output)
+                        .ok()
+                        .map(|j| c[j].arc)
+                })
+                .or_else(|| e.repairs.as_ref().and_then(|p| p.get(&(t, i))).copied())
+                .unwrap_or_else(|| pen.arc(t, i)),
+        )
+    }
     pub fn finish_stats(&self) -> Option<FinishStats> {
         let p = self.finish_pass.as_ref()?;
         Some(FinishStats {
@@ -353,7 +375,10 @@ impl Effect {
     ) -> Result<()> {
         let blank = Refine::default();
         let score = &self.color_score;
-        let lights = score.lighting.as_deref().filter(|l| l.active());
+        let lights = score
+            .lighting
+            .as_deref()
+            .filter(|l| l.active() && !l.unified);
         if let Some(l) = lights {
             ensure!(
                 l.work().saturating_mul(self.counts.total as u64) <= 64_000_000,
@@ -407,7 +432,6 @@ impl Effect {
         };
         for t in 0..self.duration {
             let (mut sites, slots) = self.material_frame_for_finish(t)?;
-            let changes = self.temporal.rows.get(t as usize);
             let lighting = lights.map(|l| l.frame(self, t)).transpose()?;
             let offset = self.offset(t);
             let mut edits = Vec::new();
@@ -424,14 +448,9 @@ impl Effect {
                     continue;
                 }
                 let i = (site.index & !PROTECTED_INDEX) as usize % pen.ids.len();
-                let arc = changes
-                    .and_then(|c| {
-                        c.binary_search_by_key(&output, |x| x.output)
-                            .ok()
-                            .map(|j| c[j].arc)
-                    })
-                    .or_else(|| e.repairs.as_ref().and_then(|p| p.get(&(t, i))).copied())
-                    .unwrap_or_else(|| pen.arc(t, i));
+                let arc = self
+                    .site_arc(t, output, e, site.index)
+                    .context("无效笔触材料坐标")?;
                 let key = r.at(t);
                 let local = r.local_at(t, arc, pen.closed);
                 let cue = lighting.as_ref().and_then(|_| {

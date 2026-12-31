@@ -86,6 +86,7 @@ pub(super) struct Render {
     following: bool,
     original: Option<(mcfx::effect::Effect, Simulation)>,
     grade_pair: bool,
+    heat: bool,
     textures: Materials,
 }
 #[cfg(test)]
@@ -202,6 +203,7 @@ impl Studio {
             chase: Chase::for_editor(self),
             original: None,
             grade_pair: false,
+            heat: false,
             span: self.effect.preview_duration(),
             millis: 50,
             textures: Materials::new(ctx),
@@ -274,6 +276,7 @@ impl Studio {
         let mut exit = false;
         let mut to_rules = false;
         let mut to_brush = false;
+        let mut heat_target = None;
         let span = if render.vision.open && render.original.is_none() {
             self.effect
                 .vision_report()
@@ -356,7 +359,14 @@ impl Studio {
                         }
                         if render.grade_pair && super::assembly::button(ui, "结束调色对照") {
                             render.grade_pair = false;
+                            render.heat = false;
                             render.original = None;
+                        }
+                        if render.grade_pair {
+                            super::assembly::hit(
+                                ui.toggle_value(&mut render.heat, "差异热图"),
+                                "差异热图",
+                            );
                         }
                         if !render.review.open && ui.button("复位视角").clicked() {
                             self.reset_camera();
@@ -652,7 +662,7 @@ impl Studio {
                         (
                             left,
                             &*raw,
-                            sim,
+                            &mut *sim,
                             if render.grade_pair {
                                 "调色前"
                             } else {
@@ -712,6 +722,45 @@ impl Studio {
                                 egui::FontId::proportional(15.),
                                 text_tint,
                             );
+                        }
+                    }
+                    if render.grade_pair && render.heat {
+                        let mut camera = self.camera;
+                        camera.zoom *= 0.88;
+                        let point = response.hover_pos().filter(|x| right.contains(*x));
+                        if let Some((key, age)) = sim.difference(
+                            &render.simulation,
+                            &painter,
+                            right,
+                            camera,
+                            render.filter,
+                            point,
+                        ) && let Some(row) = self.doc["emitters"].as_array().and_then(|v| {
+                            v.iter().position(|e| {
+                                e["id"]
+                                    .as_str()
+                                    .is_some_and(|id| super::particles::delta::key(id) == key)
+                            })
+                        }) {
+                            let birth = if looping {
+                                (self.tick + duration - (age as u32 % duration)) % duration
+                            } else {
+                                self.tick.saturating_sub(age as u32)
+                            };
+                            painter.text(
+                                right.center_top() + egui::vec2(0., 52.),
+                                egui::Align2::CENTER_TOP,
+                                format!(
+                                    "{}   ·   发射 t{birth}",
+                                    self.doc["emitters"][row]["id"].as_str().unwrap_or_default()
+                                ),
+                                egui::FontId::proportional(15.),
+                                text_tint,
+                            );
+                            if response.clicked() {
+                                heat_target = Some((row, birth));
+                                exit = true;
+                            }
                         }
                     }
                     if !render.textures.error.is_empty() {
@@ -792,7 +841,19 @@ impl Studio {
             self.elapsed = render.edit_elapsed;
             self.camera = render.edit_camera;
             self.running = false;
-            if to_brush {
+            if let Some((row, birth)) = heat_target {
+                self.selected = row;
+                if self.doc["color_score"]["lighting"]["unified"] == true
+                    || self.doc["emitters"][row]["source"]["kind"] == "ink_stroke"
+                {
+                    self.open_pen();
+                    self.pen.lights(&self.doc);
+                } else {
+                    self.focus_node(super::Node::Layer(row));
+                }
+                self.jump(birth.min(duration - 1));
+                self.message = format!("已定位差异图层与发射刻 t{birth} · 结合调色轨检查附近的键");
+            } else if to_brush {
                 self.return_to_brush();
             } else if to_rules {
                 self.return_to_vision();

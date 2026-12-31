@@ -1733,3 +1733,130 @@ fn lamp81_independent_tracks_and_solo_undo() -> Result<()> {
     assert_eq!(r.app.snapshot, before);
     Ok(())
 }
+
+#[test]
+fn ferry82_point_sources_pick_drag_and_reopen_without_strokes() -> Result<()> {
+    let point = |id: &str, x: f64, rgb: [f64; 3]| {
+        json!({
+            "id":id, "source":{"type":"points","points":[{"position":[x,2.,0.]}]},
+            "schedule":{"type":"repeating","start_tick":0,"end_tick":23,"interval_ticks":1},
+            "output":{"particle":"minecraft:dust","config":{"color":{"const":rgb},"scale":{"const":0.6}}}
+        })
+    };
+    let doc = json!({"format":"mc-particle-effect","schema_version":1,"minecraft_version":"1.21.8",
+        "id":"link_ui", "timeline":{"duration_ticks":24,"loop":false},
+        "emitters":[point("water",-0.4,[0.05,0.24,0.48]),point("spark",0.4,[1.,0.35,0.02])]
+    });
+    let mut r = motion41_session(&serde_json::to_vec(&doc)?)?;
+    let start = r.app.snapshot.clone();
+    r.click("形状");
+    r.click("统一光色");
+    r.draw(vec![]);
+    assert!(r.app.pen_open());
+    assert_eq!(r.app.snapshot, start);
+    r.click("新建光区");
+    r.click("只照选中层");
+    let fixed = r.app.snapshot.clone();
+    r.click("视口拾取");
+    key(&mut r, Key::Escape, Modifiers::default());
+    assert_eq!(r.app.snapshot, fixed);
+    r.click("视口拾取");
+    r.draw(vec![]);
+    let a = r
+        .app
+        .camera
+        .project(r.app.editor.rect.unwrap(), [0.4, 2., 0.])
+        .0;
+    r.time += 0.65;
+    drag(&mut r, &[a], Modifiers::default());
+    let l = &r.app.doc["color_score"]["lighting"]["layers"][0];
+    assert_eq!(l["link"]["source"], "spark", "{}", r.app.message);
+    assert_eq!(l["link"]["part"], "material");
+    assert_eq!(l["layers"], json!(["water"]));
+    assert_eq!(r.app.doc["emitters"], doc["emitters"]);
+    let d = mcfx::effect::Effect::parse(&start)?.sampling_delta(&r.app.effect)?;
+    assert!(d.identical && d.output_resized == 0 && d.output_recolored > 0);
+    let linked = r.app.snapshot.clone();
+    let b = a + egui::vec2(32., -16.);
+    r.time += 0.65;
+    motion41_drag(&mut r, a, b, true);
+    assert_eq!(r.app.snapshot, linked);
+    motion41_drag(&mut r, a, b, false);
+    let moved = r.app.snapshot.clone();
+    assert_ne!(moved, linked);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, linked);
+    key(&mut r, Key::Y, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, moved);
+    r.click("取消联动");
+    assert!(r.app.doc["color_score"]["lighting"]["layers"][0]["link"].is_null());
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, moved);
+    let mut reopened = motion41_session(&moved)?;
+    assert!(reopened.app.pen_open());
+    reopened.app.start_render(&reopened.ctx);
+    reopened.app.running = false;
+    reopened.click("背景与调色");
+    reopened.click("只对照动态光色");
+    assert!(reopened.app.render.as_ref().unwrap().grade_state().0);
+    reopened.click("差异热图");
+    key(&mut reopened, Key::Escape, Modifiers::default());
+    assert!(reopened.app.render.is_none());
+    assert_eq!(reopened.app.snapshot, moved);
+    Ok(())
+}
+
+#[test]
+fn ferry82_unification_is_explicit_and_undoable_for_old_projects() -> Result<()> {
+    let mut r = color_session("lamp81")?;
+    let start = r.app.snapshot.clone();
+    r.click("色彩光色");
+    r.click("光色联动");
+    assert_eq!(r.app.snapshot, start);
+    r.click("启用统一光色");
+    assert_eq!(r.app.doc["color_score"]["lighting"]["unified"], true);
+    let enabled = r.app.snapshot.clone();
+    r.click("跟随选中层");
+    let id = &r.app.doc["emitters"][r.app.selected]["id"];
+    let l = r.app.doc["color_score"]["lighting"]["layers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| &l["link"]["source"] == id)
+        .expect("source linked to selected stroke");
+    assert!(l["follow"].is_null());
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, enabled);
+    key(&mut r, Key::Z, Modifiers::COMMAND);
+    assert_eq!(r.app.snapshot, start);
+    Ok(())
+}
+
+#[test]
+fn ferry82_mixed_layers_keep_narrow_watches_and_unrelated_drivers() -> Result<()> {
+    let mut doc: Value = serde_json::from_slice(flow::builtin_bytes("glow82")?)?;
+    doc["color_score"]["lighting"]["watches"] = json!([{
+        "layer":"start", "arc":[0.49,0.49005], "start":0, "pin":2, "end":8, "tolerance":0.01
+    }]);
+    let mut r = motion41_session(&serde_json::to_vec(&doc)?)?;
+    r.click("光色保护区");
+    r.draw(vec![]);
+    assert_eq!(r.app.doc, doc);
+    assert!(!r.app.dirty());
+    // Pruning must retain a live non-stroke driver. Once either endpoint
+    // disappears, a targeted light must not become a global adjustment.
+    crate::studio::focus::prune_layers(&mut r.app.doc);
+    assert_eq!(r.app.doc, doc);
+    for removed in [0, 1] {
+        let mut d = doc.clone();
+        d["emitters"].as_array_mut().unwrap().remove(removed);
+        crate::studio::focus::prune_layers(&mut d);
+        assert!(
+            d["color_score"]["lighting"]["layers"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+    }
+    Ok(())
+}

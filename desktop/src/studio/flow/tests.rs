@@ -824,11 +824,28 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
     let mut ids = std::collections::HashSet::new();
     for &(id, title, bytes) in BUILTINS {
         assert!(ids.insert(id), "duplicate built-in {id}");
+        if super::super::mirror_preview(id).is_some() {
+            assert!(
+                (1..=7).contains(&id.len())
+                    && id
+                        .bytes()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_'),
+                "built-in {id} must fit the Studio name field and fx namespace"
+            );
+        }
         let doc: serde_json::Value = serde_json::from_slice(bytes).unwrap();
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "lamp81"
+            "ferry82"
+                | "mote82"
+                | "glow82"
+                | "warm82"
+                | "touch82"
+                | "den82_a"
+                | "den82_b"
+                | "den82_c"
+                | "lamp81"
                 | "wick81"
                 | "pool81"
                 | "hues81"

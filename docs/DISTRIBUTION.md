@@ -4,11 +4,11 @@
 
 | 发行物 | 内容 | 适合谁 |
 | --- | --- | --- |
-| `MCFX-Studio-0.81.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
-| `MCFX-Gallery-lamp81.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
-| `MCFX-Studio-0.81.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
+| `MCFX-Studio-0.82.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
+| `MCFX-Gallery-ferry82.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
+| `MCFX-Studio-0.82.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
 
-「枫灯」画廊包含原版和光影两段短片、924 张原版定格、192 张同刻光影和独立的 144 张自动调色复测图。在画廊顶部点「MCP 试色」，可切换原稿和复拍，拖动分界线对照候选。双击画面看局部，或点「同步放大 2×」一起放大左右两侧。便携包里的 `docs/grading-0810.json`、`docs/playback-0810.json` 和 `docs/playback-0801.json` 可单独阅读。
+「渡萤」画廊有原版和光影两段短片、924 张原版定格和 192 张同刻光影。打开 `grade/index.html` 可切换「枫灯 · 映夜」的原稿、候选和重拍原稿。打开 `previous/index.html` 可查看「染秋」第二轮复测。两个页面各有 144 张图。便携包中的 `docs/playback-0820.json`、`docs/grading-0820.json` 和 `docs/grading-0811.json` 保留测量值和告警。
 
 ## 查看画廊
 
@@ -16,6 +16,7 @@
 
 | 画廊 ID | 作品 |
 | --- | --- |
+| `ferry82` | 渡萤、一萤、借光、余温、点水和枫灯三版 |
 | `lamp81` | 枫灯、一盏、灯下、冷暖、移目和染秋三版 |
 | `autumn80` | 染秋、初红、三个色彩练习和霜菊三版 |
 | `frost79` | 霜菊、一瓣、三个外观练习和芦雪三版 |
@@ -32,15 +33,15 @@
 
 1. 将需要的画廊 ZIP 放到 `gallery.html` 旁，保留原文件名。打开这个目录下的 PowerShell。
 2. 查看画廊卡片。已内置校验值时，直接运行下面的命令。若卡片要求提供校验值，请从可信的发布记录获取完整的 64 位 SHA-256，用 `-Sha256` 参数传入。若下载地址由可信发布方提供，可再加 `-Source` 参数，传入 HTTPS 链接或本地文件路径。
-3. 成功后打开 `gallery/lamp81/index.html`。看另一组时把命令中的 `lamp81` 换成对应 ID。
+3. 成功后打开 `gallery/ferry82/index.html`。看另一组时把命令中的 `ferry82` 换成对应 ID。
 
 ```powershell
-.\Install-Gallery.ps1 lamp81
+.\Install-Gallery.ps1 ferry82
 ```
 
 脚本校验 ZIP 后在新目录安装。校验不一致、文件损坏或同名画廊已存在时会停止。安装完成后可将单独下载的 ZIP 移至其他磁盘。安装下一版 Studio 时，同一画廊可以直接复用，无需重复下载。旧安装请先保留，确认新文件无误后再自行整理。
 
-若 Windows 限制脚本运行，可以用 `Get-FileHash .\MCFX-Gallery-lamp81.zip -Algorithm SHA256` 与可信值逐字核对。确认一致后，用系统解压到一个空目录，直接打开其中的 `index.html`。无需修改执行策略。若希望画廊首页也能找到它，使用 `gallery/lamp81` 这一目录。
+若 Windows 限制脚本运行，可以用 `Get-FileHash .\MCFX-Gallery-ferry82.zip -Algorithm SHA256` 与可信值逐字核对。确认一致后，用系统解压到一个空目录，直接打开其中的 `index.html`。无需修改执行策略。若希望画廊首页也能找到它，使用 `gallery/ferry82` 这一目录。
 
 ## 从工作区构建
 
@@ -48,8 +49,8 @@
 
 ```sh
 python3 ../mc.py engine gallery list
-python3 ../mc.py engine gallery build lamp81
-python3 ../mc.py engine gallery verify lamp81
+python3 ../mc.py engine gallery build ferry82
+python3 ../mc.py engine gallery verify ferry82
 
 python3 ../mc.py engine examples
 python3 ../mc.py engine windows "$WINDOWS_RUST_LIB"

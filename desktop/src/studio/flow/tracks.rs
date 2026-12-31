@@ -123,6 +123,7 @@ impl Flow {
         }
         let name = self.name(i).to_owned();
         self.doc.clips.remove(i);
+        self.doc.retain_light_targets();
         self.listen.remap(|k| k.remap(i));
         self.lab.cue = None;
         self.selected = i.min(self.doc.clips.len().saturating_sub(1));

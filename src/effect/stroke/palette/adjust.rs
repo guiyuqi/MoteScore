@@ -111,7 +111,7 @@ impl GradePatch {
         let stack = score.lighting.as_ref().unwrap();
         let mut ids = vec![];
         for row in doc["emitters"].as_array().context("缺少笔触")? {
-            if row["source"]["kind"] != "ink_stroke" {
+            if !stack.unified && row["source"]["kind"] != "ink_stroke" {
                 continue;
             }
             let key = row["id"].as_str().context("缺少笔触 ID")?;
@@ -138,6 +138,90 @@ impl GradePatch {
         patch.apply(&mut next)?;
         Ok(next)
     }
+    /// A second trial starts from the saved grade again. Fade the proposed
+    /// adjustment down *before* a weak exposure to account for lingering dust.
+    /// Keep the original curve's knot times and stops; refuse crowded tracks.
+    pub fn guard_light(
+        doc: &Value,
+        id: &str,
+        delta: Tone,
+        ticks: &[u32],
+        floor: f64,
+        lead: u32,
+    ) -> Result<Value> {
+        let duration = doc["timeline"]["duration_ticks"]
+            .as_u64()
+            .context("缺少时长")? as u32;
+        ensure!(
+            (1..=12).contains(&ticks.len())
+                && ticks.windows(2).all(|w| w[0] < w[1])
+                && ticks.iter().all(|&t| t > 0 && t < duration)
+                && (0.0..=1.).contains(&floor)
+                && (1..=40).contains(&lead),
+            "复测校正区间无效"
+        );
+        let old = Self::light(&Score::read(doc)?, id)?.grade.clone();
+        let mut shifted = old.clone();
+        shifted.balance(delta)?;
+        let mut knots: BTreeSet<u32> = old.keys.iter().map(|k| k.tick).collect();
+        // Preserve the discontinuity between base and first animated key.
+        if let Some(k) = old.keys.first()
+            && k.tick > 0
+        {
+            knots.insert(k.tick - 1);
+        }
+        for &t in ticks {
+            let left = t.saturating_sub(lead);
+            for i in [
+                left.saturating_sub(7),
+                left,
+                t,
+                (t + 3).min(duration - 1),
+                (t + 10).min(duration - 1),
+            ] {
+                knots.insert(i);
+            }
+        }
+        // An incoming attack can intersect a previous release. Add the
+        // discrete local maxima of the shared envelope in that case.
+        let amount = |t: u32| {
+            ticks
+                .iter()
+                .map(|&point| {
+                    let left = point.saturating_sub(lead);
+                    let d = left
+                        .saturating_sub(t)
+                        .max(t.saturating_sub(point + 3))
+                        .min(7);
+                    floor + (1. - floor) * super::ease(f64::from(d) / 7.)
+                })
+                .fold(1., f64::min)
+        };
+        for t in 1..duration - 1 {
+            if amount(t) > amount(t - 1) && amount(t) >= amount(t + 1) {
+                knots.insert(t);
+            }
+        }
+        ensure!(knots.len() <= 128, "光调轨已满，请减少复测时刻");
+        let mut g = shifted.clone();
+        for tick in knots {
+            let a = old.at(tick);
+            let b = shifted.at(tick);
+            let tone = a.blend(b, amount(tick));
+            let smooth = old
+                .keys
+                .iter()
+                .find(|k| k.tick == tick)
+                .is_none_or(|k| k.smooth);
+            g.put_key(super::ToneKey { tick, tone, smooth });
+        }
+        let mut patch = Self::default();
+        patch.lights.insert(id.to_owned(), g);
+        let mut next = doc.clone();
+        patch.apply(&mut next)?;
+        Ok(next)
+    }
+
     /// Include *every* layer referencing the grade. The caller refuses an
     /// unmeasurable group instead of rating only a convenient subset.
     pub fn layers(doc: &Value, style: Option<&str>) -> Result<Vec<String>> {

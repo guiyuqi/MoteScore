@@ -2,6 +2,7 @@
 //! estimates on matte backdrops; a second matte is never labelled a shader.
 use super::*;
 use mcfx::effect::cadence::screen::{LightAudit, LightFrame, LightWindow};
+use mcfx::effect::stroke::palette::light::Watch;
 
 #[derive(Deserialize, Clone, Copy, Debug)]
 #[serde(rename_all = "snake_case")]
@@ -17,6 +18,7 @@ pub(super) struct Guard {
     span: u32,
     tolerance: f64,
     reference: Vec<LightAudit>,
+    protected: Vec<(Watch, LightAudit)>,
 }
 pub(super) struct Review {
     pub cost: f64,
@@ -94,11 +96,25 @@ impl Guard {
             });
         }
         let cameras = refine_cameras();
-        let reference = backgrounds
+        let reference: Vec<LightAudit> = backgrounds
             .into_iter()
             .map(|b| fx.light_audit(ids, &cameras, b, span as u32))
             .collect::<Result<_>>()?;
+        let mut protected = Vec::new();
+        for watch in fx.light_watches() {
+            for r in &reference {
+                let check = fx.local_light_audit(
+                    std::slice::from_ref(&watch.layer),
+                    &cameras,
+                    r.background,
+                    span as u32,
+                    Some(watch),
+                )?;
+                protected.push((watch.clone(), check));
+            }
+        }
         Ok(Some(Self {
+            protected,
             goal,
             span: span as u32,
             tolerance,
@@ -139,7 +155,48 @@ impl Guard {
             .iter()
             .map(|r| fx.light_audit(ids, &cameras, r.background, self.span))
             .collect::<Result<Vec<_>>>()?;
-        self.compare(&current)
+        let mut result = self.compare(&current)?;
+        let mut watches = Vec::new();
+        for (watch, reference) in &self.protected {
+            let candidate = fx.local_light_audit(
+                &reference.targets,
+                &cameras,
+                reference.background,
+                self.span,
+                Some(watch),
+            )?;
+            for (a, b) in reference.views.iter().zip(candidate.views.iter()) {
+                ensure!(
+                    a.camera == b.camera
+                        && a.frames
+                            .iter()
+                            .map(|x| x.tick)
+                            .eq(b.frames.iter().map(|x| x.tick)),
+                    "watch coverage changed"
+                );
+                let mut worst = None;
+                let mut measured = 0;
+                let mut pinned = false;
+                for (p, q) in a.frames.iter().zip(&b.frames) {
+                    if let Some(loss) = p.loss(q) {
+                        measured += 1;
+                        pinned |= p.tick == watch.pin;
+                        if worst.is_none_or(|(_, v)| loss > v) {
+                            worst = Some((p.tick, loss));
+                        }
+                    }
+                }
+                let veto = !pinned || worst.is_some_and(|(_, v)| v > watch.tolerance + 1e-8);
+                if veto {
+                    result.safe = false;
+                }
+                watches.push(json!({"watch":watch,"view":lens(&a.camera),"background":reference.background,
+                   "measured":measured,"pin_measured":pinned,"veto":veto,"worst":worst.map(|(tick,loss)|json!({"tick":tick,"loss":loss}))}));
+            }
+        }
+        result.details["safe"] = json!(result.safe);
+        result.details["protected"] = json!(watches);
+        Ok(result)
     }
     fn compare(&self, current: &[LightAudit]) -> Result<Review> {
         ensure!(
@@ -148,6 +205,7 @@ impl Guard {
         );
         let mut hits = vec![];
         let mut missing = vec![];
+        let mut signals = vec![];
         let mut total = 0;
         let mut worst = 0.0_f64;
         for (old, new) in self.reference.iter().zip(current) {
@@ -172,6 +230,32 @@ impl Guard {
                 if a.frames.is_empty() {
                     missing.push(key);
                     continue;
+                }
+                if key != "far" {
+                    let rows = a
+                        .frames
+                        .iter()
+                        .zip(&b.frames)
+                        .filter(|(u, v)| u.measured() && v.measured());
+                    // Independent channels: changes can be strongest where the
+                    // source is already bright. Keep weak edges and crossovers.
+                    for (why, score) in [
+                        (
+                            "low_contrast",
+                            (|u: &LightFrame, _: &LightFrame| 1. - u.contrast)
+                                as fn(&LightFrame, &LightFrame) -> f64,
+                        ),
+                        ("loss", |u, v| u.loss(v).unwrap_or_default()),
+                        ("overlap", |u, v| u.hidden.max(v.hidden)),
+                        ("jump", |u, v| u.jump.max(v.jump)),
+                    ] {
+                        if let Some((u, v)) = rows
+                            .clone()
+                            .max_by(|(a, b), (c, d)| score(a, b).total_cmp(&score(c, d)))
+                        {
+                            signals.push(json!({"tick":u.tick,"view":key,"layer":u.layer,"kind":why,"value":score(u,v),"background":old.background}));
+                        }
+                    }
                 }
                 let mut start = 0;
                 for (x, y) in a.windows.iter().zip(&b.windows) {
@@ -231,7 +315,7 @@ impl Guard {
             .map(Hit::json)
             .collect();
         let safe = missing.is_empty() && veto == 0 && total > 0;
-        let details = json!({"windows":total,"vetoes":veto,"safe":safe,"missing":missing,"worst_window_increase":worst,
+        let details = json!({"signals":signals,"windows":total,"vetoes":veto,"safe":safe,"missing":missing,"worst_window_increase":worst,
             "risk_windows":hits.iter().take(6).map(Hit::json).collect::<Vec<_>>(),"retest":checks,
             "rule":"Reject any window above tolerance in cost or contrast loss, twice tolerance in weak/glare or three times tolerance in single-frame risk. Reject unmeasured views."});
         Ok(Review {
@@ -252,6 +336,7 @@ mod tests {
             .into_iter()
             .enumerate()
             .map(|(n, risk)| LightFrame {
+                support: 1.,
                 tick: n as u32 + 8,
                 risk,
                 layer: "wood".into(),
@@ -294,6 +379,7 @@ mod tests {
             goal: Goal::Vanilla,
             span: 5,
             tolerance: 0.01,
+            protected: vec![],
             reference: vec![audit([0.6, 0.1])],
         };
         let veto = guard.compare(&[audit([0.1, 0.2])])?;
@@ -320,6 +406,7 @@ mod tests {
             goal: Goal::Balanced,
             span: 5,
             tolerance: 0.01,
+            protected: vec![],
             reference: vec![a.clone()],
         };
         let result = guard.compare(&[a.clone()])?;

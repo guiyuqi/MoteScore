@@ -68,10 +68,10 @@ const INTENTS: [(&str, &str); 4] = [
 impl GradeRequest {
     fn target(&self, app: &Studio) -> Result<(Vec<String>, Option<String>)> {
         let layer = &app.doc["emitters"][app.selected];
-        let id = layer["id"].as_str().context("请先选择一笔")?;
+        let id = layer["id"].as_str().context("请先选择图层")?;
         ensure!(
-            layer["source"]["kind"] == "ink_stroke" && layer["enabled"] != false,
-            "请选择显示中的书写笔触"
+            self.scope == 3 || layer["source"]["kind"] == "ink_stroke" && layer["enabled"] != false,
+            "请改用光区范围，或选择显示中的书写笔触"
         );
         if self.scope == 0 {
             return Ok((vec![id.to_owned()], None));
@@ -83,7 +83,7 @@ impl GradeRequest {
             let ids = GradePatch::light_layers(&app.doc, light)?;
             ensure!(
                 ids.len() <= mcfx::exchange::LAYERS,
-                "光区超过 16 笔，请缩小范围"
+                "光区超过 16 层，请缩小范围"
             );
             return Ok((ids, Some(light.into())));
         }
@@ -106,8 +106,15 @@ impl GradeRequest {
         Ok((ids, style))
     }
     fn controls(&mut self, app: &Studio, ui: &mut Ui) -> bool {
+        let stroke = app.doc["emitters"][app.selected]["source"]["kind"] == "ink_stroke";
+        if !stroke {
+            self.scope = 3;
+        }
         ui.horizontal_wrapped(|ui| {
             for (i, (title, _)) in SCOPES.iter().enumerate() {
+                if !stroke && i != 3 {
+                    continue;
+                }
                 hit(
                     ui.selectable_value(&mut self.scope, i, *title),
                     &format!("委托范围{title}"),
@@ -181,7 +188,7 @@ impl GradeRequest {
         }
         match self.target(app) {
             Ok((ids, _)) => {
-                ui.small(format!("试算 {} 笔 · 保留位置和粒径", ids.len()))
+                ui.small(format!("试算 {} 层 · 保留位置和粒径", ids.len()))
                     .on_hover_text(ids.join("、"));
                 ui.small("含完整作品和预算。仅复制到剪贴板，交给已连接 MCP 的 Agent。");
                 button(ui, "复制自动调色请求")
@@ -197,6 +204,7 @@ impl GradeRequest {
 struct Ticket {
     draft: Draft,
     grading: Option<GradeTarget>,
+    background: Backdrop,
     project: Option<PathBuf>,
     id: String,
 }
@@ -244,6 +252,7 @@ impl Exchange {
         let ticket = Ticket {
             draft,
             grading: None,
+            background: Backdrop::Ink,
             project: app.workspace.project.as_ref().map(|p| p.root.clone()),
             id: app.workspace.id.clone(),
         };
@@ -265,6 +274,7 @@ impl Exchange {
     fn copy_grade(&mut self, app: &Studio) -> Result<String> {
         let (ids, style) = self.request.target(app)?;
         let mut ticket = Self::prepare(app)?;
+        ticket.background = self.request.background;
         ticket.grading = Some(match &style {
             Some(id) if self.request.scope == 3 => GradeTarget::Light(id.clone()),
             Some(id) => GradeTarget::Shared(id.clone()),
@@ -425,6 +435,7 @@ impl Exchange {
             ui.colored_label(GOLD, "当前作品或预算已变化，请重新复制草稿。");
             return Ok(());
         }
+        let background = ticket.background;
         let paste = egui::ScrollArea::vertical()
             .id_salt("agent_patch")
             .max_height(60.)
@@ -468,7 +479,7 @@ impl Exchange {
             );
             ui.small(format!("第 {} 刻 · 变更层的新发射点", app.tick))
                 .on_hover_text("与主视口共用相机和播放头，不含历史余辉。拖动时间轴可逐刻检查。");
-            view.draw(app, ui)?;
+            view.draw(app, ui, background)?;
             if let Some(r) = view.effect.cadence_report() {
                 if !r.warning.is_empty() {
                     ui.colored_label(GOLD, &r.warning);
@@ -532,12 +543,13 @@ impl Exchange {
                         let (a, b) = (&a["source"]["settings"], &b["source"]["settings"]);
                         ["drives", "flex", "bind"].iter().any(|&k| a[k] != b[k])
                     });
-            let appearance = view.candidate.document["emitters"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .enumerate()
-                .any(|(i, l)| l["refine"] != app.doc["emitters"][i]["refine"]);
+            let appearance = view.candidate.document["color_score"] != app.doc["color_score"]
+                || view.candidate.document["emitters"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .enumerate()
+                    .any(|(i, l)| l["refine"] != app.doc["emitters"][i]["refine"]);
             if button(
                 ui,
                 if appearance && !motion {
@@ -565,7 +577,7 @@ impl Preview {
                 v.to_string()
             }
         };
-        ui.small(format!("影响笔触　{}", self.candidate.emitters.join("、")));
+        ui.small(format!("影响图层　{}", self.candidate.emitters.join("、")));
         let a = &app.doc["color_score"];
         let b = &self.candidate.document["color_score"];
         let grade = |ui: &mut Ui, title: &str, old: &Value, new: &Value| {
@@ -712,7 +724,11 @@ impl Preview {
         }
     }
 
-    fn draw(&self, app: &Studio, ui: &mut Ui) -> Result<()> {
+    fn draw(&self, app: &Studio, ui: &mut Ui, background: Backdrop) -> Result<()> {
+        let rgb = |c: [f64; 3]| {
+            let [r, g, b] = c.map(|v| (255. * v.clamp(0., 1.)).round() as u8);
+            egui::Color32::from_rgb(r, g, b)
+        };
         let camera: Camera = app.camera;
         let (area, _) =
             ui.allocate_exact_size(egui::vec2(ui.available_width(), 94.), egui::Sense::hover());
@@ -723,7 +739,7 @@ impl Preview {
         ] {
             let rect = egui::Rect::from_x_y_ranges(x0..=x1, area.y_range());
             let p = ui.painter_at(rect);
-            p.rect_filled(rect, 3., egui::Color32::from_rgb(11, 19, 31));
+            p.rect_filled(rect, 3., rgb(background.rgb()));
             let frame = effect.frame(app.tick)?;
             let sites = frame
                 .iter()
@@ -734,7 +750,12 @@ impl Preview {
             for site in sites.take(1024) {
                 let (pos, _) = camera.project(plot, site.position.map(|v| v as f32));
                 if plot.contains(pos) {
-                    p.circle_filled(pos, 1.4, MINT);
+                    let tint = if site.dust.kind.tint() {
+                        rgb(site.dust.color)
+                    } else {
+                        MINT
+                    };
+                    p.circle_filled(pos, 1.4, tint);
                 }
             }
             let count = if n > 1024 {
@@ -747,7 +768,11 @@ impl Preview {
                 egui::Align2::LEFT_TOP,
                 format!("{label}  {count}"),
                 egui::FontId::proportional(11.),
-                DIM,
+                if background == Backdrop::Paper {
+                    egui::Color32::BLACK
+                } else {
+                    DIM
+                },
             );
         }
         Ok(())
@@ -773,6 +798,61 @@ impl Studio {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn ferry82_agent_grade_previews_a_non_stroke_light_before_acceptance() -> Result<()> {
+        use mcfx::effect::stroke::palette::Tone;
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/glow82.mcfx.json"))?;
+        app.selected = app.doc["emitters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|e| e["id"] == "fly")
+            .unwrap();
+        assert_ne!(
+            app.doc["emitters"][app.selected]["source"]["kind"],
+            "ink_stroke"
+        );
+        let before = app.snapshot.clone();
+        let mut exchange = Exchange::default();
+        exchange.request.scope = 3;
+        exchange.request.background = Backdrop::Grove;
+        let request: serde_json::Value = serde_json::from_str(&exchange.copy_grade(&app)?)?;
+        let args = &request["arguments"];
+        assert_eq!(args["scope"], "light");
+        assert_eq!(args["style"], "echo");
+        assert_eq!(args["draft"]["selection"]["emitter"], "fly");
+        assert_eq!(
+            exchange.ticket.as_ref().unwrap().background,
+            Backdrop::Grove
+        );
+        let draft: Draft = serde_json::from_value(args["draft"].clone())?;
+        let update = GradePatch::balance_light(
+            &app.doc,
+            "echo",
+            Tone {
+                lightness: -0.14,
+                ..Default::default()
+            },
+        )?;
+        exchange.input = draft.patch(&update)?.to_string();
+        exchange.inspect(&app)?;
+        assert_eq!(app.snapshot, before);
+        assert!(
+            exchange
+                .preview
+                .as_ref()
+                .unwrap()
+                .first_appearance
+                .is_some()
+        );
+        exchange.accept(&mut app)?;
+        assert_eq!(app.doc, update);
+        app.history(true);
+        assert_eq!(app.snapshot, before);
+        Ok(())
+    }
 
     #[test]
     fn lamp81_grade_request_bounds_changes_to_the_selected_light() -> Result<()> {

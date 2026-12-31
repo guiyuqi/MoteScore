@@ -167,7 +167,20 @@ impl Board {
         r: &Response,
         m: &mut Model,
     ) {
+        let board = &mut app.pen.appearance.colors.lighting;
+        if board.picking
+            && board.page == Page::Bridge
+            && m.score
+                .lighting
+                .as_ref()
+                .is_some_and(|s| s.unified && board.index < s.layers.len())
+        {
+            Self::pick(app, ui, r, m);
+            return;
+        }
+        board.picking = false;
         let Some(stack) = &mut m.score.lighting else {
+            board.moving = None;
             return;
         };
         let (pressed, down, released, cancel, mouse, depth) = ui.input(|i| {
@@ -185,7 +198,7 @@ impl Board {
         });
         let board = &mut app.pen.appearance.colors.lighting;
         if cancel
-            || board.page != Page::Space
+            || !(board.page == Page::Space || board.page == Page::Bridge && stack.unified)
             || board.moving.as_ref().is_some_and(|g| {
                 g.before != app.snapshot
                     || g.rect != r.rect
@@ -258,7 +271,13 @@ impl Board {
         draw: &egui::Painter,
         m: &Model,
     ) {
-        if self.page != Page::Space {
+        if self.page != Page::Space
+            && !(self.page == Page::Bridge && m.score.lighting.as_ref().is_some_and(|s| s.unified))
+        {
+            return;
+        }
+        if self.picking {
+            Self::hint(app, r, draw);
             return;
         }
         let Some(l) = self
@@ -273,6 +292,15 @@ impl Board {
             return;
         }
         let Some(p) = l.world(&app.effect, app.tick) else {
+            if l.driven() {
+                draw.text(
+                    r.rect.left_bottom() + vec2(15., -15.),
+                    Align2::LEFT_BOTTOM,
+                    "光源尚未发射或余韵已结束 · 可在联动页切换来源",
+                    FontId::proportional(13.),
+                    GOLD,
+                );
+            }
             return;
         };
         let c = app.camera;
@@ -298,16 +326,18 @@ impl Board {
                 .collect();
             draw.add(egui::Shape::line(line, (1.1, col.gamma_multiply(fade))));
         };
-        if l.follow.is_some()
+        if (l.follow.is_some() || l.driven())
             && let Some(anchor) = l.origin(&app.effect, app.tick)
         {
             draw.circle_stroke(pos(anchor), 4., (1., MINT));
-            draw.add(egui::Shape::dashed_line(
-                &[pos(anchor), pos(p.center)],
-                (1., MINT),
-                5.,
-                4.,
-            ));
+            if pos(anchor).distance(pos(p.center)) > 1. {
+                draw.add(egui::Shape::dashed_line(
+                    &[pos(anchor), pos(p.center)],
+                    (1., MINT),
+                    5.,
+                    4.,
+                ));
+            }
         }
         let world = l
             .keys
