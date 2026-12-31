@@ -54,6 +54,7 @@ impl Studio {
         self.ride.drag = None;
         self.ride.retime = None;
         self.ride.delay = None;
+        self.ride.cancel_slide();
         if self.ride.open {
             self.tools.load = false;
             self.message =

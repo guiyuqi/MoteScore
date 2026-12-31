@@ -41,6 +41,7 @@
     "pivot": {"$ref": "#/$defs/vec3"},
     "fields": {"type":"array","maxItems":32,"items":{"$ref":"#/$defs/field"}},
     "groups": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/group"}},
+    "response_clips":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/responseClip"}},
     "event_budget": {"$ref":"#/$defs/rideBudget"},
     "rides": {"type":"array","maxItems":64,"items":{"$ref":"#/$defs/ride"}},
     "responses": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/rideResponse"}},
@@ -99,8 +100,20 @@
         "uv":{"type":["array","null"],"minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"maximum":1}}
       }
     },
+    "responseClip": {
+      "type":"object","additionalProperties":false,"required":["id","events"],"properties":{
+        "id":{"$ref":"#/$defs/id"},"label":{"type":"string","maxLength":48},
+        "events":{"type":"array","uniqueItems":true,"minItems":1,"maxItems":8,"items":{"$ref":"#/$defs/id"}},
+        "transform":{"$ref":"#/$defs/eventAccent"},
+        "edits":{"type":"array","maxItems":1024,"items":{"$ref":"#/$defs/eventEdit"}},
+        "detached":{"type":"array","maxItems":128,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
+        "priorities":{"type":"object","propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"type":"integer","minimum":0,"maximum":100}},
+        "peak":{"$ref":"#/$defs/rideBudget/properties/peak"},"total":{"$ref":"#/$defs/rideBudget/properties/total"}
+      }
+    },
     "rideRepeat": {
       "type":["object","null"],"additionalProperties":false,"properties":{
+        "only_key":{"$ref":"#/$defs/id"},
         "every":{"type":"integer","minimum":1,"maximum":128,"default":1},
         "max":{"type":"integer","minimum":1,"maximum":128,"default":16},
         "peak":{"$ref":"#/$defs/rideBudget/properties/peak"},
@@ -114,6 +127,8 @@
         "heading":{"type":"boolean"},
         "inherit_color":{"type":"number","minimum":0,"maximum":1},
         "edits":{"type":"array","maxItems":1024,"items":{"$ref":"#/$defs/eventEdit","properties":{"hidden":{"maxItems":0}}}},
+        "shares":{"type":"object","maxProperties":128,"propertyNames":{"$ref":"#/$defs/id"},
+          "additionalProperties":{"type":"number","minimum":0.1,"maximum":1}},
         "looks":{"type":"object","maxProperties":1024,"propertyNames":{"$ref":"#/$defs/id"},
           "additionalProperties":{"type":"object","additionalProperties":false,
             "properties":{"tilt":{"type":"number","minimum":-180,"maximum":180},"grain":{"type":"number","minimum":0.01,"maximum":16}}}}

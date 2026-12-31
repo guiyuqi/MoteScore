@@ -296,9 +296,10 @@ def tools(capture):
                     annotations=dict(readOnlyHint=not write, destructiveHint=False, openWorldHint=False))
     yield tool("observer_status", "Read one job status. Check at most once per minute.",
                dict(job=job), required=["job"])
-    yield tool("observer_compare", "Compare original Observer receipts. Pass one study or completed job. "
+    yield tool("observer_compare", "Compare original Observer receipts. Pass one study, completed job or a matched pair of vanilla and shader sequence jobs. "
                "Use recommended, not visual_order, for decisions. A null result means keep the baseline.",
-               dict(study=study, job=job), oneOf=[dict(required=["study"]), dict(required=["job"])])
+               dict(study=study, job=job, jobs=dict(type="array", items=job, minItems=2, maxItems=2, uniqueItems=True)),
+               oneOf=[dict(required=[name]) for name in ("study", "job", "jobs")])
     yield tool("observer_retest", "Plan a local 18-pass replay of a verified study or job. "
                "Use the highest-priority observed loss or specify both view and tick. No capture.",
                dict(study=study, job=job, view=dict(type="string", enum=list(VIEWS)),
@@ -392,6 +393,13 @@ class Bridge:
                 self.submitted[status["job"]] = plan["proposals"]
             self.last = None
             return status
+        if name == "observer_compare" and set(args) == {"jobs"}:
+            from observer_event import compare_sequence
+            jobs = args["jobs"]
+            check(type(jobs) is list and len(jobs) == 2 and jobs[0] != jobs[1]
+                  and all(isinstance(k, str) and re.fullmatch(JOB, k) for k in jobs),
+                  "请提供两个不同的事件序列复测编号")
+            return compare_sequence([self.local(name, {"job": k}) for k in jobs])
         if name == "observer_compare" and set(args) == {"study"}:
             check(args["study"] in STUDIES, "未知档案")
             return archived(args["study"])

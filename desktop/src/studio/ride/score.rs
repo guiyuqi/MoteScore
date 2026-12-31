@@ -423,6 +423,9 @@ impl Studio {
         let mut c: Response =
             serde_json::from_value(self.doc["responses"][self.ride.cue].clone()).unwrap();
         let prior = (c.socket.clone(), c.repeat.clone());
+        if let Some(clip) = self.current_clip() {
+            ui.colored_label(MINT, format!("片段「{}」 · 挂点与触发条件共用", clip.label));
+        }
         if let Some(Edit::Link { response }) = self.ride.drag.as_ref().and_then(|v| v.draft())
             && response.id == c.id
         {

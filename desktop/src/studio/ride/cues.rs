@@ -86,6 +86,9 @@ impl Studio {
             c = (**response).clone();
         }
         let info = self.effect.ride_plan.cues[idx].clone();
+        if let Some(clip) = self.current_clip() {
+            ui.colored_label(MINT, format!("片段「{}」 · 触发条件影响整组", clip.label));
+        }
         let mut edited = false;
         ui.horizontal(|ui| {
             edited |= ui

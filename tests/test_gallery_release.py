@@ -41,6 +41,22 @@ class GalleryDistribution(unittest.TestCase):
         self.assertIn("[示例](../examples/LAMP81.md)", shipped)
         self.assertNotIn("../../particle-engine/", shipped)
 
+    def test_rain_and_sequence_links_survive_packaging(self):
+        self.assertEqual(workspace.RAIN85, ("rain85", "drop85", "chime85", "trio85", "pace85",
+                                            "dew85_a", "dew85_b", "dew85_c"))
+        src = ("[听雨](../dist/studies/rain85/gallery/index.html) "
+               "[三次触水](../dist/studies/rhythm841/gallery/index.html) "
+               "[节奏](RHYTHM.md#复测) [片段](RESPONSE-CLIPS.md) [练习](../examples/RAIN85.md)")
+        expected = ("[听雨](observation/rain85/index.html) "
+                    "[三次触水](observation/rain85/previous/index.html) "
+                    "[节奏](docs/RHYTHM.md#复测) [片段](docs/RESPONSE-CLIPS.md) [练习](examples/RAIN85.md)")
+        for relocate in (workspace.portable_start, workspace.portable_mcp):
+            self.assertEqual(relocate(src), expected)
+        slim = gallery.core_links("MCP.md", expected, {})
+        self.assertNotIn("observation/", slim)
+        self.assertEqual(slim.count("gallery.html#rain85"), 2)
+        self.assertEqual(gallery.media_group("observation/rain85/previous/index.html"), "rain85")
+
     def test_pearl_and_followup_links_survive_packaging(self):
         self.assertEqual(workspace.PEARL84, ("pearl84","skip84","tip84","three84","heft84",
                                              "win84_a","win84_b","win84_c"))

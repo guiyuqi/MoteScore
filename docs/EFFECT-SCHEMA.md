@@ -5,6 +5,20 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.85 联动编排与 0.84.1 视觉节奏
+
+[片段操作](RESPONSE-CLIPS.md) · [听雨源文件](../examples/rain85.mcfx.json) · [序列复测](RHYTHM.md)
+
+| 可选字段 | 语义 |
+| --- | --- |
+| `response_clips[]` | 每个 `id` 对应一个片段。`events` 引用 1 至 8 条不同的重复响应，触发源、挂点、事件、阈值、检测窗口和步长须一致。一条响应只能属于一个片段 |
+| `transform / edits[]` | 先应用片段的统一调整，叠加按触点 `key` 保存的单次调整，再合入单层调整。延迟、位移和转角相加，尺寸和颜色相乘 |
+| `peak / total / priorities` | 片段每刻与总采样上限和按响应 ID 分配的优先级。上限为零表示沿用其他预算限制，优先级范围为 0 至 100 |
+| `detached / repeat.only_key` | 拆出独立触点时成对保存。原片段跳过对应身份，副本只接受同一触点。删除更早的触点不会将副本移给另一滴雨 |
+| `responses[].repeat.shares` | 同一响应内允许共享同刻采样的触点权重。最多 128 项，每项从 0.1 到 1。默认空映射，不发生跨触点调配 |
+
+独立导出使用作品内的完整数据。工程片段库的 `mcfx-response-clip-v1` 快照只用于再次放置。原文件没有这些字段时，保持之前的编译路径。
+
 ## 0.84 运动挂点与重复响应
 
 以下字段均可省略。旧作品继续按单次事件输出。参见[操作手册](REPLAY.md)和[蜓戏 · 叠波](../examples/win84_c.mcfx.json)。

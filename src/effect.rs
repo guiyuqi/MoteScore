@@ -47,6 +47,8 @@ struct Document {
     #[serde(default)]
     responses: Vec<ride::Response>,
     #[serde(default)]
+    response_clips: Vec<ride::clip::Clip>,
+    #[serde(default)]
     event_budget: ride::EventBudget,
     contacts: Option<contact::Program>,
     focus: Option<focus::Program>,

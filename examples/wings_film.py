@@ -13,6 +13,13 @@ sys.path.insert(0, str(ROOT.parent / "servers/observer"))
 import lab
 import sampling
 
+# Both recordings of a work use one frozen pack, lens, frame count and clock.
+DUAL_FILMS = {
+    "rain85": "rain85", "pearl84": "pearl84", "skiff83": "skiff83", "ferry82": "ferry82",
+    "lamp81": "lamp81", "autumn80": "maple80", "frost79": "frost79", "snow78": "snow78",
+    "reed77": "reed77", "willow76": "willow", "kite75": "kite75", "leap74": "yue74", "edge73": "hui73",
+}
+
 
 @contextmanager
 def timed_study():
@@ -41,7 +48,8 @@ def timed_study():
 def main(name="wing", folder="wings"):
     pack = ROOT / f"dist/{name}-1.21.8.zip"
     target = ROOT / "dist/studies" / folder
-    if folder in {"pearl84","pearl84-shader","skiff83","skiff83-shader","ferry82","ferry82-shader","lamp81","lamp81-shader","autumn80","autumn80-shader","frost79","frost79-shader","snow78","snow78-shader","reed77","reed77-shader","willow76","willow76-shader","kite75","kite75-shader","leap74","leap74-shader","edge73","edge73-shader"}:
+    dual = folder.removesuffix("-shader") in DUAL_FILMS
+    if dual:
         import shaders
         if shaders.active() != folder.endswith("-shader"):
             raise ValueError("录制模式与当前光影配置不符")
@@ -59,14 +67,17 @@ def main(name="wing", folder="wings"):
         info = lab.pack_info(src, name)
         long_studies = {"pose", "twins65", "lantern66", "stream67", "blossom", "lotus", "bamboo", "eaves", "contact", "mirror", "wind",
                         "fall", "feather", "plume", "retarget"}
-        duration = {"choreo": 260, "ink68": 300, "brush69": 300, "pen70": 320, "cloud71": 320, "swift72": 320, "edge73": 320, "edge73-shader": 320, "pearl84":320, "pearl84-shader":320, "skiff83":320, "skiff83-shader":320, "ferry82":320, "ferry82-shader":320, "lamp81":320, "lamp81-shader":320, "autumn80":320, "autumn80-shader":320, "frost79": 320, "frost79-shader": 320, "snow78": 320, "snow78-shader": 320,"reed77": 320,"reed77-shader":320,"willow76": 320, "willow76-shader": 320, "kite75": 320, "kite75-shader":320, "leap74": 320, "leap74-shader":320}.get(folder, 240 if folder in long_studies else 184)
+        duration = 320 if dual else {
+            "choreo": 260, "ink68": 300, "brush69": 300, "pen70": 320, "cloud71": 320, "swift72": 320,
+        }.get(folder, 240 if folder in long_studies else 184)
         if info["duration"] != duration or info["loop"]:
             raise ValueError(f"{name} 需要 {duration} 刻的一次性播放")
-        view = "detail" if duration == 184 or folder in {"lotus", "blossom", "twins65", "lantern66", "stream67", "ink68", "brush69", "pen70", "cloud71", "swift72", "edge73", "edge73-shader", "pearl84", "pearl84-shader", "skiff83", "skiff83-shader", "ferry82", "ferry82-shader", "lamp81", "lamp81-shader", "autumn80", "autumn80-shader", "frost79", "frost79-shader", "snow78", "snow78-shader", "reed77", "reed77-shader", "willow76", "willow76-shader", "kite75", "kite75-shader", "leap74", "leap74-shader"} else "front"
+        main_timing = dual or folder in {"blossom", "twins65", "lantern66", "stream67",
+                                         "ink68", "brush69", "pen70", "cloud71", "swift72"}
+        view = "detail" if duration == 184 or main_timing or folder == "lotus" else "front"
         aim = 4.86 if folder == "wind" else 3.15
         length = {184: 192, 240: 256, 260: 288, 300: 320, 320: 320}[duration]
         meta = dict(sha256=info["sha256"], view=view, aim=aim, fps=20, passes=[])
-        main_timing = folder in {"blossom", "twins65", "lantern66", "stream67", "ink68", "brush69", "pen70", "cloud71", "swift72", "edge73", "edge73-shader", "pearl84", "pearl84-shader", "skiff83", "skiff83-shader", "ferry82", "ferry82-shader", "lamp81", "lamp81-shader", "autumn80", "autumn80-shader", "frost79", "frost79-shader", "snow78", "snow78-shader", "reed77", "reed77-shader", "willow76", "willow76-shader", "kite75", "kite75-shader", "leap74", "leap74-shader"}
         trace = None
         with sampling.session(dict(views=[view], lighting="studio", aim=aim), work):
             if main_timing:
@@ -112,42 +123,9 @@ def main(name="wing", folder="wings"):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["pearl84"], ["pearl84-shader"]):
+    if len(sys.argv) == 2 and sys.argv[1].removesuffix("-shader") in DUAL_FILMS:
         with timed_study():
-            main("pearl84", sys.argv[1])
-    elif sys.argv[1:] in (["skiff83"], ["skiff83-shader"]):
-        with timed_study():
-            main("skiff83", sys.argv[1])
-    elif sys.argv[1:] in (["ferry82"], ["ferry82-shader"]):
-        with timed_study():
-            main("ferry82", sys.argv[1])
-    elif sys.argv[1:] in (["lamp81"], ["lamp81-shader"]):
-        with timed_study():
-            main("lamp81", sys.argv[1])
-    elif sys.argv[1:] in (["autumn80"], ["autumn80-shader"]):
-        with timed_study():
-            main("maple80", sys.argv[1])
-    elif sys.argv[1:] in (["frost79"], ["frost79-shader"]):
-        with timed_study():
-            main("frost79", sys.argv[1])
-    elif sys.argv[1:] in (["snow78"], ["snow78-shader"]):
-        with timed_study():
-            main("snow78", sys.argv[1])
-    elif sys.argv[1:] in (["reed77"], ["reed77-shader"]):
-        with timed_study():
-            main("reed77", sys.argv[1])
-    elif sys.argv[1:] in (["willow76"], ["willow76-shader"]):
-        with timed_study():
-            main("willow", sys.argv[1])
-    elif sys.argv[1:] in (["kite75"], ["kite75-shader"]):
-        with timed_study():
-            main("kite75", sys.argv[1])
-    elif sys.argv[1:] in (["leap74"], ["leap74-shader"]):
-        with timed_study():
-            main("yue74", sys.argv[1])
-    elif sys.argv[1:] in (["edge73"], ["edge73-shader"]):
-        with timed_study():
-            main("hui73", sys.argv[1])
+            main(DUAL_FILMS[sys.argv[1].removesuffix("-shader")], sys.argv[1])
     elif sys.argv[1:] in (["swift72"], ["--swift72"]):
         with timed_study():
             main("yan72", "swift72")
@@ -233,4 +211,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 1:
         main()
     else:
-        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo|lotus|blossom|twins65|lantern66|stream67|ink68|brush69|pen70|cloud71|swift72]")
+        raise SystemExit("python3 examples/wings_film.py [glow|fan|gilt|firefly|river|tempo|crown|aster|ever|meteor|rain|ripple|shoal|fin|rig|choreo|pose|retarget|plume|feather|fall|wind|mirror|contact|eaves|bamboo|lotus|blossom|twins65|lantern66|stream67|ink68|brush69|pen70|cloud71|swift72] 或 " + "|".join(DUAL_FILMS) + "（可加 -shader）")

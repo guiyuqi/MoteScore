@@ -1,5 +1,7 @@
 //! A clipboard roundtrip scoped to one Studio copy. No local paths, edits
-//! outside cadence, motion or stroke finish fields, automatic writes or project authority.
+//! outside cadence, motion, event or stroke finish fields, automatic writes or project authority.
+#[path = "event_patch.rs"]
+mod event_patch;
 #[path = "motion_patch.rs"]
 mod motion_patch;
 use crate::{
@@ -7,6 +9,7 @@ use crate::{
     quality::Policy,
 };
 use anyhow::{Context, Result, ensure};
+use event_patch::EventPatch;
 use motion_patch::MotionPatch;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -60,6 +63,8 @@ struct Patch {
     changes: Vec<Change>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     motion: Option<MotionPatch>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    events: Option<EventPatch>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     grading: Option<GradePatch>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -148,8 +153,11 @@ impl Draft {
         }
         let motion = MotionPatch::diff(&original, edited)?;
         let grading = GradePatch::diff(&original, edited)?;
+        let events = EventPatch::diff(&original, edited)?;
         let patch = Patch {
-            format: if grading.is_some() {
+            format: if events.is_some() {
+                "mcfx-event-patch-v1"
+            } else if grading.is_some() {
                 "mcfx-grading-patch-v1"
             } else if !appearance.is_empty() {
                 "mcfx-appearance-patch-v1"
@@ -160,6 +168,7 @@ impl Draft {
             }
             .into(),
             motion,
+            events,
             grading,
             appearance,
             id: original["id"].as_str().context("缺少作品 ID")?.into(),
@@ -180,11 +189,13 @@ impl Draft {
         );
         self.validate()?;
         let patch: Patch = serde_json::from_str(text).context(
-            "请粘贴 appearance_preview、motion_preview 或 cadence_preview 返回的 studio_patch 对象",
+            "请粘贴 ride_preview、appearance_preview、motion_preview 或 cadence_preview 返回的 studio_patch 对象",
         )?;
         ensure!(
             patch.format
-                == if patch.grading.is_some() {
+                == if patch.events.is_some() {
+                    "mcfx-event-patch-v1"
+                } else if patch.grading.is_some() {
                     "mcfx-grading-patch-v1"
                 } else if !patch.appearance.is_empty() {
                     "mcfx-appearance-patch-v1"
@@ -197,9 +208,18 @@ impl Draft {
             "候选不属于这次复制的草稿，请重新试算"
         );
         ensure!(
+            patch.events.is_none()
+                || (patch.grading.is_none()
+                    && patch.motion.is_none()
+                    && patch.changes.is_empty()
+                    && patch.appearance.is_empty()),
+            "请单独交回事件片段与节奏候选"
+        );
+        ensure!(
             patch.changes.len() <= LAYERS
                 && patch.appearance.len() <= LAYERS
-                && (patch.grading.is_some()
+                && (patch.events.is_some()
+                    || patch.grading.is_some()
                     || patch.motion.is_some()
                     || !patch.changes.is_empty()
                     || !patch.appearance.is_empty()),
@@ -243,6 +263,9 @@ impl Draft {
                 row["refine"] = finish;
             }
             ids.insert(id);
+        }
+        if let Some(events) = patch.events {
+            ids.extend(events.apply(&mut doc)?);
         }
         if let Some(grading) = patch.grading {
             ids.extend(grading.apply(&mut doc)?);

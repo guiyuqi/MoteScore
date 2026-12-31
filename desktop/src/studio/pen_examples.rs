@@ -16,6 +16,7 @@ mod kite;
 mod lamp;
 mod leap;
 mod pearl;
+mod rain;
 mod reed;
 mod skiff;
 mod snow;
@@ -380,6 +381,10 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
+    let rain = rain::offer(doc);
+    if !rain.is_empty() {
+        return rain;
+    }
     let pearl = pearl::offer(doc);
     if !pearl.is_empty() {
         return pearl;
@@ -411,6 +416,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "听雨荷叶",
+            "一响勾叶",
             "跳珠展叶",
             "三涟勾叶",
             "蜓戏立蒲",
@@ -581,6 +588,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "一触多响",
+            "一式三用",
+            "错落有致",
             "尾尖",
             "三触",
             "轻重",
@@ -759,7 +769,11 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let action = match pearl::apply(name, &mut self.doc)
+            let action = match rain::apply(name, &mut self.doc)
+                .and_then(|step| match step {
+                    Some(r) => Ok(Some(r)),
+                    None => pearl::apply(name, &mut self.doc),
+                })
                 .and_then(|step| match step {
                     Some(r) => Ok(Some(r)),
                     None => skiff::apply(name, &mut self.doc),

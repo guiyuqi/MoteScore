@@ -125,7 +125,7 @@ impl Plan {
                 })
                 .collect()
         });
-        self.sockets.insert(r.id.clone(), frames);
+        self.sockets.insert(r.id.clone(), frames.into());
         Ok(points)
     }
 }

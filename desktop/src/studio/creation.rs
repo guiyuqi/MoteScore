@@ -12,6 +12,7 @@ mod kite75;
 mod lamp81;
 mod leap74;
 mod pearl84;
+mod rain85;
 mod reed77;
 mod skiff83;
 mod snow78;
@@ -52,6 +53,31 @@ impl Session {
             },
             |ctx| self.app.draw(ctx),
         );
+    }
+    fn open_older_example(&mut self, label: &str) {
+        // The welcome pane scrolls independently. Use the wheel over the list
+        // before clicking its last rows, which may start below the window.
+        self.draw(vec![]);
+        self.draw(vec![]);
+        let rect = |label| {
+            self.ctx
+                .data(|d| d.get_temp::<Rect>(egui::Id::new(("assembly", label))))
+                .unwrap()
+        };
+        let anchor = rect("空白造型").center();
+        let target = rect(label);
+        if target.bottom() > self.ctx.content_rect().bottom() - 24. {
+            self.draw(vec![Event::PointerMoved(anchor)]);
+            self.draw(vec![Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: vec2(0., anchor.y - target.center().y),
+                modifiers: Default::default(),
+            }]);
+            for _ in 0..12 {
+                self.draw(vec![]);
+            }
+        }
+        self.click(label);
     }
     fn click(&mut self, label: &str) {
         let id = egui::Id::new(("assembly", label));
@@ -1413,7 +1439,7 @@ fn ink_welcome_link_and_empty_space_navigation() -> Result<()> {
         time: 0.,
         log: vec![],
     };
-    r.click("折扇 · 游金");
+    r.open_older_example("折扇 · 游金");
     r.draw(vec![]);
     assert_eq!(r.app.doc["id"], "fan");
     assert_eq!(r.app.tab, Tab::Ink);
@@ -2141,7 +2167,7 @@ fn tempo42_welcome_opens_the_confluence_on_the_first_shared_beat() -> Result<()>
         time: 0.,
         log: vec![],
     };
-    r.click("灯河 · 合星");
+    r.open_older_example("灯河 · 合星");
     r.draw(vec![]);
     assert_eq!(r.app.doc["id"], "tempo");
     assert!(r.app.tempo_open());
@@ -2161,7 +2187,7 @@ fn formation43_handles_chart_and_inspection() -> Result<()> {
         time: 0.,
         log: vec![],
     };
-    r.click("灯河 · 星冕");
+    r.open_older_example("灯河 · 星冕");
     r.draw(vec![]);
     assert_eq!(r.app.doc["id"], "crown");
     assert!(r.app.formation_open());
@@ -2375,7 +2401,7 @@ fn stay45_welcome_opens_a_live_handoff() -> Result<()> {
         time: 0.,
         log: vec![],
     };
-    r.click("灯河 · 长明");
+    r.open_older_example("灯河 · 长明");
     r.draw(vec![]);
     assert_eq!(r.app.doc["id"], "ever");
     assert_eq!(r.app.tick, 97);
@@ -2464,7 +2490,7 @@ fn departure46_open_add_and_remove() -> Result<()> {
         time: 0.,
         log: vec![],
     };
-    r.click("灯河 · 星落");
+    r.open_older_example("灯河 · 星落");
     r.draw(vec![]);
     assert_eq!(
         (r.app.doc["id"].as_str(), r.app.tick),
@@ -2684,7 +2710,7 @@ fn event47_rules_and_home() -> Result<()> {
         time: 0.,
         log: vec![],
     };
-    r.click("灯河 · 游鳞");
+    r.open_older_example("灯河 · 游鳞");
     r.draw(vec![]);
     assert!(r.app.events_open() && !r.app.dirty() && r.app.doc["id"] == "shoal");
     let mut r = motion41_session(RAIN)?;

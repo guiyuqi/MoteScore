@@ -12,6 +12,7 @@ use std::{
     collections::{BTreeMap, HashSet},
     sync::Arc,
 };
+pub mod clip;
 pub mod edit;
 mod instances;
 mod replay;
@@ -21,6 +22,7 @@ pub use super::animation::Easing;
 pub use instances::{Instance, Repeat, Socket, Touchup};
 pub use replay::EventBudget;
 pub(super) use replay::Rows;
+pub use visibility::rhythm;
 fn add(a: Vec3, b: Vec3) -> Vec3 {
     std::array::from_fn(|i| a[i] + b[i])
 }
@@ -179,7 +181,9 @@ pub struct Plan {
     pub instances: Vec<Instance>,
     owners: BTreeMap<String, BTreeMap<u32, Vec<u32>>>,
     pub missing: Vec<(String, String)>,
-    sockets: BTreeMap<String, Vec<LayerMap>>,
+    sockets: BTreeMap<String, Arc<[LayerMap]>>,
+    pub clips: Vec<clip::Clip>,
+    groups: BTreeMap<String, usize>,
 }
 impl Plan {
     pub fn socket(&self, event: &str, t: u32) -> Option<LayerMap> {
@@ -296,7 +300,7 @@ fn sphere(a: Vec3, b: Vec3, r: f64, exit: bool) -> Option<f64> {
     (f > 0. && f <= 1.).then_some(f)
 }
 impl Response {
-    fn resolve(&self, plan: &Plan, track: &Track, n: u32, path: &[Pose]) -> Result<Vec<Hit>> {
+    fn validate(&self, n: u32) -> Result<u32> {
         use Trigger::*;
         let end = self.until.unwrap_or(n);
         ensure!(
@@ -317,6 +321,11 @@ impl Response {
             self.id
         );
 
+        Ok(end)
+    }
+    fn resolve(&self, plan: &Plan, track: &Track, n: u32, path: &[Pose]) -> Result<Vec<Hit>> {
+        use Trigger::*;
+        let end = self.validate(n)?;
         let relative = if let Some(k) = &self.other {
             ensure!(
                 matches!(self.kind, Enter | Exit) && *k != self.source,
@@ -458,7 +467,13 @@ fn move_layer(e: &mut Emitter, dt: i32, n: u32) -> Result<(bool, bool)> {
     Ok((e.enabled, first < 0 || last > n as i64))
 }
 impl Plan {
-    fn build(tracks: &[Track], responses: &[Response], n: u32, layers: &[Emitter]) -> Result<Self> {
+    fn build(
+        tracks: &[Track],
+        responses: &[Response],
+        n: u32,
+        layers: &[Emitter],
+        clips: &[clip::Clip],
+    ) -> Result<Self> {
         ensure!(
             (1..=72000).contains(&n) && tracks.len() <= 64 && responses.len() <= 128,
             "轨迹、响应或时间超限"
@@ -544,6 +559,23 @@ impl Plan {
         }
         let mut targets = HashSet::new();
         let mut work = 40_000_000usize;
+        out.groups = clip::index(clips, responses)?;
+        out.clips = clips.to_vec();
+        // A formerly ambiguous hit can have a stamped identity in only one
+        // lane. All siblings must still use it after the other hit is removed.
+        let mut stamps = vec![HashSet::new(); clips.len()];
+        for r in responses {
+            if let (Some(&g), Some(cfg)) = (out.groups.get(&r.id), r.repeat.as_ref()) {
+                stamps[g].extend(
+                    cfg.edits
+                        .iter()
+                        .map(|e| e.key.as_str())
+                        .chain(cfg.looks.keys().map(String::as_str))
+                        .chain(cfg.shares.keys().map(String::as_str)),
+                );
+            }
+        }
+        let mut shared = BTreeMap::<usize, (String, Arc<[Hit]>)>::new();
         for e in responses {
             ensure!(valid_id(&e.id) && ids.insert(&e.id), "响应名重复或无效");
             ensure!(
@@ -557,17 +589,32 @@ impl Plan {
                 .iter()
                 .find(|r| r.id == e.source)
                 .context("事件来源轨迹不存在")?;
-            let points = out.register(e, track, layers, n, &mut work)?;
-            let hits = e.resolve(
-                &out,
-                track,
-                n,
-                points.as_deref().unwrap_or(&out.paths[&e.source]),
-            )?;
+            let group = out.groups.get(&e.id).copied();
+            let hits = if let Some((other, common)) = group.and_then(|g| shared.get(&g)) {
+                // Only the trigger is shared. Each layer still has independent
+                // delay, anchor and inherited velocity limits.
+                e.validate(n)?;
+                out.sockets.insert(e.id.clone(), out.sockets[other].clone());
+                common.clone()
+            } else {
+                let points = out.register(e, track, layers, n, &mut work)?;
+                let hits: Arc<[Hit]> = e
+                    .resolve(
+                        &out,
+                        track,
+                        n,
+                        points.as_deref().unwrap_or(&out.paths[&e.source]),
+                    )?
+                    .into();
+                if let Some(g) = group {
+                    shared.insert(g, (e.id.clone(), hits.clone()));
+                }
+                hits
+            };
             let detected = hits.len() as u32;
             let enabled = layers.iter().any(|l| l.id == e.target && l.enabled);
             let first = out.instances.len();
-            out.admit(e, track, &hits, enabled, n)?;
+            out.admit(e, track, &hits, enabled, n, group.map(|g| &stamps[g]))?;
             let chosen = out.instances[first..]
                 .iter()
                 .find(|x| x.active)
@@ -588,11 +635,17 @@ impl Plan {
     }
 }
 pub(super) fn prepare(doc: &mut Document) -> Result<Plan> {
-    if doc.rides.is_empty() && doc.responses.is_empty() {
+    if doc.rides.is_empty() && doc.responses.is_empty() && doc.response_clips.is_empty() {
         return Ok(Plan::default());
     }
     let n = doc.timeline.duration_ticks;
-    let mut plan = Plan::build(&doc.rides, &doc.responses, n, &doc.emitters)?;
+    let mut plan = Plan::build(
+        &doc.rides,
+        &doc.responses,
+        n,
+        &doc.emitters,
+        &doc.response_clips,
+    )?;
     for (r, cue) in doc.responses.iter().zip(&mut plan.cues) {
         if !r.enabled {
             continue;

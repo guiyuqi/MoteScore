@@ -7,7 +7,9 @@ use mcfx::effect::ride::{
 };
 use serde_json::{Value, json};
 mod audit;
+mod clips;
 mod cues;
+mod rhythm;
 mod score;
 #[derive(Default, Clone, Copy, Eq, PartialEq)]
 pub(super) enum Page {
@@ -15,7 +17,9 @@ pub(super) enum Page {
     Cue,
     Socket,
     Score,
+    Clips,
     Audit,
+    Rhythm,
 }
 mod lane;
 mod viewport;
@@ -33,6 +37,9 @@ pub(super) struct Desk {
     pub delay: Option<lane::Delay>,
     pub return_tick: Option<u32>,
     audit: audit::Audit,
+    rhythm: rhythm::Rhythm,
+    rack: clips::Rack,
+    slide: Option<clips::Slide>,
     target: usize,
     #[cfg(test)]
     lane_rect: Option<egui::Rect>,
@@ -158,6 +165,39 @@ impl Studio {
     pub(super) fn ride_open(&self) -> bool {
         self.tab == Tab::Life && self.ride.open
     }
+    pub(super) fn focus_first_clip(&mut self) -> bool {
+        let Some(event) = self.doc["response_clips"][0]["events"][0].as_str() else {
+            return false;
+        };
+        let Some(cue) = self.doc["responses"]
+            .as_array()
+            .and_then(|r| r.iter().position(|v| v["id"] == event))
+        else {
+            return false;
+        };
+        let source = &self.doc["responses"][cue]["source"];
+        let Some(index) = self.doc["rides"]
+            .as_array()
+            .and_then(|r| r.iter().position(|v| v["id"] == *source))
+        else {
+            return false;
+        };
+        self.ride.track = index;
+        self.ride.cue = cue;
+        self.ride.instance = self
+            .effect
+            .ride_plan
+            .instances
+            .iter()
+            .filter(|h| h.event == event)
+            .min_by_key(|h| h.contact.tick.abs_diff(self.tick))
+            .map(|h| h.key.clone())
+            .unwrap_or_default();
+        self.ride.page = Page::Clips;
+        self.ride.rack.expanded = true;
+        self.ride.events = true;
+        true
+    }
     pub(super) fn open_ride(&mut self) {
         self.choose_tab(Tab::Life);
         self.ride.open = true;
@@ -177,7 +217,7 @@ impl Studio {
     // The outer property inspector validates the result and coalesces a whole
     // slider gesture into one history entry using Studio::drag_start.
     fn ride_property(&mut self, op: Edit) {
-        match edit::apply(&self.doc, vec![op]) {
+        match edit::apply(&self.doc, clips::synchronize(&self.doc, vec![op])) {
             Ok(next) => {
                 self.doc = next;
                 self.running = false;
@@ -186,7 +226,7 @@ impl Studio {
         }
     }
     pub(super) fn ride_apply(&mut self, ops: Vec<Edit>) -> bool {
-        match edit::apply(&self.doc, ops) {
+        match edit::apply(&self.doc, clips::synchronize(&self.doc, ops)) {
             Err(e) => {
                 self.message = format!("轨迹未修改  {e:#}");
                 false
@@ -225,27 +265,33 @@ impl Studio {
                 } else {
                     usize::from(self.ride.members) == i
                 };
-                if ui.selectable_label(active, *title).clicked() {
+                if super::assembly::hit(ui.selectable_label(active, *title), title) {
                     self.ride.members = i == 1;
                     self.ride.events = i == 2;
                     self.ride.page = Page::Cue;
+                    self.ride.slide = None;
                     self.ride.drag = None;
                     self.ride.delay = None;
                 }
             }
         });
         if self.ride.events {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
+                // Six event tabs fit on one row in the 960 px layout.
+                ui.spacing_mut().button_padding.x = 6.;
+                ui.spacing_mut().item_spacing.x = 3.;
                 for (page, name) in [
                     (Page::Cue, "触发"),
                     (Page::Socket, "挂点"),
+                    (Page::Clips, "片段"),
                     (Page::Score, "实例"),
                     (Page::Audit, "对照"),
+                    (Page::Rhythm, "节奏"),
                 ] {
-                    if ui
-                        .selectable_value(&mut self.ride.page, page, name)
-                        .changed()
-                    {
+                    let response = ui.selectable_value(&mut self.ride.page, page, name);
+                    super::assembly::hit(response.clone(), name);
+                    if response.changed() {
+                        self.ride.slide = None;
                         self.ride.drag = None;
                         self.ride.delay = None;
                         if page == Page::Audit
@@ -457,6 +503,18 @@ impl Studio {
             }
         });
         ui.separator();
+        if self.ride.events && self.ride.page == Page::Clips {
+            let mut rack = std::mem::take(&mut self.ride.rack);
+            rack.panel(self, ui, &r);
+            self.ride.rack = rack;
+            return;
+        }
+        if self.ride.events && self.ride.page == Page::Rhythm {
+            let mut rhythm = std::mem::take(&mut self.ride.rhythm);
+            rhythm.show(self, ui, &r.id);
+            self.ride.rhythm = rhythm;
+            return;
+        }
         if self.ride.events && self.ride.page == Page::Audit {
             let mut audit = std::mem::take(&mut self.ride.audit);
             audit.show(self, ui, &r.id);
@@ -652,5 +710,14 @@ impl Studio {
             DIM,
             "原位移保留作局部动作。多层已有相同位移时，用「提取共同位移」。",
         );
+    }
+}
+
+impl Desk {
+    pub(super) fn sliding_clip(&self) -> bool {
+        self.slide.is_some()
+    }
+    pub(super) fn cancel_slide(&mut self) {
+        self.slide = None;
     }
 }

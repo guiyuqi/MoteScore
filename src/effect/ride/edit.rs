@@ -5,6 +5,33 @@ use serde_json::{Value as V, json};
 #[derive(Clone, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Edit {
+    InstallClip {
+        id: String,
+        event: String,
+        asset: V,
+    },
+    Clip {
+        clip: clip::Clip,
+    },
+    ClipInstance {
+        id: String,
+        edit: super::super::contact::independent::InstanceEdit,
+    },
+    ResetClipInstance {
+        id: String,
+        key: String,
+    },
+    Unclip {
+        id: String,
+    },
+    DetachClip {
+        id: String,
+        key: String,
+    },
+    ClipSocket {
+        id: String,
+        socket: Option<Socket>,
+    },
     Extract {
         track: String,
         layers: Vec<String>,
@@ -177,8 +204,62 @@ fn response<'a>(d: &'a mut V, id: &str) -> Result<&'a mut V> {
         .find(|r| r["id"] == id)
         .context("响应不存在")
 }
+fn retain_identity(current: &V, replacement: &mut Option<Repeat>) -> Result<()> {
+    if let Some(key) = current.pointer("/repeat/only_key").and_then(V::as_str) {
+        let cfg = replacement.as_mut().context("独立响应需要保留触点")?;
+        ensure!(
+            cfg.only_key.as_deref().is_none_or(|v| v == key),
+            "不能改写已独立触点"
+        );
+        cfg.only_key = Some(key.into());
+    }
+    Ok(())
+}
 fn step(d: &mut V, op: Edit) -> Result<()> {
     match op {
+        Edit::InstallClip { id, event, asset } => *d = clip::install(d, &asset, &id, &event)?,
+        Edit::Clip { mut clip } => {
+            // Fork ownership is structural. A source edit must never make a copied
+            // contact play twice, even if an older client omitted this field.
+            let detached = array(d, "response_clips")?
+                .iter()
+                .find(|v| v["id"] == clip.id)
+                .and_then(|v| v.get("detached"))
+                .map(|v| serde_json::from_value::<Vec<String>>(v.clone()))
+                .transpose()?
+                .unwrap_or_default();
+            ensure!(
+                clip.detached.is_empty() || clip.detached == detached,
+                "只能通过单次独立编辑改变关联"
+            );
+            clip.detached = detached;
+            upsert(d, "response_clips", json!(clip))?
+        }
+        Edit::ClipSocket { id, socket } => clip::set_socket(d, &id, socket)?,
+        Edit::Unclip { id } => clip::detach(d, &id, None)?,
+        Edit::DetachClip { id, key } => clip::detach(d, &id, Some(&key))?,
+        Edit::ClipInstance { id, edit } => {
+            let c = array(d, "response_clips")?
+                .iter_mut()
+                .find(|v| v["id"] == id)
+                .context("片段不存在")?;
+            let a = array(c, "edits")?;
+            if let Some(e) = a.iter_mut().find(|v| v["key"] == edit.key) {
+                *e = json!(edit)
+            } else {
+                a.push(json!(edit))
+            }
+        }
+        Edit::ResetClipInstance { id, key } => {
+            let c = array(d, "response_clips")?
+                .iter_mut()
+                .find(|v| v["id"] == id)
+                .context("片段不存在")?;
+            let a = array(c, "edits")?;
+            let n = a.len();
+            a.retain(|v| v["key"] != key);
+            ensure!(a.len() < n, "没有对应的片段修饰");
+        }
         Edit::Extract { track, layers } => {
             ensure!(
                 !layers.is_empty()
@@ -291,7 +372,11 @@ fn step(d: &mut V, op: Edit) -> Result<()> {
             keys.sort_by_key(|k| k["tick"].as_u64());
         }
         Edit::Socket { id, socket } => response(d, &id)?["socket"] = json!(socket),
-        Edit::Repeat { id, repeat } => response(d, &id)?["repeat"] = json!(repeat),
+        Edit::Repeat { id, mut repeat } => {
+            let row = response(d, &id)?;
+            retain_identity(row, &mut repeat)?;
+            row["repeat"] = json!(repeat);
+        }
         Edit::EventBudget { budget } => d["event_budget"] = json!(budget),
         Edit::Instance { id, edit } => {
             let field = &mut response(d, &id)?["repeat"];
@@ -314,9 +399,21 @@ fn step(d: &mut V, op: Edit) -> Result<()> {
                 .get_mut("looks")
                 .and_then(V::as_object_mut)
                 .and_then(|m| m.remove(&key));
-            ensure!(found || look.is_some(), "未找到单次调整");
+            let share = field
+                .get_mut("shares")
+                .and_then(V::as_object_mut)
+                .and_then(|m| m.remove(&key));
+            ensure!(found || look.is_some() || share.is_some(), "未找到单次调整");
         }
-        Edit::Link { response } => upsert(d, "responses", json!(response))?,
+        Edit::Link { mut response } => {
+            if let Some(old) = array(d, "responses")?
+                .iter()
+                .find(|v| v["id"] == response.id)
+            {
+                retain_identity(old, &mut response.repeat)?;
+            }
+            upsert(d, "responses", json!(response))?;
+        }
         Edit::Unlink { id } => {
             let a = array(d, "responses")?;
             let i = a.iter().position(|v| v["id"] == id).context("响应不存在")?;

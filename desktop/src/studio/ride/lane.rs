@@ -33,6 +33,19 @@ impl Studio {
         let time = |p: egui::Pos2| view.time(p.x, left, w).min(n - 1);
         let y = |f: f32| rect.top() + f * height;
         let gold = Color32::from_rgb(252, 190, 101);
+        if let Some(asset) = resp.dnd_release_payload::<super::clips::DropAsset>() {
+            self.place_response_asset(&asset);
+            return;
+        }
+        if self.ride.events
+            && self.ride.page == Page::Clips
+            && let Some(clip) = self.current_clip()
+        {
+            self.ride.delay = None;
+            self.clip_bars(ui, &resp, n, clip);
+            return;
+        }
+        self.ride.slide = None;
         if self.ride.events
             && self.ride.page == Page::Score
             && let Ok(c) =

@@ -8,6 +8,7 @@ use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, Ui, Vec2}
 use mcfx::effect::ride::{Plan, Response, Track, Trigger, edit::Edit};
 use std::f64::consts::TAU;
 
+mod clip;
 type Point = [f64; 3];
 const AMBER: Color32 = Color32::from_rgb(255, 197, 105);
 const BLUE: Color32 = Color32::from_rgb(117, 185, 255);
@@ -24,6 +25,9 @@ enum Grip {
     Key(usize),
     Socket,
     Instance(usize),
+    Clip(usize),
+    ClipScale(usize),
+    ClipAngle(usize),
     Level,
     Center,
     Radius,
@@ -34,6 +38,9 @@ impl Grip {
             Self::Key(_) => "轨迹点",
             Self::Socket => "随动挂点",
             Self::Instance(_) => "本次偏移",
+            Self::Clip(_) => "本组位置",
+            Self::ClipScale(_) => "本组尺寸",
+            Self::ClipAngle(_) => "本组朝向",
             Self::Level => "水平面",
             Self::Center => "球心",
             Self::Radius => "半径",
@@ -153,6 +160,11 @@ impl Subject {
     fn grips(&self, app: &Studio, camera: Camera, rect: Rect) -> Vec<Handle> {
         let plan = &app.effect.ride_plan;
         if let Self::Event(cue) = self {
+            if app.ride.page == super::Page::Clips
+                && let Some(c) = app.current_clip()
+            {
+                return clip::grips(app, &c, cue, camera, rect);
+            }
             if app.ride.page == super::Page::Socket {
                 let p = plan.socket(&cue.id, app.tick);
                 return p
@@ -263,6 +275,9 @@ impl Drag {
             }
             Subject::Event(mut response) => {
                 match h.grip {
+                    Grip::Clip(j) | Grip::ClipScale(j) | Grip::ClipAngle(j) => {
+                        return clip::change(app, self, j, world, px, snap);
+                    }
                     Grip::Socket | Grip::Instance(_) if world == h.at => return None,
                     Grip::Socket => {
                         let basis = app.effect.ride_plan.socket(&response.id, h.tick)?;
@@ -356,6 +371,19 @@ fn pick_path(app: &Studio, camera: Camera, rect: Rect, pos: Pos2, selected: &str
 
 impl Studio {
     pub(in crate::studio) fn ride_input(&mut self, ui: &Ui, r: &egui::Response) {
+        if let Some(asset) = r.dnd_release_payload::<super::clips::DropAsset>() {
+            self.place_response_asset(&asset);
+            return;
+        }
+        if self.ride.events
+            && self.ride.page == super::Page::Clips
+            && self.ride.drag.is_none()
+            && r.clicked()
+            && let Some(p) = r.interact_pointer_pos()
+            && clip::pick(self, self.physics_camera(), r.rect, p)
+        {
+            return;
+        }
         let (press, down, release, cancel, mouse, mods) = ui.input(|i| {
             (
                 i.pointer.primary_pressed(),
@@ -403,7 +431,9 @@ impl Studio {
                     self.ride.key = i;
                     self.jump(handle.tick);
                 }
-                if let Grip::Instance(j) = handle.grip {
+                if let Grip::Instance(j) | Grip::Clip(j) | Grip::ClipAngle(j) | Grip::ClipScale(j) =
+                    handle.grip
+                {
                     self.ride.instance = self.effect.ride_plan.instances[j].key.clone();
                     self.jump(handle.tick);
                 }
@@ -646,7 +676,9 @@ impl Studio {
                 }
             }
         } else if let Subject::Event(cue) = &subject {
-            if self.ride.page == super::Page::Socket {
+            if self.ride.page == super::Page::Clips && self.current_clip().is_some() {
+                clip::draw(self, cue, &draw, rect, draft, camera);
+            } else if self.ride.page == super::Page::Socket {
                 if let Some(h) = handles.first() {
                     // The member can rotate around the path, so the centreline
                     // alone does not explain when the tip crosses the plane.
@@ -741,6 +773,11 @@ impl Studio {
                 "{}草稿   ·   松开重算   ·   Shift 吸附   ·   Esc 取消",
                 d.handle.grip.label()
             )
+        } else if self.ride.events
+            && self.ride.page == super::Page::Clips
+            && self.current_clip().is_some()
+        {
+            "整组 · 中心移动 · 黄柄缩放 · 蓝柄转向 · 淡圈为相邻层 +9t".to_owned()
         } else if self.ride.events && self.ride.page == super::Page::Socket {
             "蓝线为挂点路径   ·   拖青点改偏移   ·   Ctrl 纵深   ·   金圈为接触点".to_owned()
         } else if self.ride.events
@@ -1192,6 +1229,87 @@ mod tests {
             }
             assert_eq!(snapshot, app.snapshot);
             assert_eq!(original, app.doc);
+        }
+        Ok(())
+    }
+    #[test]
+    fn clip85_viewport_group_handles_commit_only_selected_contact_and_escape_cancels() -> Result<()>
+    {
+        let ctx = Context::default();
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/pearl84.mcfx.json"))?;
+        let clip = mcfx::effect::ride::clip::Clip {
+            id: "pool".into(),
+            events: vec!["splash".into(), "foam".into()],
+            ..Default::default()
+        };
+        assert!(app.ride_apply(vec![Edit::Clip { clip }]));
+        app.jump(183);
+        assert!(app.focus_first_clip());
+        app.camera = Camera::default();
+        for _ in 0..3 {
+            frame(&ctx, &mut app, vec![]);
+        }
+        let index = app
+            .effect
+            .ride_plan
+            .instances
+            .iter()
+            .position(|h| h.event == "splash" && h.key == "k183")
+            .unwrap();
+        let before = app.snapshot.clone();
+        let effects = |app: &Studio| {
+            app.effect
+                .ride_plan
+                .instances
+                .iter()
+                .map(|h| (h.key.clone(), h.scale, h.angle, h.offset))
+                .collect::<Vec<_>>()
+        };
+        let original = effects(&app);
+        let p = grip_at(&app, Grip::Clip(index));
+        let q = p + Vec2::new(20., 12.);
+        press(&ctx, &mut app, p);
+        move_without_commit(&ctx, &mut app, q);
+        frame(
+            &ctx,
+            &mut app,
+            vec![Event::Key {
+                key: Key::Escape,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            }],
+        );
+        release(&ctx, &mut app, q);
+        assert_eq!(before, app.snapshot);
+        for grip in [
+            Grip::Clip(index),
+            Grip::ClipScale(index),
+            Grip::ClipAngle(index),
+        ] {
+            let p = grip_at(&app, grip);
+            let q = p + Vec2::new(20., 10.);
+            press(&ctx, &mut app, p);
+            move_without_commit(&ctx, &mut app, q);
+            release(&ctx, &mut app, q);
+            let result = effects(&app);
+            assert_eq!(result.len(), 6);
+            for (a, b) in original.iter().zip(&result) {
+                if a.0 != "k183" {
+                    assert_eq!(a, b);
+                    continue;
+                }
+                match grip {
+                    Grip::Clip(_) => assert_ne!(a.3, b.3),
+                    Grip::ClipScale(_) => assert!(a.1 < b.1),
+                    Grip::ClipAngle(_) => assert_ne!(a.2, b.2),
+                    _ => unreachable!(),
+                }
+            }
+            app.history(true);
+            assert_eq!(app.snapshot, before);
         }
         Ok(())
     }

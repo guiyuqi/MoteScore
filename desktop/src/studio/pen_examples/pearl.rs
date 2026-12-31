@@ -121,7 +121,7 @@ fn lotus(d: &mut Value, lite: bool) {
     }
     d["emitters"] = Value::Array(layers);
 }
-fn flight(keys: &[(u32, V)], members: &[&str]) -> Value {
+pub(super) fn flight(keys: &[(u32, V)], members: &[&str]) -> Value {
     let keys = keys
         .iter()
         .map(|(t, v)| json!({"tick":t,"uid":t,"value":v}))
@@ -209,7 +209,7 @@ fn pearl(d: &mut Value, lite: bool) {
 
 /// Independent, local time. The same keyed envelope is also used for the three
 /// hand-placed clips, so a correspondence check includes every single grain.
-fn ripple(name: &str, t: u32, beats: u32, count: u32, origin: V, width: f64) -> Value {
+pub(super) fn ripple(name: &str, t: u32, beats: u32, count: u32, origin: V, width: f64) -> Value {
     let span = 3 * (beats - 1);
     let mid = t + span / 3;
     let end = t + span;
@@ -222,7 +222,14 @@ fn ripple(name: &str, t: u32, beats: u32, count: u32, origin: V, width: f64) -> 
           "scale":curve(&[(t,width*0.78),(mid,width),(end,0.13)]),
           "color":curve(&[(t,GOLD),(mid,SKY),(end,DEEP)])}}})
 }
-fn response(layer: &str, offset: V, start: u32, delay: u32, count: u32, total: u32) -> Value {
+pub(super) fn response(
+    layer: &str,
+    offset: V,
+    start: u32,
+    delay: u32,
+    count: u32,
+    total: u32,
+) -> Value {
     json!({"id":"splash","source":"flight","target":"water","kind":"touch",
           "socket":{"layer":layer,"offset":offset},"level":1.0,"at":start+delay,"delay":delay,"anchor":[0.,0.,0.],
           "repeat":{"every":1,"max":3,"peak":count,"total":total}})
@@ -293,7 +300,7 @@ fn spray(d: &mut Value) {
     d["responses"].as_array_mut().unwrap().push(r);
 }
 
-fn lesson(d: &mut Value, mode: &str) {
+pub(super) fn lesson(d: &mut Value, mode: &str) {
     let single = mode == "尾尖";
     let mut rows = vec![blade(
         "bank",

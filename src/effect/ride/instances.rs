@@ -15,6 +15,8 @@ pub struct Socket {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Repeat {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub only_key: Option<String>,
     pub every: u32,
     pub max: u32,
     pub total: u32,
@@ -28,6 +30,10 @@ pub struct Repeat {
     pub channel: String,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub looks: BTreeMap<String, Touchup>,
+    /// Explicit opt-in per identity. At a crowded tick only these participants
+    /// may exchange unprotected samples within this response.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub shares: BTreeMap<String, f64>,
     pub edits: Vec<InstanceEdit>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -47,6 +53,7 @@ impl Default for Touchup {
 impl Default for Repeat {
     fn default() -> Self {
         Self {
+            only_key: None,
             every: 1,
             max: 16,
             total: 0,
@@ -59,6 +66,7 @@ impl Default for Repeat {
             inherit_color: 0.,
             channel: "scale".into(),
             looks: BTreeMap::new(),
+            shares: BTreeMap::new(),
             edits: vec![],
         }
     }
@@ -91,6 +99,11 @@ impl Repeat {
                     self.channel.as_str(),
                     "scale" | "height" | "stretch" | "size"
                 )
+                && self.shares.len() <= 128
+                && self
+                    .shares
+                    .iter()
+                    .all(|(k, w)| valid_id(k) && (0.1..=1.).contains(w))
                 && self.looks.len() <= 1024
                 && self.looks.iter().all(|(k, v)| valid_id(k)
                     && v.tilt.abs() <= 180.
@@ -98,7 +111,8 @@ impl Repeat {
             "参数联动或局部外观无效"
         );
         ensure!(
-            (1..=128).contains(&self.every)
+            self.only_key.as_deref().is_none_or(valid_id)
+                && (1..=128).contains(&self.every)
                 && (1..=128).contains(&self.max)
                 && self.total <= 1_000_000
                 && self.peak <= 16384
@@ -191,6 +205,7 @@ impl Plan {
         hits: &[Hit],
         enabled: bool,
         n: u32,
+        stamps: Option<&HashSet<&str>>,
     ) -> Result<()> {
         let first = self.instances.len();
         let ids = track.segment_keys(n);
@@ -201,20 +216,31 @@ impl Plan {
         let default = Repeat::default();
         let cfg = r.repeat.as_ref().unwrap_or(&default);
         cfg.validate()?;
+        let clip = self.groups.get(&r.id).map(|i| &self.clips[*i]);
         let mut count = 0;
         for (i, &h) in hits.iter().enumerate() {
             let i = i as u32;
             let control = ids[h.tick as usize];
             let stamped = format!("k{control}_t{}", h.tick);
             let key = if seen[&control] > 1
+                || stamps.is_some_and(|s| s.contains(stamped.as_str()))
                 || cfg.edits.iter().any(|x| x.key == stamped)
+                || cfg.only_key.as_ref() == Some(&stamped)
+                || clip.is_some_and(|c| {
+                    c.edits.iter().any(|e| e.key == stamped) || c.detached.contains(&stamped)
+                })
                 || cfg.looks.contains_key(&stamped)
+                || cfg.shares.contains_key(&stamped)
             {
                 stamped
             } else {
                 format!("k{control}")
             };
-            if i < r.occurrence
+            if let Some(wanted) = &cfg.only_key {
+                if *wanted != key {
+                    continue;
+                }
+            } else if i < r.occurrence
                 || (r.repeat.is_none() && i != r.occurrence)
                 || !(i - r.occurrence).is_multiple_of(cfg.every)
             {
@@ -225,6 +251,10 @@ impl Plan {
                 "单个作品触发过多，请缩短区间或增加冷却"
             );
             let edit = cfg.edits.iter().find(|e| e.key == key);
+            let blended = clip
+                .map(|c| c.blend(&r.id, &key, edit.cloned().unwrap_or_default()))
+                .transpose()?;
+            let edit = blended.as_ref().or(edit);
             let tf = edit.map(|e| e.transform.clone()).unwrap_or_default();
             let raw = i64::from(h.tick) + i64::from(r.delay) + i64::from(tf.delay);
             let start = raw.max(0) as u32;
@@ -281,12 +311,25 @@ impl Plan {
                 assigned: 0,
             });
         }
+        if let Some(c) = clip
+            && c.events.first() == Some(&r.id)
+        {
+            for row in &c.edits {
+                if !self.instances[first..].iter().any(|e| e.key == row.key) {
+                    self.missing.push((c.id.clone(), row.key.clone()));
+                }
+            }
+        }
         for row in &cfg.edits {
             if !self.instances[first..].iter().any(|e| e.key == row.key) {
                 self.missing.push((r.id.clone(), row.key.clone()));
             }
         }
-        for k in cfg.looks.keys() {
+        for k in cfg
+            .looks
+            .keys()
+            .chain(cfg.shares.keys().filter(|k| !cfg.looks.contains_key(*k)))
+        {
             if !cfg.edits.iter().any(|v| &v.key == k)
                 && !self.instances[first..].iter().any(|x| &x.key == k)
             {

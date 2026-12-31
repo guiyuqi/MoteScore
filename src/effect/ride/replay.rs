@@ -131,6 +131,12 @@ impl Plan {
             return Ok(());
         }
         let mut totals = vec![0; rules.len()];
+        let mut group_totals = vec![0; self.clips.len()];
+        let mut group_peaks = BTreeMap::<(usize, u32), u32>::new();
+        let groups: Vec<_> = rules
+            .iter()
+            .map(|r| self.groups.get(&r.id).copied())
+            .collect();
         let mut peaks = BTreeMap::new();
         let mut shared = vec![0; duration as usize];
         let mut total = 0;
@@ -144,7 +150,11 @@ impl Plan {
             let x = &self.instances[p.index];
             let age = p.local.abs_diff(rules[p.rule].at);
             let rank = (age as f64 * 128. / x.scale.clamp(0.125, 8.)) as u32;
-            (!p.first, !x.locked, rank, p.tick, p.index)
+            let priority = groups[p.rule]
+                .and_then(|g| self.clips[g].priorities.get(&x.event))
+                .copied()
+                .unwrap_or(50);
+            (!p.first, !x.locked, 100 - priority, rank, p.tick, p.index)
         });
         let mut priority = Vec::new();
         for first in [true, false] {
@@ -162,6 +172,15 @@ impl Plan {
                     {
                         return false;
                     }
+                    if let Some(group) = groups[p.rule] {
+                        let cap = &self.clips[group];
+                        let used = group_peaks.entry((group, p.tick)).or_default();
+                        if !room(*used, cap.peak) || !room(group_totals[group], cap.total) {
+                            return false;
+                        }
+                        group_totals[group] += 1;
+                        *used += 1;
+                    }
                     *at += 1;
                     *all += 1;
                     totals[p.rule] += 1;
@@ -171,6 +190,12 @@ impl Plan {
                 });
             }
             priority.clear();
+        }
+        if rules
+            .iter()
+            .any(|r| r.repeat.as_ref().is_some_and(|v| !v.shares.is_empty()))
+        {
+            self.rebalance(rules, &mut pulses);
         }
         for p in pulses.into_iter().filter(|p| p.take > 0) {
             let x = &mut self.instances[p.index];
@@ -317,5 +342,59 @@ impl Plan {
             }
         }
         Ok(())
+    }
+}
+
+// Keep the first pass exactly as authored. Redistribute only samples already
+// granted to a (rule,tick), never borrow from another layer or a locked key.
+impl Plan {
+    fn rebalance(&self, rules: &[Response], pulses: &mut [Pulse]) {
+        let mut bins = BTreeMap::<(usize, u32), Vec<(usize, f64)>>::new();
+        for (i, p) in pulses.iter().enumerate() {
+            let x = &self.instances[p.index];
+            let r = &rules[p.rule];
+            let Some(&weight) = r.repeat.as_ref().and_then(|s| s.shares.get(&x.key)) else {
+                continue;
+            };
+            if x.locked || p.take == 0 {
+                continue;
+            }
+            let age = p.local.abs_diff(r.at);
+            let priority = if p.first {
+                4.
+            } else {
+                weight / (1. + age as f64 / 12.)
+            };
+            bins.entry((p.rule, p.tick))
+                .or_default()
+                .push((i, priority));
+        }
+        for mut group in bins.into_values().filter(|g| g.len() > 1) {
+            group.sort_by(|a, b| a.1.total_cmp(&b.1));
+            let mut left = 0;
+            let mut right = group.len() - 1;
+            while left < right {
+                let (a, weak) = group[left];
+                let (b, strong) = group[right];
+                if strong < 1.15 * weak {
+                    break;
+                }
+                let donor = &pulses[a];
+                let free = if donor.first { 0 } else { donor.take / 3 };
+                if free == 0 {
+                    left += 1;
+                    continue;
+                }
+                let need = pulses[b].count - pulses[b].take;
+                if need == 0 {
+                    right -= 1;
+                    continue;
+                }
+                let amount = free.min(need);
+                pulses[a].take -= amount;
+                pulses[b].take += amount;
+                left += 1;
+            }
+        }
     }
 }

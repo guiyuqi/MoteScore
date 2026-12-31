@@ -159,6 +159,10 @@ impl Studio {
                                 return;
                             }
                             if self.ride_open(){
+                                if self.ride.events && self.ride.page == super::ride::Page::Clips {
+                                    ui.colored_label(MINT,if ui.available_width()>280.{"点轨名展开 · 拖整组或单层 · 双击改源"}else{"拖动色条调整节奏"});
+                                    return;
+                                }
                                 let score = self.ride.events && self.ride.page == super::ride::Page::Score
                                     && self.doc["responses"][self.ride.cue]["repeat"].is_object();
                                 if ui.available_width()>285. {ui.colored_label(MINT,if score{"拖色条改错拍   ·   双击编辑源图层"}else{"路径行双击加帧   ·   点击事件定位"});}

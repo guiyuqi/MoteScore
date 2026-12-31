@@ -80,6 +80,8 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "rain85" | "drop85" | "dew85_a" | "dew85_b" | "dew85_c" => Some(183),
+        "chime85" | "trio85" | "pace85" => Some(135),
         "pearl84" | "skip84" | "win84_a" | "win84_b" | "win84_c" => Some(183),
         "tip84" | "three84" | "heft84" => Some(135),
         "skiff83" | "dip83" => Some(183),
@@ -923,9 +925,11 @@ impl Studio {
                 .unwrap_or(0);
             self.jump(at.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
             self.open_ride();
-            if matches!(
+            if self.focus_first_clip() {
+                self.message = "拖动中心点、外圈和蓝点调整本次位置、尺寸与旋转。时间轴上排移动整组，下排只改一层。".into();
+            } else if matches!(
                 self.workspace.id.as_str(),
-                "pearl84" | "skip84" | "three84" | "heft84" | "win84_b" | "win84_c"
+                "dew85_a" | "pearl84" | "skip84" | "three84" | "heft84" | "win84_b" | "win84_c"
             ) && self.doc["responses"][0]["repeat"].is_object()
             {
                 self.ride.events = true;
@@ -1455,6 +1459,7 @@ impl Studio {
     fn history(&mut self, back: bool) {
         self.ride.retime = None;
         self.ride.delay = None;
+        self.ride.cancel_slide();
         self.ride.drag = None;
         let (src, dst) = if back {
             (&mut self.undo, &mut self.redo)
@@ -2646,7 +2651,13 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if matches!(mode.as_str(), "ride84" | "socket84") {
+                    if mode == "clip85" {
+                        ensure!(app.focus_first_clip(), "请打开有事件片段的作品");
+                    } else if mode == "rhythm841" {
+                        app.open_ride();
+                        app.ride.events = true;
+                        app.ride.page = ride::Page::Rhythm;
+                    } else if matches!(mode.as_str(), "ride84" | "socket84") {
                         app.open_ride();
                         app.ride.events = true;
                         app.ride.page = if mode == "socket84" {

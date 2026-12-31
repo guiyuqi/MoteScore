@@ -1,7 +1,10 @@
 //! Route and event editing. Reuse the same project revision, baseline limits,
 //! preview requirement, exact-byte undo and proposal cache as motion trials.
 use super::*;
-use mcfx::effect::ride::{self, edit, visibility};
+use mcfx::effect::{
+    Effect,
+    ride::{self, edit, rhythm, visibility},
+};
 mod focus;
 
 pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
@@ -10,21 +13,23 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
         input[name] = common[name].clone()
     }
     input["ticks"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"integer","minimum":0,"maximum":71999}});
+    let mut read = input.clone();
+    read["clip"] = json!({"type":"string","description":"Return a portable snapshot for this clip ID, omitting occurrence overrides."});
     let mut edit = input.clone();
-    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime"]}}}});
+    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime","clip","clip_instance","reset_clip_instance","unclip","detach_clip","clip_socket","install_clip"]}}}});
     let token = &input["proposal"];
     let rev = &input["revision"];
     let mut defs = vec![
         definition(
             "ride_read",
-            "Read shared paths and event cues from one id, proposal, inline document or Studio draft. Includes identical position curves, crossing positions, clipped events and optional ticks in effect space.",
-            input.clone(),
+            "Read shared paths and event cues from one id, proposal, inline document or Studio draft. Includes identical position curves, crossing positions, clipped events, response_clips and optional ticks in effect space. Include clip to export clip_asset.",
+            read,
             &[],
             false,
         ),
         definition(
             "ride_edit",
-            "Stage a batch without writes. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. Inspect and approve separately.",
+            "Stage a batch without writes. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. clip {clip:{id,events,transform,edits}} groups repeated response IDs with the same contact. clip_instance {id,edit} changes a keyed occurrence across all members. reset_clip_instance {id,key}, detach_clip {id,key}, unclip {id} and clip_socket {id,socket} edit the shared clip. install_clip {id,event,asset} uses clip_asset from ride_read under a new ID on an existing trigger. Inspect and approve separately.",
             edit,
             &["edits"],
             false,
@@ -39,14 +44,16 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     ];
     let mut query = input.clone();
     query["focus"] = focus::schema();
+    query["sequence"] = focus::sequence_schema();
     query["variant"] = json!({"type":"string"});
-    defs.push(definition("ride_optimize","Compare event-relative visual alternatives across front, side, detail and top views within the original budget. Stage a proposal only for an eligible change. Optional variant selects an eligible candidate by name.",query,&[],false));
+    defs.push(definition("ride_optimize","Compare event-relative visual alternatives across front, side, detail and top views within the original budget. Stage a proposal only for an eligible change. Choose focus for one contact (optional variant), or sequence for rhythm optimization over several contacts. Only sequence.joint=true allows point redistribution within the selected sequence.",query,&[],false));
     let mut schedule = input.clone();
     schedule["focus"] = focus::schema();
+    schedule["sequence"] = focus::sequence_schema();
     schedule["include_inputs"] = json!({"type":"boolean"});
     schedule["renderer"] = json!({"type":"string","enum":["vanilla","complementary"]});
     schedule["views"] = json!({"type":"array","minItems":1,"maxItems":4,"items":{"type":"string","enum":["front","side","detail","top"]}});
-    defs.push(definition("ride_retest","Plan an A/B/A Observer capture around a 1-based contact occurrence using a saved id or previewed ride proposal. Independent source and candidate ticks, deduplicated across the two schedules. Never starts a client or writes a file.",schedule,&[],false));
+    defs.push(definition("ride_retest","Plan an A/B/A Observer capture around a 1-based focus occurrence or a sequence of contacts (12 distinct sample ticks total) using a saved id or previewed ride proposal. Independent source and candidate ticks, deduplicated across the two schedules. Never starts a client or writes a file.",schedule,&[],false));
     if write {
         defs.push(definition("ride_apply","Apply an eligible previewed ride proposal on explicit approval. Rechecks dependencies and source revision.",json!({"proposal":token,"revision":rev,"approve":{"type":"boolean"}}),&["proposal","revision","approve"],true));
         defs.push(definition(
@@ -60,9 +67,7 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     defs
 }
 
-fn report(p: &Project, source: &Source, args: &V) -> Result<V> {
-    let d: V = serde_json::from_slice(&source.resolve(p)?)?;
-    let plan = ride::inspect(&d)?;
+fn report(d: &V, source: &Source, args: &V, plan: &ride::Plan) -> Result<V> {
     let n = d["timeline"]["duration_ticks"]
         .as_u64()
         .context("duration")?;
@@ -81,16 +86,33 @@ fn report(p: &Project, source: &Source, args: &V) -> Result<V> {
         let id = r["id"].as_str().context("track id")?;
         paths.push(json!({"id":id,"samples":ticks.iter().map(|t|json!({"tick":t,"position":plan.position(id,*t)})).collect::<Vec<_>>()}))
     }
-    let sockets=d["responses"].as_array().into_iter().flatten().filter_map(|r|{
-        let id=r["id"].as_str()?;
-        let socket:ride::Socket=serde_json::from_value(r["socket"].clone()).unwrap_or_default();
-        Some(json!({"id":id,"points":ticks.iter().map(|t|plan.socket(id,*t).map(|p|p.point(socket.offset))).collect::<Vec<_>>()}))
-    }).collect::<Vec<_>>();
-    Ok(
-        json!({"event_budget":d["event_budget"],"instances":plan.instances,"unmatched":plan.missing,"sockets":sockets,"id":source.id,"revision":source.stamp.resolved,"duration_ticks":n,"rides":d.get("rides").cloned().unwrap_or(json!([])),
- "responses":d.get("responses").cloned().unwrap_or(json!([])),"duplicates":edit::repeats(&d),"trajectories":paths,"cues":plan.cues,
- "layers":d["emitters"].as_array().context("emitters")?.iter().map(|e|json!({"id":e["id"],"schedule":e["schedule"]})).collect::<Vec<_>>() }),
-    )
+    let responses = d["responses"].as_array().into_iter().flatten();
+    let sockets = responses
+        .filter_map(|r| {
+            let id = r["id"].as_str()?;
+            let socket: ride::Socket =
+                serde_json::from_value(r["socket"].clone()).unwrap_or_default();
+            let points: Vec<_> = ticks
+                .iter()
+                .map(|t| plan.socket(id, *t).map(|p| p.point(socket.offset)))
+                .collect();
+            Some(json!({"id":id, "points":points}))
+        })
+        .collect::<Vec<_>>();
+    let layers = d["emitters"]
+        .as_array()
+        .context("emitters")?
+        .iter()
+        .map(|e| json!({"id":e["id"],"schedule":e["schedule"]}))
+        .collect::<Vec<_>>();
+    Ok(json!({
+        "id":source.id,"revision":source.stamp.resolved,"duration_ticks":n,
+        "event_budget":d["event_budget"],"instances":plan.instances,"unmatched":plan.missing,
+        "sockets":sockets,"rides":d.get("rides").cloned().unwrap_or(json!([])),
+        "response_clips":d.get("response_clips").cloned().unwrap_or(json!([])),
+        "responses":d.get("responses").cloned().unwrap_or(json!([])),
+        "duplicates":edit::repeats(d),"trajectories":paths,"cues":plan.cues,"layers":layers
+    }))
 }
 impl Trials {
     pub(in crate::mcp) fn rides(&mut self, p: &Project, name: &str, args: &V) -> Result<V> {
@@ -111,7 +133,13 @@ impl Trials {
             ..
         } = self.input(p, args)?;
         if name == "ride_read" {
-            return report(p, &base, args);
+            let doc: V = serde_json::from_slice(&base.resolve(p)?)?;
+            let mut out = report(&doc, &base, args, &ride::inspect(&doc)?)?;
+            if let Some(id) = args.get("clip") {
+                out["clip_asset"] =
+                    ride::clip::snapshot(&doc, id.as_str().context("clip ID required")?)?;
+            }
+            return Ok(out);
         }
         if name == "ride_retest" {
             return self.event_plan(p, args, &base, origin.as_ref());
@@ -119,21 +147,14 @@ impl Trials {
         let before: V = serde_json::from_slice(&base.bytes)?;
         let mut comparison = V::Null;
         let after = if name == "ride_optimize" {
-            let query = focus::request(args)?;
-            let report = visibility::optimize(&before, &query)?;
-            let chosen = args["variant"].as_str().unwrap_or(&report.selected);
-            comparison = serde_json::to_value(&report)?;
-            comparison["chosen"] = json!(chosen);
-            if chosen == "original" {
+            let (report, doc) = focus::optimize(&before, args)?;
+            comparison = report;
+            let Some(doc) = doc else {
                 return Ok(
                     json!({"id":base.id,"visual":comparison,"proposal":null,"eligible":false,"blocked":["keep_original"]}),
                 );
-            }
-            if chosen == report.selected {
-                report.document
-            } else {
-                visibility::variant(&before, &query, chosen)?
-            }
+            };
+            doc
         } else {
             let edits = serde_json::from_value(args["edits"].clone())?;
             edit::apply(&before, edits)?
@@ -156,18 +177,39 @@ impl Trials {
             }
         }
         let emitters: Vec<_> = ids.iter().take(LAYERS).map(|s| (*s).to_string()).collect();
-        let baseline = metrics::measure(p, &base, &emitters, None)?;
+        // Reuse the solved clocks for the proposal review and cost report.
+        // Drop the full baseline before allocating the next animation.
+        let (baseline, previous) = {
+            let mut effect = Effect::parse(&base.resolve(p)?)?;
+            let previous = json!(effect.ride_plan.cues);
+            (
+                metrics::report(&mut effect, &base, &emitters, None, None)?.0,
+                previous,
+            )
+        };
         let limits = limits.tighten(metrics::Limits::motion(&baseline));
-        let measured = metrics::measure(p, &source, &emitters, None)?;
+        let (measured, review) = {
+            let bytes = source.resolve(p)?;
+            let mut effect = Effect::parse(&bytes)?;
+            let review = report(
+                &serde_json::from_slice(&bytes)?,
+                &source,
+                args,
+                &effect.ride_plan,
+            )?;
+            (
+                metrics::report(&mut effect, &source, &emitters, None, None)?.0,
+                review,
+            )
+        };
         let mut blocked = limits.check(&measured);
         if origin.is_none() {
             blocked.push("inline_document")
         }
         let token = self.token("ride", &source);
         let eligible = blocked.is_empty();
-        let review = report(p, &source, args)?;
         let summary = json!({"name":name,"visual":comparison,"affected":ids,"metrics_truncated":ids.len()>LAYERS,"blocked":blocked,
-    "review":review,"edits":args["edits"],"before_cues":report(p,&base,args)?["cues"],"evidence":"baked_motion"});
+    "review":review,"edits":args["edits"],"before_cues":previous,"evidence":"baked_motion"});
         let out = json!({"proposal":token,"id":source.id,"revision":origin.as_ref().map(|s|&s.resolved),
     "baseline":baseline,"visual":comparison,"metrics":measured,"affected":ids,"review":review,
     "eligible":eligible,"blocked":blocked,"requires_preview":true,"limits":limits});

@@ -25,9 +25,18 @@ def fingerprint(plan):
                              allow_nan=False, separators=(",", ":")).encode())
 
 
+def sequence(plan):
+    return plan["format"] == "mcfx-event-plan-v2"
+
+
+def grouped(plan, field):
+    """v1 has exactly one contact. v2 has a list per version."""
+    return plan[field] if sequence(plan) else [[item] for item in plan[field]]
+
+
 def verify(plan):
     n, ticks, views = plan["duration"], plan["ticks"], plan["views"]
-    check(plan["format"] == "mcfx-event-plan-v1" and plan["evidence"] == "event_retest_plan"
+    check(plan["format"] in ("mcfx-event-plan-v1", "mcfx-event-plan-v2") and plan["evidence"] == "event_retest_plan"
           and plan["order"] == ["A", "B", "A"] and plan["passes"] == 3 * len(views)
           and plan["renderer"] in ("vanilla", "complementary") and plan["tail"] == 80
           and plan["lighting"] == "studio" and plan["aim"] == 3.15 and plan["deployment"] == "reload"
@@ -41,31 +50,49 @@ def verify(plan):
           len(plan["input_sha256"]) == 2 and plan["revision"] == plan["input_sha256"][0]
           and all(re.fullmatch(r"[a-f0-9]{64}", k) for k in plan["input_sha256"]),
           "缺少原稿或候选的完整事件计划")
-    a, b = plan["windows"]
-    # Original 0.83.1 single-contact studies predate stable instance keys.
-    # Requiring the key on new plans prevents a deleted earlier contact from
-    # making the same numeric occurrence refer to a different splash.
-    check((plan["compiler"] == "0.83.1" and "key" not in a and "key" not in b)
-          or (isinstance(a.get("key"), str) and a["key"] and a["key"] == b.get("key")),
-          "触发实例标识变化")
-    check(a["event"] == b["event"] and a["target"] == b["target"] and plan["emitters"] == [a["target"]]
-          and a["occurrence"] == b["occurrence"] and a["occurrence"] >= 1
-          and ticks == sorted(set(a["ticks"] + b["ticks"]))
-          and sorted(a["offsets"] + a["omitted"]) == sorted(b["offsets"] + b["omitted"])
-          and set(a["offsets"]).intersection(b["offsets"]), "两版需要同一事件和对应的相对阶段")
-    for win, packets, targets in zip(plan["windows"], plan["packets"], plan["target_ordinals"], strict=True):
-        offsets, omitted = win["offsets"], win["omitted"]
-        contact = win["contact"]
-        check(type(contact) is int and 0 <= contact < n and type(win["start"]) is int and 0 <= win["start"] < n
-              and type(win["occurrence"]) is int and 1 <= len(offsets) + len(omitted) <= 12
-              and all(type(i) is int and abs(i) <= 71999 for i in offsets + omitted)
-              and offsets == sorted(set(offsets)) and omitted == sorted(set(omitted))
-              and all(not 0 < contact + i < n for i in omitted)
-              and win["ticks"] == [contact + i for i in offsets], "触发刻、偏移和拍摄刻不一致")
-        check(len(packets) == len(targets) == n and all(type(x) is int and 0 <= x <= 512 for x in packets)
-              and sum(packets) <= 100000
-              and all(ids == sorted(set(ids)) and all(type(i) is int and 0 <= i < count for i in ids)
-                      for count, ids in zip(packets, targets, strict=True)), "事件逐刻粒子数或目标下标不符")
+    windows, groups = grouped(plan, "windows"), grouped(plan, "target_ordinals")
+    check(all(type(a) is list and len(a) == len(windows[0]) for a in [*windows, *groups])
+          and (2 if sequence(plan) else 1) <= len(windows[0]) <= 12, "两版触发序列长度不同")
+    check(ticks == sorted({t for row in windows for win in row for t in win["ticks"]}),
+          "触发序列与采集刻不符")
+    for a, b in zip(*windows, strict=True):
+        # 0.83.1 archives predate stable keys. A deleted contact cannot be
+        # replaced by a different splash with the same ordinal.
+        check((not sequence(plan) and plan["compiler"] == "0.83.1" and "key" not in a and "key" not in b)
+              or (isinstance(a.get("key"), str) and a["key"] and a["key"] == b.get("key")),
+              "触发实例标识变化")
+        shared = set(a["offsets"]).intersection(b["offsets"])
+        check(a["event"] == b["event"] == windows[0][0]["event"] and a["target"] == b["target"]
+              and plan["emitters"] == [a["target"]]
+              and a["occurrence"] == b["occurrence"] and a["occurrence"] >= 1
+              and sorted(a["offsets"] + a["omitted"]) == sorted(b["offsets"] + b["omitted"])
+              and shared and (not sequence(plan) or max(shared) >= 0),
+              "两版需要同一事件和对应的相对阶段")
+    for row, packets, owners in zip(windows, plan["packets"], groups, strict=True):
+        if sequence(plan):
+            numbers = [w["occurrence"] for w in row]
+            contacts = [w["contact"] for w in row]
+            check(numbers == sorted(set(numbers)) and contacts == sorted(set(contacts))
+                  and len({w["key"] for w in row}) == len(row),
+                  "序列标识冲突或次序有误")
+        check(len(packets) == n and all(type(x) is int and 0 <= x <= 512 for x in packets)
+              and sum(packets) <= 100000, "事件逐刻粒子数不符")
+        taken = set()
+        for win, targets in zip(row, owners, strict=True):
+            offsets, omitted = win["offsets"], win["omitted"]
+            contact = win["contact"]
+            check(type(contact) is int and 0 <= contact < n and type(win["start"]) is int and 0 <= win["start"] < n
+                  and type(win["occurrence"]) is int and 1 <= len(offsets) + len(omitted) <= 12
+                  and all(type(i) is int and abs(i) <= 71999 for i in offsets + omitted)
+                  and offsets == sorted(set(offsets)) and omitted == sorted(set(omitted))
+                  and all(not 0 < contact + i < n for i in omitted)
+                  and win["ticks"] == [contact + i for i in offsets], "触发刻、偏移和拍摄刻不一致")
+            check(len(targets) == n
+                  and all(ids == sorted(set(ids)) and all(type(i) is int and 0 <= i < count for i in ids)
+                          for count, ids in zip(packets, targets, strict=True)), "事件目标下标不符")
+            for tick, ids in enumerate(targets):
+                check(taken.isdisjoint((tick, i) for i in ids), "同一发射行属于多个触点")
+                taken.update((tick, i) for i in ids)
     check(plan["plan_sha256"] == fingerprint(plan), "事件复测计划内容变化")
 
 
@@ -99,7 +126,7 @@ def inputs(paths, plan):
     grade, dispatch = helpers()
     items, layers = [], []
     for path, sha, packets, targets in zip(paths, plan["input_sha256"], plan["packets"],
-                                            plan["target_ordinals"], strict=True):
+                                            grouped(plan, "target_ordinals"), strict=True):
         near = dict(peak_sites=max(packets), peak_requested=max(packets),
                     requested_particles=sum(packets), particle_commands=sum(packets))
         info = pack_meta(path, dict(id=plan["id"], input_sha256=sha, packets=packets, near=near), plan)
@@ -110,20 +137,37 @@ def inputs(paths, plan):
         check(list(map(len, track)) == packets, "事件逐刻预算不同")
         # Ordinals retain multiplicity even when a background grain and an
         # event grain occupy the same position with precisely the same RGB.
-        other, event = Counter(), Counter()
-        for t, (row, ids) in enumerate(zip(track, targets, strict=True)):
-            selected = set(ids)
+        owner = {(tick, i): contact for contact, events in enumerate(targets)
+                 for tick, ids in enumerate(events) for i in ids}
+        parts = [Counter() for _ in range(len(targets) + 1)]
+        for t, row in enumerate(track):
             for i, command in enumerate(row):
                 check(command.startswith(b"particle minecraft:dust{"), "仅支持静止单点彩尘")
                 if command.endswith(b" force"):
                     command = command[:-6] + b" normal"
-                (event if i in selected else other)[t, command] += 1
-        layers.append((grade.emissions(other)[0], grade.emissions(event)[0]))
+                parts[owner.get((t, i), -1)][t, command] += 1
+        # Parse once. For a selected ring all of its siblings remain
+        # neighbours, including other rings on this very same emitter.
+        positions = [grade.emissions(part)[0] for part in parts]
+        clocks = []
+        for i, points in enumerate(positions[:-1]):
+            other = {}
+            for j, neighbours in enumerate(positions):
+                if i != j:
+                    for t, xyz in neighbours.items():
+                        other.setdefault(t, []).extend(xyz)
+            clocks.append((other, points))
+        layers.append(clocks if sequence(plan) else clocks[0])
     return [*items, items[0]], layers
 
 
 def phases(plan, camera, layers):
     """A common support mask excludes either edit's projected neighbours."""
+    if sequence(plan):
+        for windows, clocks in zip(zip(*plan["windows"], strict=True), zip(*layers, strict=True), strict=True):
+            for row, area in phases(dict(plan, format="mcfx-event-plan-v1", windows=windows), camera, clocks):
+                yield dict(row, occurrence=windows[0]["occurrence"], key=windows[0]["key"]), area
+        return
     grade, _ = helpers()
     import numpy as np
 
@@ -163,7 +207,11 @@ def exposure(z, slot, view, cam, plan, item, taken, rows):
     planned = {prefix + f"{t:04}.png" for t in plan["ticks"]}
     check(planned == {n for n in z.namelist() if n.startswith(prefix) and n.endswith(".png")},
           "定格总数或时间点不符")
-    selected = {r["candidate_tick" if slot == "B" else "tick"]: (r, area) for r, area in rows}
+    # One still may be both the first ring's tail and the next ring's
+    # onset. Evaluate every mask, but read and hash each exposure just once.
+    selected = {}
+    for row, area in rows:
+        selected.setdefault(row["candidate_tick" if slot == "B" else "tick"], []).append((row, area))
     hashes = []
     for tick in plan["ticks"]:
         # Every union tick is captured in all three runs, including stills
@@ -173,8 +221,7 @@ def exposure(z, slot, view, cam, plan, item, taken, rows):
             check(im.format == "PNG" and im.size == (1280, 720), "复测定格需要 1280 × 720 PNG")
             im.load()
         hashes.append(digest(pic))
-        if tick in selected:
-            row, area = selected[tick]
+        for row, area in selected.get(tick, ()):
             row[slot] = grade.screen_sample(pic, area)
             row[slot + "Sha"] = hashes[-1]
     return dict(view=view, slot=slot, run=run, images=hashes)
@@ -218,13 +265,23 @@ def evaluate(plan, paths, archive):
                 drops.append(dict(view=row["view"], offset=row["offset"], tick=row["tick"],
                                   candidate_tick=row["candidate_tick"], metric=metric,
                                   delta=delta, spread=abs(a - c)))
-    a, b = plan["windows"]
-    unpaired = sorted(set(a["offsets"]) ^ set(b["offsets"]))
+                if sequence(plan):
+                    drops[-1].update(occurrence=row["occurrence"], key=row["key"])
+    unpaired, by_occurrence = [], {}
+    for a, b in zip(*grouped(plan, "windows"), strict=True):
+        offsets = sorted(set(a["offsets"]) ^ set(b["offsets"]))
+        if sequence(plan):
+            group = [r for r in usable if r["key"] == a["key"]]
+            by_occurrence[str(a["occurrence"])] = grade.summarize(group) if group else None
+            if offsets:
+                unpaired.append(dict(occurrence=a["occurrence"], key=a["key"], offsets=offsets))
+        else:
+            unpaired = offsets
     by_view = {}
     for view in plan["views"]:
         group = [r for r in usable if r["view"] == view]
         by_view[view] = grade.summarize(group) if group else None
-    return dict(evidence="observer_event_exact", plan_sha256=plan["plan_sha256"],
+    result = dict(evidence="observer_event_exact", plan_sha256=plan["plan_sha256"],
                 revision=plan["revision"], emitters=plan["emitters"], policy=plan["policy"], id=plan["id"],
                 scope="local", recommended=None, renderer=plan["renderer"], views=plan["views"],
                 ticks=plan["ticks"], windows=plan["windows"], frames=frames, passes=passes,
@@ -234,6 +291,15 @@ def evaluate(plan, paths, archive):
                 guidance="no_support" if not usable else "review_loss" if drops else "review_local",
                 note="A/C are independent originals. B is the edit. Only matching contact offsets are compared. "
                      "No live performance measurement, full-work recommendation or automatic save.")
+    if sequence(plan):
+        result["by_occurrence"] = by_occurrence
+        if drops:
+            result["guidance"] = "review_loss"
+        elif not all(by_occurrence.values()) or unpaired or result["unmeasured"]:
+            result["guidance"] = "insufficient_coverage" if usable else "no_support"
+        else:
+            result["guidance"] = "review_sequence"
+    return result
 
 
 def run(root, compiler, plan, update, capture):
@@ -257,3 +323,51 @@ def recheck(root, state, result, profiles):
     actual = evaluate(plan, [root / "A.zip", root / "B.zip"], archive / "profile.zip")
     check(result == actual, "逐帧事件复测无法复算")
     return actual
+
+
+def compare_sequence(receipts):
+    """Collapse two rechecked, matched, renderer-specific sequence receipts.
+
+    A winning static-frame trial still needs author review. Never use an
+    improved mean to override a single loss beyond baseline variation.
+    """
+    check(len(receipts) == 2 and all(r["evidence"] == "observer_event_exact"
+          and "by_occurrence" in r for r in receipts), "需要两项事件序列复测")
+    both = {r["renderer"]: r for r in receipts}
+    check(set(both) == {"vanilla", "complementary"}, "需原版和光影各一份")
+    a, b = both["vanilla"], both["complementary"]
+    check(all(a[k] == b[k] for k in ("id", "revision", "policy", "input_sha256", "packs",
+              "windows", "ticks", "views", "emitters")), "两端的事件序列、机位或作品不同")
+    check(a["profile"] != b["profile"] and
+          {p["run"] for p in a["passes"]}.isdisjoint(p["run"] for p in b["passes"]),
+          "两端需独立采集")
+    check([(f["view"], f["key"], f["offset"], f["mask"]) for f in a["frames"]] ==
+          [(f["view"], f["key"], f["offset"], f["mask"]) for f in b["frames"]],
+          "两端的触点测量范围不同")
+    blocked = []
+    details = {}
+    if any(w["omitted"] for version in a["windows"] for w in version):
+        blocked.append("omitted_phases")
+    for renderer, r in both.items():
+        if r.get("obsolete"):
+            blocked.append(renderer + ":source_changed")
+        if r["drops"]:
+            blocked.append(renderer + ":regression")
+        if (r["unpaired"] or r["unmeasured"] or not all(r["by_occurrence"].values())
+                or not all(r["by_view"].values())):
+            blocked.append(renderer + ":incomplete")
+        # A single strong frame cannot make up for a worse sequence mean
+        # on that same metric, even if each small loss is within noise.
+        if not r["summary"] or not any(r["summary"][metric]["aboveSpread"]
+                                      and r["summary"][metric]["candidate"] > r["summary"][metric]["baseline"]
+                                      for metric in ("contrast", "density")):
+            blocked.append(renderer + ":no_gain")
+        details[renderer] = {k: r[k] for k in ("plan_sha256", "profile", "guidance",
+                  "summary", "by_occurrence", "by_view", "drops", "unmeasured", "unpaired")}
+    if a["input_sha256"][0] == a["input_sha256"][1]:
+        blocked.append("identical_inputs")
+    return dict(evidence="observer_event_pair", id=a["id"], revision=a["revision"],
+                scope="local", views=a["views"], input_sha256=a["input_sha256"],
+                blocked=blocked, renderers=details, recommended=None if blocked else "B",
+                guidance="keep_original" if blocked else "review_sequence",
+                note="Only the selected contact windows and views were compared. No automatic save.")

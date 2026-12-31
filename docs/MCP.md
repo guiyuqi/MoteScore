@@ -1,23 +1,83 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.84.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.85.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
 
-## 0.84 只调整第二次触水
+## 0.85 一次触水同时驱动多个图层
 
-先调用 `ride_read`，传 `{"id":"win84_c","ticks":[123,183,225]}`。查看 `sockets` 里的实际挂点、`instances` 里的 `occurrence`、`key`、`contact`、`start`、`assigned` 和 `reason`。有未匹配的局部改动时查看 `unmatched`，不要按数组下标改动。以下参数将「蜓戏 · 叠波」第二次触水的暖色调成冷色。
+在工程副本中打开「跳珠」。用 `ride_read` 传 `{"id":"pearl84","ticks":[123,183,185,225]}`。先检查 `responses` 中水纹 `splash` 和珠沫 `foam` 是否使用相同的挂点、航线和触发条件。以下 `tools/call` 请求将它们组合成一个源片段，把第二次的两层都放大 10%，保留珠沫晚两刻出现的原始时差。
 
 ```json
-{"name":"ride_edit","arguments":{"id":"win84_c","revision":"填入刚读到的 revision","edits":[
-  {"op":"instance","id":"splash","edit":{"key":"k183","locked":true,"transform":{"tint":[0.8,0.9,1.0]}}}
+{"name":"ride_edit","arguments":{"id":"pearl84","revision":"填入读取结果的 revision","edits":[
+  {"op":"clip","clip":{"id":"pond","label":"点水","events":["splash","foam"]}},
+  {"op":"clip_instance","id":"pond","edit":{"key":"k183","transform":{"scale":1.1}}}
 ]}}
 ```
 
-`instance` 替换这一项完整设置。如要保留该次缩放，先读 `responses[].repeat.edits`，合并所需的字段再提交。`reset_instance` 接受 `id`、`key`。`socket` 和 `repeat` 操作分别接收 `id` 加同名对象，传 null 可清除。`event_budget` 接受 `budget` 对象。`retime` 接受 `track`、`tick` 和 `to`，能保留关键帧身份。改时序之后检查实际触发刻和未匹配项。
+检查 `review.response_clips` 的片段来源、`review.instances` 的各层起点和实际发射量。用 `ride_preview` 传 `{"proposal":"候选令牌","tick":183}`。继续改动时使用 `proposal` 替代 `id`。每次试改都会产生新候选，复测或采纳前需要重新预览。
+
+**修改已有片段前请先读出完整对象。** `clip`、`repeat` 和 `link` 分别整体替换片段、重复规则和响应。用 `ride_read` 从当前候选取出 `response_clips[]`、`responses[].repeat` 或 `responses[]`，按 ID 找到原对象，只改需要的字段，再完整提交。省略 `edits` 会清空已有的单次覆盖。替换重复规则时也要保留 `looks`、`shares` 和原有预算。引擎会保留已独立触点的 `detached` 和 `only_key` 记录。
+
+| 操作 | 主要参数与效果 |
+|---|---|
+| `clip` | `clip` 为完整源片段，按 ID 新建或替换。含 1 至 8 条重复响应。可设 `transform`、`peak`、`total` 和按响应 ID 指定的 `priorities` |
+| `clip_instance` | 用片段 `id` 和完整 `edit` 替换一次整组覆盖。`hidden` 从 0 计数，本例中 `"hidden":[1]` 隐藏珠沫。调整 `events` 顺序后，按原响应 ID 更新每项 `hidden` 下标 |
+| `instance` | 用响应 `id` 和 `edit` 只改单层，同一次触发可同时保留整组和单层覆盖 |
+| `reset_clip_instance` | 传片段 `id` 和触点 `key` 清除当前整组覆盖，保留单层调整 |
+| `clip_socket` | 传片段 `id` 和 `socket`，同时移动全部成员的挂点 |
+| `detach_clip` | 传片段 `id`、触点 `key`，把一次触发烘焙为独立图层。检查新 ID、预算和可能的输出次序变化 |
+| `unclip` | 传片段 `id`，把片段效果烘焙回成员。解组前先检查片段限额及优先级 |
+| `install_clip` | 传新片段 `id`、目标作品中的重复响应 `event` 及上一步读取的 `asset` 对象，复制源动画并改绑触点。原响应保留，实际总量超限会阻止采纳 |
+
+要复用「点水」，在 `ride_read` 中传 `{"proposal":"候选令牌","clip":"pond"}`。返回的 `clip_asset` 是独立的 `mcfx-response-clip-v1` 快照。它包含源片段和图层动画，去除了当前作品三次触水各自的局部覆盖。把完整快照作为新工程 `install_clip` 操作的 `asset`。MCP 不会据此改写工程素材库。
+
+**未保存的草稿**可在 Studio 的「书写笔 → Agent 协作」选择「复制本次草稿」。将完整草稿作为 `ride_optimize` 或 `ride_edit` 的 `draft`。使用 `ride_preview` 返回的 `studio_patch`，粘贴回同一个窗口，查看参数差异，点「采纳事件候选」，Ctrl+Z 可撤销。只接受已有响应的 `repeat` 与 `response_clips` 变更。修改挂点、轨迹、硬预算、已拆分的成员关系或增删图层等操作请在工程副本中进行。草稿不授予写入权限。自动调色的专用请求不能用于事件编辑。
+
+## 0.84.1 三次触水的节奏与局部复测
+
+先在只读会话试算「蜓戏 · 叠波」。`sequence` 与 `focus`、`variant` 互斥。省略 `occurrences` 时包含该响应的所有有效触发，最多 12 次。单次触发请改用后面的 `focus`。
+
+```json
+{"name":"ride_optimize","arguments":{"id":"win84_c","sequence":{"event":"splash","occurrences":[1,2,3],"preset":"balanced","offsets":[-6,0,9,30],"joint":true}}}
+```
+
+- 可选 `balanced` 均衡、`rise` 渐强、`fade` 渐弱、`middle` 中间强调、`final` 重音收尾。自定义用 `preset:"custom"` 和 `weights:[0.7,1,0.65]`，每个触点提供一个 0.1 至 1 的相对强度。
+- 默认 `joint:false`。只有显式启用联合调配，才允许在同一刻向其他选中的未锁定实例让点。仍要检查 `visual.candidates` 中的 `events`、`strengths`、`overlap`、`transfers`、`budget` 和 `blocked`。选择原稿时不返回候选。
+- 在 `ride_preview` 确认未超限，按下例取得原版复测计划。原生服务只生成计划。需要实拍时，从试算开始就使用启用了 `--allow-capture` 的 Observer 工作区桥接器，保持同一会话。
+
+```json
+{"name":"ride_retest","arguments":{"proposal":"已预览的候选令牌","sequence":{"event":"splash","occurrences":[1,2,3],"offsets":[-6,0,9,30]},"renderer":"vanilla","views":["front","side","detail","top"]}}
+```
+
+序列复测计划 `mcfx-event-plan-v2` 中，`windows[版本][触点]` 绑定每次触发的标识和阶段，`target_ordinals[版本][触点][刻]` 是该次触发的发射行下标。所有触点、原稿与候选合并后最多拍 12 个不同的刻。相邻事件共用同一张图时仍分别测量，排除相互遮挡的区域。触点身份错位或缺少共同的非负相对阶段时拒绝入队。超过 12 刻可选更少的 `offsets` 或指定递增的触发序号子集。
+
+**桥接器仅接受最近一份计划入队。** 请依次完成两端复拍。
+
+1. 在原版环境核对上述计划。经明确批准，用 `observer_enqueue` 提交该次的 `plan_sha256` 和 `approve:true`。记下返回的 `job`，用 `observer_status` 等待完成。
+2. 切换到光影环境，保留同一候选、机位与时刻，只将 `renderer` 改为 `complementary`。重新调用 `ride_retest`，核对并批准新计划，再入队并记录第二个 `job`。
+3. 两个任务完成后，按下例复算。若在首份计划入队前就生成了第二份，请重新生成和审批要提交的那一份。
+
+```json
+{"name":"observer_compare","arguments":{"jobs":["原版任务编号","光影任务编号"]}}
+```
+
+两端各自按原稿、候选、原稿复算，逐次结果在 `renderers` 的 `by_occurrence`。原稿与候选、触点、机位和测量范围需要配对一致。任何局部降幅超过两次原稿之间的差异、未测阶段、陈旧修订或某端没有同时满足平均值上升和局部改善超出重复波动的指标，都保留原稿。只有通过两端检查才建议人工复核候选 B。结论限于已选触点及机位的定格画面，无法据此判断实时流畅度。写回仍需预览、修订号与单独的批准。
+
+## 0.84 只调整第二次触水
+
+先调用 `ride_read`，传 `{"id":"win84_c","ticks":[123,183,225]}`。查看 `sockets` 里的实际挂点、`instances` 里的 `occurrence`、`key`、`contact`、`start`、`assigned` 和 `reason`。有未匹配的局部改动时查看 `unmatched`，不要按数组下标改动。以下参数将「蜓戏 · 叠波」第二次触水的暖色调成冷色，保留原稿的 1.12 倍缩放和锁定状态。
+
+```json
+{"name":"ride_edit","arguments":{"id":"win84_c","revision":"填入刚读到的 revision","edits":[
+  {"op":"instance","id":"splash","edit":{"key":"k183","locked":true,"transform":{"scale":1.12,"tint":[0.8,0.9,1.0]}}}
+]}}
+```
+
+`instance` 替换这一项完整设置。若已修改过示例，请先从 `responses[].repeat.edits` 复制当前的 `k183`，只更新 `transform.tint`。`reset_instance` 接受 `id`、`key`，一并移除该次的变换、局部外观及让点权重。`socket` 和 `repeat` 操作分别接收 `id` 加同名对象。取消重复规则前，需先解组并保留独立响应的触点绑定。`event_budget` 接受 `budget` 对象。`retime` 接受 `track`、`tick` 和 `to`，能保留关键帧身份。改时序之后检查实际触发刻和未匹配项。
 
 1. 调 `ride_preview` 预览最终 `proposal`，在 `tick` 183 检查水纹。只有未超预算的预览才可复测。
-2. 若需要自动试色，可在只读会话调用 `ride_optimize`，传 `id` 和 `focus`。检查 `visual.candidates` 中的逐视角得分、预算及 `blocked`。没有合适的替代时保留原稿，`proposal` 为空。对重复响应，优化只改指定接触。试改后重新预览。
+2. 若需要继续优化局部可读性，在只读会话调用 `ride_optimize`，传当前候选的 `proposal` 和 `focus`。检查 `visual.candidates` 中的逐视角得分、预算及 `blocked`。没有合适的替代时保留当前版本，返回的 `proposal` 为空。对重复响应，优化只改指定接触。试改后重新预览。
 3. 分别用 `vanilla` 和 `complementary` 调用 `ride_retest`。原稿与候选各自从触点取相对时刻，合并成最多 12 个拍摄刻。删掉前一次触发导致同一序号改指别的触点时，计划会拒绝配对。
-4. 原生 MCP 仅生成计划。需要实拍时在启用 Observer 的工作区桥接器中复核计划并批准入队。投影推荐与拍摄回执均不会保存工程。确认效果后按下文的 `ride_apply`、`ride_undo` 操作。
+4. 原生 MCP 仅生成计划。实拍时在同一个 Observer 桥接会话中，先批准原版计划并入队，等原版完成再生成和审批光影计划。单次触发请分别用 `observer_compare` 的 `job` 参数复核。投影推荐与拍摄回执均不会保存工程。确认效果后按下文的 `ride_apply`、`ride_undo` 操作。
 
 ```json
 {"name":"ride_retest","arguments":{"proposal":"ride-…","focus":{"event":"splash","occurrence":2},"renderer":"vanilla","views":["side","top"]}}
@@ -80,7 +140,7 @@ MCFX 0.84.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 {"name":"ride_apply","arguments":{"proposal":"已预览候选令牌","revision":"原稿修订号","approve":true}}
 ```
 
-需要撤销时，使用上次采纳返回的 `undo` 和新 `revision`。当前文件、依赖或预算发生变化时，先重新读取，避免覆盖他人的编辑。成功撤销后将恢复原稿的完整字节，撤销令牌随即失效。
+需要撤销时，使用上次采纳返回的 `undo` 和新 `revision`。令牌只在当前可写会话内有效，最多保留最近 8 条撤销记录。当前文件、依赖或预算发生变化时，改传最新修订号也无法强行撤销。请先重新读取并合并修改，避免覆盖他人的编辑。成功撤销后将恢复原稿的完整字节，撤销令牌随即失效。
 
 ```json
 {"name":"ride_undo","arguments":{"undo":"撤销令牌","revision":"采纳后的修订号"}}

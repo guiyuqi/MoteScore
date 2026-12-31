@@ -1,4 +1,5 @@
 """Exercise the real MCP stdio process on throwaway copies of the authored works."""
+from copy import deepcopy
 import json
 import unittest
 import mcp_ride as ride
@@ -25,12 +26,18 @@ class RepeatedEvents(unittest.TestCase):
             self.assertEqual([i["key"] for i in r["instances"]], ["k123", "k183", "k225"])
             self.assertEqual(r["unmatched"], [])
             self.assertEqual(len(r["sockets"][0]["points"]), 3)
-            edit = dict(key="k183", locked=True, transform=dict(tint=[0.8, 0.9, 1.0]))
+            splash = next(row for row in r["responses"] if row["id"] == "splash")
+            edit = deepcopy(next(x for x in splash["repeat"]["edits"] if x["key"] == "k183"))
+            self.assertEqual(edit["transform"]["scale"], 1.12)
+            self.assertTrue(edit["locked"])
+            edit["transform"]["tint"] = [0.8, 0.9, 1.0]
+            expected = [dict(x, tint=edit["transform"]["tint"]) if x["key"] == edit["key"] else x
+                        for x in r["instances"]]
             q = c.call("ride_edit", id=r["id"], revision=r["revision"],
                        edits=[dict(op="instance", id="splash", edit=edit)])
             self.assertTrue(q["eligible"], q["blocked"])
             rows = q["review"]["instances"]
-            self.assertEqual(rows[::2], r["instances"][::2])
+            self.assertEqual(rows, expected)
             self.assertNotEqual(rows[1]["tint"], r["instances"][1]["tint"])
             token = q["proposal"]
             with self.assertRaisesRegex(ValueError, "preview"):
@@ -50,6 +57,7 @@ class RepeatedEvents(unittest.TestCase):
             self.assertEqual(self.fx.read_bytes(), self.original)
             s = c.call("ride_apply", proposal=token, revision=r["revision"], approve=True)
             self.assertNotEqual(self.fx.read_bytes(), self.original)
+            self.assertEqual(c.call("ride_read", id=r["id"])["instances"], expected)
             c.call("ride_undo", undo=s["undo"], revision=s["revision"])
             self.assertEqual(self.fx.read_bytes(), self.original)
 

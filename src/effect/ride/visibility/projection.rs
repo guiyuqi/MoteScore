@@ -19,6 +19,8 @@ pub struct Frame {
     pub visible: f64,
     pub overlap: f64,
     pub occlusion: f64,
+    /// Fraction hidden by other contacts of this same response.
+    pub interference: f64,
     pub overpaint: f64,
     pub contrast: f64,
     pub active: bool,
@@ -36,6 +38,7 @@ pub struct View {
 struct Grain {
     p: [f64; 3],
     target: bool,
+    sibling: bool,
     scale: f64,
     life: f64,
     contrast: f64,
@@ -45,6 +48,7 @@ struct Grain {
 struct Cell {
     target: f64,
     other: f64,
+    sibling: f64,
 }
 const W: usize = 640;
 const H: usize = 360;
@@ -80,6 +84,7 @@ impl Projector {
         let mut visible = 0.;
         let mut overlap = 0.;
         let mut occlusion = 0.;
+        let mut interference = 0.;
         let mut overpaint = 0.;
         let mut contrast = 0.;
         for (_, x, y, r, g) in stamps {
@@ -113,12 +118,16 @@ impl Projector {
                         support += a;
                         overlap += a * cell.target;
                         occlusion += a * cell.other;
+                        interference += a * cell.sibling;
                         visible += seen;
                         contrast += seen * g.contrast;
                         cell.target += seen;
                     } else {
                         overpaint += a * cell.target;
                         cell.other += seen;
+                        if g.sibling {
+                            cell.sibling += seen;
+                        }
                     }
                 }
             }
@@ -144,6 +153,7 @@ impl Projector {
             visible,
             contrast,
             occlusion,
+            interference: interference / support.max(1e-9),
             overlap,
             overpaint,
             score,
@@ -212,6 +222,7 @@ pub(super) fn views(fx: &Effect, w: &Windows, emitter: &str) -> Result<Vec<View>
                 grains.push(Grain {
                     p,
                     target,
+                    sibling: !target && s.emitter == emitter,
                     scale,
                     life,
                     contrast,

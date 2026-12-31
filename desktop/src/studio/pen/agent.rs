@@ -248,6 +248,12 @@ struct Preview {
     summary: String,
 }
 
+fn event_edit(candidate: &Candidate, app: &Studio) -> bool {
+    ["responses", "response_clips"]
+        .iter()
+        .any(|&field| candidate.document.get(field) != app.doc.get(field))
+}
+
 impl Ticket {
     fn current(&self, app: &Studio) -> bool {
         self.draft.document.as_bytes() == app.snapshot
@@ -341,7 +347,9 @@ impl Exchange {
         let ticket = self.ticket.as_ref().context("请先复制草稿")?;
         ticket.check(app)?;
         let candidate = ticket.draft.preview(&self.input)?;
+        let events = event_edit(&candidate, app);
         if let Some(target) = &ticket.grading {
+            ensure!(!events, "本次只接受调色，请单独复制事件草稿");
             target.check(&app.doc, &candidate.document)?;
         }
         let mut effect = Effect::parse(&serde_json::to_vec(&candidate.document)?)?;
@@ -373,7 +381,11 @@ impl Exchange {
             "全程 {} 至 {}　峰值 {} 至 {}",
             a["particle_commands"], b["particle_commands"], a["peak_sites"], b["peak_sites"]
         );
-        if candidate.document["color_score"] != app.doc["color_score"]
+        if events {
+            summary.push_str(&format!("\n事件变更 · {}", candidate.emitters.join("、")));
+        }
+        if events
+            || candidate.document["color_score"] != app.doc["color_score"]
             || candidate.document["emitters"]
                 .as_array()
                 .unwrap()
@@ -442,6 +454,12 @@ impl Exchange {
 
     fn show(&mut self, app: &mut Studio, ui: &mut Ui) -> Result<()> {
         ui.small("复制作品、预算、选中层和当前刻。Agent 可用 appearance_compare 试算外观，motion_edit 调动作，或用 contour_optimize 和 stroke_repair 调采样。回传候选由你预览和采纳。");
+        if app.doc["responses"]
+            .as_array()
+            .is_some_and(|r| r.iter().any(|r| r["repeat"].is_object()))
+        {
+            ui.small("用 ride_optimize 调触发节奏，或用 ride_edit 改片段。请单独回传事件补丁。");
+        }
         ui.small("补笔页待试算的内容需要先点「应用」，才会随作品一起复制。");
         if app.pen.page == super::Page::Appearance
             && ui
@@ -598,7 +616,9 @@ impl Exchange {
                     .any(|(i, l)| l["refine"] != app.doc["emitters"][i]["refine"]);
             if button(
                 ui,
-                if appearance && !motion {
+                if event_edit(&view.candidate, app) {
+                    "采纳事件候选"
+                } else if appearance && !motion {
                     "采纳外观候选"
                 } else if motion {
                     "采纳动作候选"
@@ -624,6 +644,32 @@ impl Preview {
             }
         };
         ui.small(format!("影响图层　{}", self.candidate.emitters.join("、")));
+        if event_edit(&self.candidate, app) {
+            for (i, row) in self.candidate.document["responses"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .enumerate()
+            {
+                let old = &app.doc["responses"][i]["repeat"];
+                let new = &row["repeat"];
+                if old != new {
+                    ui.collapsing(
+                        format!("重复响应 · {}", row["id"].as_str().unwrap_or_default()),
+                        |ui| {
+                            ui.small(format!("原稿　{}\n候选　{}", display(old), display(new)));
+                        },
+                    );
+                }
+            }
+            let old = &app.doc["response_clips"];
+            let new = &self.candidate.document["response_clips"];
+            if old != new {
+                ui.collapsing("事件片段", |ui| {
+                    ui.small(format!("原稿　{}\n候选　{}", display(old), display(new)));
+                });
+            }
+        }
         let a = &app.doc["color_score"];
         let b = &self.candidate.document["color_score"];
         let grade = |ui: &mut Ui, title: &str, old: &Value, new: &Value| {
@@ -844,6 +890,36 @@ impl Studio {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn rain85_agent_draft_preview_accept_undo() -> Result<()> {
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/pearl84.mcfx.json"))?;
+        let before = app.snapshot.clone();
+        let mut exchange = Exchange::default();
+        let draft: Draft = serde_json::from_str(&exchange.copy(&app)?)?;
+        let mut update = app.doc.clone();
+        update["response_clips"] = json!([{"id":"pond","events":["splash","foam"],
+            "edits":[{"key":"k183","transform":{"scale":1.1}}]}]);
+        let patch = draft.patch(&update)?;
+        assert_eq!(patch["format"], "mcfx-event-patch-v1");
+        exchange.input = patch.to_string();
+        exchange.inspect(&app)?;
+        assert_eq!(app.snapshot, before);
+        let preview = exchange.preview.as_ref().unwrap();
+        assert_eq!(preview.candidate.emitters, ["spray", "water"]);
+        assert!(preview.summary.contains("事件变更"));
+        assert_eq!(preview.first_change, Some(183));
+        exchange.accept(&mut app)?;
+        assert_eq!(app.doc, update);
+        app.history(true);
+        assert_eq!(app.snapshot, before);
+        let _ = exchange.copy(&app)?;
+        exchange.input = patch.to_string();
+        assert!(exchange.inspect(&app).is_err());
+        assert_eq!(app.snapshot, before);
+        Ok(())
+    }
 
     #[test]
     fn ferry82_agent_grade_previews_a_non_stroke_light_before_acceptance() -> Result<()> {

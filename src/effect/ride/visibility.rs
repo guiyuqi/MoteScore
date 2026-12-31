@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 mod projection;
+pub mod rhythm;
 pub use projection::{Frame, View};
 
 const CAMERAS: [&str; 4] = ["front", "side", "detail", "top"];
@@ -106,6 +107,10 @@ fn schedule(plan: &Plan, n: u32, req: &Request) -> Result<Windows> {
 }
 /// Does not render or change any particle layers. Out-of-range offsets are
 /// reported, never silently clamped to duplicate boundary frames.
+pub fn windows_for_effect(fx: &Effect, req: &Request) -> Result<Windows> {
+    req.validate()?;
+    schedule(&fx.ride_plan, fx.duration, req)
+}
 pub fn windows(doc: &Value, req: &Request) -> Result<Windows> {
     req.validate()?;
     let plan = super::inspect(doc)?;
@@ -317,6 +322,15 @@ impl Candidate {
             "请将观察作品限制在 7200 刻和 100 万点内"
         );
         let budget = Budget::measure(fx)?;
+        Self::measure_cached(name, fx, w, req, budget)
+    }
+    fn measure_cached(
+        name: &str,
+        fx: &Effect,
+        w: &Windows,
+        req: &Request,
+        budget: Budget,
+    ) -> Result<Self> {
         let views = projection::views(fx, w, &w.target)?;
         let mut total = 0.;
         let mut weight = 0.;

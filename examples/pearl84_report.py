@@ -40,7 +40,7 @@ class PearlSeries(ColorSeries):
 
     def live_evidence(self, folder, report):
         evidence = super().live_evidence(folder, report)
-        evidence["waterResponse"] = water_regions(folder, report["groups"][2])
+        evidence["waterResponse"] = water_regions(folder, report["groups"][2], self.groups[2][1], self.moments["rush"])
         evidence["baseline"] = report["baseline"]
         return evidence
 
@@ -65,12 +65,11 @@ def check_manual(manual, linked):
         raise ValueError("连点未复现手排的逐刻发射位置、颜色和粒径")
 
 
-def water_regions(folder, group):
+def water_regions(folder, group, keys=PEARL[2][1], moments=MOMENTS["rush"]):
     """Hold one event mask across all three versions, independent of particle birth jitter."""
     from autumn80_grade import screen_sample
-    keys = PEARL[2][1]
     if group["name"] != "rush" or [i["id"] for i in group["ids"]] != list(keys):
-        raise ValueError("蜓戏三版顺序不符")
+        raise ValueError("三版触水对照顺序不符")
     root = folder / "rush"
     a, b, c = [ordered(pack_path(root, key)) for key in keys]
     check_manual(a, b)
@@ -79,7 +78,7 @@ def water_regions(folder, group):
     with ZipFile(root / "profile.zip") as archive:
         cameras = {v: json.loads(archive.read(f"A/{v}/exact/camera.json")) for v in VIEWS}
     samples = {v: {} for v in VIEWS}
-    for (view, tick), region in regions(layers, cameras, MOMENTS["rush"]).items():
+    for (view, tick), region in regions(layers, cameras, moments).items():
         item = samples[view][str(tick)] = dict(pixels=len(region))
         if len(region) < 32:
             continue
