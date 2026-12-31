@@ -41,6 +41,22 @@ class GalleryDistribution(unittest.TestCase):
         self.assertIn("[示例](../examples/LAMP81.md)", shipped)
         self.assertNotIn("../../particle-engine/", shipped)
 
+    def test_pearl_and_followup_links_survive_packaging(self):
+        self.assertEqual(workspace.PEARL84, ("pearl84","skip84","tip84","three84","heft84",
+                                             "win84_a","win84_b","win84_c"))
+        src = ("[跳珠](../dist/studies/pearl84/gallery/index.html) "
+               "[双环境复测](../dist/studies/visibility831/gallery/index.html) "
+               "[方法](VISIBILITY.md) [练习](../examples/PEARL84.md)")
+        expected = ("[跳珠](observation/pearl84/index.html) "
+                    "[双环境复测](observation/pearl84/previous/index.html) "
+                    "[方法](docs/VISIBILITY.md) [练习](examples/PEARL84.md)")
+        self.assertEqual(workspace.portable_start(src), expected)
+        self.assertEqual(workspace.portable_mcp(src), expected)
+        slim = gallery.core_links("MCP.md", expected, {})
+        self.assertNotIn("observation/", slim)
+        self.assertEqual(slim.count("gallery.html#pearl84"), 2)
+        self.assertEqual(gallery.media_group("observation/pearl84/previous/index.html"), "pearl84")
+
     def test_dragonfly_and_followup_links_survive_packaging(self):
         self.assertEqual(workspace.SKIFF83, ("skiff83","dip83","join83","flap83","pond83",
                                              "fly83_a","fly83_b","fly83_c"))

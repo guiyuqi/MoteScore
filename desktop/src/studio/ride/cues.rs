@@ -22,6 +22,7 @@ fn free_layers(d: &Value) -> Vec<(String, String)> {
 impl Studio {
     pub(super) fn add_cue(&mut self) {
         self.ride.events = true;
+        self.ride.page = Page::Cue;
         let Some(r) = self.current_ride() else {
             self.message = "请先新建或提取轨迹".into();
             return;
@@ -74,34 +75,15 @@ impl Studio {
                 }
             });
         }
-        let mut rows = Vec::new();
-        for (i, raw) in self.doc["responses"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .enumerate()
-        {
-            if raw["source"] == r.id {
-                rows.push((i, raw["target"].as_str().unwrap().to_owned()));
-            }
-        }
-        if rows.is_empty() {
+        let Some(idx) = response_picker(ui, &self.doc, &r.id, &mut self.ride.cue) else {
             ui.label("此轨迹尚未关联响应。选择独立的水纹、落点或尾迹图层作为目标。");
             return;
-        }
-        let mut row = rows.iter().position(|v| v.0 == self.ride.cue).unwrap_or(0);
-        ComboBox::from_id_salt("response_name")
-            .width(227.)
-            .show_index(ui, &mut row, rows.len(), |i| {
-                format!("响应层   {}", rows[i].1)
-            });
-        let idx = rows[row].0;
-        self.ride.cue = idx;
+        };
         let mut c: Response = serde_json::from_value(self.doc["responses"][idx].clone()).unwrap();
         if let Some(Edit::Link { response }) = self.ride.drag.as_ref().and_then(|d| d.draft())
             && response.id == c.id
         {
-            c = response.clone();
+            c = (**response).clone();
         }
         let info = self.effect.ride_plan.cues[idx].clone();
         let mut edited = false;
@@ -198,6 +180,19 @@ impl Studio {
                 )
                 .changed();
         });
+        if let Some(ref batch) = c.repeat {
+            ui.colored_label(
+                MINT,
+                format!(
+                    "每 {} 次 · 上限 {} · 「实例」可单独调整",
+                    batch.every, batch.max
+                ),
+            );
+        } else if ui.small_button("改为每次触发").clicked() {
+            c.repeat = Some(Default::default());
+            edited = true;
+            self.ride.page = Page::Score;
+        }
         if let Some(hit) = info.contact {
             ui.horizontal(|ui| {
                 if ui.link(format!("触发 {}t", hit.tick)).clicked() {
@@ -281,7 +276,9 @@ impl Studio {
         if ui.button("解除响应，恢复图层").clicked() {
             self.ride_apply(vec![Edit::Unlink { id: c.id }]);
         } else if edited {
-            self.ride_property(Edit::Link { response: c });
+            self.ride_property(Edit::Link {
+                response: Box::new(c),
+            });
         }
     }
 }

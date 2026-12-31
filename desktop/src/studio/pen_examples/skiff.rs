@@ -11,17 +11,17 @@ const SKY: V = [0.39, 0.87, 1.];
 const GOLD: V = [1., 0.74, 0.18];
 const CORAL: V = [1., 0.23, 0.12];
 
-fn curve<T: serde::Serialize>(keys: &[(u32, T)]) -> Value {
+pub(super) fn curve<T: serde::Serialize>(keys: &[(u32, T)]) -> Value {
     let keys = keys
         .iter()
         .map(|(t, v)| json!({"tick":t,"value":v,"easing":"smooth"}))
         .collect::<Vec<_>>();
     json!({"keyframes":keys})
 }
-fn schedule(start: u32, beats: u32) -> Value {
+pub(super) fn schedule(start: u32, beats: u32) -> Value {
     json!({"type":"repeating","start_tick":start,"end_tick":start+beats*3,"interval_ticks":3})
 }
-fn blade(
+pub(super) fn blade(
     id: &str,
     label: &str,
     path: &[V],
@@ -165,7 +165,14 @@ fn pads(d: &mut Value) {
     d["emitters"].as_array_mut().unwrap().extend([small, broad]);
 }
 
-fn dots(id: &str, label: &str, sched: &Value, points: &[V], color: V, scale: f64) -> Value {
+pub(super) fn dots(
+    id: &str,
+    label: &str,
+    sched: &Value,
+    points: &[V],
+    color: V,
+    scale: f64,
+) -> Value {
     let pts = points
         .iter()
         .map(|p| json!({"position":p}))
@@ -194,7 +201,7 @@ fn beats(start: u32, end: u32, side: f64) -> Value {
     curve(&frames)
 }
 
-fn takeoff(d: &mut Value, lite: bool) {
+pub(super) fn takeoff(d: &mut Value, lite: bool) {
     // Wing coordinates run along local Z. Local +X always points towards
     // the dragonfly's paired gold eyes, regardless of the turn in the path.
     let route = [

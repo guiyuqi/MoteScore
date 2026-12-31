@@ -6,7 +6,17 @@ use mcfx::effect::ride::{
     edit::{self, Edit},
 };
 use serde_json::{Value, json};
+mod audit;
 mod cues;
+mod score;
+#[derive(Default, Clone, Copy, Eq, PartialEq)]
+pub(super) enum Page {
+    #[default]
+    Cue,
+    Socket,
+    Score,
+    Audit,
+}
 mod lane;
 mod viewport;
 #[derive(Default)]
@@ -18,6 +28,11 @@ pub(super) struct Desk {
     pub events: bool,
     pub drag: Option<viewport::Drag>,
     members: bool,
+    pub page: Page,
+    instance: String,
+    pub delay: Option<lane::Delay>,
+    pub return_tick: Option<u32>,
+    audit: audit::Audit,
     target: usize,
     #[cfg(test)]
     lane_rect: Option<egui::Rect>,
@@ -54,6 +69,35 @@ fn select(ui: &mut Ui, id: &str, name: &mut String, rows: &[(String, String)]) -
         });
     changed
 }
+fn response_picker(ui: &mut Ui, d: &Value, track: &str, cursor: &mut usize) -> Option<usize> {
+    let rows = d["responses"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter(|(_, v)| v["source"] == track)
+        .map(|(i, v)| {
+            let name = d["emitters"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|e| e["id"] == v["target"])
+                .map_or_else(|| v["target"].as_str().unwrap_or("?").to_owned(), label);
+            (i, name)
+        })
+        .collect::<Vec<_>>();
+    if rows.is_empty() {
+        return None;
+    }
+    let mut row = rows.iter().position(|v| v.0 == *cursor).unwrap_or(0);
+    ComboBox::from_id_salt("response_name")
+        .width(221.)
+        .show_index(ui, &mut row, rows.len(), |i| {
+            format!("响应层   {}", rows[i].1)
+        });
+    *cursor = rows[row].0;
+    Some(*cursor)
+}
 fn vector(ui: &mut Ui, v: &mut [f64; 3]) -> bool {
     let mut change = false;
     ui.horizontal(|ui| {
@@ -79,6 +123,16 @@ fn unique(d: &Value, prefix: &str) -> String {
             })
         })
         .unwrap()
+}
+fn new_uid(keys: &[Key], tick: u32) -> Option<u32> {
+    let ids = keys
+        .iter()
+        .map(|k| k.uid.unwrap_or(k.tick))
+        .collect::<std::collections::HashSet<_>>();
+    if !ids.contains(&tick) {
+        return None;
+    }
+    (72000..=u32::MAX).find(|x| !ids.contains(x))
 }
 fn trigger(k: Trigger) -> &'static str {
     match k {
@@ -166,18 +220,46 @@ impl Studio {
         ui.horizontal(|ui| {
             ui.colored_label(MINT, "共享轨迹");
             for (i, title) in ["航线", "成员", "事件"].iter().enumerate() {
-                let active = match i {
-                    0 => !self.ride.events && !self.ride.members,
-                    1 => !self.ride.events && self.ride.members,
-                    _ => self.ride.events,
+                let active = if self.ride.events {
+                    i == 2
+                } else {
+                    usize::from(self.ride.members) == i
                 };
                 if ui.selectable_label(active, *title).clicked() {
                     self.ride.members = i == 1;
                     self.ride.events = i == 2;
+                    self.ride.page = Page::Cue;
                     self.ride.drag = None;
+                    self.ride.delay = None;
                 }
             }
         });
+        if self.ride.events {
+            ui.horizontal(|ui| {
+                for (page, name) in [
+                    (Page::Cue, "触发"),
+                    (Page::Socket, "挂点"),
+                    (Page::Score, "实例"),
+                    (Page::Audit, "对照"),
+                ] {
+                    if ui
+                        .selectable_value(&mut self.ride.page, page, name)
+                        .changed()
+                    {
+                        self.ride.drag = None;
+                        self.ride.delay = None;
+                        if page == Page::Audit
+                            && let Some(i) = self.effect.ride_plan.instances.iter().find(|i| {
+                                i.key == self.ride.instance
+                                    && self.doc["responses"][self.ride.cue]["id"] == i.event
+                            })
+                        {
+                            self.ride.audit.select(i.occurrence);
+                        }
+                    }
+                }
+            });
+        }
     }
     pub(super) fn ride_ribbon(&mut self, ui: &mut Ui) {
         super::ribbon::group(ui, "运动与联动", |ui| {
@@ -189,6 +271,7 @@ impl Studio {
             }
             if button(ui, "添加响应") {
                 self.ride.events = true;
+                self.ride.page = Page::Cue;
                 self.ride.drag = None;
                 self.message = "请在右侧选择响应图层，再点「添加响应」".to_owned();
             }
@@ -228,11 +311,13 @@ impl Studio {
             }
             let keys = vec![
                 Key {
+                    uid: None,
                     tick: 0,
                     value: [-2., 0., 0.],
                     easing: Easing::Smooth,
                 },
                 Key {
+                    uid: None,
                     tick: last,
                     value: [2., 0., 0.],
                     easing: Easing::Smooth,
@@ -294,6 +379,7 @@ impl Studio {
             self.ride_apply(vec![Edit::Key {
                 track: r.id,
                 key: Key {
+                    uid: new_uid(&r.keys, tick),
                     tick,
                     value,
                     easing: Easing::Smooth,
@@ -371,6 +457,15 @@ impl Studio {
             }
         });
         ui.separator();
+        if self.ride.events && self.ride.page == Page::Audit {
+            let mut audit = std::mem::take(&mut self.ride.audit);
+            audit.show(self, ui, &r.id);
+            self.ride.audit = audit;
+            return;
+        }
+        if self.ride.events && self.ride.page != Page::Cue {
+            return self.score_panel(ui, &r, n);
+        }
         if self.ride.events {
             return self.cue_panel(ui, n, &r);
         }
@@ -441,7 +536,11 @@ impl Studio {
         }
         ui.horizontal(|ui| {
             ui.label("时刻");
-            edited |= ui.add(DragValue::new(&mut k.tick).range(lo..=hi)).changed();
+            let old_tick = k.tick;
+            if ui.add(DragValue::new(&mut k.tick).range(lo..=hi)).changed() {
+                k.uid.get_or_insert(old_tick);
+                edited = true;
+            }
             ComboBox::from_id_salt("ride_ease")
                 .selected_text(ease(k.easing))
                 .show_ui(ui, |ui| {

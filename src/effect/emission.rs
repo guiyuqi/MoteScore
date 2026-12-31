@@ -306,8 +306,8 @@ impl EmitterIR {
             for p in &plan.rows[t as usize] {
                 f(1, p.dust);
             }
-        } else if let Some(path) = &self.path {
-            if let Some(row) = path.frames.get(&t) {
+        } else if let Some(rows) = self.baked_rows() {
+            if let Some(row) = rows.get(&t) {
                 for group in row.chunk_by(|a, b| a.dust.scale == b.dust.scale) {
                     f(group.len(), group[0].dust);
                 }
@@ -376,8 +376,8 @@ impl EmitterIR {
         } else if self.pulses.is_some() {
             (0..duration).filter(|&t| self.paints(t)).for_each(f);
         } else {
-            if let Some(path) = &self.path {
-                path.frames.keys().copied().for_each(f);
+            if let Some(rows) = self.baked_rows() {
+                rows.keys().copied().for_each(f);
             } else {
                 self.schedule.ticks().for_each(&mut f);
             }

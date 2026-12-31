@@ -107,6 +107,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "pearl84",
+        "墨境 · 跳珠",
+        include_bytes!("../../../examples/pearl84.mcfx.json"),
+    ),
+    (
+        "skip84",
+        "墨境 · 三涟",
+        include_bytes!("../../../examples/skip84.mcfx.json"),
+    ),
+    (
+        "tip84",
+        "尾尖",
+        include_bytes!("../../../examples/tip84.mcfx.json"),
+    ),
+    (
+        "three84",
+        "三触",
+        include_bytes!("../../../examples/three84.mcfx.json"),
+    ),
+    (
+        "heft84",
+        "轻重",
+        include_bytes!("../../../examples/heft84.mcfx.json"),
+    ),
+    (
+        "win84_a",
+        "蜓戏 · 手排",
+        include_bytes!("../../../examples/win84_a.mcfx.json"),
+    ),
+    (
+        "win84_b",
+        "蜓戏 · 连点",
+        include_bytes!("../../../examples/win84_b.mcfx.json"),
+    ),
+    (
+        "win84_c",
+        "蜓戏 · 叠波",
+        include_bytes!("../../../examples/win84_c.mcfx.json"),
+    ),
+    (
         "skiff83",
         "墨境 · 蜓戏",
         include_bytes!("../../../examples/skiff83.mcfx.json"),

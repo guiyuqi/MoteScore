@@ -22,6 +22,8 @@ fn screen(camera: Camera, rect: Rect, p: Point) -> (Pos2, f32) {
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Grip {
     Key(usize),
+    Socket,
+    Instance(usize),
     Level,
     Center,
     Radius,
@@ -30,6 +32,8 @@ impl Grip {
     fn label(self) -> &'static str {
         match self {
             Self::Key(_) => "轨迹点",
+            Self::Socket => "随动挂点",
+            Self::Instance(_) => "本次偏移",
             Self::Level => "水平面",
             Self::Center => "球心",
             Self::Radius => "半径",
@@ -124,7 +128,7 @@ fn range_handles(plan: &Plan, cue: &Response, t: u32, camera: Camera, rect: Rect
 
 enum Subject {
     Path(Track),
-    Event(Response),
+    Event(Box<Response>),
 }
 impl Subject {
     fn read(app: &Studio) -> Option<Self> {
@@ -145,6 +149,45 @@ impl Subject {
             Self::Path(track) => controls(plan, track),
             Self::Event(cue) => range_handles(plan, cue, t, camera, rect),
         }
+    }
+    fn grips(&self, app: &Studio, camera: Camera, rect: Rect) -> Vec<Handle> {
+        let plan = &app.effect.ride_plan;
+        if let Self::Event(cue) = self {
+            if app.ride.page == super::Page::Socket {
+                let p = plan.socket(&cue.id, app.tick);
+                return p
+                    .map(|m| Handle {
+                        grip: Grip::Socket,
+                        at: m.point(cue.socket.as_ref().map_or([0.; 3], |s| s.offset)),
+                        tick: app.tick,
+                    })
+                    .into_iter()
+                    .collect();
+            }
+            if app.ride.page == super::Page::Score
+                && let Some(batch) = &cue.repeat
+            {
+                return plan
+                    .instances
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, i)| i.event == cue.id)
+                    .map(|(j, i)| {
+                        let offset = batch
+                            .edits
+                            .iter()
+                            .find(|e| e.key == i.key)
+                            .map_or([0.; 3], |e| e.transform.offset);
+                        Handle {
+                            grip: Grip::Instance(j),
+                            at: plus(i.contact.position, offset),
+                            tick: i.contact.tick,
+                        }
+                    })
+                    .collect();
+            }
+        }
+        self.handles(plan, app.tick, camera, rect)
     }
     fn source(&self) -> &str {
         match self {
@@ -220,6 +263,18 @@ impl Drag {
             }
             Subject::Event(mut response) => {
                 match h.grip {
+                    Grip::Socket | Grip::Instance(_) if world == h.at => return None,
+                    Grip::Socket => {
+                        let basis = app.effect.ride_plan.socket(&response.id, h.tick)?;
+                        response.socket.get_or_insert_default().offset = basis.local(world)?;
+                    }
+                    Grip::Instance(j) => {
+                        let hit = app.effect.ride_plan.instances.get(j)?;
+                        let edit = super::score::edit_for(response.repeat.as_mut()?, &hit.key);
+                        edit.transform.offset = std::array::from_fn(|i| {
+                            (world[i] - hit.contact.position[i]).clamp(-16., 16.)
+                        });
+                    }
                     Grip::Level => {
                         let dy = -(d.y / self.camera.pitch.cos().abs().max(0.25));
                         let level = align(response.level + f64::from(dy));
@@ -332,7 +387,7 @@ impl Studio {
             && let Some(subject) = Subject::read(self)
         {
             let nearest = subject
-                .handles(&self.effect.ride_plan, self.tick, camera, r.rect)
+                .grips(self, camera, r.rect)
                 .into_iter()
                 .map(|h| (h, screen(camera, r.rect, h.at).0.distance(m)))
                 .filter(|(_, d)| *d <= 11.)
@@ -346,6 +401,10 @@ impl Studio {
                 self.running = false;
                 if let Grip::Key(i) = handle.grip {
                     self.ride.key = i;
+                    self.jump(handle.tick);
+                }
+                if let Grip::Instance(j) = handle.grip {
+                    self.ride.instance = self.effect.ride_plan.instances[j].key.clone();
                     self.jump(handle.tick);
                 }
                 self.ride.drag = Some(Drag {
@@ -551,7 +610,7 @@ impl Studio {
                 draw.circle_stroke(center, if chosen { 10. } else { 4. }, stroke);
             }
         });
-        let mut handles = subject.handles(plan, self.tick, camera, rect);
+        let mut handles = subject.grips(self, camera, rect);
         if let Subject::Path(track) = &subject {
             if let Some(Edit::Key { key, .. }) = draft
                 && let Some(h) = handles.get_mut(self.ride.key)
@@ -587,13 +646,108 @@ impl Studio {
                 }
             }
         } else if let Subject::Event(cue) = &subject {
-            draw_range(&draw, camera, rect, self, cue, &handles, draft.is_some());
+            if self.ride.page == super::Page::Socket {
+                if let Some(h) = handles.first() {
+                    // The member can rotate around the path, so the centreline
+                    // alone does not explain when the tip crosses the plane.
+                    let offset = cue.socket.as_ref().map_or([0.; 3], |s| s.offset);
+                    let end = (self.doc["timeline"]["duration_ticks"].as_u64().unwrap_or(1) as u32)
+                        .saturating_sub(1);
+                    let path = (0..end)
+                        .step_by(end.div_ceil(480).max(1) as usize)
+                        .chain([end])
+                        .filter_map(|t| plan.socket(&cue.id, t))
+                        .map(|b| project(b.point(offset)))
+                        .collect::<Vec<_>>();
+                    draw.add(egui::Shape::line(path, (1.25, BLUE)));
+                    if matches!(cue.kind, Trigger::Touch | Trigger::Leave) {
+                        let mut base = h.at;
+                        base[1] = cue.level;
+                        draw.line_segment([project(base), project(h.at)], (1., AMBER));
+                        for axis in [0, 2] {
+                            let mut a = base;
+                            let mut b = base;
+                            a[axis] -= 0.4;
+                            b[axis] += 0.4;
+                            draw.line_segment([project(a), project(b)], (1., AMBER));
+                        }
+                    }
+                    let p = project(h.at);
+                    if let Some(origin) = plan.position(&cue.source, self.tick) {
+                        draw.line_segment([project(origin), p], (1.5, MINT));
+                    }
+                    circle(&draw, p, MINT, true);
+                    let [x, y, z] = h.at;
+                    note(
+                        &draw,
+                        p + Vec2::new(12., -16.),
+                        &format!("挂点   {x:.2} / {y:.2} / {z:.2}"),
+                        MINT,
+                    );
+                    for hit in plan.instances.iter().filter(|i| i.event == cue.id) {
+                        draw.circle_stroke(project(hit.contact.position), 8., (1.25, AMBER));
+                    }
+                }
+            } else if self.ride.page == super::Page::Score && cue.repeat.is_some() {
+                let mut focus = None;
+                for h in &handles {
+                    let Grip::Instance(j) = h.grip else {
+                        continue;
+                    };
+                    let hit = &plan.instances[j];
+                    let chosen = hit.key == self.ride.instance;
+                    let tint = if !hit.active {
+                        DIM
+                    } else if chosen {
+                        AMBER
+                    } else {
+                        MINT
+                    };
+                    let p = project(h.at);
+                    draw.line_segment([project(hit.contact.position), p], (1., tint));
+                    draw.circle_stroke(p, if chosen { 12. } else { 8. }, (1.2, tint));
+                    circle(&draw, p, tint, chosen);
+                    if chosen && rect.contains(p) {
+                        focus = Some((p, hit, tint));
+                    }
+                }
+                // The trajectory can fold over itself from a side view. Keep
+                // just one caption, outside the marker, above the grid.
+                if let Some((p, hit, tint)) = focus {
+                    let caption = format!(
+                        "第 {} 次 · {}t · {} 点",
+                        hit.occurrence, hit.start, hit.assigned
+                    );
+                    let text = draw.layout_no_wrap(caption, FontId::proportional(14.), tint);
+                    let size = text.size() + Vec2::new(16., 8.);
+                    let left = rect.left() + 4.;
+                    let x =
+                        (p.x - size.x * 0.5).clamp(left, (rect.right() - size.x - 4.).max(left));
+                    let y = if p.y + size.y + 27. > rect.bottom() {
+                        p.y - size.y - 19.
+                    } else {
+                        p.y + 19.
+                    };
+                    let ink = Rect::from_min_size(Pos2::new(x, y), size);
+                    draw.rect_filled(ink, 4., Color32::from_rgb(17, 27, 41));
+                    draw.galley(ink.min + Vec2::new(8., 4.), text, tint);
+                }
+            } else {
+                draw_range(&draw, camera, rect, self, cue, &handles, draft.is_some());
+            }
         }
         let help = if let Some(d) = drag {
             format!(
                 "{}草稿   ·   松开重算   ·   Shift 吸附   ·   Esc 取消",
                 d.handle.grip.label()
             )
+        } else if self.ride.events && self.ride.page == super::Page::Socket {
+            "蓝线为挂点路径   ·   拖青点改偏移   ·   Ctrl 纵深   ·   金圈为接触点".to_owned()
+        } else if self.ride.events
+            && self.ride.page == super::Page::Score
+            && matches!(&subject, Subject::Event(c) if c.repeat.is_some())
+        {
+            "拖动触点调整本次偏移   ·   拖动色条错拍   ·   双击色条编辑源图层".to_owned()
         } else if self.ride.events {
             match subject {
                 Subject::Event(c) if matches!(c.kind, Trigger::Touch | Trigger::Leave) => {
@@ -786,6 +940,8 @@ mod tests {
         assert_eq!(app.snapshot, old);
         tick_frame(&mut app, vec![button(q, false)]);
         assert_eq!(app.doc["rides"][0]["keys"][1]["tick"], 6);
+        assert_eq!(app.doc["rides"][0]["keys"][1]["uid"], 10);
+        assert_eq!(app.effect.ride_plan.instances[0].key, "k10");
         assert_eq!(app.effect.ride_plan.cues[0].start, Some(3));
         let event = marker(3, 0.84);
         tick_frame(
@@ -894,6 +1050,149 @@ mod tests {
         app.jump(7);
         release(&ctx, &mut app, q);
         assert_eq!(app.snapshot, old);
+        Ok(())
+    }
+
+    fn pearl(ctx: &Context, page: super::super::Page) -> Result<Studio> {
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/three84.mcfx.json"))?;
+        app.open_ride();
+        app.ride.events = true;
+        app.ride.page = page;
+        app.jump(135);
+        app.camera = Camera::default();
+        for _ in 0..3 {
+            frame(ctx, &mut app, vec![]);
+        }
+        Ok(app)
+    }
+    fn grip_at(app: &Studio, grip: Grip) -> Pos2 {
+        let camera = app.physics_camera();
+        let rect = app.editor.rect.unwrap();
+        let handle = Subject::read(app)
+            .unwrap()
+            .grips(app, camera, rect)
+            .into_iter()
+            .find(|h| h.grip == grip)
+            .unwrap();
+        screen(camera, rect, handle.at).0
+    }
+    #[test]
+    fn ride84_socket_grip_controls_contact_and_undo_restores_source() -> Result<()> {
+        let ctx = Context::default();
+        let mut app = pearl(&ctx, super::super::Page::Socket)?;
+        let snapshot = app.snapshot.clone();
+        assert_eq!(app.effect.ride_plan.instances.len(), 3);
+        let p = grip_at(&app, Grip::Socket);
+        let q = p - Vec2::new(0., 22.);
+        press(&ctx, &mut app, p);
+        move_without_commit(&ctx, &mut app, q);
+        release(&ctx, &mut app, q);
+        assert!(app.effect.ride_plan.instances.is_empty());
+        app.history(true);
+        assert_eq!(app.snapshot, snapshot);
+        assert_eq!(app.effect.ride_plan.instances.len(), 3);
+        Ok(())
+    }
+    #[test]
+    fn ride84_instance_drag_targets_only_selected_impact() -> Result<()> {
+        let ctx = Context::default();
+        let mut app = pearl(&ctx, super::super::Page::Score)?;
+        let snapshot = app.snapshot.clone();
+        let p = grip_at(&app, Grip::Instance(1));
+        let q = p + Vec2::new(31., 3.);
+        press(&ctx, &mut app, p);
+        move_without_commit(&ctx, &mut app, q);
+        release(&ctx, &mut app, q);
+        assert_eq!(app.doc["responses"][0]["repeat"]["edits"][0]["key"], "k135");
+        let hits = &app.effect.ride_plan.instances;
+        assert_eq!(hits[0].offset, [0.; 3]);
+        assert_ne!(hits[1].offset, [0.; 3]);
+        assert_eq!(hits[2].offset, [0.; 3]);
+        app.history(true);
+        assert_eq!(app.snapshot, snapshot);
+        Ok(())
+    }
+    #[test]
+    fn ride84_instance_lane_slips_one_response_and_keeps_trigger_time() -> Result<()> {
+        let ctx = Context::default();
+        let mut app = pearl(&ctx, super::super::Page::Score)?;
+        let snapshot = app.snapshot.clone();
+        let lane = |app: &mut Studio, events: Vec<Event>| {
+            let _ = ctx.run(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(900., 360.))),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| app.ride_lane(ui, 160., 240));
+                },
+            );
+        };
+        lane(&mut app, vec![]);
+        lane(&mut app, vec![]);
+        let rect = app.ride.lane_rect.unwrap();
+        let x = |t| {
+            Pos2::new(
+                app.tools.view.x(t, rect.left() + 71., rect.width() - 87.),
+                rect.center().y,
+            )
+        };
+        let (p, q) = (x(135), x(141));
+        lane(&mut app, vec![Event::PointerMoved(p), button(p, true)]);
+        lane(&mut app, vec![Event::PointerMoved(q)]);
+        assert_eq!(snapshot, app.snapshot);
+        lane(&mut app, vec![button(q, false)]);
+        let hits = &app.effect.ride_plan.instances;
+        assert_eq!(
+            hits.iter().map(|i| i.start).collect::<Vec<_>>(),
+            vec![90, 141, 171]
+        );
+        assert_eq!(hits[1].contact.tick, 135);
+        app.history(true);
+        assert_eq!(app.snapshot, snapshot);
+        for _ in 0..2 {
+            lane(&mut app, vec![Event::PointerMoved(p), button(p, true)]);
+            lane(&mut app, vec![button(p, false)]);
+        }
+        assert!(!app.ride_open());
+        assert_eq!(app.ride.return_tick, Some(135));
+        assert_eq!(app.tick, 90);
+        assert_eq!(app.doc["emitters"][app.selected]["id"], "water");
+        assert_eq!(app.snapshot, snapshot);
+        Ok(())
+    }
+    #[test]
+    fn ride84_inspect_all_pages_does_not_change_edited_impact() -> Result<()> {
+        use super::super::Page;
+        let ctx = Context::default();
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/win84_c.mcfx.json"))?;
+        app.open_ride();
+        app.ride.events = true;
+        app.jump(183);
+        let snapshot = app.snapshot.clone();
+        let original = app.doc.clone();
+        for page in [Page::Socket, Page::Cue, Page::Score, Page::Audit] {
+            app.ride.page = page;
+            for _ in 0..3 {
+                let _ = ctx.run(
+                    RawInput {
+                        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(294., 960.))),
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        egui::CentralPanel::default().show(ctx, |ui| {
+                            app.ride_header(ui);
+                            app.ride_inspector(ui, 320);
+                        });
+                    },
+                );
+            }
+            assert_eq!(snapshot, app.snapshot);
+            assert_eq!(original, app.doc);
+        }
         Ok(())
     }
 }

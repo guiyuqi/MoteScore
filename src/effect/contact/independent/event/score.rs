@@ -152,7 +152,7 @@ impl Score {
             .into_iter()
             .collect()
     }
-    pub(super) fn validate(&self) -> Result<()> {
+    pub(in crate::effect) fn validate(&self) -> Result<()> {
         let key = |k: &str| (1..=256).contains(&k.len()) && !k.chars().any(char::is_control);
         let layers = |v: &[usize]| {
             v.len() <= 8

@@ -216,7 +216,9 @@ fn call(
     let mut p = project.fresh()?;
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
-        "ride_read" | "ride_edit" | "ride_preview" => trials.rides(&p, name, args)?,
+        "ride_read" | "ride_edit" | "ride_preview" | "ride_optimize" | "ride_retest" => {
+            trials.rides(&p, name, args)?
+        }
         "motion_read" | "motion_library" | "motion_edit" | "motion_preview" => {
             trials.gestures(&mut p, name, args)?
         }

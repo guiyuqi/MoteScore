@@ -170,7 +170,7 @@ def progress(root, state):
         if latest["phase"] in ("complete", "failed"):
             return latest
         state.update(phase="interrupted", error="后台任务已中止，请检查采集日志与预览服恢复状态")
-    if capturing and state.get("group") in (*GROUPS,"grade"):
+    if capturing and state.get("group") in (*GROUPS, "grade", "event"):
         log = root / (state["group"] + ".log")
         folder = capture_folder(log) if log.is_file() else None
         if folder and (folder / "checkpoint.json").is_file():
@@ -218,9 +218,12 @@ def worker(root, compiler, request_sha):
         plan = json.loads(data)
         snapshot.unlink()
         update("building")
-        if plan.get("evidence") == "grade_retest_plan":
-            import observer_grade
-            result = observer_grade.run(root, compiler, plan, update, profile)
+        if plan.get("evidence") in ("grade_retest_plan", "event_retest_plan"):
+            if plan["evidence"] == "event_retest_plan":
+                from observer_event import run
+            else:
+                from observer_grade import run
+            result = run(root, compiler, plan, update, profile)
             update("complete", result_sha256=save(root / "result.json",result))
             return
         views = cameras(plan)
@@ -247,10 +250,13 @@ def worker(root, compiler, request_sha):
 
 
 def enqueue(project, compiler, plan):
-    is_grade = plan.get("evidence") == "grade_retest_plan"
-    if is_grade:
-        import observer_grade
-        observer_grade.verify(plan)
+    exact = plan.get("evidence") in ("grade_retest_plan", "event_retest_plan")
+    if exact:
+        if plan["evidence"] == "event_retest_plan":
+            from observer_event import verify
+        else:
+            from observer_grade import verify
+        verify(plan)
     root = locate(project, secrets.token_hex(12))
     HOME.mkdir(exist_ok=True)
     with (HOME / "capture.lock").open("a+b") as lock:
@@ -262,7 +268,7 @@ def enqueue(project, compiler, plan):
         lock.truncate(0)
         lock.write(root.name.encode())
         lock.flush()
-        status = dict(job=root.name, phase="queued", completed=0, passes=plan["passes"] if is_grade else 18*len(cameras(plan)), archives={},
+        status = dict(job=root.name, phase="queued", completed=0, passes=plan["passes"] if exact else 18*len(cameras(plan)), archives={},
                       plan_sha256=plan["plan_sha256"])
         save(root / "status.json", status)
         sha = save(root / "snapshot.json", plan)
@@ -307,8 +313,8 @@ def tools(capture):
             max_rounds=dict(type="integer", minimum=1, maximum=4),
             seconds=dict(type="integer", minimum=30, maximum=7200)),required=["jobs"])
     if capture:
-        yield tool("observer_enqueue", "After explicit user approval of the latest observer_plan, observer_retest or appearance_retest, "
-                   "launch the specified local trial in the preview lab. Colour retests use three exact passes per view and require the selected renderer already running. "
+        yield tool("observer_enqueue", "After explicit user approval of the latest observer_plan, observer_retest, appearance_retest or ride_retest, "
+                   "launch the specified local trial in the preview lab. Colour and event retests use three exact passes per view and require the selected renderer already running. "
                    "Temporarily deploys packs. Never writes project sources.",
                    dict(plan_sha256=dict(type="string", pattern="^[a-f0-9]{64}$"),
                         approve=dict(type="boolean", const=True)), True, required=["plan_sha256", "approve"])
@@ -346,7 +352,7 @@ class Bridge:
         """Keep verified receipts readable if the artist has since edited or removed the source."""
         if result["revision"] is None:
             return
-        effect = result["id"] if result.get("evidence") == "observer_grade_exact" else result["inputs"][0]["id"]
+        effect = result["id"] if result.get("evidence") in ("observer_grade_exact", "observer_event_exact") else result["inputs"][0]["id"]
         try:
             current = self.call("selection_read", {"id": effect, "emitters": result["emitters"]})
         except ValueError:
@@ -369,7 +375,9 @@ class Bridge:
                   args["approve"] is True and self.last and args["plan_sha256"] == self.last[0],
                   "需启用采集并明确批准当前计划")
             previous = self.last[1]
-            if "proposal" in previous:
+            if len(self.last) == 3 and self.last[2] == "ride_retest":
+                plan = self.call("ride_retest", dict(previous, include_inputs=True))
+            elif "proposal" in previous:
                 plan = self.call("appearance_retest", dict(previous, include_inputs=True))
                 if len(self.last) == 3:
                     from observer_iteration import attach
@@ -393,9 +401,12 @@ class Bridge:
         if name == "observer_status":
             return progress(root, state)
         result = completed(root, state)
-        if result.get("evidence") == "observer_grade_exact":
-            import observer_grade
-            result = observer_grade.recheck(root, state, result, PROFILES)
+        if result.get("evidence") in ("observer_grade_exact", "observer_event_exact"):
+            if result["evidence"] == "observer_event_exact":
+                from observer_event import recheck
+            else:
+                from observer_grade import recheck
+            result = recheck(root, state, result, PROFILES)
             self.check_source(result)
             return result
         self.check_source(result)
@@ -440,10 +451,13 @@ class Bridge:
             result = reply["result"]
             if method == "initialize":
                 self.initialized = True
-                result["instructions"] += (" Preview observer_plan, observer_retest or appearance_retest first. "
+                result["instructions"] += (" Preview observer_plan, observer_retest, appearance_retest or ride_retest first. "
                                            "Only enqueue the current plan with explicit approval. No automatic saving.")
             if method == "tools/list":
                 result["tools"].extend(self.extra.values())
+            if name == "ride_retest" and not result["isError"]:
+                plan = result["structuredContent"]
+                self.last = plan["plan_sha256"], dict(args), "ride_retest"
             if name == "appearance_retest" and not result["isError"]:
                 plan = result["structuredContent"]
                 self.last = plan["plan_sha256"], dict(args)

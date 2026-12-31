@@ -15,6 +15,7 @@ mod frost;
 mod kite;
 mod lamp;
 mod leap;
+mod pearl;
 mod reed;
 mod skiff;
 mod snow;
@@ -379,7 +380,14 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
+    let pearl = pearl::offer(doc);
+    if !pearl.is_empty() {
+        return pearl;
+    }
     let skiff = skiff::offer(doc);
+    if skiff.contains(&"赤蜓同轨") && first["id"] == "reed" && l.len() == 5 {
+        return &["赤蜓同轨", "赤蜓三落"];
+    }
     if !skiff.is_empty() {
         return skiff;
     }
@@ -403,6 +411,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "跳珠展叶",
+            "三涟勾叶",
             "蜓戏立蒲",
             "轻点立蒲",
             "渡萤起枝",
@@ -571,6 +581,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "尾尖",
+            "三触",
+            "轻重",
             "同飞",
             "振翅",
             "触水",
@@ -681,8 +694,10 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
         ui.spacing_mut().button_padding.x = 4.;
         ui.spacing_mut().item_spacing.x = 3.;
     }
-    let visible = if choices.len() <= 3 || width >= 2100. {
+    let visible = if choices.len() <= 3 {
         choices.len()
+    } else if width >= 2100. {
+        choices.len().min(19)
     } else if width >= 1800. {
         choices.len().min(14)
     } else if width >= 1480. {
@@ -714,8 +729,8 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
             (_, false) => "更多练习",
         };
         let menu = ui.menu_button(title, |ui| {
-            // A single column of all lessons extends past a 640 px window.
-            let columns = if overflow.len() > 14 { 2 } else { 1 };
+            // Keep the oldest exercises reachable in a 640 px window, too.
+            let columns = overflow.len().div_ceil(14);
             eframe::egui::Grid::new(("pen_steps", title))
                 .num_columns(columns)
                 .show(ui, |ui| {
@@ -744,7 +759,11 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let action = match skiff::apply(name, &mut self.doc)
+            let action = match pearl::apply(name, &mut self.doc)
+                .and_then(|step| match step {
+                    Some(r) => Ok(Some(r)),
+                    None => skiff::apply(name, &mut self.doc),
+                })
                 .and_then(|step| match step {
                     Some(r) => Ok(Some(r)),
                     None => ferry::apply(name, &mut self.doc),

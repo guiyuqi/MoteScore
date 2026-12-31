@@ -87,11 +87,13 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 55 } else { 42 }
+            if write { 57 } else { 44 }
         );
         let published = tools["result"]["tools"].as_array().unwrap();
         for name in [
             "ride_read",
+            "ride_optimize",
+            "ride_retest",
             "ride_edit",
             "ride_preview",
             "ride_apply",

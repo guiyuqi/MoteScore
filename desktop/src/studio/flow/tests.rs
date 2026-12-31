@@ -837,7 +837,15 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "skiff83"
+            "pearl84"
+                | "skip84"
+                | "tip84"
+                | "three84"
+                | "heft84"
+                | "win84_a"
+                | "win84_b"
+                | "win84_c"
+                | "skiff83"
                 | "dip83"
                 | "join83"
                 | "flap83"

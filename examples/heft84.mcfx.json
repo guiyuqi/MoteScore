@@ -1,0 +1,569 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "bank",
+      "label": "岸线 · 分水",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 4,
+                "value": 0.17
+              },
+              {
+                "easing": "smooth",
+                "tick": 27,
+                "value": 0.44
+              },
+              {
+                "easing": "smooth",
+                "tick": 56,
+                "value": 0.4
+              },
+              {
+                "easing": "smooth",
+                "tick": 86,
+                "value": 0.14
+              },
+              {
+                "easing": "smooth",
+                "tick": 132,
+                "value": 0.13
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 133,
+        "interval_ticks": 3,
+        "start_tick": 4,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 6,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.53,
+              0.99,
+              -0.62
+            ],
+            [
+              -1.02,
+              1.03,
+              -0.26
+            ],
+            [
+              -0.23,
+              1.12,
+              -0.12
+            ],
+            [
+              0.94,
+              1.03,
+              -0.08
+            ],
+            [
+              2.53,
+              0.96,
+              -0.14
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.045,
+                  0.22,
+                  0.36
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.09,
+                  0.82,
+                  0.62
+                ]
+              ],
+              [
+                1,
+                [
+                  0.31,
+                  0.81,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.82
+              ],
+              [
+                0.37,
+                1.06
+              ],
+              [
+                0.85,
+                0.97
+              ],
+              [
+                1,
+                0.7
+              ]
+            ],
+            "name": "岸线 · 分水",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.4,
+                0.077
+              ],
+              [
+                0.94,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "wind": {
+            "period": 134,
+            "phase": 4,
+            "vector": [
+              0.15,
+              0.035,
+              0.14
+            ]
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 89,
+            "start": 4,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "id": "needle",
+      "label": "针尾 · 金梭",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.58,
+              0.13
+            ]
+          },
+          "scale": {
+            "const": 0.5
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.62,
+              -0.375,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.41,
+              -0.19,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              -0.23,
+              -0.06,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "position": [
+              0.21,
+              0.06,
+              -0.16
+            ]
+          },
+          {
+            "position": [
+              0.21,
+              0.06,
+              0.16
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {}
+    },
+    {
+      "id": "water",
+      "label": "涟漪 · 逐水",
+      "output": {
+        "config": {
+          "color": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 90,
+                "value": [
+                  1.0,
+                  0.58,
+                  0.13
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 101,
+                "value": [
+                  0.31,
+                  0.81,
+                  1.0
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 123,
+                "value": [
+                  0.045,
+                  0.22,
+                  0.36
+                ]
+              }
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 90,
+                "value": 0.33540000000000003
+              },
+              {
+                "easing": "smooth",
+                "tick": 101,
+                "value": 0.43
+              },
+              {
+                "easing": "smooth",
+                "tick": 123,
+                "value": 0.13
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 126,
+        "interval_ticks": 3,
+        "start_tick": 90,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ring",
+        "settings": {
+          "count": {
+            "const": 6
+          },
+          "radius": {
+            "const": 1.0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 90,
+              "value": [
+                9.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 123,
+              "value": [
+                4.0,
+                48.0,
+                0.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 90,
+              "value": [
+                0.23,
+                1.0,
+                0.21
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 101,
+              "value": [
+                0.93,
+                1.0,
+                0.85
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 123,
+              "value": [
+                1.94,
+                1.0,
+                1.69
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "heft84",
+  "label": "轻重",
+  "minecraft_version": "1.21.8",
+  "responses": [
+    {
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "at": 90,
+      "delay": 0,
+      "id": "splash",
+      "kind": "touch",
+      "level": 1.0,
+      "repeat": {
+        "curve": [
+          [
+            0.0,
+            0.43
+          ],
+          [
+            0.037,
+            0.72
+          ],
+          [
+            0.04,
+            0.89
+          ],
+          [
+            0.051,
+            1.35
+          ]
+        ],
+        "edits": [
+          {
+            "key": "k135",
+            "transform": {
+              "tint": [
+                1.0,
+                0.68,
+                0.39
+              ]
+            }
+          }
+        ],
+        "every": 1,
+        "input": "vertical",
+        "max": 3,
+        "peak": 6,
+        "total": 216
+      },
+      "socket": {
+        "layer": "needle",
+        "offset": [
+          -0.62,
+          -0.375,
+          0.0
+        ]
+      },
+      "source": "flight",
+      "target": "water"
+    }
+  ],
+  "rides": [
+    {
+      "id": "flight",
+      "keys": [
+        {
+          "tick": 3,
+          "uid": 3,
+          "value": [
+            -2.54,
+            3.29,
+            -0.2
+          ]
+        },
+        {
+          "tick": 60,
+          "uid": 60,
+          "value": [
+            -1.66,
+            2.98,
+            0.2
+          ]
+        },
+        {
+          "tick": 90,
+          "uid": 90,
+          "value": [
+            -0.98,
+            1.375,
+            0.45
+          ]
+        },
+        {
+          "tick": 105,
+          "uid": 105,
+          "value": [
+            -0.15,
+            2.56,
+            0.13
+          ]
+        },
+        {
+          "tick": 135,
+          "uid": 135,
+          "value": [
+            0.62,
+            1.375,
+            0.22
+          ]
+        },
+        {
+          "tick": 147,
+          "uid": 147,
+          "value": [
+            1.43,
+            2.26,
+            -0.12
+          ]
+        },
+        {
+          "tick": 171,
+          "uid": 171,
+          "value": [
+            2.04,
+            1.375,
+            0.25
+          ]
+        },
+        {
+          "tick": 237,
+          "uid": 237,
+          "value": [
+            2.88,
+            3.23,
+            0.29
+          ]
+        }
+      ],
+      "label": "三叠 · 掠水",
+      "members": [
+        {
+          "layer": "needle"
+        }
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

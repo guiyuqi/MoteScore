@@ -80,6 +80,8 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "pearl84" | "skip84" | "win84_a" | "win84_b" | "win84_c" => Some(183),
+        "tip84" | "three84" | "heft84" => Some(135),
         "skiff83" | "dip83" => Some(183),
         "join83" | "flap83" => Some(117),
         "pond83" => Some(171),
@@ -921,6 +923,21 @@ impl Studio {
                 .unwrap_or(0);
             self.jump(at.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
             self.open_ride();
+            if matches!(
+                self.workspace.id.as_str(),
+                "pearl84" | "skip84" | "three84" | "heft84" | "win84_b" | "win84_c"
+            ) && self.doc["responses"][0]["repeat"].is_object()
+            {
+                self.ride.events = true;
+                self.ride.page = ride::Page::Score;
+                self.message =
+                    "拖动触点只改本次位置，拖动时间轴色条改变错拍。双击色条进入共用动画。".into();
+            } else if self.workspace.id == "tip84" && self.doc["responses"][0]["socket"].is_object()
+            {
+                self.ride.events = true;
+                self.ride.page = ride::Page::Socket;
+                self.message = "青点是金梭尾尖，向上拖动青点再松开，观察触水位置的变化。".into();
+            }
             return Ok(());
         }
         if self.preview_pen(pen_preview(&self.workspace.id)) {
@@ -1437,6 +1454,7 @@ impl Studio {
     }
     fn history(&mut self, back: bool) {
         self.ride.retime = None;
+        self.ride.delay = None;
         self.ride.drag = None;
         let (src, dst) = if back {
             (&mut self.undo, &mut self.redo)
@@ -2628,7 +2646,16 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if mode == "ride83" {
+                    if matches!(mode.as_str(), "ride84" | "socket84") {
+                        app.open_ride();
+                        app.ride.events = true;
+                        app.ride.page = if mode == "socket84" {
+                            ride::Page::Socket
+                        } else {
+                            ride::Page::Score
+                        };
+                        app.jump(tick);
+                    } else if mode == "ride83" {
                         app.open_ride();
                         app.ride.events = true;
                         app.jump(tick);

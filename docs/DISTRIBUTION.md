@@ -4,9 +4,11 @@
 
 | 发行物 | 内容 | 适合谁 |
 | --- | --- | --- |
-| `MCFX-Studio-0.83.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
-| `MCFX-Gallery-skiff83.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
-| `MCFX-Studio-0.83.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
+| `MCFX-Studio-0.84.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
+| `MCFX-Gallery-pearl84.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
+| `MCFX-Studio-0.84.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
+
+「跳珠」画廊可看原版和光影两段短片。用「蜓戏」三版对照手排、连点和叠波。打开 `previous/index.html` 查看「渡萤 · 随波」的多视角局部复测。[0.84 播放记录](playback-0840.json)与 [0.83.1 复测](grading-0831.json)随附在便携包中。
 
 「蜓戏」画廊包括原版和光影两段 320 刻短片、924 张原版定格和 192 张同刻光影。选择「渡萤三版」，先对照原作和同轨版的发射命令，再看随波版的水纹移动。选择第 207 刻或第 237 刻，点「定位水纹」可在各张画面查看同一处。播放异常记录见 [0.83 实机记录](playback-0830.json)。
 
@@ -20,6 +22,7 @@
 
 | 画廊 ID | 作品 |
 | --- | --- |
+| `pearl84` | 跳珠、三涟、尾尖、三触、轻重和蜓戏三版 |
 | `skiff83` | 蜓戏、轻点、同飞、振翅、触水和渡萤三版 |
 | `ferry82` | 渡萤、一萤、借光、余温、点水和枫灯三版 |
 | `lamp81` | 枫灯、一盏、灯下、冷暖、移目和染秋三版 |
@@ -38,7 +41,7 @@
 
 1. 将需要的画廊 ZIP 放到 `gallery.html` 旁，保留原文件名。打开这个目录下的 PowerShell。
 2. 查看画廊卡片。已内置校验值时，直接运行下面的命令。若卡片要求提供校验值，请从可信的发布记录获取完整的 64 位 SHA-256，用 `-Sha256` 参数传入。若下载地址由可信发布方提供，可再加 `-Source` 参数，传入 HTTPS 链接或本地文件路径。
-3. 成功后打开 `gallery/skiff83/index.html`。看另一组时把命令中的 `skiff83` 换成对应 ID。
+3. 成功后打开 `gallery/pearl84/index.html`。看另一组时把命令中的 `skiff83` 换成对应 ID。
 
 ```powershell
 .\Install-Gallery.ps1 skiff83
@@ -46,7 +49,7 @@
 
 脚本校验 ZIP 后在新目录安装。校验不一致、文件损坏或同名画廊已存在时会停止。安装完成后可将单独下载的 ZIP 移至其他磁盘。安装下一版 Studio 时，同一画廊可以直接复用，无需重复下载。旧安装请先保留，确认新文件无误后再自行整理。
 
-若 Windows 限制脚本运行，可以用 `Get-FileHash .\MCFX-Gallery-skiff83.zip -Algorithm SHA256` 与可信值逐字核对。确认一致后，用系统解压到一个空目录，直接打开其中的 `index.html`。无需修改执行策略。若希望画廊首页也能找到它，使用 `gallery/skiff83` 这一目录。
+若 Windows 限制脚本运行，可以用 `Get-FileHash .\MCFX-Gallery-pearl84.zip -Algorithm SHA256` 与可信值逐字核对。确认一致后，用系统解压到一个空目录，直接打开其中的 `index.html`。无需修改执行策略。若希望画廊首页也能找到它，使用 `gallery/pearl84` 这一目录。
 
 ## 从工作区构建
 
@@ -54,8 +57,8 @@
 
 ```sh
 python3 ../mc.py engine gallery list
-python3 ../mc.py engine gallery build skiff83
-python3 ../mc.py engine gallery verify skiff83
+python3 ../mc.py engine gallery build pearl84
+python3 ../mc.py engine gallery verify pearl84
 
 python3 ../mc.py engine examples
 python3 ../mc.py engine windows "$WINDOWS_RUST_LIB"

@@ -97,6 +97,11 @@ impl Flow {
                         }
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
+                            for (id,name) in [("pearl84","墨境 · 跳珠"),("skip84","三涟"),("tip84","尾尖")] {
+                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
+                            }
+                        });
+                        ui.horizontal_wrapped(|ui|{
                             for (id,name) in [("skiff83","墨境 · 蜓戏"),("dip83","轻点"),("join83","同飞")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
@@ -137,6 +142,8 @@ impl Flow {
                             }
                             ui.menu_button("更多习作…",|ui|{
                                 for (group,ids) in [
+                                    ("挂点与实例",&["pearl84","skip84","tip84","three84","heft84"][..]),
+                                    ("蜓戏对照",&["win84_a","win84_b","win84_c"]),
                                     ("共享轨迹",&["skiff83","dip83","join83","flap83","pond83"][..]),
                                     ("渡萤对照",&["fly83_a","fly83_b","fly83_c"]),
                                     ("光色联动",&["ferry82","mote82","glow82","warm82","touch82"][..]),

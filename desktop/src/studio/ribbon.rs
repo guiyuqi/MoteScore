@@ -53,6 +53,7 @@ impl Studio {
             tab == Tab::Life && self.doc["rides"].as_array().is_some_and(|a| !a.is_empty());
         self.ride.drag = None;
         self.ride.retime = None;
+        self.ride.delay = None;
         if self.ride.open {
             self.tools.load = false;
             self.message =
@@ -384,6 +385,16 @@ impl Studio {
                         }
                         if self.exporting.is_some() {
                             ui.spinner();
+                        }
+                        if self.tab != Tab::Life
+                            && self.ride.return_tick.is_some()
+                            && ui.button("返回事件").clicked()
+                        {
+                            let tick = self.ride.return_tick.take().unwrap();
+                            self.open_ride();
+                            self.jump(tick.min(
+                                self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1,
+                            ));
                         }
                         if self.dirty() {
                             ui.label(

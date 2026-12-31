@@ -159,8 +159,10 @@ impl Studio {
                                 return;
                             }
                             if self.ride_open(){
-                                if ui.available_width()>285. {ui.colored_label(MINT,"路径行双击加帧   ·   点击事件定位");}
-                                else if ui.available_width()>130. {ui.colored_label(MINT,"点击事件定位");}
+                                let score = self.ride.events && self.ride.page == super::ride::Page::Score
+                                    && self.doc["responses"][self.ride.cue]["repeat"].is_object();
+                                if ui.available_width()>285. {ui.colored_label(MINT,if score{"拖色条改错拍   ·   双击编辑源图层"}else{"路径行双击加帧   ·   点击事件定位"});}
+                                else if ui.available_width()>130. {ui.colored_label(MINT,if score{"拖色条改错拍"}else{"点击事件定位"});}
                                 return;
                             }
                             if self.contact_open(){ui.colored_label(MINT,"接触时刻   ·   点标记检查   ·   滚轮缩放");return;}

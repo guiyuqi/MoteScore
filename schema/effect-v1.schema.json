@@ -41,6 +41,7 @@
     "pivot": {"$ref": "#/$defs/vec3"},
     "fields": {"type":"array","maxItems":32,"items":{"$ref":"#/$defs/field"}},
     "groups": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/group"}},
+    "event_budget": {"$ref":"#/$defs/rideBudget"},
     "rides": {"type":"array","maxItems":64,"items":{"$ref":"#/$defs/ride"}},
     "responses": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/rideResponse"}},
     "clips": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/clip"}},
@@ -76,9 +77,46 @@
         "uniform":{"type":"boolean","default":false},
         "members":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/rideMember"}},
         "keys":{"type":"array","minItems":2,"maxItems":4096,"items":{
-          "$ref":"#/$defs/keyframe",
-          "properties":{"tick":{"$ref":"#/$defs/finishTick"},"value":{"$ref":"#/$defs/ridePoint"}}
+          "type":"object","additionalProperties":false,"required":["tick","value"],
+          "properties":{"uid":{"type":["integer","null"],"minimum":0,"maximum":4294967295},
+            "tick":{"$ref":"#/$defs/finishTick"},"value":{"$ref":"#/$defs/ridePoint"},
+            "easing":{"$ref":"#/$defs/keyframe/properties/easing"}}
         }}
+      }
+    },
+    "rideBudget": {
+      "type":"object","additionalProperties":false,"properties":{
+        "peak":{"type":"integer","minimum":0,"maximum":16384},
+        "total":{"type":"integer","minimum":0,"maximum":1000000}
+      }
+    },
+    "rideSocket": {
+      "type":["object","null"],"additionalProperties":false,"properties":{
+        "layer":{"anyOf":[{"$ref":"#/$defs/id"},{"type":"null"}]},
+        "offset":{"$ref":"#/$defs/ridePoint"},
+        "arc":{"type":["number","null"],"minimum":0,"maximum":1},
+        "joint":{"type":["integer","null"],"minimum":0,"maximum":63},
+        "uv":{"type":["array","null"],"minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"maximum":1}}
+      }
+    },
+    "rideRepeat": {
+      "type":["object","null"],"additionalProperties":false,"properties":{
+        "every":{"type":"integer","minimum":1,"maximum":128,"default":1},
+        "max":{"type":"integer","minimum":1,"maximum":128,"default":16},
+        "peak":{"$ref":"#/$defs/rideBudget/properties/peak"},
+        "total":{"$ref":"#/$defs/rideBudget/properties/total"},
+        "merge":{"type":"number","minimum":0,"maximum":16},
+        "window":{"type":"integer","minimum":0,"maximum":72000},
+        "input":{"enum":["speed","vertical","horizontal","angle","order"]},
+        "channel":{"enum":["scale","height","stretch","size"]},
+        "curve":{"type":"array","maxItems":64,"items":{"type":"array","minItems":2,"maxItems":2,
+          "prefixItems":[{"type":"number","minimum":0,"maximum":1000000},{"type":"number","minimum":0.01,"maximum":16}]}},
+        "heading":{"type":"boolean"},
+        "inherit_color":{"type":"number","minimum":0,"maximum":1},
+        "edits":{"type":"array","maxItems":1024,"items":{"$ref":"#/$defs/eventEdit","properties":{"hidden":{"maxItems":0}}}},
+        "looks":{"type":"object","maxProperties":1024,"propertyNames":{"$ref":"#/$defs/id"},
+          "additionalProperties":{"type":"object","additionalProperties":false,
+            "properties":{"tilt":{"type":"number","minimum":-180,"maximum":180},"grain":{"type":"number","minimum":0.01,"maximum":16}}}}
       }
     },
     "rideResponse": {
@@ -86,6 +124,8 @@
       "properties":{
         "id":{"$ref":"#/$defs/id"},
         "source":{"$ref":"#/$defs/id"},
+        "socket":{"$ref":"#/$defs/rideSocket"},
+        "repeat":{"$ref":"#/$defs/rideRepeat"},
         "target":{"$ref":"#/$defs/id"},
         "kind":{"enum":["touch","leave","enter","exit","arrive","speed","end"],"default":"touch"},
         "level":{"type":"number","minimum":-1000000,"maximum":1000000,"default":0},

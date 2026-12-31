@@ -32,8 +32,32 @@ pub enum Edit {
     RemoveTrack {
         track: String,
     },
+    Socket {
+        id: String,
+        socket: Option<Socket>,
+    },
+    Repeat {
+        id: String,
+        repeat: Option<Repeat>,
+    },
+    Instance {
+        id: String,
+        edit: super::super::contact::independent::InstanceEdit,
+    },
+    ResetInstance {
+        id: String,
+        key: String,
+    },
+    EventBudget {
+        budget: EventBudget,
+    },
+    Retime {
+        track: String,
+        tick: u32,
+        to: u32,
+    },
     Link {
-        response: Response,
+        response: Box<Response>,
     },
     Unlink {
         id: String,
@@ -147,6 +171,12 @@ fn find<'a>(d: &'a mut V, id: &str) -> Result<&'a mut V> {
         .find(|r| r["id"] == id)
         .context("轨迹不存在")
 }
+fn response<'a>(d: &'a mut V, id: &str) -> Result<&'a mut V> {
+    array(d, "responses")?
+        .iter_mut()
+        .find(|r| r["id"] == id)
+        .context("响应不存在")
+}
 fn step(d: &mut V, op: Edit) -> Result<()> {
     match op {
         Edit::Extract { track, layers } => {
@@ -185,9 +215,24 @@ fn step(d: &mut V, op: Edit) -> Result<()> {
             let i =
                 keys.partition_point(|k| k["tick"].as_u64().unwrap_or_default() < key.tick as u64);
             if keys.get(i).is_some_and(|k| k["tick"] == key.tick) {
-                keys[i] = json!(key)
+                let mut row = json!(key);
+                if key.uid.is_none() && keys[i]["uid"].is_u64() {
+                    row["uid"] = keys[i]["uid"].clone();
+                }
+                keys[i] = row
             } else {
-                keys.insert(i, json!(key))
+                let mut row = json!(key);
+                // A retimed key can still own this tick's default identity.
+                // Give the new key a deterministic, unused ID outside the clock.
+                if key.uid.is_none() && keys.iter().any(|k| k["uid"] == key.tick) {
+                    let used: HashSet<_> = keys.iter().filter_map(|k| k["uid"].as_u64()).collect();
+                    row["uid"] = json!(
+                        (72_000u32..)
+                            .find(|&id| !used.contains(&u64::from(id)))
+                            .context("无法生成关键帧标识")?
+                    );
+                }
+                keys.insert(i, row)
             }
         }
         Edit::RemoveKey { track, tick } => {
@@ -231,6 +276,45 @@ fn step(d: &mut V, op: Edit) -> Result<()> {
                 "请先解除成员绑定"
             );
             a.remove(i);
+        }
+        Edit::Retime { track, tick, to } => {
+            let keys = array(find(d, &track)?, "keys")?;
+            ensure!(keys.iter().all(|k| k["tick"] != to), "目标时刻已有关键帧");
+            let row = keys
+                .iter_mut()
+                .find(|v| v["tick"] == tick)
+                .context("缺少待移动的关键帧")?;
+            if !row["uid"].is_u64() {
+                row["uid"] = json!(tick);
+            }
+            row["tick"] = json!(to);
+            keys.sort_by_key(|k| k["tick"].as_u64());
+        }
+        Edit::Socket { id, socket } => response(d, &id)?["socket"] = json!(socket),
+        Edit::Repeat { id, repeat } => response(d, &id)?["repeat"] = json!(repeat),
+        Edit::EventBudget { budget } => d["event_budget"] = json!(budget),
+        Edit::Instance { id, edit } => {
+            let field = &mut response(d, &id)?["repeat"];
+            ensure!(field.is_object(), "请先启用重复事件");
+            let edits = array(field, "edits")?;
+            if let Some(v) = edits.iter_mut().find(|v| v["key"] == edit.key) {
+                *v = json!(edit)
+            } else {
+                edits.push(json!(edit))
+            }
+        }
+        Edit::ResetInstance { id, key } => {
+            let field = &mut response(d, &id)?["repeat"];
+            ensure!(field.is_object(), "请先启用重复事件");
+            let edits = array(field, "edits")?;
+            let n = edits.len();
+            edits.retain(|v| v["key"] != key);
+            let found = edits.len() != n;
+            let look = field
+                .get_mut("looks")
+                .and_then(V::as_object_mut)
+                .and_then(|m| m.remove(&key));
+            ensure!(found || look.is_some(), "未找到单次调整");
         }
         Edit::Link { response } => upsert(d, "responses", json!(response))?,
         Edit::Unlink { id } => {

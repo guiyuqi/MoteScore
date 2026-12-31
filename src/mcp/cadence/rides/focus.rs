@@ -1,0 +1,151 @@
+//! Bind capture to the exact pair of revisions and their own contact times.
+use super::*;
+use mcfx::{effect::Effect, quality::Band};
+pub(super) fn schema() -> V {
+    json!({"type":"object","additionalProperties":false,"properties":{
+        "event":{"type":"string"},"occurrence":{"type":"integer","minimum":1},
+        "offsets":{"type":"array","minItems":1,"maxItems":12,"items":{"type":"integer"}},
+        "primary":{"type":"string","enum":["front","side","detail","top"]},
+        "tolerance":{"type":"number","minimum":0,"maximum":0.1}}})
+}
+pub(super) fn request(args: &V) -> Result<visibility::Request> {
+    Ok(serde_json::from_value(
+        args.get("focus").cloned().unwrap_or(json!({})),
+    )?)
+}
+impl Trials {
+    pub(super) fn event_plan(
+        &self,
+        p: &Project,
+        args: &V,
+        after: &Source,
+        origin: Option<&Stamp>,
+    ) -> Result<V> {
+        let query = request(args)?;
+        let before = check_current(
+            p,
+            &after.id,
+            origin.context("save the document before a live trial")?,
+        )?;
+        if let Some(token) = args.get("proposal") {
+            let trial = self.get(token)?;
+            ensure!(
+                token.as_str().is_some_and(|s| s.starts_with("ride-"))
+                    && trial.previewed
+                    && trial.eligible,
+                "preview a ride proposal within budget first"
+            );
+        }
+        let renderer = args["renderer"].as_str().unwrap_or("vanilla");
+        ensure!(
+            matches!(renderer, "vanilla" | "complementary"),
+            "unknown renderer"
+        );
+        let all = ["front", "side", "detail", "top"];
+        let views: Vec<String> =
+            serde_json::from_value(args.get("views").cloned().unwrap_or(json!(all)))?;
+        ensure!(
+            !views.is_empty()
+                && views.len() <= 4
+                && views.iter().all(|s| all.contains(&s.as_str()))
+                && views.iter().collect::<BTreeSet<_>>().len() == views.len(),
+            "choose distinct views"
+        );
+        let texts = [
+            String::from_utf8(before.resolve(p)?)?,
+            String::from_utf8(after.resolve(p)?)?,
+        ];
+        let mut windows = Vec::new();
+        let mut packets = Vec::new();
+        let mut ordinals = Vec::new();
+        let mut ticks = BTreeSet::new();
+        let mut duration = 0;
+        let mut targets = BTreeSet::new();
+        ensure!(
+            before.policy == after.policy && !before.policy.active(),
+            "event retests use report-only quality"
+        );
+        for text in &texts {
+            let doc: V = serde_json::from_str(text)?;
+            let mut fx = Effect::parse(text.as_bytes())?;
+            let n = u32::try_from(
+                doc["timeline"]["duration_ticks"]
+                    .as_u64()
+                    .context("duration")?,
+            )?;
+            ensure!(
+                doc["timeline"]["loop"] != true
+                    && (2..=600).contains(&n)
+                    && (duration == 0 || duration == n)
+                    && doc["minecraft_version"] == "1.21.8",
+                "use matching non-looping works, 2–600 ticks"
+            );
+            duration = n;
+            fx.set_output(&before.policy, Band::Near)?;
+            let mut win = visibility::windows(&doc, &query)?;
+            // The Observer starts at tick one. Keep tick zero available to
+            // offline projections, but omit it in the capture schedule.
+            if win.ticks.first() == Some(&0) {
+                win.ticks.remove(0);
+                win.omitted.push(win.offsets.remove(0));
+                win.omitted.sort_unstable();
+            }
+            ensure!(
+                !win.ticks.is_empty(),
+                "Observer cannot capture tick zero alone"
+            );
+            ticks.extend(win.ticks.iter().copied());
+            targets.insert(win.target.clone());
+            let mut target = Vec::new();
+            let mut row = vec![];
+            for t in 0..duration {
+                let frame = fx.frame(t)?;
+                ensure!(frame.len()<=512 && frame.iter().all(|s|s.dust.kind==mcfx::particle::Kind::Dust && s.dust.count==1),"event retests support up to 512 individual dust particles per tick");
+                target.push(
+                    frame
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, s)| {
+                            s.emitter == win.target
+                                && fx.ride_plan.owns(&win.event, win.occurrence, t, s.index)
+                        })
+                        .map(|(i, _)| i as u32)
+                        .collect::<Vec<_>>(),
+                );
+                row.push(frame.len());
+            }
+            ensure!(
+                row.iter().sum::<usize>() <= 100000,
+                "capture exceeds 100000 sites"
+            );
+            ordinals.push(target);
+            windows.push(win);
+            packets.push(row);
+        }
+        ensure!(
+            windows[0].event == windows[1].event
+                && windows[0].key == windows[1].key
+                && targets.len() == 1
+                && ticks.len() <= 12,
+            "use the same event, contact key and target and at most 12 distinct sample ticks"
+        );
+        ensure!(
+            windows[0]
+                .offsets
+                .iter()
+                .any(|i| windows[1].offsets.contains(i)),
+            "no common relative phase between the two contacts"
+        );
+        let mut plan = json!({"format":"mcfx-event-plan-v1","evidence":"event_retest_plan","id":after.id,
+            "compiler":env!("CARGO_PKG_VERSION"),"revision":before.stamp.resolved,"policy":before.policy,
+            "renderer":renderer,"views":views,"passes":3*views.len(),"ticks":ticks,"windows":windows,"duration":duration,
+            "aim":3.15,"lighting":"studio","deployment":"reload","tail":80,"order":["A","B","A"],
+            "emitters":targets,"packets":packets,"target_ordinals":ordinals,"scope":"local","recommended":null,
+            "input_sha256":texts.iter().map(|s| revision(s.as_bytes())).collect::<Vec<_>>()});
+        plan["plan_sha256"] = json!(revision(&serde_json::to_vec(&plan)?));
+        if args["include_inputs"] == true {
+            plan["texts"] = json!(texts);
+        }
+        Ok(plan)
+    }
+}

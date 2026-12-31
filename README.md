@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.83.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.84.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.83.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.84.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.84 · 运动挂点与多次事件实例编排
+
+打开「墨境 · 跳珠」，在第 183 刻选中第二圈水纹。把它往后移六刻，珠沫先起，涟漪随后展开。打开「墨境 · 三涟」可以看简笔版本。从「尾尖」「三触」「轻重」三个练习起步，依次练习选触点、改一次响应和用落水速度控制大小。
+
+[八件作品与步骤](examples/PEARL84.md) · [运动挂点与实例](docs/REPLAY.md) · [0.83.1 局部可读性](docs/VISIBILITY.md) · [原版与光影对照](dist/studies/pearl84/gallery/index.html)
+
+![选中跳珠的第二圈涟漪](docs/images/pearl84.png)
 
 ## 0.83 · 共享运动轨迹与事件联动
 

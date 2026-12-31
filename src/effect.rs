@@ -46,6 +46,8 @@ struct Document {
     rides: Vec<ride::Track>,
     #[serde(default)]
     responses: Vec<ride::Response>,
+    #[serde(default)]
+    event_budget: ride::EventBudget,
     contacts: Option<contact::Program>,
     focus: Option<focus::Program>,
     vision: Option<vision::Program>,
@@ -298,6 +300,7 @@ struct EmitterIR {
     id: String,
     group: Option<usize>,
     path: Option<trajectory::Path>,
+    instances: Option<ride::Rows>,
     geometry: Geometry,
     placement: Placement,
     schedule: Schedule,
@@ -310,6 +313,11 @@ struct EmitterIR {
     profile: std::sync::OnceLock<Vec<LoadTick>>,
 }
 impl EmitterIR {
+    fn baked_rows(&self) -> Option<&ride::Rows> {
+        self.instances
+            .as_ref()
+            .or_else(|| self.path.as_ref().map(|p| &p.frames))
+    }
     fn selection(&self, tick: u32) -> Selection {
         if let Some(slots) = self.pulses.as_ref().and_then(|p| p.get(&tick)) {
             return Selection::scheduled(slots, self.placement.copies() as usize);
@@ -574,6 +582,7 @@ impl Emitter {
             parent_surface,
             linked: self.copies.into_iter().map(|c| c.id).collect(),
             path,
+            instances: None,
             stream: None,
             relay: Default::default(),
             secondary: Default::default(),
@@ -644,7 +653,7 @@ impl Effect {
             (1..=128).contains(&doc.emitters.len()),
             "expected 1..128 emitters"
         );
-        let movement = ride::prepare(&mut doc)?;
+        let mut movement = ride::prepare(&mut doc)?;
         if let Some(ref p) = doc.focus {
             for c in &p.cues {
                 ensure!(
@@ -841,6 +850,14 @@ impl Effect {
         }
         ensure!(!emitters.is_empty(), "no enabled emitters");
         emission::plan_surfaces(&mut emitters, &doc.fields, duration, &mut remaining)?;
+        movement.render_instances(
+            &doc.responses,
+            doc.event_budget,
+            &mut emitters,
+            &parents,
+            duration,
+            &mut remaining,
+        )?;
         // Account for coincidences between schedules without expanding particle positions.
         let mut loads = vec![0usize; duration as usize];
         for e in &emitters {
@@ -1157,9 +1174,9 @@ impl Effect {
             if let Some(p) = &e.accents {
                 return p.rows.iter().map(Vec::len).max().unwrap_or(0);
             }
-            e.path.as_ref().map_or_else(
+            e.baked_rows().map_or_else(
                 || e.geometry.samples.len() * e.placement.copies() as usize,
-                |p| p.frames.values().map(Vec::len).max().unwrap_or(0),
+                |rows| rows.values().map(Vec::len).max().unwrap_or(0),
             )
         })
     }
@@ -1285,8 +1302,8 @@ impl Effect {
                 }
                 continue;
             }
-            if let Some(path) = &r.path {
-                if let Some(frame) = path.frames.get(&tick) {
+            if let Some(rows) = r.baked_rows() {
+                if let Some(frame) = rows.get(&tick) {
                     ensure!(sites.len() + frame.len() <= limit, "本刻总发射点超过上限");
                     sites.extend(frame.iter().enumerate().map(|(i, p)| Site {
                         emitter: &r.id,

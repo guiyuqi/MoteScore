@@ -5,6 +5,23 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.84 运动挂点与重复响应
+
+以下字段均可省略。旧作品继续按单次事件输出。参见[操作手册](REPLAY.md)和[蜓戏 · 叠波](../examples/win84_c.mcfx.json)。
+
+| 字段 | 含义 |
+| --- | --- |
+| `rides[].keys[].uid` | 关键帧身份，未写时取原始 tick。重定时保留原值。同轨不得重复 |
+| `responses[].socket` | `layer` 可选的轨迹成员，`offset` 局部坐标。部位选项 `arc`、`uv`、`joint` 互斥，使用部位时需要成员 |
+| `responses[].repeat` | 存在时展开重复响应。`every` 取样步长，`max` 最大激活数，两者为 1 至 128。`merge` 与 `window` 控制近邻接触合并的距离和刻数 |
+| `repeat.input / curve / channel` | `speed`、`vertical`、`horizontal`、`angle` 或 `order` 通过最多 64 个横坐标递增的 `[输入, 倍率]` 点映射到 `scale`、`height`、`stretch` 或 `size`。空曲线为一倍 |
+| `repeat.heading / inherit_color` | 按水平运动定向，按 0 至 1 的权重继承颜色 |
+| `repeat.edits[]` | `key` 取自实例报告，`locked` 参与合并与预算排序，`muted` 静音，`transform` 局部调整。未匹配项保留在文档中 |
+| `repeat.looks` | 按同一个 `key` 指定局部 `tilt` 与 `grain`，供局部外观优化使用 |
+| `repeat.peak / total`、顶层 `event_budget.peak / total` | 分别限制单响应与所有重复响应的每刻和总点数。0 表示不额外收紧该项。每刻上限 16,384，总上限 1,000,000 |
+
+一个作品最多记录 4,096 个实例。`responses[].occurrence` 是从零开始的起始序号。报告与 MCP 的 `focus.occurrence` 从一开始，指检测到的物理接触次序。按报告中的 `key` 编辑实例，避免删除早期接触时把修改移到别处。
+
 ## 0.83 共享轨迹与响应
 
 文件顶层可选 `rides` 和 `responses` 两个数组。两者都省略时沿用旧版处理。[共享轨迹手册](RIDE.md)介绍选层、坐标与剪裁，完整样例见 [触水](../examples/pond83.mcfx.json)。

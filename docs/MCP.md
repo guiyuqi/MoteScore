@@ -1,6 +1,29 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.83.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.84.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.84 只调整第二次触水
+
+先调用 `ride_read`，传 `{"id":"win84_c","ticks":[123,183,225]}`。查看 `sockets` 里的实际挂点、`instances` 里的 `occurrence`、`key`、`contact`、`start`、`assigned` 和 `reason`。有未匹配的局部改动时查看 `unmatched`，不要按数组下标改动。以下参数将「蜓戏 · 叠波」第二次触水的暖色调成冷色。
+
+```json
+{"name":"ride_edit","arguments":{"id":"win84_c","revision":"填入刚读到的 revision","edits":[
+  {"op":"instance","id":"splash","edit":{"key":"k183","locked":true,"transform":{"tint":[0.8,0.9,1.0]}}}
+]}}
+```
+
+`instance` 替换这一项完整设置。如要保留该次缩放，先读 `responses[].repeat.edits`，合并所需的字段再提交。`reset_instance` 接受 `id`、`key`。`socket` 和 `repeat` 操作分别接收 `id` 加同名对象，传 null 可清除。`event_budget` 接受 `budget` 对象。`retime` 接受 `track`、`tick` 和 `to`，能保留关键帧身份。改时序之后检查实际触发刻和未匹配项。
+
+1. 调 `ride_preview` 预览最终 `proposal`，在 `tick` 183 检查水纹。只有未超预算的预览才可复测。
+2. 若需要自动试色，可在只读会话调用 `ride_optimize`，传 `id` 和 `focus`。检查 `visual.candidates` 中的逐视角得分、预算及 `blocked`。没有合适的替代时保留原稿，`proposal` 为空。对重复响应，优化只改指定接触。试改后重新预览。
+3. 分别用 `vanilla` 和 `complementary` 调用 `ride_retest`。原稿与候选各自从触点取相对时刻，合并成最多 12 个拍摄刻。删掉前一次触发导致同一序号改指别的触点时，计划会拒绝配对。
+4. 原生 MCP 仅生成计划。需要实拍时在启用 Observer 的工作区桥接器中复核计划并批准入队。投影推荐与拍摄回执均不会保存工程。确认效果后按下文的 `ride_apply`、`ride_undo` 操作。
+
+```json
+{"name":"ride_retest","arguments":{"proposal":"ride-…","focus":{"event":"splash","occurrence":2},"renderer":"vanilla","views":["side","top"]}}
+```
+
+上例每个机位拍摄原稿、候选、原稿各一次。`target_ordinals` 标出每刻属于第二次触发的输出行，避免把同层其他水纹算进来。`include_inputs` 默认为 false。[多视角评分和 Observer 限制](VISIBILITY.md) · [挂点与多次触发](REPLAY.md)
 
 ## 0.83 提取共享轨迹，编辑触水响应
 

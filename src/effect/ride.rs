@@ -13,7 +13,14 @@ use std::{
     sync::Arc,
 };
 pub mod edit;
+mod instances;
+mod replay;
+mod socket;
+pub mod visibility;
 pub use super::animation::Easing;
+pub use instances::{Instance, Repeat, Socket, Touchup};
+pub use replay::EventBudget;
+pub(super) use replay::Rows;
 fn add(a: Vec3, b: Vec3) -> Vec3 {
     std::array::from_fn(|i| a[i] + b[i])
 }
@@ -39,6 +46,8 @@ fn one() -> f64 {
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Key {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uid: Option<u32>,
     pub tick: u32,
     pub value: Vec3,
     #[serde(default)]
@@ -88,6 +97,10 @@ pub enum Trigger {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Response {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub socket: Option<Socket>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<Repeat>,
     pub id: String,
     pub source: String,
     pub target: String,
@@ -163,8 +176,15 @@ pub struct Plan {
     paths: BTreeMap<String, Arc<[Pose]>>,
     bindings: BTreeMap<String, Binding>,
     pub cues: Vec<Cue>,
+    pub instances: Vec<Instance>,
+    owners: BTreeMap<String, BTreeMap<u32, Vec<u32>>>,
+    pub missing: Vec<(String, String)>,
+    sockets: BTreeMap<String, Vec<LayerMap>>,
 }
 impl Plan {
+    pub fn socket(&self, event: &str, t: u32) -> Option<LayerMap> {
+        self.sockets.get(event)?.get(t as usize).copied()
+    }
     pub fn position(&self, id: &str, t: u32) -> Option<Vec3> {
         self.paths.get(id)?.get(t as usize).map(|p| p.position)
     }
@@ -276,7 +296,7 @@ fn sphere(a: Vec3, b: Vec3, r: f64, exit: bool) -> Option<f64> {
     (f > 0. && f <= 1.).then_some(f)
 }
 impl Response {
-    fn resolve(&self, plan: &Plan, track: &Track, n: u32) -> Result<(u32, Option<Hit>)> {
+    fn resolve(&self, plan: &Plan, track: &Track, n: u32, path: &[Pose]) -> Result<Vec<Hit>> {
         use Trigger::*;
         let end = self.until.unwrap_or(n);
         ensure!(
@@ -296,7 +316,7 @@ impl Response {
             "事件 {} 时间或空间参数超限",
             self.id
         );
-        let path = &plan.paths[&self.source];
+
         let relative = if let Some(k) = &self.other {
             ensure!(
                 matches!(self.kind, Enter | Exit) && *k != self.source,
@@ -317,8 +337,7 @@ impl Response {
             })
             .last()
             .unwrap_or(last.tick);
-        let mut hits = 0;
-        let mut selected = None;
+        let mut hits = vec![];
         let mut next = self.from;
         let mut armed = true;
         for tick in self.from..end {
@@ -371,20 +390,17 @@ impl Response {
                 && armed
                 && tick >= next
             {
-                if hits == self.occurrence {
-                    selected = Some(Hit {
-                        tick,
-                        fraction,
-                        position: a.between(b, fraction),
-                        velocity: v,
-                    });
-                }
-                hits += 1;
+                hits.push(Hit {
+                    tick,
+                    fraction,
+                    position: a.between(b, fraction),
+                    velocity: v,
+                });
                 next = tick + self.cooldown;
                 armed = self.margin == 0.;
             }
         }
-        Ok((hits, selected))
+        Ok(hits)
     }
 }
 fn move_layer(e: &mut Emitter, dt: i32, n: u32) -> Result<(bool, bool)> {
@@ -464,6 +480,12 @@ impl Plan {
             ensure!(
                 (2..=4096).contains(&r.keys.len())
                     && r.keys.iter().all(|k| k.tick < n && valid_vec(k.value))
+                    && r.keys
+                        .iter()
+                        .map(|k| k.uid.unwrap_or(k.tick))
+                        .collect::<HashSet<_>>()
+                        .len()
+                        == r.keys.len()
                     && r.keys.windows(2).all(|w| w[0].tick < w[1].tick),
                 "轨迹 {} 需两个以上递增的有效关键帧",
                 r.id
@@ -521,6 +543,7 @@ impl Plan {
             ensure!(before != out.paths.len(), "轨迹之间存在循环依赖");
         }
         let mut targets = HashSet::new();
+        let mut work = 40_000_000usize;
         for e in responses {
             ensure!(valid_id(&e.id) && ids.insert(&e.id), "响应名重复或无效");
             ensure!(
@@ -534,8 +557,23 @@ impl Plan {
                 .iter()
                 .find(|r| r.id == e.source)
                 .context("事件来源轨迹不存在")?;
-            let (detected, contact) = e.resolve(&out, track, n)?;
-            let start = contact.map(|c| c.tick + e.delay);
+            let points = out.register(e, track, layers, n, &mut work)?;
+            let hits = e.resolve(
+                &out,
+                track,
+                n,
+                points.as_deref().unwrap_or(&out.paths[&e.source]),
+            )?;
+            let detected = hits.len() as u32;
+            let enabled = layers.iter().any(|l| l.id == e.target && l.enabled);
+            let first = out.instances.len();
+            out.admit(e, track, &hits, enabled, n)?;
+            let chosen = out.instances[first..]
+                .iter()
+                .find(|x| x.active)
+                .or_else(|| out.instances.get(first));
+            let contact = chosen.map(|i| i.contact);
+            let start = chosen.map(|i| i.start);
             out.cues.push(Cue {
                 id: e.id.clone(),
                 target: e.target.clone(),
@@ -564,6 +602,11 @@ pub(super) fn prepare(doc: &mut Document) -> Result<Plan> {
             .iter_mut()
             .find(|x| x.id == r.target)
             .context("响应层丢失")?;
+        if r.repeat.is_some() {
+            cue.active = plan.instances.iter().any(|x| x.event == r.id && x.active);
+            cue.clipped = plan.instances.iter().any(|x| x.event == r.id && x.clipped);
+            continue;
+        }
         let Some(hit) = cue.contact else {
             e.enabled = false;
             continue;
@@ -598,8 +641,26 @@ pub(super) fn prepare(doc: &mut Document) -> Result<Plan> {
             },
         );
     }
+    for c in &plan.cues {
+        if let Some(x) = plan
+            .instances
+            .iter_mut()
+            .find(|x| x.event == c.id && Some(x.contact) == c.contact)
+        {
+            x.active = c.active;
+            if !x.active {
+                x.clipped = c.clipped;
+            }
+        }
+    }
     Ok(plan)
 }
 pub fn inspect(document: &serde_json::Value) -> Result<Plan> {
+    if document["responses"]
+        .as_array()
+        .is_some_and(|a| a.iter().any(|r| r["repeat"].is_object()))
+    {
+        return Ok(super::Effect::parse(&serde_json::to_vec(document)?)?.ride_plan);
+    }
     prepare(&mut serde_json::from_value(document.clone())?)
 }

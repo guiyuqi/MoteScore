@@ -375,6 +375,18 @@ impl Skeleton {
         let path = self.performance.as_ref().map(performance::Path::build);
         self.pose(t, path.as_ref())
     }
+    /// Sample a joint even on skeletons without secondary plume tracks.
+    /// Keep its solved axes and place the local origin at the pivot.
+    pub(super) fn joint_poses(&self, duration: u32, index: usize) -> Vec<LayerMap> {
+        let path = self.performance.as_ref().map(performance::Path::build);
+        (0..duration)
+            .map(|t| {
+                let pose = self.solved(t, path.as_ref());
+                let axes = pose.transforms[index].0;
+                axes.shift(sub(pose.pivots[index], axes.point([0.; 3])))
+            })
+            .collect()
+    }
     pub(super) fn bake(&self, duration: u32) -> Vec<Frame> {
         let path = self.performance.as_ref().map(performance::Path::build);
         (0..duration).map(|t| self.pose(t, path.as_ref())).collect()
