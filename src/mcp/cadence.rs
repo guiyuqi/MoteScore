@@ -4,6 +4,7 @@ mod appearance;
 mod gestures;
 mod metrics;
 mod optimize;
+mod rides;
 mod workflow;
 
 use super::{V, definition, revision};
@@ -56,6 +57,10 @@ pub(super) fn definitions(write: bool) -> Vec<V> {
     ];
     defs.extend(workflow::definitions(&defs[0]["inputSchema"]["properties"]));
     defs.extend(appearance::definitions(
+        &defs[0]["inputSchema"]["properties"],
+        write,
+    ));
+    defs.extend(rides::definitions(
         &defs[0]["inputSchema"]["properties"],
         write,
     ));
@@ -546,6 +551,12 @@ impl Trials {
         {
             out["appearance_review"] = trial.summary.clone();
         }
+        if args["proposal"]
+            .as_str()
+            .is_some_and(|v| v.starts_with("ride-"))
+        {
+            out["ride_review"] = trial.summary.clone();
+        }
         if trial.requires_preview {
             let document: V = serde_json::from_slice(&src.bytes)?;
             if let Some(score) = document.get("color_score") {
@@ -587,15 +598,17 @@ impl Trials {
 
     pub(super) fn commit(&mut self, p: &mut Project, name: &str, args: &V) -> Result<V> {
         let applying = name.ends_with("_apply");
+        let ride = name.starts_with("ride_");
         let motion = name.starts_with("motion_");
         let appearance = name.starts_with("appearance_");
         let key = if applying { "proposal" } else { "undo" };
         ensure!(
             args[key]
                 .as_str()
-                .is_some_and(|s| s.starts_with("motion-") == motion
+                .is_some_and(|s| s.starts_with("ride-") == ride
+                    && s.starts_with("motion-") == motion
                     && s.starts_with("appearance-") == appearance),
-            "use the matching appearance, motion or cadence tool for this token"
+            "use the matching ride, appearance, motion or cadence tool for this token"
         );
         let (next, expected) = if applying {
             let trial = self.get(&args["proposal"])?;
@@ -631,7 +644,9 @@ impl Trials {
         if applying {
             let expected = next.stamp.clone();
             let token = self.token(
-                if appearance {
+                if ride {
+                    "ride-undo"
+                } else if appearance {
                     "appearance-undo"
                 } else if motion {
                     "motion-undo"

@@ -107,6 +107,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "skiff83",
+        "墨境 · 蜓戏",
+        include_bytes!("../../../examples/skiff83.mcfx.json"),
+    ),
+    (
+        "dip83",
+        "墨境 · 轻点",
+        include_bytes!("../../../examples/dip83.mcfx.json"),
+    ),
+    (
+        "join83",
+        "同飞",
+        include_bytes!("../../../examples/join83.mcfx.json"),
+    ),
+    (
+        "flap83",
+        "振翅",
+        include_bytes!("../../../examples/flap83.mcfx.json"),
+    ),
+    (
+        "pond83",
+        "触水",
+        include_bytes!("../../../examples/pond83.mcfx.json"),
+    ),
+    (
+        "fly83_a",
+        "渡萤 · 原作",
+        include_bytes!("../../../examples/fly83_a.mcfx.json"),
+    ),
+    (
+        "fly83_b",
+        "渡萤 · 同轨",
+        include_bytes!("../../../examples/fly83_b.mcfx.json"),
+    ),
+    (
+        "fly83_c",
+        "渡萤 · 随波",
+        include_bytes!("../../../examples/fly83_c.mcfx.json"),
+    ),
+    (
         "ferry82",
         "墨境 · 渡萤",
         include_bytes!("../../../examples/ferry82.mcfx.json"),

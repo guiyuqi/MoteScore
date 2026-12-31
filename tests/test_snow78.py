@@ -311,7 +311,9 @@ class ScreenArchiveChecks:
                 key = item["id"]
                 commands = self.report.scheduled_particles(self.root / group["name"], item)
                 life = self.data["schedules"][key]["lifetime"]
-                duration = len(item["packets"])
+                # Match the compiler's authored window. Including the observer's
+                # tail here would change the number of nonempty ticks in the union bound.
+                duration = self.report.SERIES.length(group["name"])
                 self.assertEqual(fixed_dust_interval(commands, duration),
                                  (life["lower"], life["expected"], life["upper"], life["risk_tick"]), key)
                 if key == "snow78":

@@ -296,5 +296,6 @@ mod measure;
 pub use contrast::{LightAudit, LightFrame, LightView, LightWindow, Readability};
 mod readback;
 pub use readback::{Fidelity, refine_cameras};
+pub mod adaptive;
 mod optimize;
 pub(super) use optimize::refine;

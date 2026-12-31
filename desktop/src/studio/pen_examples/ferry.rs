@@ -149,7 +149,7 @@ fn takeoff(d: &mut Value, lite: bool) {
         layers.push(wing);
     }
 }
-fn water(d: &mut Value) {
+pub(super) fn water(d: &mut Value) {
     // A narrow ellipse under the lantern opens when the abdomen grazes it.
     let wave = json!({"id":"water","label":"波心 · 环纹",
         "source":{"type":"generator","kind":"ring","settings":{"count":{"const":14},

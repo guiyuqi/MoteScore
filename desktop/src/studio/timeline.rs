@@ -43,7 +43,7 @@ impl Studio {
             (ctx.content_rect().height() * 0.19).clamp(105., 180.)
         } else if motion && !self.tools.load {
             155.
-        } else if self.pen_open() && !self.tools.load {
+        } else if (self.ride_open() || self.pen_open()) && !self.tools.load {
             (ctx.content_rect().height() * 0.16).clamp(82., 145.)
         } else if self.tools.load {
             163.
@@ -158,6 +158,11 @@ impl Studio {
                                 else if ui.available_width()>92.{ui.colored_label(MINT,"点标记定位");}
                                 return;
                             }
+                            if self.ride_open(){
+                                if ui.available_width()>285. {ui.colored_label(MINT,"路径行双击加帧   ·   点击事件定位");}
+                                else if ui.available_width()>130. {ui.colored_label(MINT,"点击事件定位");}
+                                return;
+                            }
                             if self.contact_open(){ui.colored_label(MINT,"接触时刻   ·   点标记检查   ·   滚轮缩放");return;}
                             if self.formation_open(){
                                 let hint = if self.sequence_index().is_some(){if ui.available_width()>235.{"造型帧 · 拖动改时刻 · 双击空白加帧"}else{"拖动造型帧"}}else if ui.available_width() > 255. { "点击到达柱跳转 · 拖动下方时间图预览" } else { "点柱子跳转" };
@@ -198,6 +203,7 @@ impl Studio {
                         });
                     }
                 });
+                if self.ride_open() && !self.tools.load { self.ride_lane(ui,graph_height,duration);return; }
                 if self.pen_open() && !self.tools.load { self.pen_lane(ui,graph_height,duration); return; }
                 if plume{self.plume_lane(ui,graph_height,duration);return;}
                 if adapting{self.adapt_lane(ui,graph_height,duration);return;}

@@ -104,7 +104,7 @@ def screen_summary(name, row, layers, duration, series=LEAP_SERIES):
         return round(sum(f[k] for f in active)/len(active), 6)
 
     details = {}
-    if series.key in ("willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82"):
+    if series.key in ("willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83"):
         settings = layers[key]["screen"]
         phases = data.get("phases", [])
         balance = settings.get("balance", "off")
@@ -270,7 +270,7 @@ def load_group(folder, name, ids, forecasts, cameras, commands, series=LEAP_SERI
                     camera = json.loads(captured.read(f"{prefix}/camera.json"))
                     pen_camera(camera, cameras.setdefault(view, camera), f"{name}/{prefix}")
                 # The contour measurement decodes all fish frames later.
-                if name in ART_SHOTS or series.key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82"):
+                if name in ART_SHOTS or series.key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83"):
                     for tick in shots:
                         rgb(folder/"gallery"/frame_dir/key/view/f"{tick:04}.png").close()
             pack = pack_path(directory, key)
@@ -452,19 +452,19 @@ def ledger(folder, series=LEAP_SERIES):
     sums = {k: digest(folder/k) for k in (
         "gaps.json", "server-clock/SHA256SUMS", "playback.csv", "gallery/report.json",
         "repeats.json", "schedules.json.gz", "diagnosis.json", "art.json", "film.json", "shader/film.json")}
-    if series.key in ("kite75", "willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82"):
+    if series.key in ("kite75", "willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83"):
         sums["incidents.json"] = digest(folder/"incidents.json")
     if series.key == "willow76":
         sums["pulse.json"] = digest(folder/"pulse.json")
     count = sum(r["packets"] for r in runs) + sum(r["packets"] for r in primary)
     data = dict(version=series.version, minecraft="1.21.8",
-                liveTicksPerRun=({g:series.length(g)+80 for g,_ in series.groups} if series.key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82")
+                liveTicksPerRun=({g:series.length(g)+80 for g,_ in series.groups} if series.key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83")
                                  else {g:n+80 for g,n in LENGTH.items()}), exactRuns=total,
                 liveRuns=len(runs), totalPacketsIncludingExact=count, sourceSha256=sums,
                 gallerySha256=gallery_sha256(folder/"gallery", report["groups"],
-                                             report["shaderStills"] if series.key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82") else None),
+                                             report["shaderStills"] if series.key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83") else None),
                 runs=rows, excludedAttempts=records["unpaired"])
-    if series.key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82"):
+    if series.key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83"):
         if "host.json" not in sealed:
             raise ValueError("缺少隔离环境采样")
         stages = read(clock/"host.json")

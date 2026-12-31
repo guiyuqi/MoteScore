@@ -1,6 +1,93 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.82.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.83.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.83 提取共享轨迹，编辑触水响应
+
+先在工程副本调用 `project_list` 确认示例 ID。`ride_read`、`ride_edit` 和 `ride_preview` 在只读服务中可用。`ride_edit` 只建立内存候选。`id`、`proposal`、完整 `document` 或 Studio 复制的 `draft` 四选一。草稿候选不能直接写回工程。这里的触发时刻在编译前计算，输入来自已编排的轨迹，无法读取游戏现场的水面。
+
+### 从「渡萤 · 原作」提取共同位移
+
+以下各段是 `tools/call` 的 `params`。先找出使用相同位移曲线的图层，保留返回的 `revision`。
+
+```json
+{"name":"ride_read","arguments":{"id":"fly83_a","ticks":[156,177,192]}}
+```
+
+`duplicates` 应包含 `fly`、`wing_a`、`wing_b`。把读到的修订号填入下一次请求。`extract` 将相同的位移关键帧移到新轨迹，各层原有的旋转与缩放留在本层。
+
+```json
+{"name":"ride_edit","arguments":{"id":"fly83_a","revision":"原稿修订号","ticks":[156,177,192],"edits":[{"op":"extract","track":"flight","layers":["fly","wing_a","wing_b"]}]}}
+```
+
+核对 `review.trajectories` 中的轨迹原点。原作第 177 刻应为 `[3.16,2.99,0.66]`。再比较 `baseline` 与 `metrics` 的原始和近景发射预算。用 `ride_read` 读取 `proposal` 可查看这个分支的其他时刻，`ticks` 最多 64 个，须位于作品时长内。要继续编辑，给 `ride_edit` 传父候选的 `proposal`，省略 `id`。父候选仍可复查，子候选继承预算上限。
+
+### 在「触水」中移动落点并延迟水纹
+
+这是独立练习，先读 `pond83` 的修订号。原作 `splash` 在第 171 刻接触并播放。
+
+```json
+{"name":"ride_read","arguments":{"id":"pond83","ticks":[170,171,172]}}
+```
+
+`key` 用同刻的新值替换关键帧，`link` 按 ID 新建或整条替换响应。下面把触点向 X 正向移动 0.3 格，保留水纹原来的创作锚点并延后 1 刻。
+
+```json
+{"name":"ride_edit","arguments":{"id":"pond83","revision":"触水原稿修订号","ticks":[170,171,172],"edits":[
+  {"op":"key","track":"flight","key":{"tick":171,"value":[0.3,1.62,0.08],"easing":"smooth"}},
+  {"op":"link","response":{"id":"splash","source":"flight","target":"water","kind":"touch","level":1.62,"at":171,"anchor":[0,1.62,0.08],"delay":1}}
+]}}
+```
+
+```json
+{"name":"ride_preview","arguments":{"proposal":"触水候选令牌","tick":172,"include_document":true}}
+```
+
+在 `ride_review` 对照 `before_cues` 与 `review.cues`。这个候选的 `contact.tick` 仍为 171，`contact.position` 为 `[0.3,1.62,0.08]`，`start` 为 172，`metrics.frame.commands` 为 6。`clipped=true` 表示延后使响应末尾被裁掉。即使 `eligible=true`，也应先看尾帧再决定是否采纳。查看 `active` 判断是否实际播放，`detected` 表示检测次数，`occurrence` 从 0 开始选择其中一次。
+
+- 每个批次允许 1–64 步。可用 `set_track` 写完整轨迹，`key` 和 `remove_key` 改帧，`bind` 绑定成员，`detach` 默认把运动逐刻烘焙回原图层。`unlink` 删除响应，删除轨迹前先解除成员及其他引用。无效步骤使整批失败。
+- `touch`、`leave` 检查穿越水平面，`enter`、`exit` 检查穿越指定半径的球面。`other` 只适用于球形范围，可指定另一条轨迹作为移动球心。`speed` 检查向上跨越速度阈值，`arrive` 取首次进入终点停留段的时刻，`end` 取末帧。每个目标图层只能有一个响应，且不能同时是轨迹成员。
+- `limits` 可进一步收紧 `peak`、`total`、`alive`、`upper`、`stress`。查看 `blocked` 解释拒绝原因。`ride_review.metrics_truncated=true` 表示分层明细只列出前 16 个相关图层，整份作品的预算仍会检查。
+
+### 单独确认采纳与撤销
+
+只有启动时设置 `--write` 的会话才有写入工具。重连会清空候选，需在同一可写会话重新读取、试改和预览。查看原稿或预览父候选均不能替代预览最终令牌。获得明确确认后，传该候选的 `proposal` 及对应的原稿 `revision`。保存操作不会构建数据包。
+
+```json
+{"name":"ride_apply","arguments":{"proposal":"已预览候选令牌","revision":"原稿修订号","approve":true}}
+```
+
+需要撤销时，使用上次采纳返回的 `undo` 和新 `revision`。当前文件、依赖或预算发生变化时，先重新读取，避免覆盖他人的编辑。成功撤销后将恢复原稿的完整字节，撤销令牌随即失效。
+
+```json
+{"name":"ride_undo","arguments":{"undo":"撤销令牌","revision":"采纳后的修订号"}}
+```
+
+本地回归见 `tests/mcp_ride.py`。设置 `MCFX_TEST_CLI` 指向已构建的 mcfx，在引擎目录运行 `python3 -B -m unittest discover -s tests -p mcp_ride.py`。测试仅在临时工程内执行写入和撤销。
+
+## 0.82.1 从五种策略中选择调色目标
+
+在 Studio 的「MCP 自动调色」选择评价策略，或直接给 `appearance_compare` 的 `mode=color` 请求添加 `strategy`。可选 `vanilla` 原版优先、`balanced` 双环境均衡、`contour` 轮廓优先、`atmosphere` 氛围优先和 `conservative` 保守。省略该参数沿用原有评分。显式 `guard` 仍控制局部保护条件。
+
+```json
+{"name":"appearance_compare","arguments":{"id":"den82_c","mode":"color","scope":"light","style":"reflection","strategy":"balanced","span":32,"background":"ink"}}
+```
+
+先看 `blocked`、`objectives` 和 `frontier.members`。通过保护条件后，若其他方案在每一项上都不更差并且至少一项更好，该候选会被淘汰。`null` 成员代表原稿。离线投影只比较底色与局部可读性。`observer_reference` 只在精确匹配原稿与改色回执时显示对应的双环境损失。`observer_status=unmeasured` 表示该候选没有匹配实拍。
+
+选定候选并调用 `appearance_preview` 后再安排拍摄。`appearance_retest` 的 `strategy` 是选时方式，只接受 `spread` 或 `compact`。使用 `spread` 可以先预留独立时刻，再挑选训练点。下面另外留出整个侧视机位。
+
+```json
+{"name":"appearance_retest","arguments":{"proposal":"已预览候选令牌","renderer":"vanilla","strategy":"spread","views":["front","side","detail","top"],"holdout_views":["side"],"max_ticks":10}}
+```
+
+固定时刻可手动传 `ticks` 和其中的 `holdout_ticks`。抽检按整刻、整机位的并集保留。用 `renderer=complementary` 复核光影，分别审批两份计划。内置服务只生成计划，实拍和 `observer_iterate` 由源码工作区的 Observer 桥接器提供。
+
+```json
+{"name":"observer_iterate","arguments":{"jobs":["原版任务ID","光影任务ID"],"strategy":"balanced","renderer":"vanilla","max_rounds":3,"seconds":1800}}
+```
+
+双环境均衡要求同一调整、同一预算、同一机位与时刻的两份实测。`by_renderer` 分列训练与独立抽检结果，样本缺失时无法判断改善。后续轮次保留策略和抽检范围。`stop` 提示覆盖不足、局部退步、无进展或达到预算等原因。迭代不自动拍摄、不自动改写工程。详细规则见[多目标评价与自适应调色](ADAPTIVE.md)。
 
 ## 0.82 让灯芯照亮暗枝
 
@@ -700,16 +787,20 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 读取 `scene_get` 后，编辑 `cues` 和各片段 `link` 时同时更新 `start`。它必须等于事件的 `tick` 加相对 `offset`，关联片段不能再设独立的 `window`。片段 `quality_keys` 按单次片段内的 `tick` 严格递增，`quality: null` 恢复基础画质。用 `scene_plan` 校验草稿，再用 `scene_frame` 比较节点前后。`resonance` 的地阵和星翼分别在片段内 35 t 和 22 t 切换，对应同一全局时刻。实机采样在 Studio 或本机 CLI 显式启动，内置 MCP 不执行外部命令。
 
-## 三十八个内置只读工具
+## 四十二个内置只读工具
 
 | 默认工具 | 输入与返回 |
 |---|---|
 | `project_list` | 空对象。返回工程、命名空间、版本、Pattern、场景、飞行和战斗 ID 列表、写权限 |
-| `schema_get` | `kind` 取 `pattern`、`gesture`、`scene`、`battle`、`flight`、`skill`、`style` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
+| `schema_get` | `kind` 取 `pattern`、`gesture`、`look`、`scene`、`battle`、`flight`、`skill`、`style`、`behavior`、`accord`、`melee`、`trial` 或 `budget`。最后一个是单效果预算，场景预算在 `scene` 内 |
 | `runtime_analyze` | 多人投递候选、同步实例预算和匹配的基线 |
 | `appearance_read` | 读笔触外观、五机位投影和在场余量 |
 | `appearance_compare` | 比较外观候选，逐刻查验采样锁和预算 |
 | `appearance_preview` | 复核所选候选和草稿补丁 |
+| `appearance_retest` | 用已预览的调色候选安排定向复测，返回机位、时刻和抽检计划 |
+| `ride_read` | 找出共同位移，读取共享轨迹、成员、响应及指定刻的位置 |
+| `ride_edit` | 在内存批量编辑轨迹、成员和响应，返回前后预算与触发结果 |
+| `ride_preview` | 复核最终候选的响应、发射点和可选完整文档，采纳前必需 |
 | `motion_read` | 读共享动作、参与笔触、空间取样和离枝时刻 |
 | `motion_edit` | 在内存中批量试验动作，返回影响范围与预算 |
 | `motion_preview` | 复核候选、逐层姿态和指定刻的发射点，草稿可返回 Studio 补丁 |
@@ -751,8 +842,9 @@ Schema 1 图案可以包含关联副本、共边和控制点权重。通过现�
 
 ## 授权编辑
 
-在 `args` 末尾加入独立参数 `"--write"` 并重连，才会增加十一个工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
+在 `args` 末尾加入独立参数 `"--write"` 并重连，会增加十三个写入工具，合计五十五个内置工具。权限作用于配置指定的工程，建议首次用随附工程的副本练习。
 
+- `ride_apply` 和 `ride_undo` 采纳或撤销已预览的轨迹与响应修改。
 - `appearance_apply` 和 `appearance_undo` 采纳和撤销已预览的外观精修。
 - `motion_apply` 和 `motion_undo` 采纳或撤销已预览的动作方案。`motion_store` 将完整动作写入工程库。
 - `cadence_apply` 和 `cadence_undo` 用于采纳与撤销当前会话里的节奏方案。

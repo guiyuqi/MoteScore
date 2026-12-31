@@ -4,13 +4,21 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.82.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.83.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.82.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.83.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.83 · 共享运动轨迹与事件联动
+
+在「墨境 · 蜓戏」的第 183 刻打开「运动 → 共享轨迹」。把蜻蜓最低的控制点往上提，整只蜻蜓飞过池塘，水圈随之消失。把它移回水面，水圈就落在新的接触点。需要简约版时从「轻点」开始。
+
+[八件作品与制作步骤](examples/SKIFF83.md) · [编辑轨迹和事件](docs/RIDE.md) · [0.82.1 多目标调色](docs/ADAPTIVE.md) · [原版与光影实拍](dist/studies/skiff83/gallery/index.html)
+
+![蜓戏触水时的航线和响应](docs/images/skiff83.png)
 
 ## 0.82 · 统一光色与跨图层联动
 

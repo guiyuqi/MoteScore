@@ -216,6 +216,7 @@ fn call(
     let mut p = project.fresh()?;
     let id = || args["id"].as_str().context("id must be a string");
     Ok(match name {
+        "ride_read" | "ride_edit" | "ride_preview" => trials.rides(&p, name, args)?,
         "motion_read" | "motion_library" | "motion_edit" | "motion_preview" => {
             trials.gestures(&mut p, name, args)?
         }
@@ -229,7 +230,7 @@ fn call(
         | "stroke_repair" | "candidate_compare" | "candidate_render" | "experiment_history"
         | "observer_review" | "observer_plan" => trials.workflow(&p, name, args)?,
         "cadence_apply" | "cadence_undo" | "motion_apply" | "motion_undo" | "appearance_apply"
-        | "appearance_undo"
+        | "ride_apply" | "ride_undo" | "appearance_undo"
             if write =>
         {
             trials.commit(&mut p, name, args)?

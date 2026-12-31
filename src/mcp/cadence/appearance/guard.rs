@@ -24,6 +24,7 @@ pub(super) struct Review {
     pub cost: f64,
     pub safe: bool,
     pub details: V,
+    pub objectives: Option<Objectives>,
 }
 fn value(g: Goal, w: &LightWindow) -> f64 {
     let extra = match g {
@@ -144,6 +145,9 @@ impl Guard {
             return 100.;
         }
         sum / f64::from(count) + 0.24 * max
+    }
+    pub fn objectives(&self) -> Option<Objectives> {
+        Objectives::projected(&self.reference)
     }
     pub fn baseline(&self) -> f64 {
         self.cost(&self.reference)
@@ -319,6 +323,7 @@ impl Guard {
             "risk_windows":hits.iter().take(6).map(Hit::json).collect::<Vec<_>>(),"retest":checks,
             "rule":"Reject any window above tolerance in cost or contrast loss, twice tolerance in weak/glare or three times tolerance in single-frame risk. Reject unmeasured views."});
         Ok(Review {
+            objectives: Objectives::projected(current),
             safe,
             details,
             cost: self.cost(current),

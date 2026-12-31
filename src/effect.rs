@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 mod animation;
 mod composition;
+pub mod ride;
 use crate::particle::{Kind, Params};
 pub use animation::track_samples;
 use animation::{Curve, RevealMode, Sampling, Selection, full};
@@ -41,6 +42,10 @@ type Vec3 = [f64; 3];
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Document {
+    #[serde(default)]
+    rides: Vec<ride::Track>,
+    #[serde(default)]
+    responses: Vec<ride::Response>,
     contacts: Option<contact::Program>,
     focus: Option<focus::Program>,
     vision: Option<vision::Program>,
@@ -249,6 +254,7 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    pub ride_plan: ride::Plan,
     finish_pass: Option<Box<stroke::FinishPass>>,
     finish_input: Option<String>,
     light_stage: Option<Box<stroke::palette::light::Stage>>,
@@ -638,6 +644,7 @@ impl Effect {
             (1..=128).contains(&doc.emitters.len()),
             "expected 1..128 emitters"
         );
+        let movement = ride::prepare(&mut doc)?;
         if let Some(ref p) = doc.focus {
             for c in &p.cues {
                 ensure!(
@@ -780,6 +787,7 @@ impl Effect {
             let mut emitter = e
                 .lower(duration, doc.seed, group)
                 .with_context(|| format!("emitters[{i}]"))?;
+            emitter.placement.ride = movement.binding(&emitter.id);
             let enabled = if let Some(id) = &emitter.parent_surface {
                 let &(visible, slots) = surfaces
                     .get(id)
@@ -844,6 +852,7 @@ impl Effect {
             total: loads.iter().sum(),
         };
         let mut effect = Self {
+            ride_plan: movement,
             attachments: links,
             color_score: doc.color_score,
             finish_pass: None,

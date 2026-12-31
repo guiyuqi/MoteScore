@@ -1,0 +1,400 @@
+{
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "bank",
+      "label": "岸线",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 3,
+                "value": 0.17
+              },
+              {
+                "easing": "smooth",
+                "tick": 26,
+                "value": 0.44
+              },
+              {
+                "easing": "smooth",
+                "tick": 202,
+                "value": 0.4048
+              },
+              {
+                "easing": "smooth",
+                "tick": 239,
+                "value": 0.13
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 6,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -2.18,
+              1.5,
+              -0.3
+            ],
+            [
+              -1.1,
+              1.68,
+              0.11
+            ],
+            [
+              0.0,
+              1.63,
+              0.08
+            ],
+            [
+              1.34,
+              1.42,
+              0.11
+            ],
+            [
+              2.12,
+              1.49,
+              -0.23
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.055,
+                  0.24,
+                  0.34
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.39,
+                  0.87,
+                  1.0
+                ]
+              ],
+              [
+                1,
+                [
+                  0.08,
+                  0.75,
+                  0.61
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.82
+              ],
+              [
+                0.37,
+                1.06
+              ],
+              [
+                0.85,
+                0.97
+              ],
+              [
+                1,
+                0.7
+              ]
+            ],
+            "name": "岸线",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.4,
+                0.077
+              ],
+              [
+                0.94,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "wind": {
+            "period": 134,
+            "phase": 3,
+            "vector": [
+              0.15,
+              0.035,
+              0.14
+            ]
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "id": "crimson",
+      "label": "朱砂",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.23,
+              0.12
+            ]
+          },
+          "scale": {
+            "const": 0.51
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.18,
+              0.0,
+              -0.28
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              -0.07,
+              -0.33
+            ]
+          },
+          {
+            "position": [
+              0.14,
+              -0.14,
+              -0.37
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {}
+    },
+    {
+      "id": "jade",
+      "label": "青碧",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.39,
+              0.87,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.51
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.18,
+              0.0,
+              0.28
+            ]
+          },
+          {
+            "position": [
+              0.0,
+              0.07,
+              0.33
+            ]
+          },
+          {
+            "position": [
+              0.14,
+              0.14,
+              0.37
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "join83",
+  "label": "同飞",
+  "minecraft_version": "1.21.8",
+  "rides": [
+    {
+      "bank": 0.0,
+      "id": "flight",
+      "keys": [
+        {
+          "easing": "smooth",
+          "tick": 3,
+          "value": [
+            -2.13,
+            2.32,
+            -0.41
+          ]
+        },
+        {
+          "easing": "smooth",
+          "tick": 60,
+          "value": [
+            -1.24,
+            3.51,
+            0.52
+          ]
+        },
+        {
+          "easing": "smooth",
+          "tick": 93,
+          "value": [
+            -0.11,
+            3.67,
+            0.56
+          ]
+        },
+        {
+          "easing": "smooth",
+          "tick": 117,
+          "value": [
+            0.94,
+            3.3,
+            -0.01
+          ]
+        },
+        {
+          "easing": "smooth",
+          "tick": 144,
+          "value": [
+            1.31,
+            2.83,
+            -0.36
+          ]
+        },
+        {
+          "easing": "smooth",
+          "tick": 171,
+          "value": [
+            1.68,
+            2.71,
+            -0.26
+          ]
+        },
+        {
+          "easing": "smooth",
+          "tick": 201,
+          "value": [
+            1.29,
+            2.95,
+            0.67
+          ]
+        },
+        {
+          "easing": "smooth",
+          "tick": 237,
+          "value": [
+            2.18,
+            3.57,
+            0.32
+          ]
+        }
+      ],
+      "label": "掠水",
+      "members": [
+        {
+          "layer": "crimson"
+        },
+        {
+          "layer": "jade"
+        }
+      ],
+      "orient": false
+    }
+  ],
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 240,
+    "loop": false
+  }
+}

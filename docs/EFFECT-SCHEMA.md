@@ -5,6 +5,23 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.83 共享轨迹与响应
+
+文件顶层可选 `rides` 和 `responses` 两个数组。两者都省略时沿用旧版处理。[共享轨迹手册](RIDE.md)介绍选层、坐标与剪裁，完整样例见 [触水](../examples/pond83.mcfx.json)。
+
+| 字段 | 含义 |
+|---|---|
+| `rides[].id / label / parent` | 轨迹与响应共用 ID 空间，可选显示名和父轨迹。不依赖声明顺序，拒绝环 |
+| `keys[]` | 2 到 4096 帧，`tick` 在作品内严格递增，`value` 局部三维坐标，`easing` 是从本帧出发的缓动，默认 linear。首帧之前和末帧之后保持 |
+| `uniform / orient / bank` | 折线等距、沿切线定向，默认关闭。转向侧倾上限为 0 到 60 度 |
+| `members[]` | 必需数组，允许空轨迹。`layer` 引用一个图层，`offset` 默认零向量，`delay` 为非负滞后刻数，`rotate` 默认 true。每条最多 128 个成员 |
+| `responses[].id / source / target` | 事件 ID、轨迹 ID 和独立响应层 ID。目标唯一，不能兼作轨迹成员 |
+| `kind` | `touch`（默认）/ `leave` 用 `level` 指定 Y，`speed` 用正阈值 `level`。`enter` / `exit` 用正半径 `radius` 和固定 `center` 或另一轨迹 `other`。`arrive` 为末端驻留起点，`end` 为轨迹末帧 |
+| `from / until / occurrence / margin / cooldown` | 默认全片左闭右开区间，`occurrence` 在文件里从 0 起，最多 127，回差与冷却默认 0。每个跨刻段按 (0,1] 求交，边界仅计一次 |
+| `at / anchor / delay / velocity / enabled` | 原片段的参照刻和锚点必填，非负延迟、0 到 4 倍速度继承默认 0。联动默认开启，未命中时隐藏目标，关闭联动后恢复原片段 |
+
+上限为 64 条轨迹、128 条响应，`(轨迹数 + 2 × 响应数) × 时长` 不超过 1,000,000。导入后先解父子顺序，逐刻算交点，再平移目标时间与空间，最后进入视觉采样和原版导出。事件只引用轨迹，目标层不能作为新来源递归触发。
+
 ## 0.82 出图阶段的统一光色
 
 `color_score.lighting.unified` 默认关闭。开启后，光区在生成采样之后作用于所有可调色输出。`layers` 和 `protect` 里的引用改为发射器 ID。`watches` 与 `follow` 仍然要求书写笔触。光区 `link` 与 `follow` 不能同时绑定来源。

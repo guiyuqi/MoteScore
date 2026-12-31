@@ -302,6 +302,8 @@ def tools(capture):
     yield tool("observer_iterate","Recheck one completed light-grade job or a matched vanilla / shader pair. Build a narrowed grade and a new plan only if local losses remain within the iteration limits. Each capture needs separate approval. Never writes a project.",
         dict(jobs=dict(type="array", items=job, minItems=1, maxItems=2, uniqueItems=True),
             renderer=dict(type="string", enum=["vanilla","complementary"]),
+            strategy=dict(type="string", enum=["vanilla","balanced","contour","atmosphere","conservative"],
+                          description="Optional first-round grading policy. balanced requires both actual renderers. Follow-ups retain the original policy and independent checks."),
             max_rounds=dict(type="integer", minimum=1, maximum=4),
             seconds=dict(type="integer", minimum=30, maximum=7200)),required=["jobs"])
     if capture:

@@ -4,6 +4,7 @@ use super::*;
 use crate::mcp::cadence::{Source, check_current, revision};
 use mcfx::quality::Band;
 
+mod holdouts;
 mod spread;
 const VIEWS: [&str; 4] = ["front", "side", "detail", "top"];
 pub(super) fn definition_for(token: &V) -> V {
@@ -15,6 +16,8 @@ pub(super) fn definition_for(token: &V) -> V {
             "views":{"type":"array","items":{"type":"string","enum":VIEWS},"minItems":1,"maxItems":4,"uniqueItems":true},
             "ticks":{"type":"array","items":{"type":"integer","minimum":1,"maximum":599},"minItems":1,"maxItems":12,"uniqueItems":true},
             "strategy":{"type":"string","enum":["spread","compact"],"description":"Omit ticks to use the planner. spread is default from 40 ticks or for protected works."},
+            "holdout_ticks":{"type":"array","items":{"type":"integer","minimum":1,"maximum":599},"minItems":1,"maxItems":6,"uniqueItems":true,"description":"Reserve whole ticks across all cameras before fitting. With explicit ticks use a subset of those ticks."},
+            "holdout_views":{"type":"array","items":{"type":"string","enum":VIEWS},"minItems":1,"maxItems":3,"uniqueItems":true,"description":"Reserve entire cameras at every tick. At least one training camera must remain."},
             "max_ticks":{"type":"integer","minimum":3,"maximum":12,"description":"Budget of spread time points per camera. Default 10."},
             "include_inputs":{"type":"boolean","description":"Include the exact resolved inputs for the local capture bridge."}}),
         &["proposal"],
@@ -221,7 +224,7 @@ impl Trials {
             sampled["views"] = json!(VIEWS);
         }
         let (views, mut ticks, mut reason) = target(summary, &changed, &sampled)?;
-        let mut sampling = V::Null;
+        let sampling;
         if spread {
             sampling = spread::select(
                 summary,
@@ -237,6 +240,8 @@ impl Trials {
                 .map(|r| r["tick"].as_u64().unwrap() as u32)
                 .collect();
             reason = "spread";
+        } else {
+            sampling = holdouts::manual(summary, args, &views, &ticks, &changed)?;
         }
         let hashes = texts
             .iter()
@@ -257,7 +262,10 @@ impl Trials {
             "guard":summary["guard"],"span":summary["guard_settings"]["span"],"tolerance":summary["guard_settings"]["tolerance"],
             "round":summary["repair"]["round"].as_u64().unwrap_or(1),"protected":summary["repair"]["ticks"]});
         }
-        if spread {
+        if let Some(strategy) = summary.get("strategy") {
+            plan["grading_strategy"] = strategy.clone();
+        }
+        if !sampling.is_null() {
             plan["inspection"] = sampling;
         }
         plan["plan_sha256"] = json!(revision(&serde_json::to_vec(&plan)?));

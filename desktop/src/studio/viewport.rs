@@ -699,6 +699,8 @@ impl Drag {
 impl Studio {
     pub(super) fn editing(&self) -> bool {
         self.editor.drag.is_some()
+            || self.ride.drag.is_some()
+            || self.ride.retime.is_some()
             || self.contact_dragging()
             || self.brush_dragging()
             || self.pen_dragging()
@@ -992,7 +994,12 @@ impl Studio {
         {
             self.editor.rect = Some(rect);
         }
-        if self.pen_open() {
+        if !self.ride_open() {
+            self.ride.drag = None;
+        }
+        if self.ride_open() {
+            self.ride_input(ui, &response);
+        } else if self.pen_open() {
             if self.screen_viewport(ui, &response)? {
                 return Ok(());
             }
@@ -1061,6 +1068,10 @@ impl Studio {
                 elapsed: self.elapsed,
             },
         )?;
+        if self.ride_open() {
+            self.ride_overlay(ui, &response, camera);
+            return Ok(());
+        }
         if self.pen_open() {
             self.pen_overlay(ui, &response);
             return Ok(());

@@ -67,6 +67,20 @@ impl Curve {
     }
 }
 impl<T: Interpolate> Curve<T> {
+    pub(super) fn shift_to(&mut self, dt: i32, duration: u32) {
+        if dt == 0 || matches!(self, Self::Constant(_)) {
+            return;
+        }
+        // A key outside the cropped interval still shapes the visible easing.
+        let keyframes = (0..duration)
+            .map(|tick| Key {
+                tick,
+                value: self.at((tick as i32 - dt).clamp(0, duration as i32 - 1) as u32),
+                easing: Easing::Linear,
+            })
+            .collect();
+        *self = Self::Animated { keyframes };
+    }
     pub(super) fn constant(value: T) -> Self {
         Self::Constant(Fixed { r#const: value })
     }

@@ -82,6 +82,7 @@ impl LayerMap {
 }
 
 pub(super) struct Placement {
+    pub(super) ride: Option<super::ride::Binding>,
     pub(super) bound: Vec<(LayerMap, LayerMap)>,
     tf: Transform,
     radial: Option<Radial>,
@@ -104,6 +105,7 @@ impl Placement {
         }
         Ok(Self {
             bound: Vec::new(),
+            ride: None,
             tf,
             radial,
             duration,
@@ -122,6 +124,12 @@ impl Placement {
             };
         }
         let (base, directions) = self.tf.maps(tick, [0.; 3]);
+        let (parent, orient) = if let Some(binding) = &self.ride {
+            let (shift, axes) = binding.at(tick);
+            (parent.compose(axes.shift(shift)), orient.compose(axes))
+        } else {
+            (parent, orient)
+        };
         AtTick {
             placement: self,
             tick,

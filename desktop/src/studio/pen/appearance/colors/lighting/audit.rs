@@ -5,7 +5,7 @@ use mcfx::{
     color::Backdrop,
     effect::{
         Effect,
-        cadence::screen::{LightAudit, LightWindow, refine_cameras},
+        cadence::screen::{LightAudit, LightWindow, adaptive::Objectives, refine_cameras},
         stroke::refine::SamplingDelta,
     },
     quality::{Band, Policy},
@@ -25,6 +25,7 @@ struct Pair {
     before: LightAudit,
     after: LightAudit,
     delta: SamplingDelta,
+    distance: f64,
     duration: u32,
 }
 impl Input {
@@ -47,6 +48,7 @@ impl Input {
         let cameras = refine_cameras();
         Ok(Pair {
             delta: before.sampling_delta(&after)?,
+            distance: before.grade_distance(&after)?,
             duration: doc["timeline"]["duration_ticks"]
                 .as_u64()
                 .context("缺少时长")? as u32,
@@ -268,6 +270,43 @@ impl Pair {
                     d.moved, d.unpaired, d.resized
                 ),
             );
+        }
+        let a = Objectives::projected(std::slice::from_ref(&self.before));
+        let b = Objectives::projected(std::slice::from_ref(&self.after));
+        if let (Some(a), Some(b)) = (a, b) {
+            ui.collapsing("五机位评价 · 当前底色", |ui| {
+                ui.small("每项越低越好。仅比较当前底色的投影，光影需实拍。");
+                egui::Grid::new("adaptive_light_costs")
+                    .num_columns(3)
+                    .show(ui, |ui| {
+                        ui.strong("指标");
+                        ui.strong("关闭光色");
+                        ui.strong("当前");
+                        ui.end_row();
+                        for (name, x, y) in [
+                            ("对比损失", a.contrast, b.contrast),
+                            ("轮廓风险", a.contour, b.contour),
+                            ("过亮", a.glare, b.glare),
+                            ("跳动", a.flicker, b.flicker),
+                            ("最高风险", a.worst, b.worst),
+                        ] {
+                            ui.label(name);
+                            ui.monospace(format!("{x:.4}"));
+                            let tint = if y < x - 0.00005 {
+                                MINT
+                            } else if y > x + 0.00005 {
+                                GOLD
+                            } else {
+                                DIM
+                            };
+                            ui.colored_label(tint, format!("{y:.4}"));
+                            ui.end_row();
+                        }
+                    });
+                ui.small(format!("全作平均 OKLab 色差 {:.4}", self.distance));
+            });
+        } else {
+            ui.small("部分机位无法辨认选区，暂停综合评分。");
         }
         ui.small("风险越低越好。青色改善，橙色上升，深灰无采样。点击色条跳到该段最弱一刻。");
         for (before, after) in self.before.views.iter().zip(&self.after.views) {

@@ -5,6 +5,7 @@ use mcfx::{
     color::Backdrop,
     effect::{
         Effect,
+        cadence::screen::adaptive::Strategy,
         stroke::palette::{GradePatch, GradeTarget},
     },
     exchange::{Candidate, Draft, PATCH_BYTES, Selection},
@@ -26,6 +27,7 @@ struct GradeRequest {
     intent: usize,
     light: usize,
     guard: usize,
+    strategy: Option<Strategy>,
     background: Backdrop,
     span: u32,
     tolerance: f64,
@@ -38,6 +40,7 @@ impl Default for GradeRequest {
             intent: 0,
             light: 0,
             guard: 0,
+            strategy: None,
             background: Backdrop::default(),
             span: 40,
             tolerance: 0.01,
@@ -156,15 +159,41 @@ impl GradeRequest {
             });
         }
         ui.horizontal_wrapped(|ui| {
-            ui.label("分段保护");
-            for (i, (label, _)) in GUARDS.iter().enumerate() {
+            ui.label("评价策略");
+            hit(
+                ui.selectable_value(&mut self.strategy, None, "沿用旧版"),
+                "调色策略旧版",
+            );
+            for strategy in Strategy::ALL {
                 hit(
-                    ui.selectable_value(&mut self.guard, i, *label),
-                    &format!("调色保护{label}"),
+                    ui.selectable_value(&mut self.strategy, Some(strategy), strategy.title()),
+                    &format!("调色策略{}", strategy.title()),
                 );
             }
         });
-        if self.guard != 4 {
+        if let Some(strategy) = self.strategy {
+            ui.small(match strategy {
+                Strategy::Vanilla => "优先增强原版画面的对比度，检查原版实拍中的局部退步。",
+                Strategy::Balanced => {
+                    "试算深浅底色。实际迭代需要原版和光影两份回执，取损失较大的一方。"
+                }
+                Strategy::Contour => "关注弱边、遮挡和实拍可见密度，保持原有采样。",
+                Strategy::Atmosphere => "压低过亮和闪动，检查实拍局部对比度。",
+                Strategy::Conservative => "优先保护最差画面，尽量减小改色幅度。",
+            });
+            ui.small("先排除局部退步，再比较各项互有取舍的候选。光影表现以实拍为准。");
+        } else {
+            ui.horizontal_wrapped(|ui| {
+                ui.label("分段保护");
+                for (i, (label, _)) in GUARDS.iter().enumerate() {
+                    hit(
+                        ui.selectable_value(&mut self.guard, i, *label),
+                        &format!("调色保护{label}"),
+                    );
+                }
+            });
+        }
+        if self.strategy.is_some() || self.guard != 4 {
             ui.horizontal_wrapped(|ui| {
                 ui.label("窗口");
                 ui.add(
@@ -204,6 +233,7 @@ impl GradeRequest {
 struct Ticket {
     draft: Draft,
     grading: Option<GradeTarget>,
+    strategy: Option<Strategy>,
     background: Backdrop,
     project: Option<PathBuf>,
     id: String,
@@ -252,6 +282,7 @@ impl Exchange {
         let ticket = Ticket {
             draft,
             grading: None,
+            strategy: None,
             background: Backdrop::Ink,
             project: app.workspace.project.as_ref().map(|p| p.root.clone()),
             id: app.workspace.id.clone(),
@@ -275,6 +306,7 @@ impl Exchange {
         let (ids, style) = self.request.target(app)?;
         let mut ticket = Self::prepare(app)?;
         ticket.background = self.request.background;
+        ticket.strategy = self.request.strategy;
         ticket.grading = Some(match &style {
             Some(id) if self.request.scope == 3 => GradeTarget::Light(id.clone()),
             Some(id) => GradeTarget::Shared(id.clone()),
@@ -283,8 +315,15 @@ impl Exchange {
         });
         let mut args = serde_json::json!({"mode":"color","scope":SCOPES[self.request.scope].1,
             "intent":INTENTS[self.request.intent].1,"background":self.request.background,"draft":ticket.draft});
-        if self.request.guard != 4 {
-            args["guard"] = GUARDS[self.request.guard].1.into();
+        if let Some(s) = self.request.strategy {
+            args["strategy"] = serde_json::json!(s);
+        }
+        if self.request.strategy.is_some() || self.request.guard != 4 {
+            args["guard"] = self
+                .request
+                .strategy
+                .map_or(GUARDS[self.request.guard].1, Strategy::guard)
+                .into();
             args["span"] = self.request.span.into();
             args["tolerance"] = self.request.tolerance.into();
         }
@@ -360,6 +399,13 @@ impl Exchange {
                 "\n{status} · 导出改粒径 {} 处，变色 {} 处",
                 delta.output_resized, delta.output_recolored
             ));
+            if let Some(strategy) = ticket.strategy {
+                summary.push_str(&format!(
+                    "\n{} · 全作平均 OKLab 色差 {:.4}",
+                    strategy.title(),
+                    app.effect.grade_distance(&effect)?
+                ));
+            }
             if let (Some(a), Some(b)) = (app.effect.lifetime_range(), effect.lifetime_range()) {
                 summary.push_str(&format!("\n在场上界 {} → {}", a.upper, b.upper));
             }
@@ -851,6 +897,26 @@ mod tests {
         assert_eq!(app.doc, update);
         app.history(true);
         assert_eq!(app.snapshot, before);
+        Ok(())
+    }
+
+    #[test]
+    fn adaptive821_grading_strategy_is_opt_in_and_bound_to_copied_draft() -> Result<()> {
+        let mut app = Studio::fresh()?;
+        app.load(include_bytes!("../../../../examples/glow82.mcfx.json"))?;
+        let original = app.snapshot.clone();
+        let mut exchange = Exchange::default();
+        exchange.request.scope = 3;
+        let old: serde_json::Value = serde_json::from_str(&exchange.copy_grade(&app)?)?;
+        assert!(old["arguments"].get("strategy").is_none());
+        for strategy in Strategy::ALL {
+            exchange.request.strategy = Some(strategy);
+            let request: serde_json::Value = serde_json::from_str(&exchange.copy_grade(&app)?)?;
+            assert_eq!(request["arguments"]["strategy"], json!(strategy));
+            assert_eq!(request["arguments"]["guard"], strategy.guard());
+            assert_eq!(exchange.ticket.as_ref().unwrap().strategy, Some(strategy));
+            assert_eq!(app.snapshot, original);
+        }
         Ok(())
     }
 

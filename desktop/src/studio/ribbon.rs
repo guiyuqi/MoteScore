@@ -49,6 +49,15 @@ impl Studio {
         self.focus.open = false;
         self.contact = Default::default();
         self.tab = tab;
+        self.ride.open =
+            tab == Tab::Life && self.doc["rides"].as_array().is_some_and(|a| !a.is_empty());
+        self.ride.drag = None;
+        self.ride.retime = None;
+        if self.ride.open {
+            self.tools.load = false;
+            self.message =
+                "共享轨迹   ·   点选航线或事件   ·   Ctrl 拖动调整纵深   ·   Shift 吸附".into();
+        }
         if tab == Tab::Bones {
             self.rig_open();
         }
@@ -524,11 +533,12 @@ impl Studio {
                             Tab::Life | Tab::Field => {
                                 group(ui, "运动工具", |ui| {
                                     if ui
-                                        .selectable_label(self.tab == Tab::Life, "生命周期")
+                                        .selectable_label(self.tab == Tab::Life && !self.ride_open(), "生命周期")
                                         .clicked()
                                     {
-                                        self.choose_tab(Tab::Life);
+                                        self.choose_tab(Tab::Life); self.ride.open=false;
                                     }
+                                    if assembly::hit(ui.selectable_label(self.ride_open(),"共享轨迹"),"共享轨迹"){self.open_ride();}
                                     if ui
                                         .selectable_label(self.tab == Tab::Field, "力场")
                                         .clicked()
@@ -536,7 +546,8 @@ impl Studio {
                                         self.choose_tab(Tab::Field);
                                     }
                                 });
-                                if self.tab == Tab::Life {
+                                if self.ride_open(){self.ride_ribbon(ui);}
+                                else if self.tab == Tab::Life {
                                     group(ui, "粉尘轨迹", |ui| {
                                         if accent(
                                             ui,

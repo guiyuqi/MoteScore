@@ -41,6 +41,8 @@
     "pivot": {"$ref": "#/$defs/vec3"},
     "fields": {"type":"array","maxItems":32,"items":{"$ref":"#/$defs/field"}},
     "groups": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/group"}},
+    "rides": {"type":"array","maxItems":64,"items":{"$ref":"#/$defs/ride"}},
+    "responses": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/rideResponse"}},
     "clips": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/clip"}},
     "timeline": {"$ref": "#/$defs/timeline"},
     "routes":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/route"}},
@@ -51,6 +53,67 @@
     }
   },
   "$defs": {
+    "ridePoint": {
+      "$ref":"#/$defs/vec3","items":{"minimum":-1000000,"maximum":1000000}
+    },
+    "rideMember": {
+      "type":"object","additionalProperties":false,"required":["layer"],
+      "properties":{
+        "layer":{"$ref":"#/$defs/id"},
+        "delay":{"$ref":"#/$defs/finishTick","default":0},
+        "offset":{"$ref":"#/$defs/ridePoint","default":[0,0,0]},
+        "rotate":{"type":"boolean","default":true}
+      }
+    },
+    "ride": {
+      "type":"object","additionalProperties":false,"required":["id","keys","members"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "label":{"type":"string","maxLength":128},
+        "parent":{"anyOf":[{"$ref":"#/$defs/id"},{"type":"null"}]},
+        "orient":{"type":"boolean","default":false},
+        "bank":{"type":"number","minimum":0,"maximum":60,"default":0},
+        "uniform":{"type":"boolean","default":false},
+        "members":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/rideMember"}},
+        "keys":{"type":"array","minItems":2,"maxItems":4096,"items":{
+          "$ref":"#/$defs/keyframe",
+          "properties":{"tick":{"$ref":"#/$defs/finishTick"},"value":{"$ref":"#/$defs/ridePoint"}}
+        }}
+      }
+    },
+    "rideResponse": {
+      "type":"object","additionalProperties":false,"required":["id","source","target","at","anchor"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "source":{"$ref":"#/$defs/id"},
+        "target":{"$ref":"#/$defs/id"},
+        "kind":{"enum":["touch","leave","enter","exit","arrive","speed","end"],"default":"touch"},
+        "level":{"type":"number","minimum":-1000000,"maximum":1000000,"default":0},
+        "other":{"anyOf":[{"$ref":"#/$defs/id"},{"type":"null"}]},
+        "center":{"$ref":"#/$defs/ridePoint","default":[0,0,0]},
+        "radius":{"type":"number","minimum":0.00001,"maximum":1000000,"default":1},
+        "from":{"$ref":"#/$defs/finishTick","default":0},
+        "until":{"type":["integer","null"],"minimum":1,"maximum":72000},
+        "delay":{"$ref":"#/$defs/finishTick","default":0},
+        "cooldown":{"type":"integer","minimum":0,"maximum":72000,"default":0},
+        "margin":{"type":"number","minimum":0,"maximum":100000,"default":0},
+        "occurrence":{"type":"integer","minimum":0,"maximum":127,"default":0},
+        "at":{"$ref":"#/$defs/finishTick"},
+        "anchor":{"$ref":"#/$defs/ridePoint"},
+        "velocity":{"type":"number","minimum":0,"maximum":4,"default":0},
+        "enabled":{"type":"boolean","default":true}
+      },
+      "allOf":[
+        {
+          "if":{"required":["other"],"properties":{"other":{"type":"string"}}},
+          "then":{"required":["kind"],"properties":{"kind":{"enum":["enter","exit"]}}}
+        },
+        {
+          "if":{"required":["kind"],"properties":{"kind":{"const":"speed"}}},
+          "then":{"required":["level"],"properties":{"level":{"exclusiveMinimum":0}}}
+        }
+      ]
+    },
     "visionMode":{"enum":["natural","crisp","trail","dissolve","custom"],"default":"natural"},
     "visionGrain":{"type":"number","minimum":0.1,"maximum":1,"default":0.8},
     "visionRefresh":{"type":"integer","minimum":1,"maximum":24,"default":2},

@@ -87,8 +87,23 @@ fn exercise(dir: &Path, write: bool) -> Result<()> {
         let tools = send("tools/list", json!({}))?;
         assert_eq!(
             tools["result"]["tools"].as_array().unwrap().len(),
-            if write { 50 } else { 39 }
+            if write { 55 } else { 42 }
         );
+        let published = tools["result"]["tools"].as_array().unwrap();
+        for name in [
+            "ride_read",
+            "ride_edit",
+            "ride_preview",
+            "ride_apply",
+            "ride_undo",
+        ] {
+            let visible = published.iter().any(|tool| tool["name"] == name);
+            assert_eq!(
+                visible,
+                write || !matches!(name, "ride_apply" | "ride_undo"),
+                "{name}"
+            );
+        }
         let mut call = |name: &str, arguments: Value| {
             send("tools/call", json!({"name":name,"arguments":arguments}))
         };

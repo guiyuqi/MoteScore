@@ -531,6 +531,10 @@ pub(in crate::effect) fn install(
             let m = base.compose(r.resized(b.scale));
             *base = m.shift(mul(m.vector(pen.anchor(t as u32, 0.)), -1.));
         }
+        ensure!(
+            layer.placement.ride.is_none(),
+            "子笔触已有父级，不能同时绑定飞行轨道"
+        );
         layer.placement.bound = frames;
         gestures.bake(layer, parents, offsets, d)?;
     }

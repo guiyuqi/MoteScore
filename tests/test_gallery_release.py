@@ -41,6 +41,50 @@ class GalleryDistribution(unittest.TestCase):
         self.assertIn("[示例](../examples/LAMP81.md)", shipped)
         self.assertNotIn("../../particle-engine/", shipped)
 
+    def test_dragonfly_and_followup_links_survive_packaging(self):
+        self.assertEqual(workspace.SKIFF83, ("skiff83","dip83","join83","flap83","pond83",
+                                             "fly83_a","fly83_b","fly83_c"))
+        src = ("[蜓戏](../dist/studies/skiff83/gallery/index.html) "
+               "[双环境复测](../dist/studies/adaptive821/gallery/index.html) "
+               "[方法](ADAPTIVE.md) [练习](../examples/SKIFF83.md)")
+        expected = ("[蜓戏](observation/skiff83/index.html) "
+                    "[双环境复测](observation/skiff83/previous/index.html) "
+                    "[方法](docs/ADAPTIVE.md) [练习](examples/SKIFF83.md)")
+        self.assertEqual(workspace.portable_start(src), expected)
+        self.assertEqual(workspace.portable_mcp(src), expected)
+        slim = gallery.core_links("MCP.md", expected, {})
+        self.assertNotIn("observation/", slim)
+        self.assertEqual(slim.count("gallery.html#skiff83"), 2)
+        self.assertEqual(gallery.media_group("observation/skiff83/previous/index.html"), "skiff83")
+        self.assertEqual(gallery.media_group("observation/ferry82/grade/index.html"), "ferry82")
+
+        self.assertEqual(workspace.portable_mcp("[方法](ADAPTIVE.md#复测)"), "[方法](docs/ADAPTIVE.md#复测)")
+        self.assertIn("observation/ferry82/previous/index.html",
+                      workspace.portable_start("[旧档](../dist/studies/inspect811/gallery/index.html)"))
+
+    def test_followup_rejects_reused_holdout_and_mixed_receipts(self):
+        docs = self.dist / "docs"
+        docs.mkdir()
+        older = dict(id="den82_c", original="base", candidate="first", shots=[72,141,163,169,187,275],
+                     holdout=141, vanilla={"profile":"one"}, shader={"profile":"two"})
+        (docs/"grading-0820.json").write_text(json.dumps(older))
+        current = dict(first="first", candidate="second", shots=older["shots"],
+                       vanilla=dict(previous="one", packs=["A","B","A"]), shader=dict(previous="two"),
+                       strategy="balanced", holdout=141, holdout_ticks=[141],
+                       adjustment=dict(protected=[163]), corrected=[163])
+        def check(**changes):
+            (docs/"grading-0821.json").write_text(json.dumps(dict(current, **changes)))
+            workspace.add_followup({}, self.dist, "skiff83/", "0821")
+        with patch.object(workspace,"ROOT",self.dist), patch.object(gallery,"digest",lambda f:f.stem), \
+                patch.object(workspace,"add_retest") as add:
+            check()
+            add.assert_called_once_with({},self.dist/"gallery","skiff83/previous/","0821",{"den82_c":"base"})
+            for other in (dict(holdout_ticks=[]), dict(corrected=[141],adjustment=dict(protected=[141])),
+                          dict(shader=dict(previous="one")), dict(first="unrelated")):
+                with self.assertRaises(ValueError):
+                    check(**other)
+            self.assertEqual(add.call_count, 1)
+
     def test_light_comparisons_and_pacing_work_with_or_without_local_recordings(self):
         sheet = "docs/LIGHT.md"
         links = ("[试色](../observation/lamp81/grade/index.html) "

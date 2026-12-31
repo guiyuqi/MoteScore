@@ -1,11 +1,13 @@
 //! Compare the actually exported near band. Do not allow an appearance
 //! proposal to edit geometry, timing or the original emitter output.
+mod adaptive;
 mod feedback;
 mod guard;
 mod retest;
 use super::{Candidate, Input, LAYERS, Project, Trials, V, VARIANTS, definition, metrics};
 use anyhow::{Context, Result, ensure};
 use mcfx::color::{Backdrop, oklab};
+use mcfx::effect::cadence::screen::adaptive::{Objectives, Strategy};
 use mcfx::effect::stroke::palette::{GradePatch, Tone};
 use mcfx::effect::{
     Effect,
@@ -35,6 +37,7 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
         false,
     )];
     input.as_object_mut().unwrap().remove("library");
+    input["strategy"] = json!({"type":"string","enum":Strategy::ALL,"description":"Colour only. Opt into Pareto screening of safe edits against the original. vanilla prioritizes the default renderer, balanced also considers matched Complementary losses, contour protects weak edges, atmosphere protects smooth lighting, conservative minimizes changes. Missing measurements stay unknown."});
     input["guard"] = json!({"type":"string","enum":["vanilla","balanced","subject","soft"],"description":"Colour only. Compare time windows in five views. balanced also checks a contrasting matte. No simulated shader measurements. Keep source on a tie or local regression."});
     input["span"] = json!({"type":"integer","minimum":5,"maximum":160,"description":"Ticks per guard window. Default 40."});
     input["tolerance"] = json!({"type":"number","minimum":0,"maximum":0.04,"description":"Maximum local cost/contrast loss. Default 0.01, 0 for strict mode."});
@@ -298,6 +301,11 @@ impl Trials {
         if automatic && color {
             out["intent"] = json!(intent);
         }
+        let mut request = args.clone();
+        let strategy = adaptive::configure(&mut request, color)?;
+        if let Some(s) = strategy {
+            out["strategy"] = json!(s);
+        }
         let repair: Option<Repair> = args
             .get("repair")
             .cloned()
@@ -308,7 +316,7 @@ impl Trials {
                 scope == "light"
                     && automatic
                     && color
-                    && args.get("guard").is_some()
+                    && request.get("guard").is_some()
                     && (2..=4).contains(&r.round)
                     && (1..=12).contains(&r.ticks.len())
                     && r.ticks.windows(2).all(|w| w[0] < w[1])
@@ -344,13 +352,17 @@ impl Trials {
             }
         };
         // A marked work must not silently fall back to whole-picture averages.
-        let mut request = args.clone();
         if color && !original.light_watches().is_empty() && request.get("guard").is_none() {
             request["guard"] = json!("balanced");
         }
         let args = &request;
         let guard = guard::Guard::new(args, &original, &ids, background)?;
-        let rank_baseline = guard.as_ref().map_or(source_cost, guard::Guard::baseline);
+        let original_objectives = guard.as_ref().and_then(guard::Guard::objectives);
+        let rank_baseline = if let Some(s) = strategy {
+            original_objectives.map_or(100., |v| s.cost(v))
+        } else {
+            guard.as_ref().map_or(source_cost, guard::Guard::baseline)
+        };
         if let Some(g) = &guard {
             out["guard"] = args["guard"].clone();
             out["guard_settings"] = g.settings();
@@ -365,6 +377,7 @@ impl Trials {
         );
         let mut trials = Vec::new();
         let mut ranked = Vec::new();
+        let mut options = Vec::new();
         let baseline_views = &views;
         let mut affected = ids.clone();
         if let Some(parent) = args.get("proposal") {
@@ -451,7 +464,17 @@ impl Trials {
                     .as_ref()
                     .map(|g| g.review(&candidate, &ids))
                     .transpose()?;
-                let rank_cost = review.as_ref().map_or(score, |x| x.cost);
+                let mut objectives = review.as_ref().and_then(|r| r.objectives);
+                let rank_cost = if let Some(s) = strategy {
+                    if let Some(obj) = &mut objectives {
+                        obj.restraint = original.grade_distance(&candidate)?;
+                        s.cost(*obj)
+                    } else {
+                        100.
+                    }
+                } else {
+                    review.as_ref().map_or(score, |x| x.cost)
+                };
                 let mut blocked = limits.check(&measure);
                 let locked = edited["emitters"]
                     .as_array()
@@ -472,7 +495,10 @@ impl Trials {
                         blocked.push("unchanged_or_unlocked");
                     }
                 }
-                let suitable = budget
+                if strategy.is_some() && (objectives.is_none() || original_objectives.is_none()) {
+                    blocked.push("projection_unsupported");
+                }
+                let mut suitable = budget
                     && blocked.is_empty()
                     && changed_color
                     && preserved
@@ -515,6 +541,22 @@ impl Trials {
                     }
                 }
                 let token = self.token("appearance", &src);
+                if let Some(s) = strategy {
+                    summary["strategy"] = json!(s);
+                    summary["objectives"] = json!(objectives);
+                    if let Some(obj) = objectives {
+                        options.push((token.clone(), obj));
+                    }
+                    if let Some(proof) = summary.get("observer_reference") {
+                        if adaptive::measured_veto(s, proof) {
+                            suitable = false;
+                            summary["rankable"] = json!(false);
+                            summary["screened"] = json!("observed_local_loss");
+                        }
+                    } else {
+                        summary["observer_status"] = json!("unmeasured");
+                    }
+                }
                 let mut response = summary.clone();
                 response["proposal"] = json!(token);
                 if suitable {
@@ -552,6 +594,29 @@ impl Trials {
             ));
         }
         out["automatic"] = json!(automatic);
+        if let Some(s) = strategy {
+            adaptive::screen(
+                original_objectives.filter(|_| source_ok),
+                s,
+                &options,
+                &mut ranked,
+                &mut trials,
+                &mut out,
+            );
+            for row in &trials {
+                if let Some((_, trial)) = self
+                    .proposals
+                    .iter_mut()
+                    .find(|(id, _)| row["proposal"] == *id)
+                {
+                    for field in ["pareto", "rankable", "screened"] {
+                        if let Some(value) = row.get(field) {
+                            trial.summary[field] = value.clone();
+                        }
+                    }
+                }
+            }
+        }
         out["trials"] = json!(trials);
         ranked.sort();
         let best = ranked.first();
@@ -586,6 +651,11 @@ impl Trials {
                 out["guidance"] = json!("keep_original");
                 out["recommended"] = V::Null;
             }
+        }
+        if strategy.is_some() {
+            out["criterion"] = json!(
+                "Safety gates and matched local regressions first. Minimize weighted projected objectives on the nondominated frontier, including the source when in budget. Keep the source on ties. No shader simulation."
+            );
         }
         Ok(out)
     }

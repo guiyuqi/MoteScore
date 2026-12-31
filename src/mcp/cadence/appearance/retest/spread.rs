@@ -8,6 +8,7 @@ struct Picks<'a> {
     views: &'a [String],
     rows: BTreeMap<u32, Vec<V>>,
     cap: usize,
+    reserved: BTreeSet<u32>,
 }
 impl Picks<'_> {
     fn support(&self, t: u32) -> bool {
@@ -19,7 +20,8 @@ impl Picks<'_> {
                 .any(|v| *v > 0.)
     }
     fn add(&mut self, t: u32, reason: &str, view: Option<&str>, force: bool) -> bool {
-        if view.is_some_and(|v| !self.views.iter().any(|x| x == v))
+        if self.reserved.contains(&t)
+            || view.is_some_and(|v| !self.views.iter().any(|x| x == v))
             || (!force && !self.support(t))
             || (self.rows.len() >= self.cap && !self.rows.contains_key(&t))
         {
@@ -72,12 +74,55 @@ pub(super) fn select(
         .transpose()?
         .unwrap_or(10) as usize;
     ensure!((3..=12).contains(&cap), "max_ticks must be 3–12");
+    let held_views = holdouts::views(args, views)?;
+    let training = views
+        .iter()
+        .filter(|v| !held_views.contains(v))
+        .cloned()
+        .collect::<Vec<_>>();
+    let mut held = holdouts::explicit(args)?;
+    let adaptive = review["strategy"].is_string() || !held.is_empty() || !held_views.is_empty();
     let mut picks = Picks {
         changes,
-        views,
+        views: &training,
         rows: BTreeMap::new(),
-        cap: cap - 1,
+        cap: cap - usize::from(!adaptive),
+        reserved: BTreeSet::new(),
     };
+    let mut cursor = seed
+        .bytes()
+        .fold(0u64, |x, b| x.wrapping_mul(131).wrapping_add(b as u64));
+    if adaptive {
+        if held.is_empty() {
+            // Use only the source seed, edit support and independently known
+            // exclusions. Do not select on local contrast or prior drops.
+            let mut pool = (1..changes.len() as u32)
+                .filter(|&t| picks.support(t) && holdouts::check(review, &[t]).is_ok())
+                .collect::<Vec<_>>();
+            for _ in 0..if cap >= 5 { 2 } else { 1 } {
+                if pool.len() <= 1 {
+                    break;
+                }
+                cursor = cursor.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let t = pool[cursor as usize % pool.len()];
+                held.push(t);
+                pool.retain(|x| x.abs_diff(t) >= 5);
+            }
+            held.sort_unstable();
+        }
+        holdouts::check(review, &held)?;
+        ensure!(
+            !held.is_empty() && held.len() < cap,
+            "need independent holdout and training ticks"
+        );
+        for &t in &held {
+            ensure!(
+                picks.add(t, "holdout", None, false),
+                "holdout tick has no changed support"
+            );
+            picks.reserved.insert(t);
+        }
+    }
     let time = &review["time_review"];
     for r in time["protected"].as_array().into_iter().flatten() {
         let t = r["watch"]["pin"]
@@ -161,17 +206,32 @@ pub(super) fn select(
     }
     // One stratified audit point per remaining slot. Select independently of
     // measured contrast; the last one is kept out of iterative fitting.
-    let mut cursor = seed
-        .bytes()
-        .fold(0u64, |x, b| x.wrapping_mul(131).wrapping_add(b as u64));
     for gap in [9, 4, 1] {
-        while picks.rows.len() < cap - 1 {
+        while picks.rows.len() < picks.cap {
             let next = (1..changes.len() as u32)
                 .filter(|&t| picks.support(t) && picks.separated(t, gap))
                 .max_by_key(|t| picks.rows.keys().map(|x| x.abs_diff(*t)).min().unwrap_or(0));
             let Some(t) = next else { break };
             picks.add(t, "coverage", None, false);
         }
+    }
+    let points = |p: &Picks<'_>| {
+        p.rows
+            .iter()
+            .map(|(t, r)| json!({"tick":t,"reasons":r}))
+            .collect::<Vec<_>>()
+    };
+    if adaptive {
+        ensure!(
+            picks
+                .rows
+                .keys()
+                .any(|t| !picks.reserved.contains(t) && picks.support(*t)),
+            "no supported training ticks remain"
+        );
+        return Ok(
+            json!({"holdout":held.first(),"holdout_ticks":held,"holdout_views":held_views,"points":points(&picks)}),
+        );
     }
     picks.cap = cap;
     let mut holdout = None;
@@ -191,14 +251,65 @@ pub(super) fn select(
         picks.rows.keys().any(|t| picks.support(*t)),
         "no changed region available; increase max_ticks"
     );
-    Ok(
-        json!({"holdout":holdout,"points":picks.rows.iter().map(|(t,r)|json!({"tick":t,"reasons":r})).collect::<Vec<_>>()}),
-    )
+    Ok(json!({"holdout":holdout,"points":points(&picks)}))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn adaptive821_reserve_before_risk_and_never_train_on_held_camera() -> Result<()> {
+        let changes = vec![0.25; 130];
+        let views = ["front".into(), "side".into()];
+        let review = json!({"strategy":"balanced","repair":{"ticks":[37]},"observer_reference":{"ticks":[14]},
+            "time_review":{"protected":[{"watch":{"pin":67}}],"signals":[{"view":"side","tick":20,"value":1.,"kind":"jump"}]}});
+        let args = json!({"holdout_views":["side"]});
+        let a = select(&review, &changes, &args, "seed", &views)?;
+        let held = a["holdout_ticks"].as_array().unwrap();
+        assert_eq!(held.len(), 2);
+        for t in held {
+            assert!(![14, 37, 67].contains(&t.as_u64().unwrap()));
+        }
+        let mut risk = review.clone();
+        risk["time_review"]["signals"] =
+            json!([{"view":"front","tick":held[0],"value":1.0,"kind":"loss"}]);
+        let b = select(&risk, &changes, &args, "seed", &views)?;
+        assert_eq!(b["holdout_ticks"], a["holdout_ticks"]);
+        for row in a["points"].as_array().unwrap() {
+            if held.contains(&row["tick"]) {
+                assert_eq!(row["reasons"], json!([{"reason":"holdout","view":null}]));
+            }
+            assert!(
+                row["reasons"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|s| s["view"] != "side")
+            );
+        }
+        assert_eq!(a["holdout_views"], json!(["side"]));
+        assert_eq!(a["points"].as_array().unwrap().len(), 10);
+        for t in [14, 37, 67, 130] {
+            assert!(
+                select(
+                    &review,
+                    &changes,
+                    &json!({"holdout_ticks":[t]}),
+                    "seed",
+                    &views
+                )
+                .is_err()
+            );
+        }
+        assert!(holdouts::manual(&review, &args, &views, &[22, 23], &changes)?.is_object());
+        let args = json!({"holdout_ticks":[23,22],"holdout_views":["side"]});
+        assert!(holdouts::manual(&review, &args, &views, &[22, 23], &changes).is_err());
+        let m = holdouts::manual(&review, &args, &views, &[20, 22, 23], &changes)?;
+        assert_eq!(m["holdout_ticks"], json!([22, 23]));
+        assert!(holdouts::views(&json!({"holdout_views":views}), &views).is_err());
+        Ok(())
+    }
+
     #[test]
     fn repeat_loss_beats_a_good_average_and_preserves_holdout() -> Result<()> {
         let mut changes = vec![0.02; 120];

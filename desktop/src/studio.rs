@@ -11,6 +11,7 @@ mod focus;
 mod groups;
 mod guard;
 mod recovery;
+mod ride;
 pub(crate) use recovery::Application;
 mod key_selection;
 mod load_chart;
@@ -79,6 +80,10 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "skiff83" | "dip83" => Some(183),
+        "join83" | "flap83" => Some(117),
+        "pond83" => Some(171),
+        "fly83_a" | "fly83_b" | "fly83_c" => Some(210),
         "ferry82" => Some(210),
         "mote82" => Some(126),
         "glow82" | "warm82" => Some(102),
@@ -480,6 +485,7 @@ fn save_copy(dir: &Path, doc: &Value, policy: &Policy) -> Result<PathBuf> {
 }
 
 pub struct Studio {
+    ride: ride::Desk,
     contact: contact::Panel,
     focus: focus::Panel,
     rig: bones::Tools,
@@ -573,6 +579,7 @@ impl Studio {
         let root = std::env::current_exe()?.parent().unwrap().join("MCFX");
         let doc = serde_json::from_slice(WISP)?;
         Ok(Self {
+            ride: Default::default(),
             contact: Default::default(),
             focus: Default::default(),
             rig: Default::default(),
@@ -653,6 +660,7 @@ impl Studio {
         self.remember(prev);
         self.saved.clone_from(&self.snapshot);
         self.contact = Default::default();
+        self.ride = Default::default();
         self.focus = Default::default();
         self.pen = pen::Panel::new();
         self.drag_start = None;
@@ -907,6 +915,14 @@ impl Studio {
         self.selected = 0;
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
+        if self.doc["rides"].as_array().is_some_and(|v| !v.is_empty()) {
+            let at = pen_preview(&self.workspace.id)
+                .or_else(|| self.effect.ride_plan.cues.iter().find_map(|c| c.start))
+                .unwrap_or(0);
+            self.jump(at.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1));
+            self.open_ride();
+            return Ok(());
+        }
         if self.preview_pen(pen_preview(&self.workspace.id)) {
             return Ok(());
         }
@@ -1420,6 +1436,8 @@ impl Studio {
         self.redo.clear();
     }
     fn history(&mut self, back: bool) {
+        self.ride.retime = None;
+        self.ride.drag = None;
         let (src, dst) = if back {
             (&mut self.undo, &mut self.redo)
         } else {
@@ -1540,6 +1558,8 @@ impl Studio {
             self.layer_inspector(ui);
         } else if self.tab == Tab::Budget {
             self.budget_inspector(ui);
+        } else if self.ride_open() {
+            self.ride_inspector(ui, duration);
         } else if self.tab == Tab::Life {
             self.life_inspector(ui);
         } else if self.tab == Tab::Field {
@@ -2096,6 +2116,8 @@ impl Studio {
                     self.pen_header(ui);
                 } else if self.contact_open() {
                     self.contact_header(ui);
+                } else if self.ride_open() {
+                    self.ride_header(ui);
                 } else if self.focus_open() {
                     self.focus_header(ui);
                 } else if self.tools.load && self.tools.layers {
@@ -2606,7 +2628,11 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if matches!(mode.as_str(), "continuity71" | "compare71") {
+                    if mode == "ride83" {
+                        app.open_ride();
+                        app.ride.events = true;
+                        app.jump(tick);
+                    } else if matches!(mode.as_str(), "continuity71" | "compare71") {
                         app.start_render(&ctx);
                         let r = app
                             .render

@@ -16,6 +16,7 @@ mod kite;
 mod lamp;
 mod leap;
 mod reed;
+mod skiff;
 mod snow;
 mod swift;
 mod willow;
@@ -378,6 +379,10 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
+    let skiff = skiff::offer(doc);
+    if !skiff.is_empty() {
+        return skiff;
+    }
     let ferry = ferry::offer(doc);
     if !ferry.is_empty() {
         return ferry;
@@ -398,6 +403,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "蜓戏立蒲",
+            "轻点立蒲",
             "渡萤起枝",
             "一萤起枝",
             "染秋起枝",
@@ -564,6 +571,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "同飞",
+            "振翅",
+            "触水",
             "借光",
             "余温",
             "点水",
@@ -734,7 +744,11 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let action = match ferry::apply(name, &mut self.doc)
+            let action = match skiff::apply(name, &mut self.doc)
+                .and_then(|step| match step {
+                    Some(r) => Ok(Some(r)),
+                    None => ferry::apply(name, &mut self.doc),
+                })
                 .and_then(|step| match step {
                     Some(r) => Ok(Some(r)),
                     None => lamp::apply(name, &mut self.doc),

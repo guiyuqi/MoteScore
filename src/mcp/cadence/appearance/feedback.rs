@@ -44,9 +44,50 @@ static LIGHT: LazyLock<V> = LazyLock::new(|| {
         .expect("invalid embedded Observer light record")
 });
 
+static UNIFIED: LazyLock<V> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../docs/grading-0820.json"))
+        .expect("invalid embedded unified retest")
+});
+static CORRECTION: LazyLock<V> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../docs/grading-0811.json"))
+        .expect("invalid embedded correction retest")
+});
+
+fn recent(digest: &str, request: &V, review: &V) -> Option<V> {
+    for record in [&*UNIFIED, &*CORRECTION] {
+        if record["original"] != digest
+            || review["input_sha256"] != record["candidate"]
+            || record["id"] != request["id"]
+            || record["sampling"] != review["sampling"]
+            || request["scope"] != "light"
+        {
+            continue;
+        }
+        let mut env = Vec::new();
+        for mode in ["vanilla", "shader"] {
+            let run = &record[mode];
+            let mut m = measured(run)?;
+            m["plan_sha256"] = run["plan_sha256"].clone();
+            env.push(m);
+        }
+        return Some(
+            json!({"evidence":"observer_exact_stills","views":record["views"],
+            "ticks":record["shots"],"holdout":record["holdout"],"recommended":V::Null,
+            "vanilla":env[0],"shader":env[1],
+            "scope":"Exact original and candidate only. A/B/A repetition spread is descriptive. No playback or global verdict."}),
+        );
+    }
+    None
+}
+
 /// Receipts cover one specific additive lightness edit each. Verify the edit
 /// separately from GradePatch and keep real stills out of the ranking score.
 pub(super) fn reference(digest: &str, doc: &V, edited: &V, request: &V, review: &V) -> Option<V> {
+    if request["strategy"].is_string()
+        && let Some(r) = recent(digest, request, review)
+    {
+        return Some(r);
+    }
     let (record, format, collection) = match request["scope"].as_str()? {
         "shared" if request["guard"].is_null() => {
             (&*CAPTURE, "mcfx-colour-a-b-a-v1", &["assets"][..])
@@ -105,7 +146,7 @@ pub(super) fn reference(digest: &str, doc: &V, edited: &V, request: &V, review: 
         "evidence":"observer_exact_stills","pack_sha256":record["packs"],
         "views":record["views"],"ticks":record["shots"],"recommended":V::Null,
         "vanilla":measured(&record["vanilla"])?,"shader":measured(&record["shader"])?,
-        "scope":"Four studio cameras, original / grade / original. Fixed changed-pixel region. Repeat spread is descriptive. Local stills have no say in ranking, approval or playback performance."
+        "scope":"Four studio cameras, original / grade / original. Fixed changed-pixel region. Repeat spread is descriptive. Local stills cannot approve an edit or evaluate playback performance."
     }))
 }
 
@@ -113,22 +154,31 @@ fn measured(run: &V) -> Option<V> {
     let mut contrast = Vec::new();
     let mut density = Vec::new();
     let mut omitted = Vec::new();
+    let mut loss = 0.;
+    let mut usable = 0;
     for row in run["frames"].as_array()? {
         if row["pixels"].as_u64()? < 32 {
             omitted.push(json!({"view":row["view"],"tick":row["tick"]}));
             continue;
         }
+        usable += 1;
         for (metric, drops) in [("contrast", &mut contrast), ("density", &mut density)] {
             let [a, b, c] = ["A", "B", "C"].map(|k| row[k][metric].as_f64());
             let (a, b, c) = (a?, b?, c?);
             let delta = b - (a + c) * 0.5;
             if delta < -(a - c).abs() {
-                drops.push(json!({"view":row["view"],"tick":row["tick"],"change":delta}));
+                let excess = -delta - (a - c).abs();
+                loss += excess;
+                drops.push(
+                    json!({"view":row["view"],"tick":row["tick"],"change":delta,"excess":excess}),
+                );
             }
         }
     }
+    let summary = run.get("summary").unwrap_or(run);
     Some(
-        json!({"compared":run["count"],"contrast":run["contrast"],"visible_fraction":run["density"],
+        json!({"compared":usable,"contrast":summary["contrast"],"visible_fraction":summary["density"],
+               "loss_beyond_repeat":(usable>0).then_some(loss),
                "contrast_drops_beyond_repeat":contrast, "density_drops_beyond_repeat":density,
                "unmeasured":omitted, "archive_sha256":run["profile"]}),
     )
@@ -137,6 +187,34 @@ fn measured(run: &V) -> Option<V> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adaptive821_recordings_need_exact_source_candidate_and_sampling() {
+        for record in [&*UNIFIED, &*CORRECTION] {
+            let query = json!({"scope":"light","id":record["id"],"strategy":"balanced"});
+            let mut review =
+                json!({"sampling":record["sampling"],"input_sha256":record["candidate"]});
+            let digest = record["original"].as_str().unwrap();
+            let feedback = recent(digest, &query, &review).unwrap();
+            for renderer in ["vanilla", "shader"] {
+                assert_eq!(
+                    feedback[renderer]["archive_sha256"],
+                    record[renderer]["profile"]
+                );
+                assert_eq!(
+                    feedback[renderer]["plan_sha256"],
+                    record[renderer]["plan_sha256"]
+                );
+                assert!(feedback[renderer]["loss_beyond_repeat"].is_number());
+            }
+            assert!(recent("altered", &query, &review).is_none());
+            review["input_sha256"] = json!("other");
+            assert!(recent(digest, &query, &review).is_none());
+            review["input_sha256"] = record["candidate"].clone();
+            review["sampling"]["compared"] = json!(0);
+            assert!(recent(digest, &query, &review).is_none());
+        }
+    }
 
     #[test]
     fn one_regressing_camera_and_an_unmeasured_view_survive_a_mean_gain() {

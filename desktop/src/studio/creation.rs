@@ -12,6 +12,7 @@ mod kite75;
 mod lamp81;
 mod leap74;
 mod reed77;
+mod skiff83;
 mod snow78;
 mod willow76;
 #[path = "pen/tests.rs"]
