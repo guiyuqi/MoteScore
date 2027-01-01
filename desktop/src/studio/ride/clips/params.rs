@@ -11,10 +11,15 @@ pub(super) struct Editor {
     output: usize,
     time: bool,
 }
-fn title<'a>(rows: &'a [(&str, &str)], id: &str) -> &'a str {
+pub(in crate::studio::ride) fn title<'a>(rows: &'a [(&str, &str)], id: &str) -> &'a str {
     rows.iter().find(|r| r.0 == id).map_or("未知", |r| r.1)
 }
-fn picker(ui: &mut Ui, id: &str, key: &mut String, options: &[(&str, &str)]) {
+pub(in crate::studio::ride) fn picker(
+    ui: &mut Ui,
+    id: &str,
+    key: &mut String,
+    options: &[(&str, &str)],
+) {
     ComboBox::from_id_salt(id)
         .selected_text(title(options, key))
         .width(110.)
@@ -25,7 +30,12 @@ fn picker(ui: &mut Ui, id: &str, key: &mut String, options: &[(&str, &str)]) {
         });
 }
 
-fn graph(ui: &mut Ui, curve: &mut Vec<[f64; 2]>, range: (f64, f64), clock: bool) {
+pub(in crate::studio::ride) fn graph(
+    ui: &mut Ui,
+    curve: &mut Vec<[f64; 2]>,
+    range: (f64, f64),
+    clock: bool,
+) {
     if curve.is_empty() {
         return;
     }

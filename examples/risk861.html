@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同源异形 · 寿命复测与视觉保真 | 星尘谱</title>
+<style>
+:root{color-scheme:dark;--paper:#e8eadf;--ink:#122127;--panel:#192e34;--light:#a9c3bd;--jade:#90ddc5;--alert:#ffc091}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.7 "Microsoft YaHei UI",system-ui,sans-serif}
+header,main{max-width:1280px;padding:0 4%;margin:auto}header{padding-block:2rem;border-bottom:1px solid #365258}
+h1,h2,h3{font-weight:550;line-height:1.4}h1{font:500 clamp(2rem,4vw,3rem)/1.4 "Songti SC",serif;letter-spacing:.07em;margin:.4rem 0}
+h2{margin:.25rem 0 .75rem}p{max-width:65em;margin:.4rem 0 .9rem}nav,.tools,.grid{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+a,summary{color:var(--jade);text-underline-offset:5px}small,.sub,figcaption{color:var(--light)}.alert,.uncertain{color:var(--alert)}.ok{color:var(--jade)}
+section{padding:2rem 0;border-bottom:1px solid #365258}summary,select,button,input{cursor:pointer}
+button,select{appearance:auto;color:var(--paper);font:inherit;background:var(--panel);border:1px solid #547779;padding:.3rem .6rem;border-radius:.3rem}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--jade)}button:disabled{opacity:.4;cursor:auto}
+.grid>*{flex:1 1 200px}figure{margin:0;min-width:0}figure img{width:100%;display:block;background:#080f15;aspect-ratio:16/9}figcaption{text-align:center;padding:.4rem}
+.grid{margin:1rem 0;align-items:stretch}.kpi{background:var(--panel);padding:1rem}.kpi b{font-size:1.55rem;letter-spacing:.04em;display:block;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:.47rem .75rem;border-bottom:1px solid #365258}
+th{font-weight:500;color:var(--light)}td:first-child{color:var(--paper)}.tools{margin:.7rem 0}output{display:block;line-height:1.7}.kpi small,td small{display:block}.muted{color:#9eb1b4}.legend{font-size:.9rem}
+:target{scroll-margin-top:1em}@media(max-width:760px){.shots{display:block}.shots figure{margin:.5rem 0}th,td{padding:.35rem}}
+</style>
+<header>
+<small>星尘谱　／　0.86.1　／　Minecraft Java 1.21.8</small>
+<h1>同源异形 · 寿命复测</h1>
+<p>第 105 刻有两份近景快照。第一份记录了 55 粒，超过 54 的在场预算。这里保留两份读数，用同一份数据包复测，再单独比较一次局部粒径调整。</p>
+<nav><a href="#runs">逐轮读数</a><a href="#pair">近景对照</a><a href="#events">五阶段检查</a><a href="report.json">原始指标</a></nav>
+</header>
+<main>
+<section id="runs">
+<h2>近景复测 · 同一份原稿</h2>
+<div id="summary" class="grid"></div>
+<p id="warn" class="alert"></p>
+<p>每轮 320 刻，逐刻核验 948 条粒子指令。第 105 刻的快照属于客户端当时收到的标记。同一刻可有多份快照，缺测也不会补零。下表中第 4 至第 11 轮是这次独立复测，最后三轮单列 A/B/A 对照。</p>
+<div class="scroll"><table><thead><tr><th>近景轮次</th><th>峰值 · 刻</th><th>第 105 刻</th><th>收包最长 ms</th><th>最长帧 ms</th><th>客户端 GC 日志</th><th>告警数</th></tr></thead><tbody id="observed"></tbody></table></div>
+<details><summary>查看告警与恢复记录</summary><div id="warnings"></div></details>
+<p class="sub legend">八轮结果只描述当前机位和运行环境。少量样本无法给出罕见超限的可靠概率。独立时钟表明已读取日志，未对齐的窗口不能归因为某次垃圾回收。</p>
+</section>
+<section id="pair">
+<h2>近景对照 · 缩小第一触的珠沫</h2>
+<p>只把第一次触发的 18 颗珠沫缩至原粒径的 96%，保留原来的轨迹、颜色与每刻发射数。左右两列都是同一份原稿的独立播放，便于看出随机寿命带来的差异。点击定格可看原图。</p>
+<div class="tools"><button id="prev" type="button">上一刻</button><label>定格 <select id="shot"></select></label><button id="next" type="button">下一刻</button></div>
+<div id="photos" class="grid shots"></div>
+<output id="signal" aria-live="polite"></output>
+<p class="sub legend">用变化粒子的投影位置圈定范围，剔除相邻粒子覆盖的部分。若候选与两次原稿均值的差异小于原稿间差异，先记为波动。局部遮挡、像素太少或轮廓测试点不足时，保留读数供目检。</p>
+</section>
+<section id="events">
+<h2>风铃与听雨 · 逐层检查五个时刻</h2>
+<p>对每次实际发射，从第一刻算起，取跨度的起点、五分之一、二分之一、五分之四及最后一次发射的下一刻。消散表示已停止发射，画面仍可能留有粒子。旧拍摄没有对应刻时，原版近景另行补拍。光影只列历史画面。</p>
+<div class="tools"><label>作品 <select id="work"></select></label><label>镜头 <select id="view"></select></label><label>环境 <select id="mode"><option value="vanilla">原版 · 含补拍</option><option value="shader">光影 · 历史</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>触点与图层</th><th>起势</th><th>爆发</th><th>展开</th><th>驻留</th><th>消散</th></tr></thead><tbody id="matrix"></tbody></table></div>
+<output id="totals" aria-live="polite"></output>
+<p class="sub legend">每格给出实际计划刻和局部可见像素数。绿色表示满足采样要求，橙色表示像素太少、遮挡过半或轮廓覆盖不足，灰色表示未拍。星号表示补拍。邻近发射在 40 刻的投影范围内被保守排除，此范围仅用于视觉测量。历史环境与补拍分开存档，不据此自动替换原稿。</p>
+</section>
+</main>
+<script>
+const report=__RISK861__, el=id=>document.getElementById(id)
+const f=value=>value.toFixed(3), a=report.replay.summary
+const groups=[['历史',report.historical.live],['复测',report.replay.live],['对照',report.pair.live]]
+function option(id,value,label){el(id).add(new Option(label,value))}
+function card(title,value){return '<div class="kpi"><small>'+title+'</small><b>'+value+'</b></div>'}
+el('summary').innerHTML=card('在场预算',report.limit+' 粒')+card('独立复测 · 8 轮',a.min+' – '+a.max+' 粒')+card('超预算轮次',a.over+' / '+a.runs)+card('播放告警',a.warnings+' 次')
+el('warn').textContent='保留首轮超限与复测告警。独立复测最长收包间隔 '+f(a.receiveMs)+' 毫秒，最长客户端帧 '+f(a.frameMs)+' 毫秒。'
+for(const [g,rows] of groups){
+ rows.forEach((r,i)=>{
+  const name=g+' '+(g==='对照'?['A 原稿','B 候选','A 原稿复拍'][i]:i+1)
+  const tr=el('observed').insertRow()
+  for(const v of [name,r.peak+' · '+r.peakTick,r.t105.join(' / ')||'缺测',f(r.receiveMs),f(r.frameMs),r.clock?.logRead?'已读取':'缺失',r.warnings.length])tr.insertCell().textContent=v
+  if(r.peak>report.limit||r.warnings.length) tr.className='alert'
+  for(const w of r.warnings){
+    const p=document.createElement('p')
+    p.textContent=name+'，第 '+w.t+' 刻，'+(w.kind==='frame'?'客户端帧':'收包间隔')+' '+f(w.ms)+' ms。'+w.tags.join('、')+'。服务端同窗 GC '+(w.serverGcMs??'未知')+' ms。'
+    el('warnings').append(p)
+  }
+ })
+}
+el('warnings').append('强制断点保留两轮实时记录，续测完成其余六轮。配对实验在等待内存恢复时连接中断，核对原包与首轮定格后续测，未重复计算中断轮。')
+for(const t of report.shots)option('shot',t,'第 '+t+' 刻')
+function pair(){
+ const i=el('shot').selectedIndex,t=report.shots[i]
+ el('prev').disabled=i===0;el('next').disabled=i===report.shots.length-1
+ el('photos').replaceChildren()
+ for(const [j,label] of ['原稿','候选 · 96%','原稿复拍'].entries()){
+  const fig=document.createElement('figure'),link=document.createElement('a'),img=new Image(),caption=document.createElement('figcaption')
+  img.src=link.href='ABC'[j]+'-'+t+'.png';img.alt=label+'，第 '+t+' 刻';link.target='_blank';link.rel='noopener'
+  caption.textContent=label;link.append(img);fig.append(link,caption);el('photos').append(fig)
+ }
+ const row=report.visual.rows.find(x=>x.tick===t), warn={sparse:'有效像素不足',occluded:'投影遮挡过半',uncertain_contour:'轮廓测试点不足'}
+ el('signal').textContent=!row?'此刻已离开第一触珠沫的局部测量窗口。':row.control?'第一次珠沫发射前的对照。':
+ '局部可见像素　'+row.samples.map(s=>s.visible).join(' / ')+'　有效区域 '+row.pixels+' px。'+row.uncertainty.map(x=>warn[x]||x).join('、')
+}
+el('shot').value='105';el('shot').onchange=pair;el('prev').onclick=()=>{el('shot').selectedIndex--;pair()};el('next').onclick=()=>{el('shot').selectedIndex++;pair()};pair()
+for(const [id,n] of Object.entries({bell86:'墨境 · 风铃',shw86_a:'听雨 · 原作',shw86_b:'听雨 · 应势',shw86_c:'听雨 · 缓急'}))option('work',id,n)
+for(const [id,n] of Object.entries({detail:'近景',front:'正面',side:'侧面',top:'俯视'}))option('view',id,n)
+function matrix(){
+ const w=report.events.works[el('work').value],v=el('view').value,m=el('mode').value
+ const names={wave:'声纹',foil:'碎光',sparks:'高光',water:'水纹',spray:'珠沫',glimmer:'映光'}
+ const table=el('matrix');table.replaceChildren();let count=0,uncertain=0,extra=0
+ w.events.forEach((event,i)=>{
+  const tr=table.insertRow();tr.insertCell().textContent=event.contact+' · '+names[event.target]
+  event.ticks.forEach((t,j)=>{
+   const find=key=>w.modes[key][v].detail.find(x=>x.event===i&&x.phases.includes(j))
+   const row=find(m),after=!row&&m==='vanilla'&&v==='detail'&&find('retest'),r=row||after
+   const cell=tr.insertCell();cell.className=!r?'muted':r.flags.length?'uncertain':'ok'
+   cell.textContent=t+(after?' *':'')
+   const small=document.createElement('small');small.style.color='inherit'
+   small.textContent=!r?'未拍':r.visible+' px'+(r.flags.length?' · 存疑':'');cell.append(small)
+   if(r){count++;if(r.flags.length)uncertain++;if(after)extra++}
+  })
+ })
+ el('totals').textContent='已拍 '+count+' / 45，其中补拍 '+extra+' 项，测量存疑 '+uncertain+' 项。'
+}
+for(const k of ['work','view','mode'])el(k).onchange=matrix;matrix()
+</script>
+</html>

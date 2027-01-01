@@ -12,7 +12,7 @@ import time
 import client
 import shaders
 
-PRESETS = {"default": 512, "warm": 1024, "fixed": 2560, "latency": 512,
+PRESETS = {"default": 512, "lean": 384, "warm": 1024, "fixed": 2560, "latency": 512,
            "defer": 512, "generational": 1024}
 _HEADER = r"""
 $ErrorActionPreference = 'Stop'
@@ -25,6 +25,8 @@ $file = Join-Path $game 'observer.pid'
 if (!(Test-Path -LiteralPath $file)) { exit 0 }
 $p = Get-Process -Id ([int](Get-Content -LiteralPath $file)) -ErrorAction SilentlyContinue
 if (!$p) { exit 0 }
+if ($p.ProcessName -ne 'javaw' -and $p.StartTime -and
+    $p.StartTime.ToUniversalTime() -gt (Get-Item -LiteralPath $file).LastWriteTimeUtc) { exit 0 }
 $start = [string]$p.StartTime.ToUniversalTime().Ticks
 $cmd = (Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)").CommandLine
 if ($p.ProcessName -ne 'javaw' -or !$cmd -or
@@ -48,7 +50,7 @@ _STATUS = r"""
 $version = @(& $jcmd $p.Id VM.version)
 if ($LASTEXITCODE -ne 0) { throw 'VM.version unavailable' }
 $flags = @(& $jcmd $p.Id VM.flags -all | Where-Object {
-    $_ -match '^\s*\w+\s+(UseG1GC|UseZGC|ZGenerational|MaxGCPauseMillis|InitialHeapSize|MaxHeapSize|MinHeapSize|ClassUnloadingWithConcurrentMark|ClassUnloading|ParallelGCThreads|ConcGCThreads|G1HeapRegionSize|AlwaysPreTouch)\s+'
+    $_ -match '^\s*\w+\s+(UseG1GC|UseZGC|ZGenerational|MaxGCPauseMillis|InitialHeapSize|MaxHeapSize|MinHeapSize|MinHeapFreeRatio|MaxHeapFreeRatio|ClassUnloadingWithConcurrentMark|ClassUnloading|ParallelGCThreads|ConcGCThreads|G1HeapRegionSize|AlwaysPreTouch)\s+'
 })
 if ($LASTEXITCODE -ne 0 -or !$flags -or $p.HasExited) { throw 'VM.flags unavailable' }
 @{ pid=$p.Id; start=$start; generation=$generation; preset=$preset; jfr=$jfr; detailed=$detailed;
@@ -107,6 +109,8 @@ def _verify(vm, spec):
     flags = vm["flags"]
     mode = spec["preset"]
     wanted = {"InitialHeapSize": PRESETS[mode] << 20, "MaxHeapSize": 2560 << 20}
+    if mode == "lean":
+        wanted.update(MaxHeapSize=1536 << 20, MinHeapFreeRatio=20, MaxHeapFreeRatio=40)
     if mode == "generational":
         wanted.update(UseZGC=True, ZGenerational=True)
     else:

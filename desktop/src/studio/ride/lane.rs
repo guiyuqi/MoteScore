@@ -12,6 +12,9 @@ pub(in crate::studio) struct Delay {
 impl Studio {
     pub(in crate::studio) fn ride_lane(&mut self, ui: &mut Ui, height: f32, n: u32) {
         self.time_tools(ui, n - 1, false);
+        if self.ride.signal.open {
+            return self.signal_lane(ui, height, n);
+        }
         let Some(mut r) = self.current_ride() else {
             self.ride.retime = None;
             ui.label("提取共同位移，或新建轨迹后在此调整路径帧。");

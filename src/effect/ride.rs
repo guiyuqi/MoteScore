@@ -15,6 +15,7 @@ use std::{
 pub mod clip;
 pub mod edit;
 mod instances;
+pub mod modulation;
 pub mod param;
 mod replay;
 mod socket;
@@ -176,6 +177,7 @@ pub struct Cue {
 }
 #[derive(Default)]
 pub struct Plan {
+    pub modulators: Vec<modulation::Modulator>,
     paths: BTreeMap<String, Arc<[Pose]>>,
     bindings: BTreeMap<String, Binding>,
     pub cues: Vec<Cue>,
@@ -240,8 +242,23 @@ impl Track {
         p[end.tick as usize..].fill(end.value);
         p
     }
-    fn poses(&self, n: u32, parent: Option<&[Pose]>) -> Arc<[Pose]> {
-        let p = self.samples(n);
+    fn poses(
+        &self,
+        n: u32,
+        parent: Option<&[Pose]>,
+        mods: &[modulation::Modulator],
+    ) -> Arc<[Pose]> {
+        let mut p = self.samples(n);
+        let links = modulation::links(mods, None, None, Some(&self.id));
+        if !links.is_empty() {
+            let first = p[0];
+            for (i, q) in p.iter_mut().enumerate() {
+                *q = add(
+                    *q,
+                    modulation::Frame::at(&links, i as u32, 0, first, None).offset,
+                );
+            }
+        }
         let mut previous = p
             .windows(2)
             .find_map(|w| unit(sub(w[1], w[0])))
@@ -474,6 +491,7 @@ impl Plan {
         n: u32,
         layers: &[Emitter],
         clips: &[clip::Clip],
+        mods: &[modulation::Modulator],
     ) -> Result<Self> {
         ensure!(
             (1..=72000).contains(&n) && tracks.len() <= 64 && responses.len() <= 128,
@@ -517,6 +535,8 @@ impl Plan {
                 "父轨迹不存在"
             );
         }
+        modulation::check(mods, tracks, responses, layers, clips, n)?;
+        out.modulators = mods.to_vec();
         while out.paths.len() < tracks.len() {
             let before = out.paths.len();
             for r in tracks {
@@ -532,7 +552,11 @@ impl Plan {
                     }
                     None => None,
                 };
-                let path = r.poses(n, parent);
+                let path = r.poses(n, parent, mods);
+                ensure!(
+                    mods.is_empty() || path.iter().all(|p| valid_vec(p.position)),
+                    "调制后轨迹越界"
+                );
                 for m in &r.members {
                     ensure!(
                         exists(&m.layer) && m.delay < n && valid_vec(m.offset),
@@ -637,7 +661,11 @@ impl Plan {
     }
 }
 pub(super) fn prepare(doc: &mut Document) -> Result<Plan> {
-    if doc.rides.is_empty() && doc.responses.is_empty() && doc.response_clips.is_empty() {
+    if doc.rides.is_empty()
+        && doc.responses.is_empty()
+        && doc.response_clips.is_empty()
+        && doc.modulators.is_empty()
+    {
         return Ok(Plan::default());
     }
     let n = doc.timeline.duration_ticks;
@@ -647,6 +675,7 @@ pub(super) fn prepare(doc: &mut Document) -> Result<Plan> {
         n,
         &doc.emitters,
         &doc.response_clips,
+        &doc.modulators,
     )?;
     for (r, cue) in doc.responses.iter().zip(&mut plan.cues) {
         if !r.enabled {

@@ -837,7 +837,15 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "bell86"
+            "hall87"
+                | "gust87"
+                | "air87"
+                | "fade87"
+                | "relay87"
+                | "chm87_a"
+                | "chm87_b"
+                | "chm87_c"
+                | "bell86"
                 | "tone86"
                 | "drive86"
                 | "tempo86"

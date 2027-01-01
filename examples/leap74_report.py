@@ -104,7 +104,7 @@ def screen_summary(name, row, layers, duration, series=LEAP_SERIES):
         return round(sum(f[k] for f in active)/len(active), 6)
 
     details = {}
-    if series.key in ("willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86"):
+    if series.key in ("willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86", "hall87"):
         settings = layers[key]["screen"]
         phases = data.get("phases", [])
         balance = settings.get("balance", "off")
@@ -270,7 +270,7 @@ def load_group(folder, name, ids, forecasts, cameras, commands, series=LEAP_SERI
                     camera = json.loads(captured.read(f"{prefix}/camera.json"))
                     pen_camera(camera, cameras.setdefault(view, camera), f"{name}/{prefix}")
                 # The contour measurement decodes all fish frames later.
-                if name in ART_SHOTS or series.key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86"):
+                if name in ART_SHOTS or series.key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86", "hall87"):
                     for tick in shots:
                         rgb(folder/"gallery"/frame_dir/key/view/f"{tick:04}.png").close()
             pack = pack_path(directory, key)
@@ -452,19 +452,19 @@ def ledger(folder, series=LEAP_SERIES):
     sums = {k: digest(folder/k) for k in (
         "gaps.json", "server-clock/SHA256SUMS", "playback.csv", "gallery/report.json",
         "repeats.json", "schedules.json.gz", "diagnosis.json", "art.json", "film.json", "shader/film.json")}
-    if series.key in ("kite75", "willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86"):
+    if series.key in ("kite75", "willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86", "hall87"):
         sums["incidents.json"] = digest(folder/"incidents.json")
     if series.key == "willow76":
         sums["pulse.json"] = digest(folder/"pulse.json")
     count = sum(r["packets"] for r in runs) + sum(r["packets"] for r in primary)
     data = dict(version=series.version, minecraft="1.21.8",
-                liveTicksPerRun=({g:series.length(g)+80 for g,_ in series.groups} if series.key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86")
+                liveTicksPerRun=({g:series.length(g)+80 for g,_ in series.groups} if series.key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86", "hall87")
                                  else {g:n+80 for g,n in LENGTH.items()}), exactRuns=total,
                 liveRuns=len(runs), totalPacketsIncludingExact=count, sourceSha256=sums,
                 gallerySha256=gallery_sha256(folder/"gallery", report["groups"],
-                                             report["shaderStills"] if series.key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86") else None),
+                                             report["shaderStills"] if series.key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86", "hall87") else None),
                 runs=rows, excludedAttempts=records["unpaired"])
-    if series.key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86"):
+    if series.key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85", "bell86", "hall87"):
         if "host.json" not in sealed:
             raise ValueError("缺少隔离环境采样")
         stages = read(clock/"host.json")
@@ -476,7 +476,7 @@ def ledger(folder, series=LEAP_SERIES):
             raise ValueError("环境采样缺少阶段、时序错误或资源预警与读数不符")
         data["sourceSha256"]["server-clock/host.json"] = digest(clock/"host.json")
         data["environmentSamples"] = stages
-        if series.key == "bell86" and "resources.json" in sealed:
+        if series.key in ("bell86", "hall87") and "resources.json" in sealed:
             checks = read(clock/"resources.json")
             if (not checks or checks != sorted(checks, key=lambda x: x["epochMs"])
                     or any((r["availableMiB"] < 3072) != ("可用内存较低" in r["warnings"])
@@ -510,7 +510,7 @@ def ledger(folder, series=LEAP_SERIES):
             raise ValueError("画廊中的告警时刻或在场峰值与实时粒子记录不符")
         data[key] = value
     interruption = folder/"server-clock/interruption.json"
-    if series.key in ("willow76", "rain85", "bell86") and interruption.is_file():
+    if series.key in ("willow76", "rain85", "bell86", "hall87") and interruption.is_file():
         data["interruption"] = read(interruption)
         data["sourceSha256"]["server-clock/interruption.json"] = digest(interruption)
     write(ROOT/series.ledger, data)

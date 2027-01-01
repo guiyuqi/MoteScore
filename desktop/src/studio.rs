@@ -80,6 +80,8 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "hall87" | "gust87" | "chm87_a" | "chm87_b" | "chm87_c" => Some(183),
+        "air87" | "fade87" | "relay87" => Some(135),
         "bell86" | "tone86" | "shw86_a" | "shw86_b" | "shw86_c" => Some(183),
         "drive86" | "share86" | "tempo86" => Some(135),
         "rain85" | "drop85" | "dew85_a" | "dew85_b" | "dew85_c" => Some(183),
@@ -921,6 +923,15 @@ impl Studio {
         self.selected = 0;
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
+        if !self.effect.ride_plan.modulators.is_empty() {
+            if let Some(t) = pen_preview(&self.workspace.id) {
+                self.jump(
+                    t.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),
+                );
+            }
+            self.focus_modulation();
+            return Ok(());
+        }
         if self.doc["rides"].as_array().is_some_and(|v| !v.is_empty()) {
             let at = pen_preview(&self.workspace.id)
                 .or_else(|| self.effect.ride_plan.cues.iter().find_map(|c| c.start))
@@ -2653,7 +2664,9 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if mode == "params86" {
+                    if mode == "mod87" {
+                        app.focus_modulation();
+                    } else if mode == "params86" {
                         ensure!(app.focus_clip_parameters(), "请打开有事件片段的作品");
                     } else if mode == "clip85" {
                         ensure!(app.focus_first_clip(), "请打开有事件片段的作品");

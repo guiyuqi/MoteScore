@@ -21,6 +21,7 @@ import clocktrace
 import checkpoint
 import client
 import lab
+import memory_guard
 import review
 import residency
 import shaders
@@ -155,7 +156,11 @@ def _battle_stats(info, samples):
     return result
 
 
-def record(info, mode, shots, length, dest, *, treatment=None):
+def record(info, mode, shots, length, dest, *, treatment=None, guard=None):
+    if mode == "live" and os.getenv("MCFX_CLIENT_CLOCK") == "1":
+        memory_guard.require_live_clock()
+    if guard is None and os.getenv("MCFX_MEMORY_GUARD") == "1":
+        guard = memory_guard.gate()
     plan = dict(id=secrets.token_hex(8), mode=mode, length=length, shots=shots)
     if treatment:
         if treatment not in ('receive', 'record', 'local') or mode != 'live' or info.get('battle'):
@@ -184,6 +189,8 @@ def record(info, mode, shots, length, dest, *, treatment=None):
         deadline = started + 35 + length / 5
         while time.monotonic() < deadline:
             time.sleep(.4)
+            if guard:
+                memory_guard.check_signal()
             status = request("status")
             if status.get("id") != plan["id"] or status["state"] == "error":
                 raise RuntimeError(f"Observer 采样异常 {status}")
@@ -212,9 +219,14 @@ def record(info, mode, shots, length, dest, *, treatment=None):
             raise RuntimeError("没有取得校准样本，请检查 Observer 客户端版本和粒子投递")
         data["plan"]["shots"].sort()
         validate(plan, data)
+        if guard:
+            data["memoryGuard"] = guard
         if mode == "live":
             import safepoint
             safepoint.attach(data)
+            if os.getenv("MCFX_CLIENT_CLOCK") == "1" and not data.get(
+                    "diagnostics", {}).get("clientClock", {}).get("logRead"):
+                print("缺少独立客户端时钟日志，本轮的 GC 归因不可用", file=sys.stderr, flush=True)
         if window is not None:
             data["saveWindow"] = window
         paired = treatment != "local" and clocktrace.join(lab.ROOT / "mcfx-clock.tsv", plan, data["fences"], data)
@@ -295,6 +307,11 @@ def create(args):
         length, shots = schedule(packs, args.ticks, 100 if args.tail is None else args.tail)
         plan = dict(version=client.VERSION, date=stamp, views=views, shots=shots, length=length,
                     runs=runs, packs=packs, lighting=args.lighting or "studio", aim=args.aim)
+        if os.getenv("MCFX_CLIENT_CLOCK") == "1" and runs:
+            memory_guard.require_live_clock()
+            plan["clientClock"] = 1
+        if os.getenv("MCFX_MEMORY_GUARD") == "1":
+            plan["memoryGuard"] = 1
         if os.getenv("MCFX_TRANSPORT") == "1" and runs:
             plan["transport"] = 1
             if os.getenv("MCFX_DELIVERY") == "1":
@@ -349,6 +366,13 @@ def run(args):
 @contextmanager
 def session(plan, tmp, *, persist=False):
     """Share one rollback boundary across any number of candidate deployments."""
+    # A targeted recheck can open a session directly, without profile.run.
+    with memory_guard.protect(plan), _deployment(plan, tmp, persist):
+        yield
+
+
+@contextmanager
+def _deployment(plan, tmp, persist):
     views = plan["views"]
     lab.start()
     packs_enabled = lab.command("datapack list enabled")
@@ -387,6 +411,11 @@ def session(plan, tmp, *, persist=False):
 
 
 def capture_pass(view, aim, info, shots, length, dest, live, *, treatment=None):
+    # A wait lasting minutes can outlive the camera's HTTP connection.
+    # Finish it before touching the window, outside the minimize retry.
+    options = {"treatment": treatment} if treatment else {}
+    if os.getenv("MCFX_MEMORY_GUARD") == "1":
+        options["guard"] = memory_guard.gate()
     inspector = review.connect(view, aim)
     for attempt in range(2):
         before = inspector.state()
@@ -394,8 +423,10 @@ def capture_pass(view, aim, info, shots, length, dest, live, *, treatment=None):
         try:
             if not before["window"]["mouseWidth"]:
                 raise RuntimeError("观察窗口已最小化")
-            data = record(info, "live" if live else "exact", [] if live else shots, length, dest, **({"treatment": treatment} if treatment else {}))
+            data = record(info, "live" if live else "exact", [] if live else shots, length, dest, **options)
             break
+        except memory_guard.PressureError:
+            raise
         except RuntimeError:
             if attempt or dest.exists() or inspector.state()["window"]["mouseWidth"]:
                 raise

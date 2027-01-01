@@ -5,6 +5,12 @@ use serde_json::{Value as V, json};
 #[derive(Clone, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Edit {
+    Modulator {
+        modulator: modulation::Modulator,
+    },
+    RemoveModulator {
+        id: String,
+    },
     Parameter {
         id: String,
         parameter: param::Parameter,
@@ -237,6 +243,15 @@ fn retain_identity(current: &V, replacement: &mut Option<Repeat>) -> Result<()> 
 }
 fn step(d: &mut V, op: Edit) -> Result<()> {
     match op {
+        Edit::Modulator { modulator } => upsert(d, "modulators", json!(modulator))?,
+        Edit::RemoveModulator { id } => {
+            let rows = array(d, "modulators")?;
+            let index = rows
+                .iter()
+                .position(|v| v["id"] == id)
+                .context("调制不存在")?;
+            rows.remove(index);
+        }
         Edit::Parameter { id, parameter } => param::change(d, &id, |c| {
             if let Some(p) = c.params.iter_mut().find(|p| p.id == parameter.id) {
                 *p = parameter

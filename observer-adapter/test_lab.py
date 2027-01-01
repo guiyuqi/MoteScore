@@ -32,14 +32,17 @@ class LabTests(unittest.TestCase):
     @patch('lab.subprocess.run')
     @patch('lab.time.sleep')
     def test_tmux_last_session_exit_needs_a_confirmed_status(self, sleep, command):
-        race = Mock(returncode=1, stderr="server exited unexpectedly\n")
-        missing = Mock(returncode=1, stderr="can't find session: =lab")
-        command.side_effect = [race, missing, race, Mock(returncode=0), race, race]
-        self.assertFalse(lab.running())
-        self.assertTrue(lab.running())
-        with self.assertRaisesRegex(RuntimeError, "tmux"):
-            lab.running()
-        self.assertEqual(sleep.call_count, 3)
+        for message in ("server exited unexpectedly\n", "no current target\n"):
+            command.reset_mock()
+            sleep.reset_mock()
+            race = Mock(returncode=1, stderr=message)
+            missing = Mock(returncode=1, stderr="can't find session: =lab")
+            command.side_effect = [race, missing, race, Mock(returncode=0), race, race]
+            self.assertFalse(lab.running())
+            self.assertTrue(lab.running())
+            with self.assertRaisesRegex(RuntimeError, "tmux"):
+                lab.running()
+            self.assertEqual(sleep.call_count, 3)
 
     @patch('lab.subprocess.run')
     def test_tmux_distinguishes_missing_and_active_lab(self, command):

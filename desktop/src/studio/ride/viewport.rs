@@ -376,6 +376,9 @@ fn pick_path(app: &Studio, camera: Camera, rect: Rect, pos: Pos2, selected: &str
 
 impl Studio {
     pub(in crate::studio) fn ride_input(&mut self, ui: &Ui, r: &egui::Response) {
+        if self.ride.signal.open {
+            return self.signal_input(ui, r);
+        }
         if let Some(asset) = r.dnd_release_payload::<super::clips::DropAsset>() {
             self.place_response_asset(&asset);
             return;
@@ -616,6 +619,9 @@ fn draw_range(
 
 impl Studio {
     pub(in crate::studio) fn ride_overlay(&self, ui: &Ui, r: &egui::Response, camera: Camera) {
+        if self.ride.signal.open {
+            return self.signal_overlay(ui, r, camera);
+        }
         let rect = r.rect;
         let draw = ui.painter_at(rect);
         let Some(mut subject) = Subject::read(self) else {

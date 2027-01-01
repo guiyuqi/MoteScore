@@ -101,8 +101,14 @@ if ($spec.experiment) {
     $gc = @('-XX:+UseG1GC')
     $selectors = 'gc,safepoint'
     $floor = '-Xms512M'
+    $ceiling = '-Xmx2560M'
     switch -CaseSensitive ($trial.preset) {
         'default' {}
+        'lean' {
+            $floor = '-Xms384M'
+            $ceiling = '-Xmx1536M'
+            $gc += @('-XX:MinHeapFreeRatio=20','-XX:MaxHeapFreeRatio=40')
+        }
         'warm' { $floor = '-Xms1024M' }
         'fixed' { $floor = '-Xms2560M' }
         'latency' { $gc += '-XX:MaxGCPauseMillis=40' }
@@ -123,7 +129,7 @@ if ($spec.experiment) {
     } else {
         New-Item -ItemType Directory -Path "$game\$folder" | Out-Null
     }
-    $vm = @($floor,'-Xmx2560M',"-Dmcfx.observer.generation=$($trial.generation)",
+    $vm = @($floor,$ceiling,"-Dmcfx.observer.generation=$($trial.generation)",
             "-Dmcfx.observer.preset=$($trial.preset)",
             "-Xlog:${selectors}:file=$folder/mcfx-gc.log:time,uptimenanos:filesize=4M,filecount=4") + $gc
     if ($trial.detailed) {

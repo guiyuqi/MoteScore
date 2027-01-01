@@ -8,6 +8,7 @@ use mcfx::effect::{
     ride::visibility::{self, Report, Request},
 };
 use std::sync::mpsc::{Receiver, TryRecvError};
+mod lifetime;
 
 #[derive(PartialEq)]
 struct Source {
@@ -91,6 +92,7 @@ impl Source {
 }
 type Reply = (Source, Result<Pair>);
 pub(super) struct Audit {
+    lifetime: lifetime::Panel,
     occurrence: u32,
     primary: usize,
     tolerance: f64,
@@ -101,6 +103,7 @@ pub(super) struct Audit {
 impl Default for Audit {
     fn default() -> Self {
         Self {
+            lifetime: lifetime::Panel::default(),
             occurrence: 1,
             primary: 0,
             tolerance: 0.02,
@@ -177,6 +180,9 @@ impl Audit {
         }
     }
     pub(super) fn show(&mut self, app: &mut Studio, ui: &mut Ui, track: &str) {
+        if self.lifetime.show(app, ui) {
+            return;
+        }
         let Some(index) = response_picker(ui, &app.doc, track, &mut app.ride.cue) else {
             ui.label("先在「触发」关联一个水环或其他响应层，再来比较多个视角。");
             return;

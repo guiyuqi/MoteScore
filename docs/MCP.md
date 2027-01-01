@@ -1,6 +1,44 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.86.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.87.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.87 画一条共享强度线
+
+先在临时工程或草稿上操作。`ride_read` 会同时返回 `modulators`、`signals`、`trajectories`、`cues` 和 `instances`。`signals` 默认从作品第 0 刻和风源位置取样，绑定自己的采样点和延迟仍然生效。多次启动的实际时刻以 `instances` 中的 `contact.tick` 为准。
+
+```json
+{"name":"ride_read","arguments":{"id":"hall87","ticks":[123,183,225]}}
+```
+
+用 `ride_edit` 的 `modulator` 操作新增或整轨替换。每项绑定只选一个 `layer`、`clip` 或 `ride`。下例让西铃和它的声纹共同改变蓝色分量。修改已有轨道时要保留原始绑定。删除一轨用 `{"op":"remove_modulator","id":"cool"}`。
+
+```json
+{"name":"ride_edit","arguments":{"id":"hall87","edits":[{"op":"modulator","modulator":{
+  "id":"cool","shape":"curve","clock":"global","curve":[[0,0],[123,1],[164,0]],
+  "bindings":[{"layer":"west_bell","channel":"blue","curve":[[0,1],[1,1.15]]},
+              {"layer":"west_wave","channel":"blue","curve":[[0,1],[1,1.08]]}]
+}}]}}
+```
+
+要拟合指定的明暗节奏，把 1–16 个 `goals` 单独交给 `ride_optimize.modulation`。下例希望「风铃 · 共鸣」的 `chorus` 在第 183 刻达到 0.92。加上从零开始的 `binding` 序号可改为拟合该输出值，`position` 提供空间位置，`hit` 指定触发刻。`max_shift` 允许整体错开 0–32 刻，默认 0。
+
+```json
+{"name":"ride_optimize","arguments":{"id":"chm87_c","modulation":{"id":"chorus","goals":[{"tick":183,"value":0.92}]}}}
+```
+
+比较增益、偏置和允许的时移，按均方误差依次检查最多八个候选。受保护触点、实例分配、每刻出生量、寿命风险和五阶段可见性都要复核。`visual.modulation` 提供基线、淘汰原因与入选方案。没有改善时保留原作。按 `ride_preview` 检查文档，再用 `ride_retest` 携带 `sequence={"event":"pulse","offsets":[0,1,9]}` 分别生成原版和光影的 A/B/A 计划。复测计划本身没有启动游戏。只有获得明确批准后才调用 `ride_apply`，可用 `ride_undo` 撤销。
+
+更多操作见[调制手册](MODULATION.md)和[风过长廊](../examples/HALL87.md)。
+
+## 0.86.1 寿命风险
+
+以下命令针对「同源异形」历史原稿。两份观测都来自第 105 刻。`ride_read` 返回分刻风险，换成 `ride_optimize` 可计算局部候选。`risk` 与其他优化模式互斥。检查 `guarded` 及五阶段画面。候选有改善也可能继续超预算。
+
+```json
+{"name":"ride_read","arguments":{"id":"share86","risk":{"observations":[{"tick":105,"alive":55},{"tick":105,"alive":46}]}}}
+```
+
+[风险计算口径](RISK.md) · [复测画廊](../dist/studies/risk861/gallery/index.html)
 
 ## 0.86 让一次触发带动多层参数
 

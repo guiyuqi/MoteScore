@@ -14,7 +14,7 @@ mod lane;
 #[cfg(test)]
 mod tests;
 pub(super) use lane::Slide;
-mod params;
+pub(super) mod params;
 mod shelf;
 pub(super) use shelf::DropAsset;
 

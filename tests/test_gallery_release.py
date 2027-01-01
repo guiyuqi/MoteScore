@@ -16,6 +16,19 @@ import workspace
 
 
 class GalleryDistribution(unittest.TestCase):
+    def test_hall_and_lifetime_study_remain_portable(self):
+        self.assertEqual(workspace.EXAMPLES[:8], workspace.HALL87)
+        self.assertEqual(workspace.HALL87, ("hall87", "gust87", "air87", "fade87", "relay87",
+                                           "chm87_a", "chm87_b", "chm87_c"))
+        src = ("[原版与光影](../dist/studies/hall87/gallery/index.html) "
+               "[寿命复测](../dist/studies/risk861/gallery/index.html) "
+               "[调制](MODULATION.md) [风险](RISK.md) [练习](../examples/HALL87.md)")
+        expected = ("[原版与光影](observation/hall87/index.html) "
+                    "[寿命复测](observation/hall87/previous/index.html) "
+                    "[调制](docs/MODULATION.md) [风险](docs/RISK.md) [练习](examples/HALL87.md)")
+        self.assertEqual(workspace.portable_start(src), expected)
+        self.assertEqual(gallery.media_group("observation/hall87/previous/index.html"), "hall87")
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

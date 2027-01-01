@@ -22,6 +22,7 @@ pub(super) enum Page {
     Rhythm,
 }
 mod lane;
+mod modulation;
 mod viewport;
 #[derive(Default)]
 pub(super) struct Desk {
@@ -32,6 +33,7 @@ pub(super) struct Desk {
     pub events: bool,
     pub drag: Option<viewport::Drag>,
     members: bool,
+    signal: modulation::Editor,
     pub page: Page,
     instance: String,
     pub delay: Option<lane::Delay>,
@@ -121,7 +123,7 @@ fn unique(d: &Value, prefix: &str) -> String {
     (1..=200)
         .map(|i| format!("{prefix}{i}"))
         .find(|id| {
-            ["rides", "responses"].iter().all(|k| {
+            ["rides", "responses", "modulators"].iter().all(|k| {
                 !d[k]
                     .as_array()
                     .into_iter()
@@ -165,6 +167,16 @@ impl Studio {
     pub(super) fn ride_open(&self) -> bool {
         self.tab == Tab::Life && self.ride.open
     }
+    pub(super) fn modulating(&self) -> bool {
+        self.ride_open() && self.ride.signal.open
+    }
+    pub(super) fn focus_modulation(&mut self) {
+        self.open_ride();
+        self.ride.events = false;
+        self.ride.signal.open = true;
+        self.message =
+            "调制   ·   拖动青色风源和方向   ·   曲线双击加点   ·   滚轮调整时间轴".into();
+    }
     pub(super) fn focus_first_clip(&mut self) -> bool {
         let Some(event) = self.doc["response_clips"][0]["events"][0].as_str() else {
             return false;
@@ -195,6 +207,7 @@ impl Studio {
             .unwrap_or_default();
         self.ride.page = Page::Clips;
         self.ride.rack.expanded = true;
+        self.ride.signal.open = false;
         self.ride.events = true;
         true
     }
@@ -258,9 +271,13 @@ impl Studio {
     }
     pub(super) fn ride_header(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
+            ui.spacing_mut().button_padding.x = 6.;
+            ui.spacing_mut().item_spacing.x = 4.;
             ui.colored_label(MINT, "共享轨迹");
-            for (i, title) in ["航线", "成员", "事件"].iter().enumerate() {
-                let active = if self.ride.events {
+            for (i, title) in ["航线", "成员", "事件", "调制"].iter().enumerate() {
+                let active = if self.ride.signal.open {
+                    i == 3
+                } else if self.ride.events {
                     i == 2
                 } else {
                     usize::from(self.ride.members) == i
@@ -268,6 +285,11 @@ impl Studio {
                 if super::assembly::hit(ui.selectable_label(active, *title), title) {
                     self.ride.members = i == 1;
                     self.ride.events = i == 2;
+                    self.ride.signal.open = i == 3;
+                    self.ride.signal.cancel();
+                    if i == 3 {
+                        self.message = "调制   ·   拖动青色风源和方向   ·   曲线双击加点".into();
+                    }
                     self.ride.page = Page::Cue;
                     self.ride.slide = None;
                     self.ride.drag = None;
@@ -308,6 +330,10 @@ impl Studio {
         }
     }
     pub(super) fn ride_ribbon(&mut self, ui: &mut Ui) {
+        if self.modulating() {
+            self.signal_ribbon(ui);
+            return;
+        }
         super::ribbon::group(ui, "运动与联动", |ui| {
             if button(ui, "新轨迹") {
                 self.add_ride(false)
@@ -435,6 +461,9 @@ impl Studio {
         self.jump(tick);
     }
     pub(super) fn ride_inspector(&mut self, ui: &mut Ui, n: u32) {
+        if self.ride.signal.open {
+            return self.modulation_inspector(ui, n);
+        }
         let tracks = options(&self.doc, "rides");
         if tracks.is_empty() {
             ui.heading("一次修改，多层同行");

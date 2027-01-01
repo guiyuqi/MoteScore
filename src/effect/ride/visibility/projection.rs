@@ -183,6 +183,10 @@ pub(super) fn views(fx: &Effect, w: &Windows, emitter: &str) -> Result<Vec<View>
     for (&tick, &offset) in w.ticks.iter().zip(&w.offsets) {
         let mut grains = Vec::new();
         for age in 0..=if fx.looping { 160 } else { tick.min(160) } {
+            // The decay checkpoint may fall after the last scheduled birth.
+            if !fx.looping && tick - age >= fx.duration {
+                continue;
+            }
             let t = (tick + fx.duration - age % fx.duration) % fx.duration;
             let row = match births.entry(t) {
                 std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),

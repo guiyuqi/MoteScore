@@ -8,7 +8,9 @@ mod edge73;
 mod ferry82;
 #[path = "focus/tests.rs"]
 mod focus59;
+mod free_ride;
 mod frost79;
+mod hall87;
 mod kite75;
 mod lamp81;
 mod leap74;

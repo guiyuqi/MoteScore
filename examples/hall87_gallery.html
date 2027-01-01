@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>墨境 · 风过长廊 — 星尘谱 0.87 实机画廊</title>
+<style>
+:root {
+  --paper:#eff8f7;--shade:#b3cbd3;--pine:#102b32;--rule:#2b4853;
+  --mint:#a1e8c1;--gold:#f4c872;--warn:#ff8e7a;
+  font:15px/1.65 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  color:var(--paper);background:#081920;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse 90% 600px at top left,#14434a,transparent)}
+header,main,footer{width:min(1280px,92%);margin:auto}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:.26em}
+nav,.brand,header,footer,.row,.tabs,.controls,.caption,.intro,.series,.flags,figcaption,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.row,.intro,figcaption{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid var(--rule)}
+nav{gap:clamp(14px,3vw,40px)}
+nav a{font-size:.94rem;color:var(--paper)}
+nav a::before{content:attr(data-idx);font:12px Consolas,monospace;color:var(--gold);margin-right:.6em}
+.brand{font-size:1.05rem;letter-spacing:.13em;gap:.55em}
+.brand small{letter-spacing:.06em;font-size:.82rem;color:var(--shade)}
+.brand svg{width:35px;height:35px;color:var(--mint)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font-family:"Songti SC","STSong","SimSun",serif;font-weight:500;letter-spacing:.1em;line-height:1.18}
+h1{font-size:clamp(38px,4.9vw,66px)}
+h2{font-size:clamp(27px,3.6vw,43px)}
+h3{font-size:1rem;letter-spacing:.08em;font-weight:500}
+section{padding:42px 0;border-bottom:1px solid var(--rule)}
+.intro{align-items:end;gap:18px;margin-bottom:24px}
+.intro p{max-width:470px;color:var(--shade);text-wrap:pretty}
+.index{font:12px/1.55 Consolas,monospace;color:var(--gold);letter-spacing:.18em;margin-bottom:11px}
+code,.digits,output,table,figcaption,.tags{font-variant-numeric:tabular-nums}
+output{color:var(--mint)}
+.tabs,.flags{gap:5px}
+#frames>.row+.row{margin-top:10px}
+button,select{font:inherit;font-size:.92rem;cursor:pointer;color:var(--paper);background:#112a2b;border:1px solid #385154;border-radius:5px;white-space:nowrap;padding:6px 13px}
+button:hover,select:hover{border-color:var(--mint)}
+button:disabled{opacity:.37;cursor:default}
+button[aria-pressed="true"],#play{background:var(--mint);color:#112a2b;border-color:var(--mint)}
+input:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+input{accent-color:var(--mint);cursor:pointer}
+input[type="range"]{margin:0;min-width:48px;flex:1}
+input[type="checkbox"]{vertical-align:-1px;margin-right:6px}
+#movie{padding-top:32px}
+.viewer{max-width:min(100%,124vh);margin:auto}
+#screen{position:relative;width:100%;aspect-ratio:16/9;isolation:isolate;overflow:hidden;border-radius:7px;background:#091113;--divider:50%}
+video,.labels,#split{position:absolute;inset:0;width:100%;height:100%}
+#shade{clip-path:inset(0 0 0 var(--divider))}
+#cut{position:absolute;left:var(--divider);height:100%;width:1px;background:#fcfff9a6}
+#cut::after{content:"‹　›";position:absolute;top:50%;left:0;translate:-50% -50%;background:#0b191ccc;color:#fff;border:1px solid #ebf3e9c0;border-radius:99px;font:23px/1 Georgia,serif;padding:4px 8px;white-space:pre}
+#split{opacity:0;cursor:ew-resize;touch-action:pan-y}
+#screen:focus-within{outline:2px solid var(--gold)}
+.labels{display:flex;justify-content:space-between;align-items:start;padding:15px;pointer-events:none}
+.labels span{background:#0c191be5;border:1px solid #b3dac337;padding:3px 11px;border-radius:4px;font-size:.88rem}
+#screen[data-mode="plain"]{--divider:100%!important}
+#screen[data-mode="shade"]{--divider:0%!important}
+#screen[data-mode="plain"] .labels span:last-child,#screen[data-mode="shade"] .labels span:first-child,
+#screen:not([data-mode="wipe"]) :is(#cut,#split){visibility:hidden}
+.controls{padding:13px 0;gap:10px}
+#play{min-width:5em}
+#timestamp{min-width:5.4em;text-align:center}
+.caption{font-size:.88rem;color:var(--shade);align-items:baseline}
+.caption p{flex:1;min-width:260px}
+.note,figcaption,footer,.legend,summary{font-size:.9rem;color:var(--shade)}
+.note{margin-top:10px}
+.warn{color:var(--warn)}.gold{color:var(--gold)}.good{color:var(--mint)}
+#moments{margin:16px 0 10px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#moments button,.flags button{font-size:.89rem;color:var(--gold);padding:3px 9px;background:transparent;border-color:#b59b723f}
+#moments button:hover,.flags button:hover{border-color:var(--gold)}
+#moments button[aria-pressed=true]{background:#f4d9901b;border-color:var(--gold)}
+#samples{display:grid;grid-template-columns:repeat(var(--count,2),minmax(0,1fr));gap:14px}
+figure{min-width:0}
+#samples .pair{min-width:0;display:flex;flex-direction:column;gap:12px}
+#renderInfo{max-width:46em}
+figure a{display:block;overflow:hidden;border-radius:5px}
+#samples.inspect a{cursor:crosshair}
+#samples.inspect img{transform:scale(2);transform-origin:var(--aim-x,50%) var(--aim-y,50%)}
+#samples.inspect.zoom a{max-width:142.222vh;margin-inline:auto}
+#lensGuide{color:var(--gold);margin-top:6px;font-size:.89rem}
+figure img{display:block;width:100%;aspect-ratio:16/9;background:#12211f;object-fit:contain;border-radius:5px}
+figcaption{padding:8px 3px 0;gap:4px}
+figcaption b{font-weight:500;color:var(--paper)}figcaption span{white-space:nowrap}
+#samples.zoom{grid-template-columns:1fr}
+#samples.zoom img{max-height:80vh}
+#hint{border-left:2px solid var(--gold);padding:6px 12px;margin:4px 0 20px;color:#d9e1d6;background:#f1cb7c06}
+#curve{padding:17px 18px;background:var(--pine);border-radius:7px}
+#timeline{width:100%;height:104px;display:block;cursor:crosshair;margin-top:10px;touch-action:pan-y}
+.legend{gap:14px}
+.legend span::before{content:"";display:inline-block;width:10px;height:2px;margin-right:6px;vertical-align:middle;background:currentColor}
+.wrap{overflow-x:auto;margin-top:14px}
+table{border-spacing:0;border-collapse:collapse;width:100%;white-space:nowrap;font-size:.9rem}
+th,td{text-align:right;padding:11px;border-bottom:1px solid var(--rule);font-weight:400}
+th:first-child,td:first-child{text-align:left}
+th{background:#1d323b;color:var(--shade)}
+tr:hover td{background:#18343d}
+.recordTop{margin-top:34px}
+#count{color:var(--mint)}
+#overview{margin:14px 0;padding:12px 16px;background:var(--pine);border-radius:5px}
+#records td:last-child{text-align:left;min-width:180px;white-space:normal}
+#records th:last-child{text-align:left}
+footer{padding:25px 0 48px}
+@media(max-width:880px){
+  section,#movie{padding:28px 0}.intro{margin-bottom:18px}.intro p{max-width:100%}
+  nav{gap:12px}header{padding:12px 0}nav a::before{display:none}
+  #time,#shot{flex-basis:100%;order:5}button,select{font-size:13px;padding:5px 9px}
+  .controls,.series{gap:7px}#samples{grid-template-columns:1fr}#samples.zoom img{max-height:none}
+  #zoom{display:none}.labels{padding:6px}.labels span{font-size:12px;padding:2px 7px}
+  #curve{padding:12px}th,td{padding:9px}
+}
+@media(max-width:530px){
+  nav a{font-size:.86rem}.intro{gap:10px}.intro p{font-size:.92rem}
+  #movie .controls{justify-content:space-between}#time{order:3}#timestamp{order:4}
+  #back,#forward{font-size:12px}.caption p{flex-basis:100%}
+  #previous,#next{padding:4px 10px}#speed{order:2}#steps{order:4}
+  #moments{gap:6px}.legend{gap:8px}
+}
+#lockProof{border-block:1px solid var(--rule);padding:12px 0;margin:4px 0 15px;font-variant-numeric:tabular-nums}
+#stageDetails{margin:12px 0;padding:12px 16px;background:var(--pine);border-radius:6px}
+#stageDetails summary{cursor:pointer;color:var(--gold)}
+#stageDetails p{margin-top:.7rem;overflow-wrap:anywhere}
+#issue{max-width:100%;margin-top:.9rem}
+#window .active td{color:var(--mint);background:#2c4439}
+#window td{padding:7px 11px}
+#stageBar{display:flex;gap:1px;height:8px;margin-top:1rem;overflow:hidden;border-radius:4px}
+#stageList{display:flex;flex-wrap:wrap;gap:6px 19px;font-size:.88rem;margin-top:.7rem}
+#stageList span{border-bottom:2px solid;padding:2px}
+.beats{justify-content:center;gap:8px 20px;margin:10px auto 16px}
+.beats .tabs{justify-content:center;max-width:100%}
+.beats button{padding:4px 8px;font-size:.88rem}
+#onsets button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold)}
+.beats output{font-variant-numeric:tabular-nums;min-width:9.5em;text-align:center;font-size:.9rem;color:var(--shade)}
+#chroma{display:flex;gap:6px;margin-top:14px}
+#chroma i{width:1.4rem;height:5px;border-radius:1px}
+#reading{padding:0 0 18px}
+#reading summary{color:var(--mint);cursor:pointer}
+#reading .wrap{margin-top:6px}
+#reading .note{max-width:66em}
+.heat{display:inline-block;height:6px;vertical-align:middle;margin:0 12px 2px 0;width:72px;background:#263a36}
+.heat b{display:block;height:100%;background:linear-gradient(90deg,#bb634c,#ffd178)}
+.wind{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(5.8em,auto);align-items:center;gap:5px 14px;margin:6px 0 16px;padding:14px 18px;border-radius:6px;background:linear-gradient(115deg,#123539,#0c222b);font-size:.88rem}
+.wind .row,.wind p{grid-column:1/-1}
+.wind .row{margin-bottom:5px}
+.wind p,.wind output{color:var(--shade)}
+.wind button{border:none;position:relative;height:22px;background:#071d26;border-radius:3px;overflow:hidden;padding:0;cursor:crosshair}
+.wind button::before{content:"";position:absolute;inset:4px auto 4px var(--start);width:var(--width);border-radius:2px;background:linear-gradient(90deg,#ffdf8b 0 8%,#8de5c9 15%,#40787a 74%,#1d4046)}
+.wind button::after{content:"";position:absolute;inset:0 auto 0 var(--cursor);width:2px;background:var(--paper);box-shadow:0 0 6px #fff9}
+.wind button[data-live=true]{background:#123f44}
+.wind .note{margin:4px 0 0}
+.wind output{font-size:inherit;min-width:0;text-align:right}
+.wind button[data-live=true]+output{color:var(--gold)}
+.prior{background:#102c33;padding:16px 20px;margin:22px 0 0;border-left:2px solid var(--gold);display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap}
+.prior p{flex:1;min-width:min(100%,21em);font-size:.92rem;color:var(--shade)}
+.prior strong{color:var(--gold);margin-right:1em}
+#lockProof{background:#102b32;border:1px solid var(--rule);padding:12px 18px;border-radius:7px;font-size:.91rem}
+@media(max-width:600px){
+  .wind{padding:12px 10px;gap:5px 8px;font-size:.82rem}.wind .row{gap:5px}
+  #lockProof{display:grid;grid-template-columns:1fr;gap:4px}.prior{padding:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M3 9Q13 5 25 7T37 5M8 8V21M20 7V16M32 7V19"/>
+        <path d="M4 25Q6 15 8 15T12 25ZM16 20Q18 10 20 10T24 20ZM28 23Q30 13 32 13T36 23Z" fill="#153d40"/>
+      </g>
+      <path d="M6 28H10V36L6 34ZM18 23H22V31L18 29ZM30 26H34V34L30 32Z" fill="#ef9672"/>
+    </svg>
+    星尘谱 <small>MoteScore · 0.87</small>
+  </div>
+  <nav><a data-idx="01" href="#movie">双版实录</a><a data-idx="02" href="#frames">逐刻对照</a><a data-idx="03" href="#runs">播放记录</a><a data-idx="04" id="priorGallery" href="previous/index.html">寿命复测 ↗</a></nav>
+</header>
+<main>
+<section id="movie">
+  <div class="intro">
+    <div><div class="index">01　/　MINECRAFT JAVA 1.21.8</div><h1>墨境 · 风过长廊</h1><div id="chroma" title="青铜、玉青、朱红、鎏金与暖白"><i style="background:#245a53"></i><i style="background:#57c4ae"></i><i style="background:#dc6651"></i><i style="background:#f4c872"></i><i style="background:#fff6c3"></i></div></div>
+    <p>风从西向东吹过竹叶和红笺，三枚铜铃依次荡开青金声纹。暂停在第 183 刻，拖动分界线。西铃的余光还在，中铃刚刚触壁。影片无声。</p>
+  </div>
+  <div class="viewer">
+    <div id="screen" data-mode="wipe">
+      <video id="plain" muted playsinline preload="auto" aria-label="原版近景"></video>
+      <video id="shade" muted playsinline preload="auto" aria-label="光影近景"></video>
+      <div class="labels"><span>原版</span><span>Complementary Reimagined</span></div>
+      <div id="cut"></div><input id="split" type="range" min="0" max="100" value="50" aria-label="拖动原版与光影分界线">
+    </div>
+    <div class="controls">
+      <button id="play">播放</button>
+      <div class="tabs" id="modes" aria-label="影片版本"><button data-value="wipe">对照</button><button data-value="plain">原版</button><button data-value="shade">光影</button></div>
+      <input type="range" id="time" min="0" max="319" value="183" aria-label="影片刻">
+      <output id="timestamp">183 / 319</output>
+      <div class="tabs" id="steps"><button id="back" aria-label="上一刻">−1</button><button id="forward" aria-label="下一刻">+1</button></div>
+      <select id="speed" aria-label="播放速度"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select>
+    </div>
+    <div class="row beats">
+      <div class="tabs" role="group" id="impact" aria-label="跳到三枚铃各自的触壁时刻">
+        <button data-value="123">西铃 · 123</button>
+        <button data-value="183">中铃 · 183</button>
+        <button data-value="225">东铃 · 225</button>
+      </div>
+      <div class="tabs" role="group" id="onsets" aria-label="查看当前铃的三层响应">
+        <button data-value="0">声纹</button>
+        <button data-value="1">飞星 +1</button>
+        <button data-value="2">描金 +2</button>
+      </div>
+      <output id="phase" aria-live="off"></output>
+    </div>
+    <div class="wind" id="wind" role="group" aria-label="三枚铃各自的声纹发射区间">
+      <div class="row"><h3>同一阵风，三次起笔</h3><span id="overlap" class="gold"></span></div>
+      <span>西铃</span><button data-start="123" data-end="195" aria-label="西铃声纹，第 123 至 195 刻"></button><output></output>
+      <span>中铃</span><button data-start="183" data-end="255" aria-label="中铃声纹，第 183 至 255 刻"></button><output></output>
+      <span>东铃</span><button data-start="225" data-end="297" aria-label="东铃声纹，第 225 至 297 刻"></button><output></output>
+      <p class="note">风沿廊每刻走 0.06 格。色带从触壁延续到最后一次发射，亮端表示起笔，间隔中的余辉由客户端决定。点击轨道定位，按回车回到该铃触壁的一刻。</p>
+    </div>
+    <div class="caption" id="filmnote">
+      <p>每版在同一近景机位独立录制 10 轮，每轮取连续 32 帧，按每秒 20 帧拼合。随机粒子寿命和光影历史会影响画面。播放流畅度请看下方原版实时数据。</p>
+      <a id="vanillaFile" href="hall87.mp4">原版 MP4 ↗</a><a id="shaderFile" href="hall87-shader.mp4">光影 MP4 ↗</a>
+    </div>
+    <p id="mediaError" class="note warn" role="status" hidden>无法同步播放两路 H.264，请用上面的链接分别打开本地视频。</p>
+  </div>
+</section>
+<section id="frames">
+  <div class="intro">
+    <div><div class="index">02　/　OBSERVER</div><h2>长廊三铃，六个瞬间</h2></div>
+    <p>任选一个机位看原版定格，或在六个关键时刻上下对照原版与光影。每张图标出该刻的发射量和客户端在场量。点击画面查看原尺寸截图。</p>
+  </div>
+  <div class="row">
+    <div class="tabs" id="works"><button data-value="leap">长廊与一阵风</button><button data-value="practice">三个练习</button><button data-value="rush">风铃三版</button></div>
+    <div class="series">
+      <select id="round" aria-label="风铃对照轮次" hidden></select>
+      <div class="tabs" id="views"><button data-value="front">正面</button><button data-value="side">侧面</button><button data-value="detail">近景</button><button data-value="top">俯视</button></div>
+      <button id="focusPair" hidden aria-controls="samples" title="放大三版同一机位的声纹变化">定位声纹</button>
+      <button id="lens" aria-pressed="false" aria-controls="samples" aria-describedby="lensGuide">同步放大 2×</button>
+      <button id="zoom" aria-pressed="false">大图</button>
+    </div>
+  </div>
+  <div class="row">
+    <div id="stillMode" class="tabs" aria-label="定格渲染器">
+      <button data-value="plain">原版</button><button data-value="shaded">光影</button><button data-value="both">上下对照</button>
+    </div>
+    <span class="note" id="renderInfo" aria-live="polite"></span>
+  </div>
+  <div id="moments"></div>
+  <p id="lensGuide" hidden>移动指针，或在放大按钮上按方向键调整查看位置。按 Home 回到中心，Esc 退出放大。点击截图可打开原图。</p>
+  <div id="samples"></div>
+  <div class="controls">
+    <button id="previous">上一张</button><input type="range" min="0" value="0" id="shot" aria-label="逐刻截图序号"><button id="next">下一张</button><output id="which"></output>
+  </div>
+  <div id="lockProof" class="row" hidden aria-live="polite"></div>
+  <p id="waterDelta" class="note" hidden></p>
+  <p id="hint" class="note"></p>
+  <details id="reading">
+    <summary id="readCaption">显色读数</summary>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>作品与渲染器</th><th>暖色占比</th><th>高亮占比</th><th>明度</th><th>局部色差</th><th>样本像素</th></tr></thead>
+        <tbody id="tones"></tbody>
+      </table>
+    </div>
+    <p class="note">每个机位只量六个共同定格。在最近 40 刻的发射位置附近，取与周围底色有明显差异的像素。暖色要求红通道至少高于蓝通道 24 且不低于绿通道。高亮按 OKLab 明度 ≥ 0.85 计，明度和色差显示中位数。少于 32 像素时留空。像素包含余辉，光影和随机寿命都会影响占比。</p>
+    <p class="note" id="waterReading" hidden></p>
+  </details>
+  <div id="curve">
+    <div class="row"><h3>逐刻在场粒子</h3><div class="legend" id="legend"></div></div>
+    <svg id="timeline" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-label="客户端逐刻在场量曲线，点击定位最近的定格画面"></svg>
+    <div class="row caption"><span>起笔</span><span id="graphLabel"></span><span>尾段结束</span></div>
+  </div>
+</section>
+<section id="runs">
+  <div class="intro">
+    <div><div class="index">03　/　PERFORMANCE</div><h2>在场预算与播放记录</h2></div>
+    <p>每列取所有机位的最高值。原版实时包含首测和复测。光影只做逐刻采集。金色表示超过寿命预测上界，橙红色的 ↑ 表示超过在场预算。随机寿命会影响在场量，发射命令数保持不变。</p>
+  </div>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>作品</th><th>命令峰值</th><th>总命令</th><th>数据包 / KiB</th><th>预计在场</th><th>90% 预测区间</th><th>在场预算</th><th>原版逐刻</th><th>光影逐刻</th><th>原版实时</th></tr></thead>
+      <tbody id="cost"></tbody>
+    </table>
+  </div>
+  <aside class="prior">
+    <p><strong>0.86.1 · 寿命复测</strong>「同源异形」的一次近景快照记录到 55 颗，超过 54 颗的在场预算。只把第一次触水的碎玉粒径缩小 4%，会发生什么？</p>
+    <a id="priorPair" href="previous/index.html#pair">原稿与候选 ↗</a>
+    <a id="priorEvents" href="previous/index.html#events">历史告警 ↗</a>
+  </aside>
+  <div class="row recordTop">
+    <h3 id="count"></h3>
+    <div class="series">
+      <select aria-label="筛选作品" id="filter"><option value="">全部作品</option></select>
+      <select aria-label="筛选机位" id="camera"><option value="">全部机位</option></select>
+      <label><input id="alerts" type="checkbox" checked>仅超限</label>
+    </div>
+  </div>
+  <p id="overview" class="note"></p>
+  <p class="note">原版按机位保留实时首测。若某个机位发生在场超限、长帧或收包超时，同组作品会在该机位交替复测两轮。仍有告警时再复测两轮。光影只作画面对照。</p>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>作品</th><th>机位</th><th>轮次</th><th>收包最长 / ms</th><th>客户端最长帧 / ms</th><th>服务端最长刻 / ms</th><th>在场峰值 / 预算</th><th>告警点</th></tr></thead>
+      <tbody id="records"></tbody>
+    </table>
+  </div>
+  <details id="stageDetails">
+    <summary id="stageSummary">服务端分段和异常时间窗</summary>
+    <p class="note" id="coverage"></p>
+    <p class="note">选择实时告警，复核其前后四刻。颜色条显示标记所在刻的服务端耗时。客户端长帧以当时最后收到的标记定位，服务端与客户端时钟独立。同窗现象只能提供排查方向。</p>
+    <select id="issue" aria-label="异常时间窗"></select>
+    <p id="situation" aria-live="polite"></p>
+    <div id="stageBar" aria-hidden="true"></div>
+    <div id="stageList"></div>
+    <div class="wrap" id="eventTable">
+      <table>
+        <thead><tr><th>刻</th><th>命令</th><th>在场</th><th>收包间隔</th><th>整刻</th><th>主线程 CPU</th><th>函数</th><th>粒子</th><th>世界更新</th><th>区块发送</th></tr></thead>
+        <tbody id="window"></tbody>
+      </table>
+    </div>
+    <p class="note">各项单位均为毫秒，缺测显示「—」。客户端 GC 显示与所选时间窗相交的最长暂停，两端计数确认无回收时显示 0。宿主心跳取连续覆盖该窗口的最长间隔。粒子计时已计入上层阶段，不能重复相加。</p>
+  </details>
+  <p class="note">记录在场粒子超出预算、收包间隔超过 100 毫秒、客户端帧长超过 50 毫秒的事件。点击告警点可查看对应机位最接近的逐刻定格。实时测量和定格分开采集，定格无法还原当次停顿。<a href="report.json">查看完整记录 ↗</a></p>
+</section>
+</main>
+<footer><span>星尘谱 · 0.87　/　墨境系列</span><a href="#movie">返回顶部 ↑</a></footer>
+<script type="application/json" id="payload">__LEAP_REPORT__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// Development recordings are separate studies. Portable editions nest
+// the verified retest inside this gallery, under previous/.
+if(new URL('.',location.href).pathname.endsWith('/studies/hall87/gallery/')){
+  $('priorGallery').href='../../risk861/gallery/index.html';
+  $('priorPair').href=$('priorGallery').href+'#pair';
+  $('priorEvents').href=$('priorGallery').href+'#events';
+}
+const {groups,schedules,runs,films,shaderStills,baseline,alertContext,livePeaks,anomaly,stillColor,waterResponse,overruns} = JSON.parse($('payload').textContent);
+const measured=new Map(runs.map((run,i)=>[run,livePeaks[i]]));
+const exceeded=run=>measured.get(run).peak>measured.get(run).limit;
+const names = {front:'正面',side:'侧面',detail:'近景',top:'俯视'};
+const fmt = n => n.toLocaleString('zh-CN');
+function node(tag,text,cls){
+  const n = document.createElement(tag);
+  if(text!=null) n.textContent=text;
+  if(cls) n.className=cls;
+  return n;
+}
+function row(id,cells){
+  const tr=node('tr');
+  for(const cell of cells){
+    const td=node('td');
+    td.append(cell instanceof Node ? cell : String(cell));
+    tr.append(td);
+  }
+  $(id).append(tr);
+}
+function press(id,value){
+  for(const button of $(id).querySelectorAll('button')){
+    button.setAttribute('aria-pressed',String(button.dataset.value===value));
+  }
+}
+function tabs(id,value,change){
+  press(id,value);
+  for(const button of $(id).querySelectorAll('button')){
+    button.onclick=()=>{press(id,button.dataset.value);change(button.dataset.value)};
+  }
+}
+
+// The recorded tick drives both decoders.
+const videos=[$('plain'),$('shade')], [main,shader]=videos;
+const last=films.vanilla.frames-1, fps=films.vanilla.fps;
+const steps=Array.from($('impact').children,button=>Number(button.dataset.value));
+const contactAt=t=>steps.findLastIndex(k=>t>=k);
+const lanes=Array.from($('wind').querySelectorAll('button'),button=>{
+  const start=+button.dataset.start,end=+button.dataset.end;
+  button.style.setProperty('--start',100*start/last+'%');
+  button.style.setProperty('--width',100*(end-start)/last+'%');
+  button.onclick=e=>{
+    const r=button.getBoundingClientRect();
+    seek(e.detail?Math.round((e.clientX-r.left)*last/r.width):start);
+  };
+  return {button,start,end};
+});
+let frame=183, raf=0, started=false, playing=false, session=0;
+function clock(t){
+  frame=Math.min(last,Math.max(0,t));
+  const n=contactAt(frame);
+  const phase=n<0?'未叩铃':['西铃','中铃','东铃'][n];
+  $('phase').textContent=n<0?'距西铃 '+(steps[0]-frame)+' 刻':phase+' 后 '+(frame-steps[n])+' 刻';
+  $('wind').style.setProperty('--cursor','min(calc(100% - 2px), '+(100*frame/last)+'%)');
+  let active=0;
+  for(const {button,start,end} of lanes){
+    const live=frame>=start&&frame<=end;
+    active+=Number(live);
+    button.dataset.live=live;
+    button.nextElementSibling.textContent=live?'触壁 +'+(frame-start)+' 刻':frame<start?'还有 '+(start-frame)+' 刻':'已收笔';
+  }
+  $('overlap').textContent=['尚未触壁','单铃起伏','两圈交叠'][active]||'';
+  if(frame>lanes.at(-1).end)$('overlap').textContent='余辉';
+  press('impact',String(steps[n]));
+  press('onsets',String(frame-steps[n]));
+  for(const button of $('onsets').children)button.disabled=n<0;
+  $('time').value=frame;
+  $('timestamp').textContent=frame+' / '+last;
+  $('back').disabled=frame===0; $('forward').disabled=frame===last;
+}
+function pause(){
+  ++session;
+  playing=false;
+  cancelAnimationFrame(raf);
+  videos.forEach(v=>v.pause());
+  $('play').textContent='播放';
+}
+function seek(t){
+  pause(); started=true;
+  clock(t);
+  for(const v of videos) if(v.readyState>=1) v.currentTime=(frame+.25)/fps;
+}
+function follow(){
+  if(!playing)return;
+  if(main.ended||shader.ended){seek(last);return}
+  if(!shader.seeking && Math.abs(main.currentTime-shader.currentTime)>.9/fps) shader.currentTime=main.currentTime;
+  clock(Math.floor(main.currentTime*fps));
+  raf=requestAnimationFrame(follow);
+}
+for(const [v,kind] of [[main,'vanilla'],[shader,'shader']]){
+  v.onloadedmetadata=()=>{if(!playing)v.currentTime=(frame+.25)/fps};
+  v.onended=()=>seek(last);
+  v.onerror=()=>{pause();$('mediaError').hidden=false};
+  v.src=$(kind+'File').href=films[kind].file;
+}
+$('time').max=last;
+clock(frame);
+$('play').onclick=async()=>{
+  if(playing){seek(frame);return}
+  if(frame===last||!started)seek(0);
+  const ticket=++session;
+  playing=true; $('play').textContent='暂停';
+  try{
+    await Promise.all(videos.map(v=>v.play()));
+    if(playing&&session===ticket)follow();
+  }catch(err){
+    if(session===ticket){pause();$('mediaError').hidden=false}
+  }
+};
+tabs('impact','183',tick=>seek(+tick));
+tabs('onsets','0',offset=>seek(steps[contactAt(frame)]+Number(offset)));
+$('time').oninput=e=>seek(+e.target.value);
+$('back').onclick=()=>seek(frame-1);
+$('forward').onclick=()=>seek(frame+1);
+$('speed').onchange=e=>videos.forEach(v=>v.playbackRate=+e.target.value);
+$('split').oninput=e=>$('screen').style.setProperty('--divider',e.target.value+'%');
+tabs('modes','wipe',mode=>{$('screen').dataset.mode=mode});
+
+// Each shot index refers to the actual capture list of its own group.
+const reeds=['rush','echo','reprise'].filter(n=>groups.some(g=>g.name===n));
+const labels={rush:'风铃',leap:'长廊',practice:'练习'};
+const milestones={
+  leap:[[72,'起风'],[123,'西铃'],[132,'余韵'],[183,'中铃'],[225,'东铃'],[243,'交叠']],
+  practice:[[90,'初触'],[135,'再触'],[138,'渐亮'],[144,'传递'],[171,'三触'],[186,'渐隐']],
+  rush:[[123,'初叩'],[132,'余音'],[183,'再叩'],[192,'重叠'],[225,'三叩'],[234,'共鸣']]
+};
+const hints={
+  leap:'「风过长廊」每次触壁先画声纹，再用相邻两刻点出飞星和描金。「一阵风」只留中铃，第 183 刻触壁，184 刻声纹和飞星一起亮起，186 刻才开始描金。',
+  practice:'「呼吸微光」让水滴和水纹按 45 刻的周期一起明暗起伏。「一触渐隐」在每次触水时重新计时。「层层传递」让同一阵变化从水纹传到珠沫，两个采样点相隔 6 刻。',
+  rush:'A 沿用「风铃」的原始指令。B「余音」让每次触壁重新启动明暗和形状变化。C「共鸣」再叠加一条全片共享曲线。请对比第 192 和 234 刻两圈声纹交叠时的转角与色彩。',
+};
+const colors=['#92d5c0','#ffcc79','#ff8368'];
+let work='leap', view='detail', tick=183, requestedShot=183, stillMode='plain';
+for(const [i,n] of reeds.entries()){
+  const g=groups.find(v=>v.name===n);
+  const order=g.ids.map(j=>j.id.slice(-1).toUpperCase()).join('');
+  $('round').add(new Option('第 '+(i+1)+' 轮 · '+order,n));
+}
+function current(){
+  const g=groups.find(g=>g.name===(work==='rush'?$('round').value:work));
+  return stillMode==='plain'?g:{...g,shots:shaderStills.shots[g.name]};
+}
+function nearest(shots,t){
+  return shots.reduce((best,x,i)=>Math.abs(x-t)<Math.abs(shots[best]-t)?i:best,0);
+}
+function graph(items,shots){
+  const svg=$('timeline'), both=stillMode==='both';
+  const plain=items.map(j=>j.views[view].alive);
+  const shade=items.map(j=>shaderStills.samples[j.id][view].alive);
+  const lines=stillMode==='shaded'?shade:plain;
+  const peak=Math.max(1,...lines.flat(),...(both?shade.flat():[])), end=lines[0].length-1;
+  svg.replaceChildren(); $('legend').replaceChildren();
+  const x=t=>t*1000/end, y=n=>104-98*n/peak;
+  function line(path,color,width){
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d',path); p.setAttribute('fill','none'); p.setAttribute('stroke',color);
+    p.setAttribute('stroke-width',width);p.setAttribute('vector-effect','non-scaling-stroke');
+    svg.append(p);
+    return p;
+  }
+  [6,55,104].forEach(a=>line('M0 '+a+' H1000','#25413b',1));
+  lines.forEach((series,i)=>{
+    const path=counts=>counts.map((v,t)=>(t?'L':'M')+x(t)+' '+y(v)).join(' ');
+    line(path(series),colors[i],both?1.15:1.6);
+    if(both)line(path(shade[i]),colors[i],2.1).setAttribute('stroke-dasharray','5 5');
+    const key=node('span',items[i].title+' · '+fmt(series[tick])+(both?' / '+fmt(shade[i][tick]):''));
+    key.style.color=colors[i];$('legend').append(key);
+  });
+  for(const shot of shots)line('M'+x(shot)+' 105 v5','#709480',1);
+  line('M'+x(tick)+' 0 V110','#f6f2dc',1);
+  const high=both?'原版 '+fmt(Math.max(...plain.flat()))+' / 光影 '+fmt(Math.max(...shade.flat())):
+    (stillMode==='shaded'?'光影 ':'原版 ')+fmt(peak);
+  $('graphLabel').textContent='最高在场量　'+high+'　·　点击曲线定位定格';
+}
+// Keep the selected exposure when switching to a renderer with fewer shots.
+function selectShot(t){
+  const shots=current().shots;
+  requestedShot=shots[nearest(shots,t)];
+  draw();
+}
+function draw(){
+  const g=current(), n=nearest(g.shots,requestedShot);
+  tick=g.shots[n];
+  const items=g.ids.slice();
+  if(work==='rush')items.sort((a,b)=>a.id.localeCompare(b.id));
+  $('round').hidden=work!=='rush'||reeds.length<2;
+  $('shot').max=g.shots.length-1; $('shot').value=n;
+  $('previous').disabled=!n; $('next').disabled=n===g.shots.length-1;
+  $('which').textContent='第 '+tick+' 刻　'+(n+1)+' / '+g.shots.length;
+  $('moments').replaceChildren();
+  for(const [target,title] of milestones[work]){
+    const at=g.shots[nearest(g.shots,target)], btn=node('button',title+' · '+at);
+    btn.setAttribute('aria-pressed',String(at===tick));
+    btn.onclick=()=>selectShot(at);
+    $('moments').append(btn);
+  }
+  $('lockProof').hidden=work!=='rush';
+  if(work==='rush'){
+    const s=baseline.timeline[tick];
+    $('lockProof').replaceChildren(
+      node('strong','第 '+tick+' 刻 · 指令核对'),
+      node('span','A → B 余音　'+s.motion.added+' 条 · 全片 '+fmt(baseline.motion),'gold'),
+      node('span','B → C 共鸣　'+s.tempo.added+' 条 · 全片 '+fmt(baseline.tempo),'good'),
+      node('span','A → C 合计　'+s.added+' 条 · 全片 '+fmt(baseline.changed))
+    );
+    $('waterDelta').textContent='三版在这一刻都发射 '+fmt(s.total)+' 条指令，全片各 '+fmt(baseline.compared)+
+      ' 条。差异数量按每刻替换的指令计，相同指令按出现次数抵扣。两次改动可能落在同一条指令上，不能直接相加。';
+  }
+  $('waterDelta').hidden=work!=='rush';
+  const samples=$('samples');
+  samples.style.setProperty('--count',items.length); samples.replaceChildren();
+  const shared=shaderStills.shots[g.name].includes(tick);
+  $('renderInfo').textContent=stillMode==='plain'?
+    (shared?'原版全部定格 · 切换光影时定位到最近的共同刻。':'第 '+tick+' 刻只有原版定格，切换光影将显示最近的共同刻。'):
+    (stillMode==='both'?'上图和实线为原版，下图和虚线为光影。图例按原版 / 光影显示。':'光影六刻，曲线显示光影。')+'同包同机位分次录制，随机寿命会改变在场量。';
+  if(tick!==requestedShot)$('renderInfo').prepend(
+    node('strong','第 '+requestedShot+' 刻只有原版定格，现显示第 '+tick+' 刻。切回原版可返回。','gold'));
+  for(const item of items){
+    const host=stillMode==='both'?node('div',null,'pair'):samples;
+    for(const mode of stillMode==='both'?['plain','shaded']:[stillMode]){
+      const shaded=mode==='shaded', label=shaded?'光影':'原版';
+      const fig=node('figure'), a=node('a'), img=node('img');
+      const file=[shaded?'shaded':g.folder,item.id,view,String(tick).padStart(4,'0')+'.png'].join('/');
+      img.src=file; img.alt=item.title+' · '+label+' · '+names[view]+' · 第 '+tick+' 刻';
+      a.href=file; a.target='_blank'; a.rel='noopener'; a.append(img);
+      const cap=node('figcaption'), at=(shaded?shaderStills.samples[item.id]:item.views)[view];
+      cap.append(node('b',item.title+(stillMode==='both'?' · '+label:'')),node('span',fmt(item.packets[tick])+' 条命令 · '+fmt(at.alive[tick])+' 粒在场'));
+      fig.append(a,cap);host.append(fig);
+    }
+    if(host!==samples)samples.append(host);
+  }
+  $('hint').textContent=tick===1&&items.every(it=>!it.packets[0]&&!it.packets[1])?'空场参考。':
+    hints[work];
+  readColor(items);
+  graph(items,g.shots);
+}
+function readColor(items){
+  const pick = item=>stillColor.samples[item.id][view][tick];
+  $('reading').hidden=!pick(items[0]);
+  $('tones').replaceChildren();
+  const area=work==='rush'&&waterResponse?.[view]?.[tick], branch=$('waterReading');
+  branch.hidden=!area;
+  $('focusPair').hidden=!area?.focus;
+  $('focusPair').onclick=()=>{
+    if(!area?.focus)return;
+    inspect(true);
+    inspectAt(...area.focus);
+    $('reading').open=true;
+    $('samples').scrollIntoView({block:'center'});
+  };
+  if(area){
+    const print=mode=>items.map(it=>area[mode][it.id].contrast.toFixed(5)).join(' / ');
+    branch.textContent='声纹特写 · 三版的共同测量区域共 '+fmt(area.pixels)+' 像素。'+
+      (area.pixels<32?'不足 32 像素，暂不比较。':
+       '按 A 原作、B 余音、C 共鸣排列，原版平均色差 '+print('vanilla')+'，光影 '+print('shader')+
+       '。取最近 40 刻发生改动的三组响应投影的并集，剔除其他发射点重叠的区域，保留暗处。随机寿命会影响单帧结果。');
+  }
+  if($('reading').hidden)return;
+  $('readCaption').textContent=names[view]+' · 第 '+tick+' 刻的实机显色读数';
+  for(const item of items)for(const [k,title] of [['vanilla','原版'],['shader','光影']]){
+    const v=pick(item)[k], percent=n=>(100*n/v.pixels).toFixed(1)+'%';
+    const filled=v.pixels>=stillColor.minimum;
+    const warm=node('span',filled?percent(v.warm):'—');
+    if(filled){
+      const track=node('span',null,'heat'), fill=node('b');
+      track.setAttribute('aria-hidden','true');fill.style.width=percent(v.warm);
+      track.append(fill);warm.prepend(track);
+    }
+    row('tones',[item.title+' · '+title,warm,filled?percent(v.bright):'—',
+        filled?v.lightness.toFixed(3):'—',filled?v.contrast.toFixed(3):'—',fmt(v.pixels)]);
+  }
+}
+// A single normalized inspection point keeps every camera-matched still aligned.
+const board=$('samples'), lens=$('lens');
+let lensPoint=[.5,.5];
+function inspectAt(x=.5,y=.5){
+  lensPoint=[x,y].map(v=>Math.max(0,Math.min(1,v)));
+  board.style.setProperty('--aim-x',(lensPoint[0]*100)+'%');
+  board.style.setProperty('--aim-y',(lensPoint[1]*100)+'%');
+}
+function inspect(enabled){
+  board.classList.toggle('inspect',enabled);
+  lens.setAttribute('aria-pressed',String(enabled));
+  $('lensGuide').hidden=!enabled;
+  inspectAt();
+}
+lens.onclick=()=>inspect(!board.classList.contains('inspect'));
+board.onpointermove=e=>{
+  const link=e.target.closest('a');
+  if(!link||!board.classList.contains('inspect')||e.pointerType==='touch')return;
+  const rect=link.getBoundingClientRect();
+  inspectAt((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height);
+};
+lens.onkeydown=e=>{
+  if(!board.classList.contains('inspect'))return;
+  const steps={ArrowLeft:[-.05,0],ArrowRight:[.05,0],ArrowUp:[0,-.05],ArrowDown:[0,.05]};
+  if(e.key==='Home')inspectAt();
+  else if(steps[e.key])inspectAt(lensPoint[0]+steps[e.key][0],lensPoint[1]+steps[e.key][1]);
+  else return;
+  e.preventDefault();
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && board.classList.contains('inspect'))inspect(false);
+});
+tabs('works',work,k=>{work=k;inspectAt();selectShot({leap:183,practice:135,rush:183}[k])});
+tabs('views',view,k=>{view=k;inspectAt();draw()});
+tabs('stillMode',stillMode,k=>{stillMode=k;draw()});
+$('round').onchange=draw;
+$('shot').oninput=e=>selectShot(current().shots[+e.target.value]);
+$('previous').onclick=()=>selectShot(current().shots[+$('shot').value-1]);
+$('next').onclick=()=>selectShot(current().shots[+$('shot').value+1]);
+$('zoom').onclick=()=>$('zoom').setAttribute('aria-pressed',String($('samples').classList.toggle('zoom')));
+$('timeline').onclick=e=>{
+  const r=$('timeline').getBoundingClientRect();
+  selectShot(Math.round((e.clientX-r.left)/r.width*(current().ids[0].views[view].alive.length-1)));
+};
+
+// Keep nominal load, exact captures and live frames separate.
+const catalog=new Map();
+for(const g of groups)for(const item of g.ids){
+  const live=Math.max(...livePeaks.filter(p=>p.id===item.id).map(p=>p.peak));
+  const previous=catalog.get(item.id);
+  catalog.set(item.id,{item,live:Math.max(live,previous?.live??0)});
+}
+for(const [id,{item,live}] of catalog){
+  const {after,lifetime,limit}=schedules[id];
+  const exact=Math.max(...Object.values(item.views).map(v=>v.exact));
+  const shaded=Math.max(...Object.values(shaderStills.samples[id]).map(v=>Math.max(...v.alive)));
+  const peak=value=>node('span',fmt(value)+(value>limit?' ↑':''),value>limit?'warn':value>lifetime.upper?'gold':'good');
+  row('cost',[item.title,after.peak,fmt(after.total),(item.bytes/1024).toFixed(1),
+    fmt(after.alive),lifetime.lower+' – '+lifetime.upper,fmt(limit),peak(exact),peak(shaded),peak(live)]);
+  $('filter').add(new Option(item.title,id));
+}
+for(const [key,name] of Object.entries(names))$('camera').add(new Option(name,key));
+const stages={profile:'首采',recheck:'复测',quiet:'追加复测'};
+function openShot(run,t,evidence){
+  stillMode='plain';press('stillMode',stillMode);
+  if(reeds.includes(run.group)){
+    work='rush'; $('round').value=run.group;
+  }else work=run.group;
+  view=run.view; press('works',work); press('views',view);selectShot(t);
+  const state=evidence?.alive===undefined?'':('（'+evidence.phase+'，第 '+evidence.sample_tick+' 刻采样最多在场 '+evidence.alive+' 颗）');
+  $('hint').textContent=catalog.get(run.id).item.title+' · 实时告警在第 '+t+' 刻'+state+
+    '。画面取自另一次逐刻采集的第 '+tick+' 刻，供对照机位与造型。';
+  $('frames').scrollIntoView();
+}
+const overrunIndex=new Map(overruns.map(p=>[p.raw,p]));
+const traces=new Map(anomaly.runs.map(r=>[r.raw,r]));
+const stageNames={setup:'准备',functions:'函数',worlds:'世界更新',connections:'连接',players:'玩家',gui:'界面',chunks:'区块发送',finish:'收尾'};
+const paints=['#a0c3c6','#f7c37b','#e8896e','#ceb1ff','#f4d990','#dac1ac','#e7a5bf','#b2b2f6'];
+const ms=n=>Number.isFinite(n)?n.toFixed(2):'—';
+function inspectWindow(selected){
+  const tracesHere=selected.map(r=>[r,traces.get(measured.get(r).raw)]);
+  const events=tracesHere.flatMap(([r,a])=>a.incidents.map(e=>[r,e]));
+  const ticks=tracesHere.reduce((n,[,a])=>n+a.stageTicks,0);
+  $('stageSummary').textContent='服务端八段计时 · '+fmt(ticks)+' 刻　/　异常时间窗 · '+events.length+' 次';
+  const logged=tracesHere.filter(([,a])=>a.clientClock?.logRead).length;
+  const coveredEvents=k=>events.filter(([,e])=>Number.isFinite(e[k])).length;
+  const counters=tracesHere.reduce((n,[,a])=>n+(a.clientClock?.counterSamples??a.counterEvidence?.counterSamples??0),0);
+  $('coverage').textContent='逐刻 GC 计数 '+fmt(counters)+' / '+fmt(ticks)+' 刻，独立客户端 GC 日志 '+logged+' / '+tracesHere.length+' 轮。'+
+    (logged<tracesHere.length?'缺少独立日志的轮次无法还原精确暂停时刻。':'')+
+    (events.length?'告警窗口内的 GC 可判定 '+coveredEvents('clientGcMs')+' / '+events.length+' 次，宿主心跳连续覆盖 '+coveredEvents('hostGapMs')+' / '+events.length+' 次。':'');
+  $('issue').replaceChildren();
+  for(const [r,e] of events){
+    const label=catalog.get(r.id).item.title+' · '+names[r.view]+' · '+stages[r.series]+' '+r.trial;
+    $('issue').add(new Option(label+' · '+(e.kind==='receive'?'收包':'长帧')+' t'+e.t+' · '+ms(e.ms)+' ms'));
+  }
+  for(const id of ['eventTable','stageBar','stageList','issue'])$(id).hidden=!events.length;
+  if(!events.length){$('situation').textContent='当前筛选范围内没有时长超限。';return}
+  $('issue').onchange=()=>{
+    const [r,e]=events[$('issue').selectedIndex];
+    const a=e.ticks.find(x=>x.t===e.t);
+    const timed=a?.stages;
+    const ref=traces.get(measured.get(r).raw)?.stageReference?.[a?.phase];
+    $('situation').textContent=e.phase+' · '+e.tags.join(' / ')+'。服务端 GC '+ms(e.serverGcMs)+
+      ' ms，客户端 GC 暂停 '+ms(e.clientGcMs)+' ms，宿主心跳 '+ms(e.hostGapMs)+' ms。'+
+      (a?'':'首个服务端标记之前，缺少同刻数据。');
+    if(e.clockCoverage){
+      const c=e.clockCoverage;
+      const bracket=Number.isFinite(c.bracketGcCount)?'两端回收计数差 '+c.bracketGcCount+' 次，计时差 '+ms(c.bracketGcMs)+' ms':'未取得完整的两端回收计数';
+      $('situation').append(' 客户端'+bracket+'。窗口内检出 '+c.hostIntervals+' 段心跳。');
+    }
+    if(ref)$('situation').append(' 同轮'+a.phase+'排除全部告警窗口后剩 '+fmt(ref.count)+' 刻。'+
+      (ref.p95?'色条列出该刻耗时和同期 P95，悬停看 CPU 与中位数。':'参照不足，未比较 P95。'));
+    for(const link of e.related??[]){
+      const kind=link.kind==='frame'?'长帧':'收包';
+      const swap=Number.isFinite(link.swapMinMs)?'，排队与窗口交换重叠约 '+ms(link.swapMinMs)+'–'+ms(link.swapMaxMs)+' ms':'';
+      const next=node('button','查看同窗 t'+link.t+' '+kind+' · 重叠 '+ms(link.overlapMs)+' ms'+swap);
+      next.type='button';
+      next.onclick=()=>{
+        const linked=traces.get(measured.get(r).raw).incidents[link.index-1];
+        const index=events.findIndex(([,v])=>v===linked);
+        if(index<0)return;
+        $('issue').selectedIndex=index;
+        $('issue').onchange();
+      };
+      $('situation').append(' ',next);
+    }
+    $('stageBar').replaceChildren();$('stageList').replaceChildren();
+    if(timed)Object.entries(stageNames).forEach(([k,label],i)=>{
+      const v=timed[k],bar=node('i'),text=node('span',label+' '+ms(v.ms)+(ref?.p95?' / '+ms(ref.p95[k]):''));
+      bar.style.flex=String(v.ms);text.style.borderColor=bar.style.background=paints[i];
+      text.title='该阶段 CPU '+ms(v.cpuMs)+' ms，同期中位数 '+ms(ref?.median?.[k])+' ms';
+      $('stageBar').append(bar);$('stageList').append(text);
+    });
+    $('window').replaceChildren();
+    for(const f of e.ticks){
+      row('window',[String(f.t),f.packets,f.alive??'—',ms(f.intervals.elapsedMs),ms(f.tickCostMs),
+          ms(f.cpuMs),ms(f.stages.functions.ms),ms(f.particleMs),ms(f.stages.worlds.ms),ms(f.stages.chunks.ms)]);
+      if(f.t===e.t)$('window').lastElementChild.className='active';
+    }
+  };
+  $('issue').onchange();
+}
+function records(){
+  const selected=runs.filter(x=>(!$('filter').value||x.id===$('filter').value)&&(!$('camera').value||x.view===$('camera').value));
+  inspectWindow(selected);
+  const issues=selected.filter(x=>x.stalls.length||x.longFrames.length||exceeded(x));
+  const sum=k=>selected.reduce((n,x)=>n+x[k].length,0);
+  const longest=k=>selected.length?Math.max(...selected.map(x=>x[k])).toFixed(2)+' ms':'—';
+  $('count').textContent=selected.length+' 轮实时播放 · '+issues.length+' 轮超限';
+  $('overview').textContent='收包告警 '+sum('stalls')+' 次，最长间隔 '+longest('gap')+'。长帧 '+sum('longFrames')+' 次，最长帧 '+longest('frame')+'。在场超限 '+selected.filter(exceeded).length+' 轮。';
+  $('records').replaceChildren();
+  for(const r of ($('alerts').checked?issues:selected)){
+    const flags=node('div',null,'flags');
+    for(const [kind,list] of [['收包',r.stalls],['长帧',r.longFrames]]){
+      for(const e of list){
+        const b=node('button',kind+' · '+e.t+' ↗');
+        b.title=(e.stage||kind)+'　查看最近定格';
+        flags.append(b);
+        const evidence=alertContext.find(a=>a.t===e.t && a.kind===(kind==='收包'?'receive':'frame') &&
+          ['group','series','id','view','trial'].every(k=>a[k]===r[k]));
+        b.onclick=()=>openShot(r,e.t,evidence);
+        if(evidence){
+          const tag=node('span',evidence.phase,'note');
+          if(evidence.alive!==undefined){
+            tag.textContent+=(evidence.sample_tick===evidence.t?' · 在场 ':' · 第 '+evidence.sample_tick+' 刻在场 ')+evidence.alive;
+            const prior=evidence.previous_tick===null?'':(evidence.previous_tick===-1?'首刻前':'第 '+evidence.previous_tick+' 刻')+'最多在场 '+evidence.previous_alive+' 颗。';
+            tag.title='本次实时记录，第 '+evidence.t+' 刻收到 '+evidence.packets+' 包。'+prior+
+              '第 '+evidence.sample_tick+' 刻采样 '+evidence.samples+' 次，最多在场 '+evidence.alive+' 颗，最多排队 '+evidence.pending+' 颗。'+
+              (evidence.first===null?'全程没有发射。':'首末发射刻 '+evidence.first+'–'+evidence.last+'。');
+          }
+          flags.append(tag);
+        }
+      }
+    }
+    const over=overrunIndex.get(measured.get(r).raw);
+    if(over){
+      const link=node('button','在场 · '+over.t+' ↗');
+      link.title='第 '+over.t+' 刻实测 '+over.peak+' 颗，预算 '+over.limit+' 颗。超限刻 '+over.ticks.join('、');
+      link.onclick=()=>openShot(r,over.t,{phase:'在场超限',sample_tick:over.t,alive:over.peak});
+      flags.append(link);
+    }
+    row('records',[catalog.get(r.id).item.title,names[r.view],
+      labels[r.group]+' / '+(stages[r.series]||r.series)+' '+r.trial,
+      node('span',r.gap.toFixed(2),r.gap>100?'warn':''),
+      node('span',r.frame.toFixed(2),r.frame>50?'warn':''),
+      r.tick.toFixed(2),node('span',measured.get(r).peak+' / '+measured.get(r).limit,exceeded(r)?'warn':''),
+      flags.childElementCount?flags:(exceeded(r)?'在场超限':'—')]);
+  }
+  if(!$('records').childElementCount)row('records',[selected.length?'未见超限':'无对应记录','—','—','—','—','—','—','—']);
+}
+$('filter').onchange=$('camera').onchange=$('alerts').onchange=records;
+draw(); records();
+</script>
+</body>
+</html>

@@ -204,6 +204,19 @@ impl Plan {
         {
             self.rebalance(rules, &mut pulses);
         }
+        let links: Vec<_> = rules
+            .iter()
+            .enumerate()
+            .map(|(i, r)| {
+                modulation::links(
+                    &self.modulators,
+                    Some(&r.target),
+                    groups[i].map(|g| self.clips[g].id.as_str()),
+                    None,
+                )
+            })
+            .collect();
+        let mut fuel = 8_000_000usize;
         for p in pulses.into_iter().filter(|p| p.take > 0) {
             let x = &mut self.instances[p.index];
             let r = &rules[p.rule];
@@ -243,15 +256,26 @@ impl Plan {
                 contact.velocity,
                 r.velocity * p.tick.saturating_sub(x.start) as f64,
             );
-            let origin = add(add(contact.position, x.offset), drift);
+            let bindings = &links[p.rule];
+            fuel = fuel
+                .checked_sub(bindings.iter().map(|(m, _)| m.smooth as usize + 1).sum())
+                .context("重复事件调制计算量过大")?;
+            let f = modulation::Frame::at(
+                bindings,
+                p.tick,
+                contact.tick,
+                contact.position,
+                Some(&x.key),
+            );
+            let origin = add(add(add(contact.position, x.offset), drift), f.offset);
             let stretch = if cfg.channel == "stretch" { x.gain } else { 1. };
             let h = if cfg.channel == "height" { x.gain } else { 1. };
-            let axes = LayerMap::rotation([look.tilt, x.angle, 0.])
+            let axes = LayerMap::rotation([look.tilt, x.angle + f.turn, 0.])
                 .resized(x.scale)
                 .compose(LayerMap::basis([
-                    [stretch * x.motion.width, 0., 0.],
-                    [0., h * x.motion.height, 0.],
-                    [0., 0., x.motion.width],
+                    [stretch * x.motion.width * f.width, 0., 0.],
+                    [0., h * x.motion.height * f.height, 0.],
+                    [0., 0., x.motion.width * f.width],
                 ]));
             let layer = axes.shift(sub(origin, axes.vector(r.anchor)));
             let parent = parents.at(e.group, p.tick);
@@ -303,7 +327,11 @@ impl Plan {
                 );
                 row.push(Mark {
                     position,
-                    dust: dot,
+                    dust: if bindings.is_empty() {
+                        dot
+                    } else {
+                        f.paint(dot)
+                    },
                 });
                 owners.push(x.occurrence);
             }

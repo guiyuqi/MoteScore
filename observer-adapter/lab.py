@@ -134,7 +134,8 @@ def running():
     for attempt in range(2):
         result = subprocess.run([*TMUX, "has-session", "-t", "=lab"],
                                 capture_output=True, text=True, env=dict(os.environ, LC_ALL="C"))
-        if attempt or result.returncode == 0 or result.stderr.strip() != "server exited unexpectedly":
+        if attempt or result.returncode == 0 or result.stderr.strip() not in (
+                "server exited unexpectedly", "no current target"):
             break
         time.sleep(.2)
     if result.returncode == 0:
@@ -203,6 +204,7 @@ def wait_log(offset, pattern, timeout=180):
 # Opt-in experiment treatments. Never rewrite global Java options.
 JVM_PRESETS = {
     "default": ("-Xms512M", "-Xmx3072M"),
+    "lean": ("-Xms384M", "-Xmx1280M", "-XX:+UseG1GC", "-XX:MinHeapFreeRatio=20", "-XX:MaxHeapFreeRatio=40"),
     "defer": ("-Xms512M", "-Xmx3072M", "-XX:-ClassUnloadingWithConcurrentMark"),
     "warm": ("-Xms1536M", "-Xmx3072M"),
     "fixed": ("-Xms3072M", "-Xmx3072M"),

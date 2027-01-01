@@ -415,6 +415,19 @@ pub fn install(doc: &V, asset: &V, id: &str, event: &str) -> Result<V> {
 pub(super) fn detach(d: &mut V, id: &str, single: Option<&str>) -> Result<()> {
     let plan = inspect(d)?;
     let mut c = locate(d, id)?;
+    ensure!(
+        !plan
+            .modulators
+            .iter()
+            .flat_map(|m| &m.bindings)
+            .any(|b| b.clip.as_deref() == Some(id)
+                || single.is_some()
+                    && plan
+                        .cues
+                        .iter()
+                        .any(|r| c.events.contains(&r.id) && b.layer.as_ref() == Some(&r.target))),
+        "该片段仍有动态调制，请先解除绑定再拆分"
+    );
     if let Some(key) = single {
         ensure!(
             !c.detached.iter().any(|k| k == key)

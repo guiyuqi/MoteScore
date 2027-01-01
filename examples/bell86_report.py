@@ -35,10 +35,10 @@ MOMENTS = {
 }
 
 
-def water_regions(folder, group):
-    keys = BELL[2][1]
+def water_regions(folder, group, groups=BELL):
+    keys = groups[2][1]
     if group["name"] != "rush" or [item["id"] for item in group["ids"]] != list(keys):
-        raise ValueError("听雨三版顺序有误")
+        raise ValueError("对照三版顺序有误")
     tracks = [ordered(pack_path(folder / "rush", key)) for key in keys]
     # Both variants change pixels. Retain multiplicities and subtract only
     # the material still shared across all three versions at this tick.
@@ -47,7 +47,7 @@ def water_regions(folder, group):
     return sample_regions(folder, group, keys, MOMENTS["rush"], fixed, tracks)
 
 
-def attach_counter_evidence(folder, proof, peaks):
+def attach_counter_evidence(folder, proof, peaks, groups=BELL):
     """Keep real per-tick counters on resumed trials without inferring any GC pauses."""
     from hashlib import sha256
     by_raw = {p["raw"]: p for p in peaks}
@@ -57,7 +57,7 @@ def attach_counter_evidence(folder, proof, peaks):
         p = by_raw[run["raw"]]
         if p["series"] not in ("recheck", "quiet"):
             raise ValueError("主测缺少客户端时钟记录")
-        group, slot = next((name, "ABC"[ids.index(p["id"])]) for name, ids in BELL if p["id"] in ids)
+        group, slot = next((name, "ABC"[ids.index(p["id"])]) for name, ids in groups if p["id"] in ids)
         with ZipFile(folder / group / (p["series"] + ".zip")) as z:
             raw = z.read(f"{slot}/{p['view']}/live-{p['trial']}/raw.json")
         if sha256(raw).hexdigest() != run["raw"]:
@@ -94,26 +94,26 @@ def clock_coverage(proof):
                 measuredHost=sum(e.get("hostGapMs") is not None for e in events))
 
 
-def budget_reviews(peaks):
+def budget_reviews(peaks, groups=BELL):
     """Like timing alerts, a single overrun requires the same-camera controls, twice."""
     played = {(p["series"], p["id"], p["view"], p["trial"]) for p in peaks}
     for p in peaks:
         phase = {"profile": "recheck", "recheck": "quiet"}.get(p["series"])
         if phase is None or p["peak"] <= p["limit"]:
             continue
-        keys, = (ids for _, ids in BELL if p["id"] in ids)
+        keys, = (ids for _, ids in groups if p["id"] in ids)
         if not all((phase, key, p["view"], trial) in played for key in keys for trial in (1, 2)):
             raise ValueError(f"{p['id']} 的 {p['view']} 在场超限，缺少同机位 {phase} 两轮复测")
 
 
-def overrun_details(folder, peaks):
+def overrun_details(folder, peaks, groups=BELL):
     """Preserve the first actual peak and every over-budget tick for each affected replay."""
     from hashlib import sha256
     result = []
     for p in peaks:
         if p["peak"] <= p["limit"]:
             continue
-        group, slot = next((name, "ABC"[ids.index(p["id"])]) for name, ids in BELL if p["id"] in ids)
+        group, slot = next((name, "ABC"[ids.index(p["id"])]) for name, ids in groups if p["id"] in ids)
         with ZipFile(folder / group / (p["series"]+".zip")) as z:
             raw = z.read(f"{slot}/{p['view']}/live-{p['trial']}/raw.json")
         samples = json.loads(raw)["samples"]
@@ -125,9 +125,9 @@ def overrun_details(folder, peaks):
     return result
 
 
-def review_views(root, stage):
+def review_views(root, stage, groups=BELL, caps=CAPS):
     """Derive the camera set from live receipts, even when only particle density crossed its limit."""
-    ids = dict(BELL)[root.name]
+    ids = dict(groups)[root.name]
     if stage == "recheck":
         views = {row["view"] for row in read(root / "summary.json")["rows"]
                  if any(r["stalls"] or r["clientFrames"]["over"][0] for r in row["clocks"])}
@@ -146,7 +146,7 @@ def review_views(root, stage):
             for view in plan["views"]:
                 for n in range(1, trials + 1):
                     raw = json.loads(z.read(f"{slot}/{view}/live-{n}/raw.json"))
-                    if max(s["alive"] for s in raw["samples"]) > CAPS[key][2]:
+                    if max(s["alive"] for s in raw["samples"]) > caps[key][2]:
                         views.add(view)
     return sorted(views)
 
@@ -159,11 +159,11 @@ class BellSeries(ColorSeries):
 
     def live_evidence(self, folder, report):
         evidence = super().live_evidence(folder, report)
-        budget_reviews(evidence["livePeaks"])
-        evidence["overruns"] = overrun_details(folder, evidence["livePeaks"])
-        attach_counter_evidence(folder, evidence["anomaly"], evidence["livePeaks"])
+        budget_reviews(evidence["livePeaks"], self.groups)
+        evidence["overruns"] = overrun_details(folder, evidence["livePeaks"], self.groups)
+        attach_counter_evidence(folder, evidence["anomaly"], evidence["livePeaks"], self.groups)
         evidence["clientCoverage"] = clock_coverage(evidence["anomaly"])
-        evidence["waterResponse"] = water_regions(folder, report["groups"][2])
+        evidence["waterResponse"] = water_regions(folder, report["groups"][2], self.groups)
         evidence["baseline"] = report["baseline"]
         return evidence
 

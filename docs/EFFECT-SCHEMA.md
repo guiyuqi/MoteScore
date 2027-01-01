@@ -1,5 +1,7 @@
 # EffectDocument 与 EffectIR · Schema 草案
 
+0.87 在文档顶层增加可选 `modulators`。时钟、绑定、输出范围和采样顺序见[共享参数轨道](MODULATION.md)。
+
 > 2026-12-10 的完整模型草案。2026-12-20 已实现 [17 种生成器、独立点集、环形阵列、图案发射器、粒子生命周期、六种空间力场、12 种图层关键帧轨道、图层分组、整体变换、动画片段库与 20 种粒子输出](../README.md)，其他类型仍在规划中。
 > 0.11 的命令上限、质量与距离分档保存在独立的 [预算配置](../schema/budget-v1.schema.json) 中，与效果文件同名，后缀 `.budget.json`。参见[归墟案例](../examples/QUALITY.md)。效果文档的 Schema 1 保持原样。
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。

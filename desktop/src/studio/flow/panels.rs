@@ -98,61 +98,18 @@ impl Flow {
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
                             if assembly::button(ui,"空白造型"){self.batch.blank=true;}
+                            for (id,name) in [("hall87","墨境 · 风过长廊"),("gust87","一阵风"),("air87","呼吸微光")] {
+                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
+                            }
+                        });
+                        ui.horizontal_wrapped(|ui|{
                             for (id,name) in [("bell86","墨境 · 风铃"),("tone86","一声"),("drive86","一参多用")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("rain85","墨境 · 听雨"),("drop85","一响"),("chime85","一触多响")] {
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("pearl84","墨境 · 跳珠"),("skip84","三涟"),("tip84","尾尖")] {
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("skiff83","墨境 · 蜓戏"),("dip83","轻点"),("join83","同飞")] {
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("ferry82","墨境 · 渡萤"),("mote82","一萤"),("glow82","借光")] {
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("lamp81","墨境 · 枫灯"),("wick81","一盏"),("pool81","灯下")] {
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("maple80","墨境 · 染秋"),("red80","初红"),("link80","一色多笔")] {
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("frost79","墨境 · 霜菊"),("petal79","一瓣"),("pin79","锁点调锋")] {
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("snow78","墨境 · 芦雪"),("ear78","一穗"),("sync78","同起同落")]{
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("reed77","墨境 · 风竹"),("sprig77","一枝"),("bend77","定根弯梢")]{
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                        });
-                        ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("willow","墨境 · 风柳"),("twig76","柳梢"),("slow76","徐行")]{
-                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
-                            }
-                            ui.menu_button("更多习作…",|ui|{
-                                for (group,ids) in [
+                            let menu=ui.menu_button("更多习作…",|ui|{
+                                let groups = [
+                                    ("共享参数与调制",&["hall87","gust87","air87","fade87","relay87"][..]),
+                                    ("风铃对照",&["chm87_a","chm87_b","chm87_c"]),
                                     ("片段参数与节奏",&["bell86","tone86","drive86","tempo86","share86"][..]),
                                     ("听雨对照",&["shw86_a","shw86_b","shw86_c"]),
                                     ("多层事件片段",&["rain85","drop85","chime85","trio85","pace85"][..]),
@@ -218,19 +175,43 @@ impl Flow {
                                     ("衔月对照",&["xy_a","xy_b","xy_c"]),
                                     ("接触练习",&["spark60","rain60","veil60"]),
                                     ("衔月与月白",&["xianyue","yuebai","mingzhu","lamp59"]),
-                                ] {
-                                    ui.menu_button(group, |ui| {
-                                        for &id in ids {
-                                            if let Some(&(_,title,_))=BUILTINS.iter().find(|entry|entry.0==id)
-                                                && ui.button(title).clicked() {
-                                                pattern=Some(id);
-                                                ui.close();
+                                ];
+                                let h = (ui.ctx().content_rect().height() - 96.).clamp(140., 620.);
+                                ScrollArea::vertical().max_height(h).show(ui,|ui|{
+                                    for (group,ids) in groups {
+                                        let submenu=ui.menu_button(group,|ui|{
+                                            for &id in ids {
+                                                if let Some(&(_,title,_))=BUILTINS.iter().find(|entry|entry.0==id)
+                                                    && assembly::hit(ui.button(title),title) {
+                                                    pattern=Some(id);
+                                                    ui.close();
+                                                }
                                             }
-                                        }
-                                    });
+                                        });
+                                        assembly::hit(submenu.response,group);
+                                    }
+                                });
+                            });
+                            assembly::hit(menu.response,"更多习作…");
+                        });
+                        for links in [
+                            [("rain85","墨境 · 听雨"),("drop85","一响"),("chime85","一触多响")],
+                            [("pearl84","墨境 · 跳珠"),("skip84","三涟"),("tip84","尾尖")],
+                            [("skiff83","墨境 · 蜓戏"),("dip83","轻点"),("join83","同飞")],
+                            [("ferry82","墨境 · 渡萤"),("mote82","一萤"),("glow82","借光")],
+                            [("lamp81","墨境 · 枫灯"),("wick81","一盏"),("pool81","灯下")],
+                            [("maple80","墨境 · 染秋"),("red80","初红"),("link80","一色多笔")],
+                            [("frost79","墨境 · 霜菊"),("petal79","一瓣"),("pin79","锁点调锋")],
+                            [("snow78","墨境 · 芦雪"),("ear78","一穗"),("sync78","同起同落")],
+                            [("reed77","墨境 · 风竹"),("sprig77","一枝"),("bend77","定根弯梢")],
+                            [("willow","墨境 · 风柳"),("twig76","柳梢"),("slow76","徐行")],
+                        ] {
+                            ui.horizontal_wrapped(|ui|{
+                                for (id,name) in links {
+                                    if assembly::hit(ui.link(name),name){pattern=Some(id);}
                                 }
                             });
-                        });
+                        }
                         ui.horizontal_wrapped(|ui|{
                             if assembly::hit(ui.link("折扇 · 游金"),"折扇 · 游金"){pattern=Some("fan");}
                             if assembly::hit(ui.link("灯河 · 长明"),"灯河 · 长明"){pattern=Some("ever");}

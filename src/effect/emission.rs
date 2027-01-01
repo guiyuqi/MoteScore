@@ -295,6 +295,8 @@ impl EmitterIR {
         self.parent_surface.is_none() && self.stream.as_ref().is_none_or(|s| s.settings.draw_source)
     }
     pub(super) fn runs(&self, t: u32, mut f: impl FnMut(usize, ParticleIR)) {
+        let frame = self.modulation.get(t as usize);
+        let mut f = |n, p| f(n, frame.map_or(p, |m| m.paint(p)));
         for p in self.secondary.samples(t) {
             f(1, p.dust);
         }

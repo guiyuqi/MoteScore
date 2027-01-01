@@ -13,6 +13,7 @@ mod cloud;
 mod edge;
 mod ferry;
 mod frost;
+mod hall;
 mod kite;
 mod lamp;
 mod leap;
@@ -382,17 +383,11 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
-    let bell = bell::offer(doc);
-    if !bell.is_empty() {
-        return bell;
-    }
-    let rain = rain::offer(doc);
-    if !rain.is_empty() {
-        return rain;
-    }
-    let pearl = pearl::offer(doc);
-    if !pearl.is_empty() {
-        return pearl;
+    for next in [hall::offer, bell::offer, rain::offer, pearl::offer] {
+        let steps = next(doc);
+        if !steps.is_empty() {
+            return steps;
+        }
     }
     let skiff = skiff::offer(doc);
     if skiff.contains(&"赤蜓同轨") && first["id"] == "reed" && l.len() == 5 {
@@ -421,6 +416,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "勾檐悬铃",
+            "一枝垂铃",
             "风铃悬竹",
             "一声勾铃",
             "听雨荷叶",
@@ -595,6 +592,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "呼吸微光",
+            "一触渐隐",
+            "层层传递",
             "一参多用",
             "轻重缓急",
             "同源异形",
@@ -779,6 +779,26 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
     step
 }
 
+fn guided_step(name: &str, doc: &mut Value) -> anyhow::Result<Option<(u32, usize)>> {
+    for apply in [
+        hall::apply,
+        bell::apply,
+        rain::apply,
+        pearl::apply,
+        skiff::apply,
+        ferry::apply,
+        lamp::apply,
+        autumn::apply,
+        frost::apply,
+        snow::apply,
+    ] {
+        if let Some(step) = apply(name, doc)? {
+            return Ok(Some(step));
+        }
+    }
+    Ok(None)
+}
+
 impl Studio {
     pub(super) fn pen_examples(&mut self, ui: &mut Ui) {
         let choices = offer(&self.doc);
@@ -788,39 +808,7 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let action = match bell::apply(name, &mut self.doc)
-                .and_then(|step| match step {
-                    Some(r) => Ok(Some(r)),
-                    None => rain::apply(name, &mut self.doc),
-                })
-                .and_then(|step| match step {
-                    Some(r) => Ok(Some(r)),
-                    None => pearl::apply(name, &mut self.doc),
-                })
-                .and_then(|step| match step {
-                    Some(r) => Ok(Some(r)),
-                    None => skiff::apply(name, &mut self.doc),
-                })
-                .and_then(|step| match step {
-                    Some(r) => Ok(Some(r)),
-                    None => ferry::apply(name, &mut self.doc),
-                })
-                .and_then(|step| match step {
-                    Some(r) => Ok(Some(r)),
-                    None => lamp::apply(name, &mut self.doc),
-                })
-                .and_then(|step| match step {
-                    Some(r) => Ok(Some(r)),
-                    None => autumn::apply(name, &mut self.doc),
-                })
-                .and_then(|step| match step {
-                    Some(r) => Ok(Some(r)),
-                    None => frost::apply(name, &mut self.doc),
-                })
-                .and_then(|step| match step {
-                    Some(r) => Ok(Some(r)),
-                    None => snow::apply(name, &mut self.doc),
-                }) {
+            let action = match guided_step(name, &mut self.doc) {
                 Ok(step) => step,
                 Err(e) => {
                     self.message = format!("无法继续步骤 · {e:#}");

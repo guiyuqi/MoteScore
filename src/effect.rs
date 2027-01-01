@@ -43,6 +43,8 @@ type Vec3 = [f64; 3];
 #[serde(deny_unknown_fields)]
 struct Document {
     #[serde(default)]
+    modulators: Vec<ride::modulation::Modulator>,
+    #[serde(default)]
     rides: Vec<ride::Track>,
     #[serde(default)]
     responses: Vec<ride::Response>,
@@ -302,6 +304,7 @@ struct EmitterIR {
     id: String,
     group: Option<usize>,
     path: Option<trajectory::Path>,
+    modulation: Vec<ride::modulation::Frame>,
     instances: Option<ride::Rows>,
     geometry: Geometry,
     placement: Placement,
@@ -584,6 +587,7 @@ impl Emitter {
             parent_surface,
             linked: self.copies.into_iter().map(|c| c.id).collect(),
             path,
+            modulation: vec![],
             instances: None,
             stream: None,
             relay: Default::default(),
@@ -860,6 +864,7 @@ impl Effect {
             duration,
             &mut remaining,
         )?;
+        movement.ordinary(&mut emitters, duration);
         // Account for coincidences between schedules without expanding particle positions.
         let mut loads = vec![0usize; duration as usize];
         for e in &emitters {
@@ -1419,6 +1424,23 @@ impl Effect {
             if let Some(f) = r.finish {
                 for s in &mut sites[from..] {
                     s.dust = f.paint(s.dust);
+                }
+            }
+        }
+        if !self.ride_plan.modulators.is_empty() {
+            // Stream, baked and plain emitters all pass through here. Event
+            // instances were modulated individually before merging their rows.
+            let mut layers = self.emitters.iter();
+            for group in sites.chunk_by_mut(|a, b| a.emitter == b.emitter) {
+                let Some(layer) = layers.find(|e| e.id == group[0].emitter) else {
+                    break;
+                };
+                if let Some(f) = layer.modulation.get(tick as usize) {
+                    for s in group {
+                        s.position = f.point(s.position);
+                        ensure!(valid_vec(s.position), "调制后图层坐标越界");
+                        s.dust = f.paint(s.dust);
+                    }
                 }
             }
         }

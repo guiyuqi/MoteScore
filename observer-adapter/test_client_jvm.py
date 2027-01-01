@@ -1,4 +1,6 @@
 import json
+import shutil
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -44,6 +46,27 @@ def logs(folder, jfr=False):
 
 
 class ClientJvm(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("powershell.exe") and shutil.which("wslpath"), "Windows interop required")
+    def test_profile_marker_may_refer_to_a_newer_unrelated_process(self):
+        # Run only the read-only profile predicate, never the game launcher.
+        script = Path(__file__).with_name("client.ps1").read_text(encoding="utf-8")
+        prefix = script[script.index("function Test-ObserverProfileActive"):script.index("foreach ($profileDir")]
+        with TemporaryDirectory() as tmp:
+            path = subprocess.check_output(["wslpath", "-w", tmp], text=True).strip()
+            setup = "$ErrorActionPreference='Stop'\n$game='" + path.replace("'", "''") + "'\n"
+            trial = r"""
+if (Test-ObserverProfileActive $game) { throw 'absent marker' }
+$marker = Join-Path $game 'observer.pid'
+$PID | Set-Content -LiteralPath $marker
+if (!(Test-ObserverProfileActive $game)) { throw 'ambiguous owner must block' }
+(Get-Item -LiteralPath $marker).LastWriteTimeUtc = [DateTime]::UtcNow.AddDays(-2)
+if (Test-ObserverProfileActive $game) { throw 'reused PID' }
+if ([int](Get-Content -LiteralPath $marker) -ne $PID) { throw 'must not mutate marker' }
+"""
+            subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                            setup + prefix + trial + cj._IDENTITY + "\nthrow 'stale PID accepted'"],
+                           check=True, timeout=30)
+
     def test_verify_flags_and_generation(self):
         selected = vm(preset="latency")
         with self.assertRaises(RuntimeError):

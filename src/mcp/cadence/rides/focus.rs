@@ -53,6 +53,28 @@ impl Focus {
 }
 
 pub(super) fn optimize(before: &V, args: &V) -> Result<(V, Option<V>)> {
+    if let Some(opts) = args.get("modulation") {
+        ensure!(
+            ["focus", "sequence", "parameter", "variant", "risk"]
+                .iter()
+                .all(|k| args.get(k).is_none()),
+            "modulation optimization is independent"
+        );
+        return modulation::optimize(before, opts);
+    }
+    if let Some(opts) = args.get("risk") {
+        ensure!(
+            ["focus", "sequence", "parameter", "variant", "modulation"]
+                .iter()
+                .all(|k| args.get(k).is_none()),
+            "risk optimization is independent of sequence and focus"
+        );
+        let result = visibility::risk::optimize(before, &serde_json::from_value(opts.clone())?)?;
+        return Ok((
+            json!({"risk":&result}),
+            result.eligible.then_some(result.document),
+        ));
+    }
     let (mut comparison, doc) = match Focus::parse(args)? {
         Focus::Sequence(query) if args.get("parameter").is_some() => {
             return parameter::optimize(before, args, &query);

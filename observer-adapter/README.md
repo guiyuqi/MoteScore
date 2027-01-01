@@ -7,13 +7,23 @@
 在引擎目录用下面的命令比较副本以及验证工作区的计时逻辑。诊断步骤见[播放时钟](../docs/CLOCK.md)。
 
 ```sh
-for f in probe/Trace.java probe/LabAgent.java main.py lab.py test_lab.py clocktrace.py sampling.py server_probe.py test_server_probe.py telemetry.html timing_report.py
+for f in probe/Trace.java probe/LabAgent.java main.py lab.py test_lab.py clocktrace.py sampling.py memory_guard.py test_memory_guard.py server_probe.py test_server_probe.py telemetry.html timing_report.py
 do
     cmp "observer-adapter/$f" "../servers/observer/$f" || exit 1
 done
 python3 -m unittest discover -s ../servers/observer -p 'test_server_probe.py'
 python3 -m unittest discover -s ../servers/observer -p 'test_lab.py'
 ```
+
+## 0.86.1　断点后的独立时钟与轮间内存保护
+
+在 WSL 的独立实验室进行实时复测时，可同时设置 `MCFX_PREVIEW=1 MCFX_ISOLATED=1 MCFX_CLIENT_CLOCK=1 MCFX_MEMORY_GUARD=1`。不启用 `MCFX_CLIENT_OFFLINE`。新建 profile 保存 `clientClock` 和 `memoryGuard`，即使重新打开终端，`--resume` 也会沿用本批开关。续测必须仍指向原来的隔离客户端。只读 `profile-status` 与旧批次不要求补充这两个配置。日志未读取会另行警告，不把未知的客户端 GC 时间记作零。
+
+可选内存保护在每轮连接镜头前读取 Windows 物理内存、提交余量、读入与写出页速率和 WSL 可用内存。触发后等待两次连续恢复，最多约两分钟。超时会在下一轮启动前保留断点。检查资源和原客户端状态后，用 `python3 mc-tools/mc.py server lab profile --resume <批次目录>` 续测。分轮读数只能表明当时的环境压力，不能直接解释某一帧的停顿。
+
+如果实验机内存紧张，可分别用 `start --timing --jvm lean` 和 `client --client-jvm lean`。这两种配置使用 G1，初始堆均为 384 MiB，服务端堆上限 1280 MiB、客户端上限 1536 MiB，空闲堆比例设置为 20% 至 40%。它们不会限制堆外内存。原有默认配置保留。不同内存配置的性能样本要分开记录。
+
+外部监测器可通过 `MCFX_MEMORY_STOP_FILE` 指定本批次专用且初始不存在的文件路径。保护启用时，一旦发现该文件，Observer 将在下一轮开始前或轮中状态检查时中止采集、回滚部署，当前轮不记分。记录并处理报警后使用新路径续测。该可选信号不启动监测器，也不会关闭游戏。
 
 ## 0.63.1 增补
 

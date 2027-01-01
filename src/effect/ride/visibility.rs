@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 pub mod layers;
 mod projection;
 pub mod rhythm;
+pub mod risk;
 pub use projection::{Frame, View};
 
 const CAMERAS: [&str; 4] = ["front", "side", "detail", "top"];

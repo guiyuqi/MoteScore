@@ -1,3 +1,4 @@
+use super::free_ride::{draw_pair, save_and_reopen, shortcut};
 use super::*;
 
 const STUDIES: &[(&str, &str, &[&str])] = &[
@@ -32,25 +33,6 @@ fn gui_only_from_blank_bell86() -> Result<()> {
     Ok(())
 }
 
-fn shortcut(s: &mut Session, key: egui::Key, command: bool) {
-    let modifiers = egui::Modifiers {
-        ctrl: command,
-        command,
-        ..Default::default()
-    };
-    for pressed in [true, false] {
-        s.modified(
-            vec![Event::Key {
-                key,
-                physical_key: None,
-                pressed,
-                repeat: false,
-                modifiers,
-            }],
-            modifiers,
-        );
-    }
-}
 fn verify_pair(app: &Studio, value: f64) -> Result<()> {
     let hits = &app.effect.ride_plan.instances;
     ensure!(hits.len() == 2 && hits[0].key == hits[1].key);
@@ -68,50 +50,9 @@ fn verify_pair(app: &Studio, value: f64) -> Result<()> {
 // per-impact override and round trip all originate in public Studio gestures.
 #[test]
 fn gui_only_from_blank_free_bell86() -> Result<()> {
-    let ctx = Context::default();
-    let mut app = Studio::start(&ctx)?;
-    let dir = test_directory("free86")?;
-    app.root = dir.clone();
-    app.workflow(None)?;
-    let mut s = Session {
-        app,
-        ctx,
-        time: 0.,
-        log: vec![],
-    };
-    s.click("空白造型");
-    s.draw(vec![]);
-    ensure!(s.app.effect.frame(0)?.is_empty());
-    s.type_text("作品 ID", "free86");
-    s.type_text("作品名称", "双璧");
-    for title in ["命名", "运动", "共享轨迹", "新轨迹"] {
-        s.click(title);
-    }
-    for (index, dx, dy) in [(0, 12., -72.), (1, 5., 65.)] {
-        s.draw(vec![]);
-        let before = s.app.snapshot.clone();
-        let rect = s.app.editor.rect.context("请打开运动视口")?;
-        let world = serde_json::from_value(s.app.doc["rides"][0]["keys"][index]["value"].clone())?;
-        let p = s.app.physics_camera().project(rect, world).0;
-        let q = p + vec2(dx, dy);
-        ensure!(rect.contains(p) && rect.contains(q));
-        s.draw(vec![Event::PointerMoved(p)]);
-        s.draw(vec![down(p, true)]);
-        s.draw(vec![Event::PointerMoved(q)]);
-        s.draw(vec![down(q, false)]);
-        ensure!(before != s.app.snapshot, "轨迹端点 {index} 未移动");
-    }
-    for title in [
-        "事件",
-        "片段",
-        "环形层",
-        "图层",
-        "球面层",
-        "参数",
-        "新建力度",
-    ] {
-        s.click(title);
-    }
+    let mut s = draw_pair("free86", "双璧", [[12., -72.], [5., 65.]])?;
+    s.click("参数");
+    s.click("新建力度");
     s.draw(vec![]);
     verify_pair(&s.app, 1.)?;
     let source = s.app.snapshot.clone();
@@ -148,49 +89,8 @@ fn gui_only_from_blank_free_bell86() -> Result<()> {
     shortcut(&mut s, egui::Key::Y, true);
     ensure!(s.app.snapshot == revised);
     verify_pair(&s.app, 1.2)?;
-    let tick = s.app.tick;
-    shortcut(&mut s, egui::Key::Space, false);
-    ensure!(s.app.running);
-    std::thread::sleep(std::time::Duration::from_millis(75));
-    s.draw(vec![]);
-    ensure!(s.app.tick != tick);
-    shortcut(&mut s, egui::Key::Space, false);
-    ensure!(!s.app.running && s.app.snapshot == revised);
-    for title in ["工程", "保存副本", "独立导出"] {
-        s.click(title);
-    }
-    for _ in 0..3000 {
-        if s.app.exporting.is_none() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(15));
-        s.draw(vec![]);
-    }
-    ensure!(
-        s.app.message.starts_with("已导出"),
-        "{} {:?}",
-        s.app.message,
-        s.log
-    );
-    ensure!(dir.join("packs/fxfree86/pack.mcmeta").is_file());
-    ensure!(flow::builtin_bytes("free86").is_err());
-    let saved = dir.join("projects/free86-001.mcfx.json");
-    let ctx = Context::default();
-    let mut reopened = Studio::start(&ctx)?;
-    reopened.root = dir.clone();
-    reopened.workflow(None)?;
-    let _ = ctx.run(
-        egui::RawInput {
-            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1540., 970.))),
-            dropped_files: vec![egui::DroppedFile {
-                path: Some(saved.clone()),
-                ..Default::default()
-            }],
-            ..Default::default()
-        },
-        |ctx| reopened.draw(ctx),
-    );
-    ensure!(reopened.snapshot == revised && reopened.ride_open() && !reopened.dirty());
+
+    let reopened = save_and_reopen(s, "free86")?;
     verify_pair(&reopened, 1.2)?;
     ensure!(
         reopened
@@ -200,13 +100,6 @@ fn gui_only_from_blank_free_bell86() -> Result<()> {
             .map(|p| p.position)
             .eq(now)
     );
-    if let Some(out) = std::env::var_os("MCFX_GUI_CAPTURE") {
-        let target = PathBuf::from(out);
-        fs::create_dir_all(&target)?;
-        fs::copy(saved, target.join("free86.mcfx.json"))?;
-        fs::write(target.join("free86.txt"), s.log.join(" → "))?;
-    }
-    fs::remove_dir_all(dir)?;
     Ok(())
 }
 
