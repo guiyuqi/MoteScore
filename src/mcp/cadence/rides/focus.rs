@@ -54,6 +54,9 @@ impl Focus {
 
 pub(super) fn optimize(before: &V, args: &V) -> Result<(V, Option<V>)> {
     let (mut comparison, doc) = match Focus::parse(args)? {
+        Focus::Sequence(query) if args.get("parameter").is_some() => {
+            return parameter::optimize(before, args, &query);
+        }
         Focus::Sequence(query) => {
             let report = rhythm::optimize(before, &query)?;
             let mut cmp = serde_json::to_value(&report)?;
@@ -64,6 +67,10 @@ pub(super) fn optimize(before: &V, args: &V) -> Result<(V, Option<V>)> {
             )
         }
         Focus::Single(query) => {
+            ensure!(
+                args.get("parameter").is_none(),
+                "parameter search requires sequence"
+            );
             let report = visibility::optimize(before, &query)?;
             let chosen = args["variant"].as_str().unwrap_or(&report.selected);
             let mut cmp = serde_json::to_value(&report)?;

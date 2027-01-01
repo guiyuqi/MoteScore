@@ -107,6 +107,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "bell86",
+        "墨境 · 风铃",
+        include_bytes!("../../../examples/bell86.mcfx.json"),
+    ),
+    (
+        "tone86",
+        "墨境 · 一声",
+        include_bytes!("../../../examples/tone86.mcfx.json"),
+    ),
+    (
+        "drive86",
+        "一参多用",
+        include_bytes!("../../../examples/drive86.mcfx.json"),
+    ),
+    (
+        "tempo86",
+        "轻重缓急",
+        include_bytes!("../../../examples/tempo86.mcfx.json"),
+    ),
+    (
+        "share86",
+        "同源异形",
+        include_bytes!("../../../examples/share86.mcfx.json"),
+    ),
+    (
+        "shw86_a",
+        "听雨 · 原作",
+        include_bytes!("../../../examples/shw86_a.mcfx.json"),
+    ),
+    (
+        "shw86_b",
+        "听雨 · 应势",
+        include_bytes!("../../../examples/shw86_b.mcfx.json"),
+    ),
+    (
+        "shw86_c",
+        "听雨 · 缓急",
+        include_bytes!("../../../examples/shw86_c.mcfx.json"),
+    ),
+    (
         "rain85",
         "墨境 · 听雨",
         include_bytes!("../../../examples/rain85.mcfx.json"),

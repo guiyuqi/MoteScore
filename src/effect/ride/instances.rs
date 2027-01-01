@@ -34,6 +34,8 @@ pub struct Repeat {
     /// may exchange unprotected samples within this response.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub shares: BTreeMap<String, f64>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub frozen: BTreeMap<String, param::Motion>,
     pub edits: Vec<InstanceEdit>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -67,6 +69,7 @@ impl Default for Repeat {
             channel: "scale".into(),
             looks: BTreeMap::new(),
             shares: BTreeMap::new(),
+            frozen: BTreeMap::new(),
             edits: vec![],
         }
     }
@@ -90,6 +93,10 @@ pub struct Instance {
     pub limit: u32,
     pub assigned: u32,
     pub reason: String,
+    #[serde(skip_serializing_if = "param::Motion::neutral")]
+    pub motion: param::Motion,
+    #[serde(skip)]
+    pub span: u32,
 }
 impl Repeat {
     pub(super) fn validate(&self) -> Result<()> {
@@ -99,6 +106,8 @@ impl Repeat {
                     self.channel.as_str(),
                     "scale" | "height" | "stretch" | "size"
                 )
+                && self.frozen.len() <= 1024
+                && self.frozen.iter().all(|(k, v)| valid_id(k) && v.valid())
                 && self.shares.len() <= 128
                 && self
                     .shares
@@ -229,6 +238,11 @@ impl Plan {
                 || clip.is_some_and(|c| {
                     c.edits.iter().any(|e| e.key == stamped) || c.detached.contains(&stamped)
                 })
+                || cfg.frozen.contains_key(&stamped)
+                || clip.is_some_and(|c| {
+                    c.params.iter().any(|p| p.overrides.contains_key(&stamped))
+                        || c.time_overrides.contains_key(&stamped)
+                })
                 || cfg.looks.contains_key(&stamped)
                 || cfg.shares.contains_key(&stamped)
             {
@@ -256,7 +270,36 @@ impl Plan {
                 .transpose()?;
             let edit = blended.as_ref().or(edit);
             let tf = edit.map(|e| e.transform.clone()).unwrap_or_default();
-            let raw = i64::from(h.tick) + i64::from(r.delay) + i64::from(tf.delay);
+            let mut motion = cfg.frozen.get(&key).cloned().unwrap_or_default();
+            if let Some(c) = clip {
+                let pos = |t| {
+                    self.socket(&r.id, t)
+                        .map(|m| m.point(r.socket.as_ref().map_or([0.; 3], |s| s.offset)))
+                };
+                let accel = if h.tick >= 2
+                    && let (Some(p), Some(q)) = (pos(h.tick - 1), pos(h.tick - 2))
+                {
+                    length(sub(h.velocity, sub(p, q)))
+                } else {
+                    0.
+                };
+                motion = param::Motion::resolve(
+                    c,
+                    &r.id,
+                    param::Contact {
+                        key: &key,
+                        hit: h,
+                        occurrence: i + 1,
+                        acceleration: accel,
+                        duration: n,
+                    },
+                    motion,
+                )?;
+            }
+            let raw = i64::from(h.tick)
+                + i64::from(r.delay)
+                + i64::from(tf.delay)
+                + motion.delay.round() as i64;
             let start = raw.max(0) as u32;
             let locked = edit.is_some_and(|e| e.locked);
             let merged = !locked
@@ -297,15 +340,18 @@ impl Plan {
                 active: reason.is_empty(),
                 clipped: reason == "clipped",
                 reason: reason.into(),
-                scale: if cfg.channel == "scale" {
-                    cfg.factor(h, i + 1) * tf.scale
-                } else {
-                    tf.scale
-                },
+                scale: motion.scale
+                    * if cfg.channel == "scale" {
+                        cfg.factor(h, i + 1) * tf.scale
+                    } else {
+                        tf.scale
+                    },
                 gain: cfg.factor(h, i + 1),
                 offset: tf.offset,
                 tint: tf.tint,
-                angle: angle + tf.angle,
+                angle: angle + tf.angle + motion.turn,
+                motion,
+                span: 0,
                 locked,
                 limit: 0,
                 assigned: 0,
@@ -314,6 +360,18 @@ impl Plan {
         if let Some(c) = clip
             && c.events.first() == Some(&r.id)
         {
+            let mut extras = std::collections::BTreeSet::new();
+            extras.extend(c.time_overrides.keys());
+            for p in &c.params {
+                extras.extend(p.overrides.keys());
+            }
+            for k in extras {
+                if !c.edits.iter().any(|e| &e.key == k)
+                    && !self.instances[first..].iter().any(|e| &e.key == k)
+                {
+                    self.missing.push((c.id.clone(), k.clone()));
+                }
+            }
             for row in &c.edits {
                 if !self.instances[first..].iter().any(|e| e.key == row.key) {
                     self.missing.push((c.id.clone(), row.key.clone()));

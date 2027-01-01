@@ -6,6 +6,7 @@ use mcfx::effect::{
     ride::{self, edit, rhythm, visibility},
 };
 mod focus;
+mod parameter;
 
 pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     let mut input = json!({});
@@ -16,7 +17,7 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     let mut read = input.clone();
     read["clip"] = json!({"type":"string","description":"Return a portable snapshot for this clip ID, omitting occurrence overrides."});
     let mut edit = input.clone();
-    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime","clip","clip_instance","reset_clip_instance","unclip","detach_clip","clip_socket","install_clip"]}}}});
+    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime","clip","clip_instance","reset_clip_instance","unclip","detach_clip","clip_socket","install_clip","parameter","set_parameter","remove_parameter","time_map"]}}}});
     let token = &input["proposal"];
     let rev = &input["revision"];
     let mut defs = vec![
@@ -29,7 +30,7 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
         ),
         definition(
             "ride_edit",
-            "Stage a batch without writes. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. clip {clip:{id,events,transform,edits}} groups repeated response IDs with the same contact. clip_instance {id,edit} changes a keyed occurrence across all members. reset_clip_instance {id,key}, detach_clip {id,key}, unclip {id} and clip_socket {id,socket} edit the shared clip. install_clip {id,event,asset} uses clip_asset from ride_read under a new ID on an existing trigger. Inspect and approve separately.",
+            "Stage a batch without writes. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. clip {clip:{id,events,transform,edits}} groups repeated response IDs with the same contact. clip_instance {id,edit} changes a keyed occurrence across all members. reset_clip_instance {id,key}, detach_clip {id,key}, unclip {id} and clip_socket {id,socket} edit the shared clip. install_clip {id,event,asset} uses clip_asset from ride_read under a new ID on an existing trigger. parameter {id,parameter:{id,source,min,max,value,bindings:[{event,channel,curve}]}} replaces a full clip parameter. Retain existing overrides. set_parameter {id,param,value,key?} targets a manual default or a single contact. Use null with key to reset it. remove_parameter {id,param}. time_map {id,duration,warp} uses a 0.25..4 duration multiplier and a monotone [0,0] to [1,1] progress mapping. Inspect and approve separately.",
             edit,
             &["edits"],
             false,
@@ -45,8 +46,9 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     let mut query = input.clone();
     query["focus"] = focus::schema();
     query["sequence"] = focus::sequence_schema();
+    query["parameter"] = parameter::schema();
     query["variant"] = json!({"type":"string"});
-    defs.push(definition("ride_optimize","Compare event-relative visual alternatives across front, side, detail and top views within the original budget. Stage a proposal only for an eligible change. Choose focus for one contact (optional variant), or sequence for rhythm optimization over several contacts. Only sequence.joint=true allows point redistribution within the selected sequence.",query,&[],false));
+    defs.push(definition("ride_optimize","Compare event-relative visual alternatives across front, side, detail and top views within the original budget. Stage a proposal only for an eligible change. Choose focus for one contact (optional variant), or sequence for rhythm optimization over several contacts. Use parameter {clip,param} with sequence to jointly adjust several unprotected contact values of one named parameter. This search preserves allocations. Only the ordinary sequence optimizer with joint=true allows point redistribution.",query,&[],false));
     let mut schedule = input.clone();
     schedule["focus"] = focus::schema();
     schedule["sequence"] = focus::sequence_schema();

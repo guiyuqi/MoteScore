@@ -25,6 +25,7 @@ struct Sample {
     center: [f32; 3],
 }
 struct Pair {
+    layers: Result<Vec<visibility::layers::Layer>>,
     report: Report,
     samples: Vec<Sample>,
 }
@@ -81,7 +82,11 @@ impl Source {
                 center: sum,
             });
         }
-        Ok(Pair { report, samples })
+        Ok(Pair {
+            layers: visibility::layers::inspect(&a, &req),
+            report,
+            samples,
+        })
     }
 }
 type Reply = (Source, Result<Pair>);
@@ -303,6 +308,51 @@ impl Audit {
         ui.horizontal_wrapped(|ui| {
             for (i, name) in VIEWS.iter().enumerate() {
                 ui.selectable_value(&mut self.view, i, visibility::label(name));
+            }
+        });
+        ui.collapsing("分层可读性 · 原稿", |ui| {
+            let layers = match &pair.layers {
+                Ok(rows) => rows,
+                Err(e) => {
+                    ui.label(format!("分层投影不可用 · {e}"));
+                    return;
+                }
+            };
+            ui.small("四机位余辉投影估计。选一行跳至观察刻，旧波只计同层其他触点。");
+            for layer in layers {
+                ui.colored_label(MINT, format!("{} · {} 点", layer.target, layer.assigned));
+                let Some(view) = layer.views.get(self.view) else {
+                    ui.label(format!("未输出 · {}", layer.reason));
+                    continue;
+                };
+                for f in &view.frames {
+                    if !f.active {
+                        ui.small(format!("{}t · 本次未在场", f.tick));
+                        continue;
+                    }
+                    let text = if f.support < 1e-6 {
+                        format!("{}t · 画面外", f.tick)
+                    } else {
+                        format!(
+                            "{}t · 可见 {:.0}% · 旧波 {:.0}% · 异层 {:.0}%",
+                            f.tick,
+                            100. * f.visible / f.support,
+                            100. * f.interference,
+                            100. * (f.occlusion - f.interference).max(0.)
+                        )
+                    };
+                    if ui
+                        .selectable_label(app.tick == f.tick, text)
+                        .on_hover_text(format!(
+                            "预计覆盖 {:.1} px² · 内部重叠 {:.1}%",
+                            f.visible,
+                            f.overlap * 100.
+                        ))
+                        .clicked()
+                    {
+                        app.jump(f.tick);
+                    }
+                }
             }
         });
         if let Some(sample) = pair

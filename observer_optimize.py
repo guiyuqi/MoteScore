@@ -306,6 +306,12 @@ def tools(capture):
                     tick=dict(type="integer", minimum=2, maximum=599)),
                oneOf=[dict(required=["study"]), dict(required=["job"])],
                dependencies={"view": ["tick"], "tick": ["view"]})
+    yield tool("observer_layer_retest", "Reopen a matched original and shader event sequence. Plan a 3-tick neighbourhood around an uncertain or regressed contact in one view. Requires the original live proposal and a separate capture approval.",
+        dict(jobs=dict(type="array", items=job, minItems=2, maxItems=2, uniqueItems=True),
+             renderer=dict(type="string", enum=["vanilla","complementary"]),
+             proposal=dict(type="string"), view=dict(type="string", enum=list(VIEWS)),
+             key=dict(type="string"), offset=dict(type="integer", minimum=0, maximum=599)),
+             required=["jobs","proposal","renderer"])
     yield tool("observer_iterate","Recheck one completed light-grade job or a matched vanilla / shader pair. Build a narrowed grade and a new plan only if local losses remain within the iteration limits. Each capture needs separate approval. Never writes a project.",
         dict(jobs=dict(type="array", items=job, minItems=1, maxItems=2, uniqueItems=True),
             renderer=dict(type="string", enum=["vanilla","complementary"]),
@@ -364,6 +370,13 @@ class Bridge:
 
     def local(self, name, args):
         check(isinstance(args, dict), "需要对象参数")
+        if name == "observer_layer_retest":
+            from observer_layers import retest
+            self.last = None
+            response, request = retest(self, args)
+            if request:
+                self.last = response["plan_sha256"], request, "ride_retest"
+            return response
         if name == "observer_iterate":
             from observer_iteration import iterate
             return iterate(self, args, locate, encode)

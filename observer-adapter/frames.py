@@ -40,6 +40,11 @@ def report(data,duration):
         before = next((x for x in reversed(fences) if x["elapsedMs"]<a),None)
         after = next((x for x in fences if x["elapsedMs"]>=b),None)
         gc = (after["gcMs"]-before["gcMs"]) if before and after and before.get("gcMs",-1)>=0 else None
+        if "clientClock" in trace:
+            import safepoint
+            measured = safepoint.coverage(trace, fences, a, b)
+            host_ms = measured["hostGapMs"]
+            gc = measured["clientGcMs"]
         phases = {"渲染":f["renderMs"],"窗口交换":f["swapMs"],"建粒":f["spawnMs"],"粒子更新":f["updateMs"]}
         # Local replay is injected *inside* render entry. Never sum nested timings.
         if data["plan"].get("treatment")=="local":

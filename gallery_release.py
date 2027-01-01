@@ -9,6 +9,7 @@ import tempfile
 import zipfile
 
 GALLERIES = {
+    "bell86": "风铃 · 一声 · 听雨三版",
     "rain85": "听雨 · 一响 · 跳珠三版",
     "pearl84": "跳珠 · 三涟 · 蜓戏三版",
     "skiff83": "蜓戏 · 轻点 · 渡萤三版",

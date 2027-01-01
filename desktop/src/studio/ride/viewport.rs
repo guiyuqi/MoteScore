@@ -28,6 +28,7 @@ enum Grip {
     Clip(usize),
     ClipScale(usize),
     ClipAngle(usize),
+    Driver(usize, usize),
     Level,
     Center,
     Radius,
@@ -41,6 +42,7 @@ impl Grip {
             Self::Clip(_) => "本组位置",
             Self::ClipScale(_) => "本组尺寸",
             Self::ClipAngle(_) => "本组朝向",
+            Self::Driver(_, _) => "本次参数",
             Self::Level => "水平面",
             Self::Center => "球心",
             Self::Radius => "半径",
@@ -275,7 +277,10 @@ impl Drag {
             }
             Subject::Event(mut response) => {
                 match h.grip {
-                    Grip::Clip(j) | Grip::ClipScale(j) | Grip::ClipAngle(j) => {
+                    Grip::Clip(j)
+                    | Grip::ClipScale(j)
+                    | Grip::ClipAngle(j)
+                    | Grip::Driver(j, _) => {
                         return clip::change(app, self, j, world, px, snap);
                     }
                     Grip::Socket | Grip::Instance(_) if world == h.at => return None,
@@ -431,8 +436,11 @@ impl Studio {
                     self.ride.key = i;
                     self.jump(handle.tick);
                 }
-                if let Grip::Instance(j) | Grip::Clip(j) | Grip::ClipAngle(j) | Grip::ClipScale(j) =
-                    handle.grip
+                if let Grip::Instance(j)
+                | Grip::Clip(j)
+                | Grip::ClipAngle(j)
+                | Grip::ClipScale(j)
+                | Grip::Driver(j, _) = handle.grip
                 {
                     self.ride.instance = self.effect.ride_plan.instances[j].key.clone();
                     self.jump(handle.tick);
@@ -1241,6 +1249,10 @@ mod tests {
         let clip = mcfx::effect::ride::clip::Clip {
             id: "pool".into(),
             events: vec!["splash".into(), "foam".into()],
+            params: vec![serde_json::from_value(serde_json::json!({
+                "id":"impact","handle":true,
+                "bindings":[{"channel":"scale","curve":[[0,0.5],[2,1.5]]}]
+            }))?],
             ..Default::default()
         };
         assert!(app.ride_apply(vec![Edit::Clip { clip }]));
@@ -1288,6 +1300,7 @@ mod tests {
             Grip::Clip(index),
             Grip::ClipScale(index),
             Grip::ClipAngle(index),
+            Grip::Driver(index, 0),
         ] {
             let p = grip_at(&app, grip);
             let q = p + Vec2::new(20., 10.);
@@ -1305,6 +1318,12 @@ mod tests {
                     Grip::Clip(_) => assert_ne!(a.3, b.3),
                     Grip::ClipScale(_) => assert!(a.1 < b.1),
                     Grip::ClipAngle(_) => assert_ne!(a.2, b.2),
+                    Grip::Driver(_, _) => {
+                        assert!(a.1 > b.1);
+                        let c = app.current_clip().unwrap();
+                        assert_eq!(c.params[0].overrides.len(), 1);
+                        assert!(c.params[0].overrides["k183"] < 1.);
+                    }
                     _ => unreachable!(),
                 }
             }

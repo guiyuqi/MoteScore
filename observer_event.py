@@ -227,7 +227,7 @@ def exposure(z, slot, view, cam, plan, item, taken, rows):
     return dict(view=view, slot=slot, run=run, images=hashes)
 
 
-def evaluate(plan, paths, archive):
+def evaluate(plan, paths, archive, *, with_layers=False):
     verify(plan)
     grade, _ = helpers()
     items, layers = inputs(paths, plan)
@@ -255,6 +255,13 @@ def evaluate(plan, paths, archive):
                 passes.append(exposure(z, slot, view, cam, plan, item, taken, rows))
             frames.extend(r for r, _ in rows)
     check(len(taken) == plan["passes"], "事件复测缺轮")
+    if with_layers and sequence(plan):
+        # A positive layer delay leaves the contact still empty. Account for
+        # this planned silence separately from an unobservable active phase.
+        starts = {a["key"]: min(win["start"] - win["contact"] for win in (a, b))
+                  for a, b in zip(*plan["windows"], strict=True)}
+        for r in frames:
+            r["control"] |= r["offset"] < starts[r["key"]]
     usable = [r for r in frames if not r["control"] and r["pixels"] >= 32]
     drops = []
     for row in usable:
@@ -292,6 +299,9 @@ def evaluate(plan, paths, archive):
                 note="A/C are independent originals. B is the edit. Only matching contact offsets are compared. "
                      "No live performance measurement, full-work recommendation or automatic save.")
     if sequence(plan):
+        if with_layers:
+            from observer_layers import measure_plan
+            result["layers"] = measure_plan(plan, layers, archive)
         result["by_occurrence"] = by_occurrence
         if drops:
             result["guidance"] = "review_loss"
@@ -310,7 +320,7 @@ def run(root, compiler, plan, update, capture):
     update("capturing", group="event", completed=0, saved_plan_sha256=digest(sealed))
     folder = capture(root, "event", paths, plan["ticks"], plan["views"], "reload", plan["renderer"])
     update("measuring", completed=plan["passes"], archives={"event": folder.name})
-    return evaluate(plan, paths[:2], folder / "profile.zip")
+    return evaluate(plan, paths[:2], folder / "profile.zip", with_layers=True)
 
 
 def recheck(root, state, result, profiles):
@@ -320,7 +330,9 @@ def recheck(root, state, result, profiles):
     check(state["plan_sha256"] == plan["plan_sha256"], "事件复测计划已变更")
     archive = profiles / state["archives"]["event"]
     check(archive.resolve().parent == profiles.resolve(), "复测目录错误")
-    actual = evaluate(plan, [root / "A.zip", root / "B.zip"], archive / "profile.zip")
+    # Older sealed receipts predate contour measurements. Do not rewrite their verdicts.
+    actual = evaluate(plan, [root / "A.zip", root / "B.zip"], archive / "profile.zip",
+                      with_layers="layers" in result)
     check(result == actual, "逐帧事件复测无法复算")
     return actual
 
@@ -364,10 +376,18 @@ def compare_sequence(receipts):
             blocked.append(renderer + ":no_gain")
         details[renderer] = {k: r[k] for k in ("plan_sha256", "profile", "guidance",
                   "summary", "by_occurrence", "by_view", "drops", "unmeasured", "unpaired")}
+    followup = None
+    if any("layers" in r for r in receipts):
+        from observer_layers import paired
+        analysis = paired({k: r["layers"] for k, r in both.items() if "layers" in r})
+        blocked.extend(x for x in analysis["blocked"] if x not in blocked)
+        followup = analysis["followup"]
+        for renderer, r in both.items():
+            details[renderer]["layers"] = r["layers"]
     if a["input_sha256"][0] == a["input_sha256"][1]:
         blocked.append("identical_inputs")
     return dict(evidence="observer_event_pair", id=a["id"], revision=a["revision"],
                 scope="local", views=a["views"], input_sha256=a["input_sha256"],
-                blocked=blocked, renderers=details, recommended=None if blocked else "B",
+                blocked=blocked, renderers=details, followup=followup, recommended=None if blocked else "B",
                 guidance="keep_original" if blocked else "review_sequence",
                 note="Only the selected contact windows and views were compared. No automatic save.")

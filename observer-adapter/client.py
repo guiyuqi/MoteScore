@@ -131,6 +131,8 @@ def launch(*, experiment=None):
         if experiment is None:
             raise ValueError("隔离测试需要受控客户端")
         spec['isolated'] = True
+        if os.getenv("MCFX_CLIENT_CLOCK") == "1":
+            spec["clientClock"] = True
         if profile := os.getenv("MCFX_PACING"):
             from pacing import display
             spec["pacing"] = display(profile)

@@ -8,6 +8,7 @@ use eframe::egui::Ui;
 use serde_json::{Value, json};
 
 mod autumn;
+mod bell;
 mod cloud;
 mod edge;
 mod ferry;
@@ -381,6 +382,10 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
+    let bell = bell::offer(doc);
+    if !bell.is_empty() {
+        return bell;
+    }
     let rain = rain::offer(doc);
     if !rain.is_empty() {
         return rain;
@@ -416,6 +421,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "风铃悬竹",
+            "一声勾铃",
             "听雨荷叶",
             "一响勾叶",
             "跳珠展叶",
@@ -588,6 +595,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "一参多用",
+            "轻重缓急",
+            "同源异形",
             "一触多响",
             "一式三用",
             "错落有致",
@@ -704,28 +714,37 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
         ui.spacing_mut().button_padding.x = 4.;
         ui.spacing_mut().item_spacing.x = 3.;
     }
-    let visible = if choices.len() <= 3 {
-        choices.len()
-    } else if width >= 2100. {
-        choices.len().min(19)
-    } else if width >= 1800. {
-        choices.len().min(14)
-    } else if width >= 1480. {
-        choices.len().min(8)
-    } else if width >= 1220. {
-        3
-    } else {
-        0
-    };
-    let (inline, overflow) = choices.split_at(visible);
-    let mut step = None;
-    if inline.len() > 9 {
-        // Keep the export controls in the window even in a long
-        // practice row. A smaller window uses the overflow menu below.
+    if choices.len() > 9 && width >= 1800. {
         ui.spacing_mut().item_spacing.x = 2.;
         ui.spacing_mut().button_padding.x = 2.;
         ui.style_mut().override_font_id = Some(eframe::egui::FontId::proportional(11.5));
     }
+    // Reserve the other groups (tools, properties, camera and export)
+    // plus the overflow button. Four-character titles can be twice as
+    // wide as older lessons, so counting buttons is not a reliable fit.
+    let visible = if choices.len() <= 3 {
+        choices.len()
+    } else if width < 1220. {
+        0
+    } else {
+        let font = eframe::egui::TextStyle::Button.resolve(ui.style());
+        let mut space = width - 1140.;
+        let gap = 2. * ui.spacing().button_padding.x + ui.spacing().item_spacing.x;
+        choices
+            .iter()
+            .take_while(|name| {
+                let text = ui.painter().layout_no_wrap(
+                    (**name).into(),
+                    font.clone(),
+                    ui.visuals().text_color(),
+                );
+                space -= text.size().x.ceil() + gap;
+                space >= 0.
+            })
+            .count()
+    };
+    let (inline, overflow) = choices.split_at(visible);
+    let mut step = None;
     for &name in inline {
         if button(ui, name) {
             step = Some(name);
@@ -769,7 +788,11 @@ impl Studio {
             return;
         }
         if let Some(name) = choose_step(ui, choices) {
-            let action = match rain::apply(name, &mut self.doc)
+            let action = match bell::apply(name, &mut self.doc)
+                .and_then(|step| match step {
+                    Some(r) => Ok(Some(r)),
+                    None => rain::apply(name, &mut self.doc),
+                })
                 .and_then(|step| match step {
                     Some(r) => Ok(Some(r)),
                     None => pearl::apply(name, &mut self.doc),

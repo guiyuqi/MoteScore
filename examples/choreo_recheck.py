@@ -10,7 +10,7 @@ from choreo_report import (
     DIST, VIEWS, CHOREO, POSE, FALL, CONTACT, EAVES, BAMBOO, LOTUS, BLOSSOM,
     BINDI, LANTERNS, STREAMS, INK, BRUSH, PEN, CLOUD, SWIFT, CONTOUR, EDGE,
     LEAP, KITE, WILLOW, REED, SNOW, FROST, AUTUMN, LAMP, FERRY, SKIFF,
-    PEARL, RAIN, pack_path, timing_report,
+    PEARL, RAIN, BELL, pack_path, timing_report,
 )
 import lab
 import sampling
@@ -22,7 +22,7 @@ ARCHIVED = {
     "pen70": PEN, "cloud71": CLOUD, "swift72": SWIFT + CONTOUR, "edge73": EDGE,
     "leap74": LEAP, "kite75": KITE, "willow76": WILLOW, "reed77": REED,
     "snow78": SNOW, "frost79": FROST, "autumn80": AUTUMN, "lamp81": LAMP,
-    "ferry82": FERRY, "skiff83": SKIFF, "pearl84": PEARL, "rain85": RAIN,
+    "ferry82": FERRY, "skiff83": SKIFF, "pearl84": PEARL, "rain85": RAIN, "bell86": BELL,
 }
 ORDERED = {"brush69": BRUSH, **ARCHIVED}
 TIMED = {"twins65": BINDI, "lantern66": LANTERNS, "stream67": STREAMS, "ink68": INK, **ORDERED}

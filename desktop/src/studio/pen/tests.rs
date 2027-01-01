@@ -713,6 +713,29 @@ fn writing73_ribbon_keeps_the_first_practice_export_and_the_narrow_menu_reachabl
 }
 
 #[test]
+fn writing86_ribbon_reserves_export_space_for_both_lists() -> Result<()> {
+    let mut r = write_session()?;
+    for step in ["选择作品", "选择练习"] {
+        if step == "选择练习" {
+            r.click("一笔起线");
+        }
+        for width in [960., 1220., 1240., 1480., 1540., 1800., 2100.] {
+            r.ctx.data_mut(|d| {
+                d.insert_temp(egui::Id::new("creation.viewport"), vec2(width, 800.));
+            });
+            r.draw(vec![]);
+            r.draw(vec![]);
+            let export = field(&r, "独立导出");
+            assert!(
+                export.right() <= width,
+                "{step} at {width}, export {export:?}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn writing73_view_and_lookahead_are_reversible() -> Result<()> {
     let mut r = motion41_session(flow::builtin_bytes("thin73")?)?;
     r.click("书写笔节奏");

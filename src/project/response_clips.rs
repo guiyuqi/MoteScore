@@ -42,3 +42,54 @@ impl ResponseClip {
         Ok(id)
     }
 }
+
+/// Explicit pin and upgrade actions. No library I/O in the playback loop.
+impl ResponseClip {
+    pub fn install_linked(
+        root: &Path,
+        doc: &Value,
+        revision: &str,
+        id: &str,
+        event: &str,
+    ) -> Result<Value> {
+        let asset = Self::open(root, revision)?;
+        let mut d = crate::effect::ride::clip::install(doc, &asset, id, event)?;
+        let c = d["response_clips"]
+            .as_array_mut()
+            .unwrap()
+            .last_mut()
+            .unwrap();
+        c["revision"] = json!(revision);
+        Ok(d)
+    }
+    pub fn preview_update(root: &Path, doc: &Value, id: &str, revision: &str) -> Result<Value> {
+        let row = doc["response_clips"]
+            .as_array()
+            .and_then(|a| a.iter().find(|x| x["id"] == id))
+            .context("片段不存在")?;
+        let old = row["revision"].as_str().context("这是独立副本")?;
+        ensure!(old != revision, "已使用这个版本");
+        let prev = Self::open(root, old)?;
+        let next = Self::open(root, revision)?;
+        let changed = crate::effect::ride::clip::refresh(doc, id, &prev, &next, revision)?;
+        Effect::parse(&serde_json::to_vec(&changed)?)?;
+        Ok(changed)
+    }
+    pub fn references(project: &Project, revision: &str) -> Result<Vec<(String, String)>> {
+        let mut out = vec![];
+        for id in &project.effects {
+            let path = project.source(id)?;
+            ensure!(fs::metadata(&path)?.len() <= 4_000_000, "作品过大");
+            let doc: Value = serde_json::from_slice(&fs::read(path)?)?;
+            for c in doc["response_clips"].as_array().into_iter().flatten() {
+                if c["revision"] == revision {
+                    out.push((
+                        id.clone(),
+                        c["id"].as_str().context("关联片段缺少标识")?.to_owned(),
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+}

@@ -334,7 +334,7 @@ fn pond(d: &mut Value, lite: bool) {
     };
 }
 
-fn lesson(d: &mut Value, name: &str) {
+pub(super) fn lesson(d: &mut Value, name: &str) {
     let one = name == "一触多响";
     pearl::lesson(d, if one { "尾尖" } else { "三触" });
     // Shorten the trailing gold afterimage so the new spray retains its

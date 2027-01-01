@@ -67,14 +67,20 @@ def check_manual(manual, linked):
 
 def water_regions(folder, group, keys=PEARL[2][1], moments=MOMENTS["rush"]):
     """Hold one event mask across all three versions, independent of particle birth jitter."""
-    from autumn80_grade import screen_sample
     if group["name"] != "rush" or [i["id"] for i in group["ids"]] != list(keys):
         raise ValueError("三版触水对照顺序不符")
     root = folder / "rush"
     a, b, c = [ordered(pack_path(root, key)) for key in keys]
     check_manual(a, b)
     fixed, _ = water_delta(a, c)
-    layers, _ = partition(fixed, [a, c])
+    return sample_regions(folder, group, keys, moments, fixed, [a, c])
+
+
+def sample_regions(folder, group, keys, moments, fixed, tracks):
+    """One support per exposure. Never tune the mask for one camera rendering."""
+    from autumn80_grade import screen_sample
+    root = folder / group["name"]
+    layers, _ = partition(fixed, tracks)
     with ZipFile(root / "profile.zip") as archive:
         cameras = {v: json.loads(archive.read(f"A/{v}/exact/camera.json")) for v in VIEWS}
     samples = {v: {} for v in VIEWS}

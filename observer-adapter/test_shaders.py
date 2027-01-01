@@ -17,7 +17,8 @@ import shaders
 
 
 def profile(name):
-    return patch.dict(os.environ, MCFX_SHADER=name)
+    # These fixtures exercise the ordinary launcher, even inside an isolated lab.
+    return patch.dict(os.environ, MCFX_SHADER=name, MCFX_ISOLATED="0")
 
 
 class ShaderProfile(unittest.TestCase):

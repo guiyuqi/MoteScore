@@ -9,6 +9,7 @@ pub(in crate::studio::ride) struct Slide {
     layer: Option<String>,
     down: u32,
     delta: i32,
+    stretch: Option<(f64, i32)>,
 }
 struct Bar {
     title: String,
@@ -87,8 +88,13 @@ impl Studio {
                         key: h.key.clone(),
                         layer: Some(*j),
                         contact: h.contact.tick,
-                        start: child.start as i32 + start,
-                        end: child.start as i32 + end,
+                        start: child.start as i32 + child.motion.offset(*start, child.span),
+                        end: child.start as i32
+                            + if child.span == 0 {
+                                *end
+                            } else {
+                                child.motion.offset(child.span as i32, child.span) + 1
+                            },
                         points: child.assigned,
                         trimmed: !child.active || child.clipped || child.assigned < child.limit,
                     });
@@ -191,9 +197,24 @@ impl Studio {
                 .as_ref()
                 .filter(|g| g.key == b.key && (g.layer.is_none() || g.layer == event))
                 .map_or(0, |g| g.delta);
-            let pos = |tick: i32| x((tick + delta).clamp(0, n as i32) as u32);
-            let begin = pos(b.start);
-            let end = pos(b.end).max(begin + 6.);
+            let stretching = self
+                .ride
+                .slide
+                .as_ref()
+                .is_some_and(|g| g.key == b.key && g.stretch.is_some());
+            let pos = |tick: i32| x(tick.clamp(0, n as i32) as u32);
+            let begin = pos(if stretching { b.start } else { b.start + delta });
+            let end = pos(b.end + delta).max(begin + 6.);
+            let can_stretch = b.layer.is_none() && b.end - b.start > 1 && end - begin >= 18.;
+            if can_stretch {
+                plot.vline(end - 3., y - 5.0..=y + 5., (2., color));
+                if let Some(pt) = resp.hover_pos()
+                    && (pt.y - y).abs() < 7.
+                    && (pt.x - end + 3.).abs() < 5.
+                {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                }
+            }
             let half = (height * 0.5 - 1.).clamp(5., 8.);
             let bar = egui::Rect::from_min_max(pos2(begin, y - half), pos2(end, y + half));
             draw.text(
@@ -214,7 +235,11 @@ impl Studio {
             plot.text(
                 pos2(begin + 7., y),
                 Align2::LEFT_CENTER,
-                format!("{}t · {} 点", b.start + delta, b.points),
+                if stretching {
+                    format!("{} 刻 · {} 点", (b.end - b.start + delta).max(1), b.points)
+                } else {
+                    format!("{}t · {} 点", b.start + delta, b.points)
+                },
                 FontId::proportional(12.),
                 color,
             );
@@ -231,6 +256,16 @@ impl Studio {
                     layer: event,
                     down: time(p),
                     delta: 0,
+                    stretch: (can_stretch && p.x >= end - 7.).then(|| {
+                        (
+                            clip.time_overrides
+                                .get(&b.key)
+                                .copied()
+                                .or(clip.duration)
+                                .unwrap_or(1.),
+                            b.end - b.start - 1,
+                        )
+                    }),
                 });
             }
             if let Some(p) = mouse
@@ -265,7 +300,13 @@ impl Studio {
             && let Some(g) = self.ride.slide.take()
             && g.delta != 0
         {
-            if let Some(id) = g.layer {
+            if let Some((value, span)) = g.stretch {
+                let mut c = clip;
+                let ratio =
+                    (value * f64::from((span + g.delta).max(1)) / f64::from(span)).clamp(0.25, 4.);
+                c.time_overrides.insert(g.key, ratio);
+                self.ride_apply(vec![Edit::Clip { clip: c }]);
+            } else if let Some(id) = g.layer {
                 if let Some(mut r) = self.doc["responses"]
                     .as_array()
                     .and_then(|a| a.iter().find(|r| r["id"] == id))

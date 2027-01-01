@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>跳珠 · 触水分层复测 | 星尘谱</title>
+<style>
+:root{color-scheme:dark;--paper:#101a21;--ink:#e8eff2;--muted:#9eb4c2;--gold:#ffcc83;--jade:#82e2c1;--rose:#f29786;--rule:#334652}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);font:15px/1.62 system-ui,"Microsoft YaHei",sans-serif;margin:24px auto;width:min(96%,1536px);font-variant-numeric:tabular-nums}
+header,nav,.strip,footer{display:flex;flex-wrap:wrap;align-items:center;gap:.55em 1.1em}header{border-bottom:1px solid var(--rule);justify-content:space-between}
+h1{font:500 clamp(26px,3vw,40px) "STSong","SimSun",serif;margin:.2em 0 .55em}
+p,figcaption,footer,label,small{color:var(--muted)}small{letter-spacing:.12em}
+strong{color:var(--gold);font-weight:500}
+nav{margin:1em 0}
+button,select{background:#182730;color:var(--ink);padding:.42em .7em;border:1px solid var(--rule);border-radius:6px;font:inherit;cursor:pointer}
+label select{margin-left:.4em}button:hover,select:hover{border-color:var(--jade)}
+#ticks{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+#ticks button{border-top:3px solid var(--rule);font-size:14px}#ticks span{display:block;font-size:12px}
+#ticks [data-mark=loss]{border-top-color:var(--rose)}#ticks [data-mark=uncertain]{border-top-color:var(--gold)}
+#ticks [data-mark=gain]{border-top-color:var(--jade)}
+button[aria-pressed=true]{color:var(--jade);background:#203a3e;border-color:var(--jade)}
+#ticks button:disabled{opacity:.5;cursor:default}
+article,.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+article{margin:1em 0}figure{margin:0}figure div{border:1px solid var(--rule);overflow:hidden;position:relative;aspect-ratio:16/9;background:#070f14;border-radius:5px}
+img{display:block;width:100%;height:auto}
+figure b{position:absolute;border:1px dashed var(--gold);pointer-events:none}figure a{display:block}
+figcaption{padding-top:6px;line-height:1.75;font-size:14px}figcaption span{display:block;color:var(--ink);font-size:16px}
+.stats div{padding:10px 12px;border-left:3px solid var(--rule);background:#16242d}
+.stats .gain{border-color:var(--jade)}.stats .loss{border-color:var(--rose)}
+.loss em{color:var(--rose)}.gain em{color:var(--jade)}em{font-style:normal}
+footer{border-top:1px solid var(--rule);padding:1em 0;font-size:14px}
+#note{color:var(--gold);margin:.5em 0}#where{color:var(--jade)} #trail{margin:1em 0}
+@media(max-width:950px){#ticks{grid-template-columns:repeat(6,minmax(0,1fr))}article,.stats{gap:5px}figcaption{font-size:13px}}
+@media(max-width:680px){article,.stats{grid-template-columns:1fr}#ticks{grid-template-columns:repeat(4,minmax(0,1fr))}body{font-size:14px;width:94%}}
+</style>
+<header><div><small>MOTESCORE　／　OBSERVER　　0.85.1</small><h1>跳珠 · 触水分层复测</h1></div><div id="outcome"></div></header>
+<p id="overview"></p>
+<nav aria-label="画面条件">
+<label>环境<select id="mode"><option value="vanilla">原版</option><option value="shader">光影</option></select></label>
+<label>机位<select id="view"><option value="detail">近景</option><option value="front">正面</option><option value="side">侧面</option><option value="top">俯视</option></select></label>
+<label>响应<select id="layer"><option value="water">水纹</option><option value="spray">珠沫</option></select></label>
+<label>触点<select id="key"><option value="k225">第三次 · 225</option><option value="k183">第二次 · 183</option></select></label>
+<label><input type="checkbox" id="isolate"> 单层近景</label><label><input type="checkbox" checked id="zoom"> 放大触点</label>
+<button id="seek">下一处退步</button>
+</nav>
+<div id="ticks" aria-label="定格刻数"></div>
+<div class="strip" id="trail"><span id="where"></span><span id="quality"></span><button id="pair">查看同刻光影</button></div>
+<article id="strip"></article>
+<div class="stats" id="stats"></div>
+<div id="note" aria-live="polite"></div>
+<p id="summary"></p>
+<footer>每幅图均为同机位游戏原图，可点击打开完整 PNG。完整场景中，收益取候选与两次原稿均值之差，波动取两次原稿的绝对差，缺口按减少方向计算。水纹和珠沫分别统计，遮挡区域不当作已测。单层近景只用于识别干扰，不参与采纳。方向键切换时刻。</footer>
+<script>
+'use strict';
+const r=__LAYERS__;
+const $=id=>document.getElementById(id), ids=['mode','view','layer','key','isolate','zoom'];
+const pct=n=>n==null?'—':(100*n).toFixed(1)+'%', num=n=>n==null?'—':n.toFixed(4);
+const labels={density:'可见占比',gap:'轮廓缺口率',contrast:'局部对比度'}, status={loss:'退步',gain:'改善',noise:'波动内'};
+const flags={uncertain_contour:'轮廓取样不足',occluded:'预测遮挡过半',sparse:'可测像素不足',overlap_growth:'预测重叠增加',moved_onset:'起势时间改变'};
+let t=225, rows=[];
+const scene=()=>r.modes[$('mode').value];
+const all=()=>scene()[$('isolate').checked?'isolation':'production'];
+const el=(tag,text)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;return x};
+const mark=x=>!x?'未拍':x.control?'对照':x.losses.length?'退步':x.uncertainty.length?'存疑':x.isolated?'隔离':Object.values(x.scores).some(y=>y.state==='gain')?'改善':'波动内';
+function draw(){
+ const solo=$('isolate').checked,m=$('mode').value,layer=$('layer').value, key=$('key').value;
+ if(solo)$('view').value='detail';
+ $('view').disabled=solo;
+ $('pair').textContent=m==='vanilla'?'查看同刻光影':'查看同刻原版';
+ const v=$('view').value;
+ rows=all().frames.filter(x=>x.view===v&&x.key===key&&x.layer===layer);
+ let row=rows.find(x=>x.tick===t)||rows[0]; t=row.tick;
+ $('ticks').replaceChildren();
+ for(const tick of r.ticks){
+  const x=rows.find(y=>y.tick===tick), b=el('button',tick);
+  b.append(el('span',mark(x)));b.disabled=!x;
+  b.dataset.mark=({'退步':'loss','改善':'gain','存疑':'uncertain'})[mark(x)]||'';
+  b.setAttribute('aria-pressed',String(tick===t));b.onclick=()=>{t=tick;draw()};$('ticks').append(b);
+ }
+ $('where').textContent='第 '+t+' 刻　触点 '+key+'　相对 '+(row.offset>0?'+':'')+row.offset+' 刻';
+ $('quality').textContent='可测 '+row.pixels+' 像素　排除重叠 '+row.excluded+' 像素';
+ $('strip').replaceChildren();
+ const group=solo?layer:'full', captions=solo?['原稿 · 单层','候选 · 单层','仅露珠和高光']:['合轨 · 原稿','余韵 · 候选','合轨 · 独立复拍'];
+ for(let i=0;i<3;i++){
+  const f=el('figure'),box=el('div'),a=el('a'),im=el('img'),s=row.samples[i];
+  im.src=m+'-'+group+'-'+v+'-'+t+'-'+'ABC'[i]+'.png';im.alt=captions[i];a.href=im.src;a.target='_blank';a.rel='noopener';a.append(im);box.append(a);
+  if(row.bounds){
+   const [a,b,c,d]=row.bounds;
+   if($('zoom').checked){
+    const fac=Math.max(1,Math.min(4,1040/(c-a+1),560/(d-b+1)));
+    const dx=Math.max(0,Math.min(1280-1280/fac,(a+c)/2-640/fac));
+    const dy=Math.max(0,Math.min(720-720/fac,(b+d)/2-360/fac));
+    im.style.transformOrigin='0 0'; im.style.transform='scale('+fac+') translate('+(-dx/12.8)+'%,'+(-dy/7.2)+'%)';
+   }else{
+    const marker=el('b');Object.assign(marker.style,{left:a/12.8+'%',top:b/7.2+'%',width:(c-a)/12.8+'%',height:(d-b)/7.2+'%'});box.append(marker);
+   }
+  }
+  const label=el('figcaption');label.append(el('span',captions[i]));
+  if(s){
+   label.append('可见 '+s.visible+' 像素 · '+pct(s.density)+'　对比 '+num(s.contrast),el('br'),
+       '缺口 '+(s.tested?s.missing+'/'+s.tested:'未测')+'　有效采样 '+s.tested+'/'+s.probes+'　重叠 '+pct(s.overlap));
+  }else label.append('两次独立参照在此刻有 '+scene().reference_noise.find(x=>x.tick===t).changed+' 个像素相差超过 32。');
+  f.append(box,label);$('strip').append(f);
+ }
+ $('stats').replaceChildren();
+ for(const k of ['density','contrast','gap']){
+  const n=row.scores[k],div=el('div');div.append(labels[k]+'　',el('em',n?status[n.state]:row.control?'对照':solo?'仅诊断':'未测'));
+  if(n){const fmt=k==='contrast'?num:pct;div.className=n.state;div.append(el('br'),'收益 '+fmt(n.gain)+'　波动 '+fmt(n.spread))}
+  $('stats').append(div)
+ }
+ $('note').textContent=row.control?'起势前对照。此刻不参与成败判断。':row.uncertainty.map(k=>flags[k]).join(' · ')||(solo?'单层差分用两份独立底图，不替代两次完整场景原稿。':'测量阶段有足够的可见区域。');
+ const s=scene().production.summary;
+ $('summary').textContent='本环境完整场景共 '+s.active+' 个起势后观察点，'+s.losses+' 项局部退步，'+s.uncertain+' 项覆盖或遮挡存疑。两类情况可能同时出现。实况回放另计，近景三轮合计 '+r.live.alerts+' 次收包或长帧告警。';
+}
+$('outcome').append(el('strong',r.recommendation?'建议人工复核':'保留原稿'));
+$('overview').textContent='两端均以原稿、候选、原稿的顺序拍摄。第 225 刻第三次触水时，第二圈还在扩散。切换触点可以分别看同一刻的两次发射。珠沫比水纹晚两刻起势。';
+for(const id of ids)$(id).onchange=draw;
+$('pair').onclick=()=>{$('mode').value=$('mode').value==='vanilla'?'shader':'vanilla';draw()};
+$('seek').onclick=()=>{
+ $('isolate').checked=false;
+ const fail=scene().production.frames.filter(x=>x.losses.length);
+ if(!fail.length)return draw();
+ const i=fail.findIndex(x=>x.layer===$('layer').value&&x.key===$('key').value&&x.view===$('view').value&&x.tick===t);
+ const next=fail[(i+1)%fail.length]; for(const k of ['view','layer','key'])$(k).value=next[k];t=next.tick;draw();
+};
+document.addEventListener('keydown',ev=>{if(ev.target.tagName==='SELECT'||!['ArrowLeft','ArrowRight'].includes(ev.key))return;ev.preventDefault();t=rows[(rows.findIndex(x=>x.tick===t)+(ev.key==='ArrowRight'?1:-1)+rows.length)%rows.length].tick;draw()});
+draw();
+</script>
+</html>

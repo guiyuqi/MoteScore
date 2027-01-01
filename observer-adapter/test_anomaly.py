@@ -16,6 +16,45 @@ def live():
                 frames=[dict(tick=t,intervalMs=60,elapsedMs=t*50+40) for t in (0,2,5,7)])
 
 
+
+class ClientCoverage(unittest.TestCase):
+    def test_no_pause_requires_both_counters_and_an_exact_host_window(self):
+        import safepoint
+        trace = dict(host=[[8,10],[18,10],[28,10],[38,10]],clientClock=dict(gc=[]))
+        fences = [dict(elapsedMs=t,gcCount=2,gcMs=5) for t in (0,20,40)]
+        def aligned():
+            return safepoint.coverage(trace,fences,3,29)
+        self.assertEqual(aligned()["clientGcMs"],0)
+        self.assertEqual(aligned()["hostGapMs"],10)
+        del trace["host"][1]
+        self.assertIsNone(aligned()["hostGapMs"])
+        trace["host"]=[[8,10],[1008,15]]
+        self.assertIsNone(aligned()["hostGapMs"])
+        fences[-1]["gcCount"]=3
+        self.assertIsNone(aligned()["clientGcMs"])
+        fences[-1]["gcCount"]=-1
+        self.assertIsNone(aligned()["clientGcMs"])
+
+    def test_gc_and_non_gc_safepoints_are_distinct(self):
+        import safepoint
+        from unittest.mock import patch
+        data=live()
+        data["diagnostics"]=dict(startEpochMs=1000,host=[[10*i,10] for i in range(45)])
+        lines=['[1970-01-01T08:00:01.136+0800][136000000ns] GC(7) Pause Young (Normal) 210M->39M(512M) 13.675ms',
+               '[1970-01-01T08:00:01.300+0800][300000000ns] Safepoint "Cleanup", Total: 24000000 ns']
+        with patch.dict("os.environ",dict(MCFX_CLIENT_CLOCK="1",MCFX_ISOLATED="1")):
+            safepoint.attach(data,lines)
+        report=anomaly.analyze(data)
+        self.assertEqual(report["clientClock"]["gcPauses"],1)
+        frame=report["incidents"][1]
+        self.assertEqual(frame["clientGcMs"],13.675)
+        self.assertEqual(frame["clockCoverage"]["gcPauseIds"],[7])
+        self.assertEqual(frame["hostGapMs"],10)
+        self.assertIsNone(report["incidents"][2]["clientGcMs"])
+        shifted = [lines[0],lines[1].replace("300000000ns","150000000ns")]
+        self.assertEqual(safepoint.align_gc(shifted, 1000, 400)[0],[])
+
+
 class ClockWindows(unittest.TestCase):
     def test_all_regions_no_ghost_sample(self):
         r=anomaly.analyze(live())

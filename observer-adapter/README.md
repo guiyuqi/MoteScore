@@ -219,3 +219,23 @@ python3 -B examples/lamp81_report.py --plan complementary
 MCP 的定向调色复拍另走 `appearance_retest`。专用环境须开启 `observer_optimize.py` 的采集权限，且由操作者确认指定的计划摘要。每个机位各拍两次原稿，中间拍一次候选。复验命令会检查发射表、镜头、每刻收包和图像摘要，再从逐帧原始截图重新计算色差。见 [操作步骤](../docs/MCP.md) 和 [八件作品](../examples/LAMP81.md)。
 
 核对 `profile-status` 或续测时请使用控制台给出的完整绝对批次目录，沿用相同的 `MCFX_PREVIEW` 环境。跨目录调用不要把含 `..` 的相对路径直接交给检查器。遇到目录提示，先核对批次编号、原始目录和回滚状态。`verified` 已完整且 `pending` 为空时可以直接复用这一批。
+
+## 0.85.1 · 客户端 GC 与宿主心跳
+
+在 Windows 专用客户端启动前、原版实时采集时都设置 `MCFX_ISOLATED=1` 与 `MCFX_CLIENT_CLOCK=1`。隔离模式的宿主进程约每 10–16 毫秒记录一次唤醒间隔，每 200 毫秒成批追加，长间隔提前写入。最后一批可能缺失。普通玩家的启动参数和游戏目录均不需要更改。
+
+- 每轮结束后才读取客户端 JVM 日志。以客户端 `diagnostics.startEpochMs` 对齐时间窗，核对 JVM 单调时钟与墙钟。在同一窗口内相差超过 4 毫秒时舍弃这批暂停时间戳。`clientClock.skewMs` 为空表示可用于估算偏移的采样不足。
+- `clientGcMs` 表示相交的最长一次 GC 暂停。仅当相邻标记完整夹住该窗口，两端回收计数与累计毫秒数均没有增长，且边界附近未记录暂停时才填写 0。独立的安全点暂停仍保留在 `pauses`。一次 GC 与一次安全点可能是同一件事，不能相加。
+- `hostGapMs` 只在心跳连续覆盖该窗口时报告最长间隔。`clockCoverage` 保留计数器差值、暂停编号和窗口内的心跳段数。缺测字段保持空值。系统线程调度、客户端长帧和收包延迟同时出现也不能直接确定因果。
+- 以上规则只对新式实时回执生效，旧回执仍使用原有判读方式。光影实拍与逐刻定格供画面对照，不能用于评估正常播放性能。
+
+在引擎目录运行离线回归和镜像核对。
+
+```sh
+for f in anomaly.py client.py client.ps1 frames.py safepoint.py test_anomaly.py
+do
+    cmp "observer-adapter/$f" "../servers/observer/$f" || exit 1
+done
+python3 -B -m unittest discover -s ../servers/observer -p test_anomaly.py
+python3 -B -m unittest discover -s ../servers/observer -p test_frames.py
+```

@@ -46,6 +46,35 @@ fn handles(
             tick: hit.contact.tick,
             grip: Grip::ClipAngle(i),
         });
+        for (row, (j, param)) in c
+            .params
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.handle && p.exposed)
+            .enumerate()
+        {
+            let value = if let Some(Edit::SetParameter {
+                param: id,
+                value: Some(v),
+                ..
+            }) = draft
+                && *id == param.id
+            {
+                *v
+            } else {
+                hit.motion
+                    .values
+                    .get(&param.id)
+                    .copied()
+                    .unwrap_or(param.value)
+            };
+            let u = ((value - param.min) / (param.max - param.min)).clamp(0., 1.) as f32;
+            out.push(Handle {
+                at: shift(Vec2::new(-36. - u * 88., -30. - row as f32 * 20.)),
+                tick: hit.contact.tick,
+                grip: Grip::Driver(i, j),
+            });
+        }
     }
     (out, edit)
 }
@@ -78,6 +107,25 @@ pub(super) fn change(
     let mut edit = clips::entry(&clip, &h.key);
     let tf = &mut edit.transform;
     match d.handle.grip {
+        Grip::Driver(_, j) => {
+            let param = clip.params.get(j)?;
+            let v = h
+                .motion
+                .values
+                .get(&param.id)
+                .copied()
+                .unwrap_or(param.value);
+            let mut u = (v - param.min) / (param.max - param.min) - f64::from(px.x) / 88.;
+            if snap {
+                u = (u * 20.).round() / 20.;
+            }
+            return Some(Edit::SetParameter {
+                id: clip.id,
+                param: param.id.clone(),
+                key: Some(h.key.clone()),
+                value: Some((param.min + u * (param.max - param.min)).clamp(param.min, param.max)),
+            });
+        }
         Grip::Clip(_) => {
             tf.offset = std::array::from_fn(|i| {
                 (world[i] - h.contact.position[i] - clip.transform.offset[i]).clamp(-16., 16.)
@@ -207,6 +255,50 @@ pub(super) fn draw(
             circle(draw, outer, color, false);
             draw.line_segment([center, direction], (1., BLUE));
             circle(draw, direction, BLUE, false);
+            for handle in points.iter().skip(3) {
+                let Grip::Driver(_, k) = handle.grip else {
+                    continue;
+                };
+                let param = &clip.params[k];
+                let pt = project(handle.at);
+                let value = if let Some(Edit::SetParameter {
+                    param: id,
+                    value: Some(v),
+                    ..
+                }) = draft
+                    && *id == param.id
+                {
+                    *v
+                } else {
+                    h.motion
+                        .values
+                        .get(&param.id)
+                        .copied()
+                        .unwrap_or(param.value)
+                };
+                draw.line_segment(
+                    [
+                        Pos2::new(center.x - 124., pt.y),
+                        Pos2::new(center.x - 36., pt.y),
+                    ],
+                    (1., MINT),
+                );
+                draw.rect_filled(Rect::from_center_size(pt, Vec2::splat(9.)), 2., MINT);
+                note(
+                    draw,
+                    Pos2::new(center.x - 133., pt.y - 17.),
+                    &format!(
+                        "{} {:.2}",
+                        if param.label.is_empty() {
+                            &param.id
+                        } else {
+                            &param.label
+                        },
+                        value
+                    ),
+                    MINT,
+                );
+            }
             if rect.contains(center) {
                 note(
                     draw,

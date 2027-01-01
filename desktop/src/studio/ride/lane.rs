@@ -339,12 +339,16 @@ impl Studio {
             };
             let draft = self.ride.delay.as_ref().filter(|g| g.key == h.key);
             let at = draft.map_or(h.start, |g| g.start);
-            let shift =
-                |tick: u32| x((tick as i64 + at as i64 - c.at as i64).clamp(0, n as i64) as u32);
-            let start = shift(begin);
+            let shift = |dt: i32| x((at as i32 + dt).clamp(0, n as i32) as u32);
+            let start = shift(h.motion.offset(begin as i32 - c.at as i32, h.span));
+            let last = if h.span == 0 {
+                end as i32 - c.at as i32
+            } else {
+                h.motion.offset(h.span as i32, h.span) + 1
+            };
             let bar = egui::Rect::from_min_max(
                 pos2(start, y - 8.),
-                pos2(shift(end).max(start + 5.), y + 8.),
+                pos2(shift(last).max(start + 5.), y + 8.),
             );
             paint.text(
                 pos2(rect.left() + 9., y),

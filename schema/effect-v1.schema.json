@@ -100,9 +100,42 @@
         "uv":{"type":["array","null"],"minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"maximum":1}}
       }
     },
+    "eventCurve": {"type":"array","maxItems":64,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}}},
+    "eventWarp": {"allOf":[{"$ref":"#/$defs/eventCurve"},{"maxItems":32,"items":{"items":{"minimum":0,"maximum":1}}}]},
+    "eventRate": {"type":"number","minimum":0.25,"maximum":4},
+    "eventBinding": {
+      "type":"object","additionalProperties":false,"required":["channel","curve"],"properties":{
+        "channel":{"enum":["scale","height","width","grain","light","red","green","blue","duration","turn","delay"]},
+        "event":{"anyOf":[{"type":"null"},{"$ref":"#/$defs/id"}]},
+        "curve":{"allOf":[{"$ref":"#/$defs/eventCurve"},{"minItems":1}]}
+      }
+    },
+    "eventParameter": {
+      "type":"object","additionalProperties":false,"required":["id"],"properties":{
+        "id":{"$ref":"#/$defs/id"},"label":{"type":"string","maxLength":48},
+        "min":{"type":"number","minimum":-1000000},"max":{"type":"number","maximum":1000000},"value":{"type":"number"},
+        "source":{"enum":["manual","speed","vertical","horizontal","angle","order","progress","random","acceleration","distance","timeline"]},
+        "seed":{"type":"integer","minimum":0,"maximum":4294967295},"exposed":{"type":"boolean"},"handle":{"type":"boolean"},
+        "origin":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-30000000,"maximum":30000000}},
+        "curve":{"$ref":"#/$defs/eventCurve"},"bindings":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/eventBinding"}},
+        "overrides":{"type":"object","maxProperties":1024,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"type":"number"}}
+      }
+    },
+    "eventMotion": {
+      "type":"object","additionalProperties":false,"properties":{
+        "values":{"type":"object","maxProperties":16,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"type":"number"}},
+        "scale":{"type":"number"},"height":{"type":"number"},"width":{"type":"number"},"grain":{"type":"number"},
+        "color":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0,"maximum":8}},
+        "turn":{"type":"number"},"delay":{"type":"number"},"duration":{"$ref":"#/$defs/eventRate"},"warp":{"$ref":"#/$defs/eventWarp"}
+      }
+    },
     "responseClip": {
       "type":"object","additionalProperties":false,"required":["id","events"],"properties":{
         "id":{"$ref":"#/$defs/id"},"label":{"type":"string","maxLength":48},
+        "params":{"type":"array","maxItems":16,"items":{"$ref":"#/$defs/eventParameter"}},
+        "warp":{"$ref":"#/$defs/eventWarp"},"duration":{"anyOf":[{"type":"null"},{"$ref":"#/$defs/eventRate"}]},
+        "revision":{"type":["string","null"],"pattern":"^response_[0-9a-fA-F]{24}$"},
+        "time_overrides":{"type":"object","maxProperties":1024,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"$ref":"#/$defs/eventRate"}},
         "events":{"type":"array","uniqueItems":true,"minItems":1,"maxItems":8,"items":{"$ref":"#/$defs/id"}},
         "transform":{"$ref":"#/$defs/eventAccent"},
         "edits":{"type":"array","maxItems":1024,"items":{"$ref":"#/$defs/eventEdit"}},
@@ -113,6 +146,7 @@
     },
     "rideRepeat": {
       "type":["object","null"],"additionalProperties":false,"properties":{
+        "frozen":{"type":"object","propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"$ref":"#/$defs/eventMotion"}},
         "only_key":{"$ref":"#/$defs/id"},
         "every":{"type":"integer","minimum":1,"maximum":128,"default":1},
         "max":{"type":"integer","minimum":1,"maximum":128,"default":16},

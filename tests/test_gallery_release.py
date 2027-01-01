@@ -41,6 +41,22 @@ class GalleryDistribution(unittest.TestCase):
         self.assertIn("[示例](../examples/LAMP81.md)", shipped)
         self.assertNotIn("../../particle-engine/", shipped)
 
+    def test_bell_and_layer_links_survive_packaging(self):
+        self.assertEqual(workspace.BELL86, ("bell86", "tone86", "drive86", "tempo86", "share86",
+                                            "shw86_a", "shw86_b", "shw86_c"))
+        src = ("[风铃](../dist/studies/bell86/gallery/index.html) "
+               "[分层](../dist/studies/layers851/gallery/index.html) "
+               "[节奏](LAYERS.md#复测) [片段](PARAMETERS.md) [练习](../examples/BELL86.md)")
+        expected = ("[风铃](observation/bell86/index.html) "
+                    "[分层](observation/bell86/previous/index.html) "
+                    "[节奏](docs/LAYERS.md#复测) [片段](docs/PARAMETERS.md) [练习](examples/BELL86.md)")
+        for relocate in (workspace.portable_start, workspace.portable_mcp):
+            self.assertEqual(relocate(src), expected)
+        slim = gallery.core_links("MCP.md", expected, {})
+        self.assertNotIn("observation/", slim)
+        self.assertEqual(slim.count("gallery.html#bell86"), 2)
+        self.assertEqual(gallery.media_group("observation/bell86/previous/index.html"), "bell86")
+
     def test_rain_and_sequence_links_survive_packaging(self):
         self.assertEqual(workspace.RAIN85, ("rain85", "drop85", "chime85", "trio85", "pace85",
                                             "dew85_a", "dew85_b", "dew85_c"))

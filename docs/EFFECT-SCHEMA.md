@@ -5,6 +5,12 @@
 > 结构检查草案：`schema/effect-v1.schema.json`（JSON Schema 2020-12）。
 > 这里的 Schema 1 属于新格式 `mc-particle-effect`，与 Legacy Matrix 的 `frames + cells` 不是同一格式。
 
+## 0.86 参数、时钟与可离线播放的关联版本
+
+`response_clips[].params` 最多 16 项。每项用 `id` 标识，`source` 给出输入信号，`curve` 把信号映射到 `min..max`，`value` 是手动值。`overrides` 按触点键覆盖。`bindings` 最多 32 条，`event` 省略时作用于全组，给出时必须是片段成员。每条用 `channel` 与 `curve` 把一次采样的参数送到指定输出。曲线为严格递增横坐标的线性折线，输出至少一个点，最多 64 点。`handle` 与 `exposed` 控制视口及外部编辑入口。
+
+`duration` 与 `time_overrides` 为 0.25 至 4 倍。`warp` 以 [0,0] 开始、[1,1] 结束，最多 32 点，横坐标严格递增、纵坐标不下降。映射原相对刻后四舍五入。`repeat.frozen` 保存拆分后每个触点已求值的通道。`revision` 以 `response_` 加 24 位摘要标识工程快照，播放总是使用作品内副本。[操作与单位](PARAMETERS.md)
+
 ## 0.85 联动编排与 0.84.1 视觉节奏
 
 [片段操作](RESPONSE-CLIPS.md) · [听雨源文件](../examples/rain85.mcfx.json) · [序列复测](RHYTHM.md)

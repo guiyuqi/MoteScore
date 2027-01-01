@@ -9,11 +9,19 @@ pub(super) struct Shelf {
     rows: Vec<(String, String)>,
     selected: Option<(String, Preview)>,
     message: String,
+    update: Option<Upgrade>,
 }
 pub(in crate::studio::ride) struct DropAsset {
     root: PathBuf,
     id: String,
     event: String,
+}
+struct Upgrade {
+    snapshot: Vec<u8>,
+    clip: String,
+    revision: String,
+    doc: Value,
+    summary: String,
 }
 struct Preview {
     event: String,
@@ -83,6 +91,7 @@ impl Studio {
 impl Shelf {
     fn refresh(&mut self, root: &Path) -> Result<()> {
         self.rows.clear();
+        self.update = None;
         self.selected = None;
         self.root = Some(root.to_owned());
         for id in ResponseClip::list(root)? {
@@ -203,6 +212,30 @@ impl Shelf {
         })
         .inner?;
         ui.small("点选预览负载，拖至时间轴或视口，沿用当前触发条件新增一份片段。");
+        if let Some(c) = clip
+            && let Some(rev) = &c.revision
+        {
+            ui.label(format!("当前关联 · {} · 内含可离线播放的副本", &rev[9..15]));
+            if button(ui, "查看工程引用") {
+                let uses = ResponseClip::references(app.workspace.project.as_ref().unwrap(), rev)?;
+                self.message = format!(
+                    "已保存的引用 {} 处 · {}",
+                    uses.len(),
+                    uses.iter()
+                        .take(12)
+                        .map(|(fx, id)| format!("{fx}/{id}"))
+                        .collect::<Vec<_>>()
+                        .join(" · ")
+                );
+            }
+            if button(ui, "转为独立副本") {
+                let mut local = c.clone();
+                local.revision = None;
+                app.ride_apply(vec![Edit::Clip { clip: local }]);
+                self.update = None;
+                return Ok(());
+            }
+        }
         let mut pick = None;
         for (id, title) in &self.rows {
             let r = ui.add(egui::Button::new(title).sense(egui::Sense::click_and_drag()));
@@ -216,6 +249,7 @@ impl Shelf {
             }
         }
         if let Some(id) = pick {
+            self.update = None;
             self.selected = None;
             let p = self.preview(app, &root, &id, event)?;
             self.selected = Some((id, p));
@@ -229,10 +263,65 @@ impl Shelf {
                 p.sketch(ui);
                 ui.label(p.layers.join(" / "));
                 ui.label(format!("{} 个图层实例 · 裁剪或静音 {}", p.count, p.trimmed));
-                if button(ui, "加入当前触点") {
-                    let (d, i) = app.document_with_asset(&root, id, event)?;
+                let standalone = button(ui, "加入当前触点");
+                if standalone || button(ui, "关联加入") {
+                    let (d, i) = if standalone {
+                        app.document_with_asset(&root, id, event)?
+                    } else {
+                        (
+                            ResponseClip::install_linked(
+                                &root,
+                                &app.doc,
+                                id,
+                                &free_id(&app.doc, "clip"),
+                                event,
+                            )?,
+                            app.doc["responses"].as_array().context("请选择响应")?.len(),
+                        )
+                    };
                     if app.install_clip(d, i) {
                         self.selected = None;
+                    }
+                    return Ok(());
+                }
+            }
+            if let Some(c) = clip
+                && c.revision.as_ref().is_some_and(|r| r != id)
+            {
+                if button(ui, "预览替换当前关联") {
+                    self.update = None;
+                    let doc = ResponseClip::preview_update(&root, &app.doc, &c.id, id)?;
+                    let fx = Effect::parse(&serde_json::to_vec(&doc)?)?;
+                    let old = &app.effect.counts;
+                    let summary = format!(
+                        "仅更新 {} · 峰值从 {} 到 {} · 总量从 {} 到 {} · 保留单次覆盖。新版会替换参数定义、驱动曲线、输出绑定和图层优先级。",
+                        c.id, old.peak, fx.counts.peak, old.total, fx.counts.total
+                    );
+                    self.update = Some(Upgrade {
+                        snapshot: app.snapshot.clone(),
+                        clip: c.id.clone(),
+                        revision: id.clone(),
+                        doc,
+                        summary,
+                    });
+                    self.message.clear();
+                }
+                if let Some(u) = &self.update
+                    && u.snapshot == app.snapshot
+                    && u.clip == c.id
+                    && u.revision == *id
+                {
+                    ui.colored_label(MINT, &u.summary);
+                    if button(ui, "应用到当前作品") {
+                        let doc = ResponseClip::preview_update(&root, &app.doc, &c.id, id)?;
+                        ensure!(doc == u.doc, "片段已变，请重新预览");
+                        app.doc = doc;
+                        if let Ok(Some(prev)) = app.validate_edit() {
+                            app.remember(prev);
+                            app.running = false;
+                            self.message = "已更新当前片段，可撤销。其他作品未改动。".into();
+                        }
+                        self.update = None;
                     }
                 }
             }

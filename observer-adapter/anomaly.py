@@ -114,6 +114,12 @@ def evidence(raw, kind, event, first, last, samples):
     diag = raw.get("diagnostics",{})
     host = [d for e,d in diag.get("host",[]) if inside(e,d,a,b)]
     pauses = [p for p in diag.get("pauses",[]) if inside(p["end"],p["ms"],a,b)]
+    clocks = {}
+    if "clientClock" in diag:
+        import safepoint
+        clocks["clockCoverage"] = safepoint.coverage(diag, fs, a, b)
+        if clocks["clockCoverage"]["hostGapMs"] is None:
+            host = []
     probe = raw.get("serverProbe",{})
     server = fs[i]
     # A stalled receive can also be caused by the preceding tick's tail.
@@ -133,6 +139,8 @@ def evidence(raw, kind, event, first, last, samples):
     tags=[]
     if gc is not None and gc>=10:
         tags.append("服务端 GC 同窗")
+    if clocks and (clocks["clockCoverage"]["clientGcMs"] or 0)>0:
+        tags.append("客户端 GC 同窗")
     if peak(pauses,"ms") is not None:
         tags.append("客户端暂停同窗")
     if anchor.get("autoSaveMs",0)>10:
@@ -162,7 +170,8 @@ def evidence(raw, kind, event, first, last, samples):
     return dict(t=t,kind=kind,ms=rounded if rounded>cutoff else elapsed,phase=region(t,first,last,samples),direct=t in samples,
                 previous=prev,following=after,alive=peak(samples.get(t,[]),"alive"),
                 pending=peak(samples.get(t,[]),"pending"), tags=tags or ["待定位"],
-                serverGcMs=gc,clientGcMs=peak(pauses,"ms"),hostGapMs=max(host,default=None),
+                serverGcMs=gc,clientGcMs=(clocks["clockCoverage"]["clientGcMs"] if clocks else peak(pauses,"ms")),
+                hostGapMs=max(host,default=None),**clocks,
                 watchdogMs=watchdog,frame={k:event[k] for k in frame_keys if k in event} if kind=="frame" else None,
                 frames=[{k:f[k] for k in frame_keys if k in f} for f in near[:64]],overlappingFrames=len(near),
                 ticks=rows)
@@ -257,6 +266,12 @@ def analyze(raw):
     run = dict(first=first,last=last, ticks=len(fs),frames=len(raw["frames"]), stageTicks=stages,
                stagePeakMs=maxima, packets=sum(x["packets"] for x in fs),
                phaseTicks=dict(Counter(phases)), incidents=events)
+    if "clientClock" in raw.get("diagnostics",{}):
+        diag=raw["diagnostics"]
+        clock=diag["clientClock"]
+        run["clientClock"] = dict(version=clock["version"],gcPauses=len(clock["gc"]),
+            logRead=clock["logRead"],skewMs=clock["skewMs"],hostIntervals=len(diag["host"]),
+            counterSamples=sum(r.get("gcCount",-1)>=0 and r.get("gcMs",-1)>=0 for r in fs))
     if stages:
         run["stageReference"] = stage_reference(fs,events,phases)
         for event in events:

@@ -436,3 +436,91 @@ pub fn optimize(doc: &Value, req: &Request) -> Result<Report> {
         evidence: "offline_projection",
     })
 }
+
+/// Evaluate a user-supplied parameter variant with the same cameras, visibility
+/// and hard limits as the rhythm optimizer. No admission transfers are implicit.
+pub fn compare(doc: &Value, candidate: &Value, req: &Request) -> Result<Report> {
+    let a = parse(doc)?;
+    let b = parse(candidate)?;
+    let windows = req.collect(&a)?;
+    let after = req.collect(&b)?;
+    let weights = req.targets(windows.len())?;
+    ensure!(
+        after.len() == windows.len()
+            && after.iter().zip(&windows).all(|(x, y)| x.key == y.key
+                && x.target == y.target
+                && x.contact == y.contact
+                && x.start == y.start),
+        "参数改变了观察触点"
+    );
+    let base = Trial::measure("original", &a, &windows, req, &weights)?;
+    let mut trial = Trial::measure("parameter", &b, &after, req, &weights)?;
+    let selected: BTreeSet<_> = windows.iter().map(|w| w.occurrence).collect();
+    let plan = &a.ride_plan;
+    let siblings = plan.clips.iter().find(|c| c.events.contains(&req.event));
+    let mut related = Vec::new();
+    ensure!(
+        plan.instances.len() == b.ride_plan.instances.len(),
+        "响应实例数改变"
+    );
+    for (x, y) in plan.instances.iter().zip(&b.ride_plan.instances) {
+        ensure!(
+            x.event == y.event
+                && x.key == y.key
+                && x.contact.tick == y.contact.tick
+                && x.target == y.target
+                && x.occurrence == y.occurrence,
+            "实例身份变化"
+        );
+        let focus = selected.contains(&x.occurrence)
+            && (x.event == req.event || siblings.is_some_and(|c| c.events.contains(&x.event)));
+        let mut ma = x.motion.clone();
+        ma.values.clear();
+        let mut mb = y.motion.clone();
+        mb.values.clear();
+        if (!focus || x.locked)
+            && (x.start != y.start
+                || x.scale != y.scale
+                || x.tint != y.tint
+                || x.offset != y.offset
+                || x.angle != y.angle
+                || ma != mb
+                || x.locked != y.locked)
+        {
+            trial
+                .blocked
+                .push(if x.locked { "locked" } else { "contact" }.into());
+        }
+        if x.clipped != y.clipped
+            || x.active != y.active
+            || x.assigned != y.assigned
+            || x.limit != y.limit
+        {
+            trial.blocked.push("redistributed".into());
+        }
+        if focus && x.active && x.event != req.event && ma != mb {
+            related.push(x);
+        }
+    }
+    for x in related {
+        let mut sub = req.focus(x.occurrence);
+        sub.event.clone_from(&x.event);
+        let old = windows_for_effect(&a, &sub)?;
+        let new = windows_for_effect(&b, &sub)?;
+        let first = Candidate::measure_cached("original", &a, &old, &sub, base.budget.clone())?;
+        let mut next =
+            Candidate::measure_cached("parameter", &b, &new, &sub, trial.budget.clone())?;
+        next.guard(&first, req.tolerance);
+        trial.blocked.extend(next.blocked);
+    }
+    trial.guard(&base, req);
+    let improve = trial.eligible && trial.score > base.score + 1e-6;
+    Ok(Report {
+        windows,
+        weights,
+        selected: if improve { "parameter" } else { "original" }.into(),
+        candidates: vec![trial, base],
+        document: if improve { candidate } else { doc }.clone(),
+        evidence: "offline_projection",
+    })
+}

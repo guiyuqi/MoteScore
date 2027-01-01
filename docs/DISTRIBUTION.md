@@ -4,9 +4,11 @@
 
 | 发行物 | 内容 | 适合谁 |
 | --- | --- | --- |
-| `MCFX-Studio-0.85.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
-| `MCFX-Gallery-rain85.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
-| `MCFX-Studio-0.85.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
+| `MCFX-Studio-0.86.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
+| `MCFX-Gallery-bell86.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
+| `MCFX-Studio-0.86.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
+
+打开「风铃」画廊，逐次对照「听雨」的原作、应势和缓急版。`previous/index.html` 可切换「跳珠」完整画面和单层视图。便携包保留[0.86 播放记录](playback-0860.json)和[0.85.1 分层复测](grading-0851.json)。
 
 打开「听雨」画廊，选择「跳珠三版」看原作、合轨与余韵。此前「蜓戏 · 叠波」的节奏复测在 `previous/index.html`，包含原稿、候选和原稿复拍。便携包保留[0.85 播放记录](playback-0850.json)和[0.84.1 复测记录](grading-0841.json)。
 
@@ -24,6 +26,7 @@
 
 | 画廊 ID | 作品 |
 | --- | --- |
+| `bell86` | 风铃、一声、一参多用、轻重缓急、同源异形和听雨三版 |
 | `rain85` | 听雨、一响、一触多响、一式三用、错落有致和跳珠三版 |
 | `pearl84` | 跳珠、三涟、尾尖、三触、轻重和蜓戏三版 |
 | `skiff83` | 蜓戏、轻点、同飞、振翅、触水和渡萤三版 |
@@ -44,15 +47,15 @@
 
 1. 将需要的画廊 ZIP 放到 `gallery.html` 旁，保留原文件名。打开这个目录下的 PowerShell。
 2. 查看画廊卡片。已内置校验值时，直接运行下面的命令。若卡片要求提供校验值，请从可信的发布记录获取完整的 64 位 SHA-256，用 `-Sha256` 参数传入。若下载地址由可信发布方提供，可再加 `-Source` 参数，传入 HTTPS 链接或本地文件路径。
-3. 成功后打开 `gallery/rain85/index.html`。看另一组时把命令中的 `rain85` 换成对应 ID。
+3. 成功后打开 `gallery/bell86/index.html`。看另一组时把命令中的 `bell86` 换成对应 ID。
 
 ```powershell
-.\Install-Gallery.ps1 rain85
+.\Install-Gallery.ps1 bell86
 ```
 
 脚本校验 ZIP 后在新目录安装。校验不一致、文件损坏或同名画廊已存在时会停止。安装完成后可将单独下载的 ZIP 移至其他磁盘。安装下一版 Studio 时，同一画廊可以直接复用，无需重复下载。旧安装请先保留，确认新文件无误后再自行整理。
 
-若 Windows 限制脚本运行，可以用 `Get-FileHash .\MCFX-Gallery-rain85.zip -Algorithm SHA256` 与可信值逐字核对。确认一致后，用系统解压到一个空目录，直接打开其中的 `index.html`。无需修改执行策略。若希望画廊首页也能找到它，使用 `gallery/rain85` 这一目录。
+若 Windows 限制脚本运行，可以用 `Get-FileHash .\MCFX-Gallery-bell86.zip -Algorithm SHA256` 与可信值逐字核对。确认一致后，用系统解压到一个空目录，直接打开其中的 `index.html`。无需修改执行策略。若希望画廊首页也能找到它，使用 `gallery/bell86` 这一目录。
 
 ## 从工作区构建
 
@@ -60,8 +63,8 @@
 
 ```sh
 python3 ../mc.py engine gallery list
-python3 ../mc.py engine gallery build rain85
-python3 ../mc.py engine gallery verify rain85
+python3 ../mc.py engine gallery build bell86
+python3 ../mc.py engine gallery verify bell86
 
 python3 ../mc.py engine examples
 python3 ../mc.py engine windows "$WINDOWS_RUST_LIB"

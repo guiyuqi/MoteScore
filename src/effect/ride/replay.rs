@@ -90,9 +90,16 @@ impl Plan {
                     .checked_sub(e.schedule.ticks().len())
                     .context("事件实例展开超过一百万次")?;
                 let begin = pulses.len();
+                x.span = e
+                    .schedule
+                    .ticks()
+                    .last()
+                    .unwrap_or(r.at)
+                    .saturating_sub(r.at);
                 for local in e.schedule.ticks() {
-                    let Some(tick) = local
-                        .checked_add_signed(x.start as i32 - r.at as i32)
+                    let Some(tick) = x
+                        .start
+                        .checked_add_signed(x.motion.offset(local as i32 - r.at as i32, x.span))
                         .filter(|&t| t < duration)
                     else {
                         x.clipped = true;
@@ -242,9 +249,9 @@ impl Plan {
             let axes = LayerMap::rotation([look.tilt, x.angle, 0.])
                 .resized(x.scale)
                 .compose(LayerMap::basis([
-                    [stretch, 0., 0.],
-                    [0., h, 0.],
-                    [0., 0., 1.],
+                    [stretch * x.motion.width, 0., 0.],
+                    [0., h * x.motion.height, 0.],
+                    [0., 0., x.motion.width],
                 ]));
             let layer = axes.shift(sub(origin, axes.vector(r.anchor)));
             let parent = parents.at(e.group, p.tick);
@@ -278,7 +285,7 @@ impl Plan {
                     brush.appearance(p.local, id, &mut dot);
                 }
                 let size = if cfg.channel == "size" { x.gain } else { 1. };
-                dot.scale = (dot.scale * look.grain * size).clamp(0.01, 4.);
+                dot.scale = (dot.scale * look.grain * size * x.motion.grain).clamp(0.01, 4.);
                 if let Some(c) = inherited {
                     dot.color = if cfg.inherit_color == 1. {
                         c
@@ -286,7 +293,9 @@ impl Plan {
                         dot.color.between(c, cfg.inherit_color)
                     };
                 }
-                dot.color = std::array::from_fn(|k| dot.color[k] * x.tint[k]);
+                dot.color = std::array::from_fn(|k| {
+                    (dot.color[k] * x.tint[k] * x.motion.color[k]).clamp(0., 1.)
+                });
                 let position = map.point(e.local_point(p.local, id));
                 ensure!(
                     position.iter().all(|v| v.abs() <= 30_000_000.),

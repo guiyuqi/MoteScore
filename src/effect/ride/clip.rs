@@ -24,6 +24,16 @@ pub struct Clip {
     pub total: u32,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub priorities: BTreeMap<String, u8>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub params: Vec<param::Parameter>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warp: Vec<[f64; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration: Option<f64>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub time_overrides: BTreeMap<String, f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
 }
 fn same_contact(a: &Response, b: &Response) -> bool {
     a.source == b.source
@@ -58,6 +68,13 @@ fn combine(t: &mut Accent, u: &Accent) -> Result<()> {
 }
 impl Clip {
     fn validate(&self) -> Result<()> {
+        param::check(self)?;
+        ensure!(
+            self.revision.as_ref().is_none_or(|id| id
+                .strip_prefix("response_")
+                .is_some_and(|v| v.len() == 24 && v.bytes().all(|b| b.is_ascii_hexdigit()))),
+            "片段关联版本无效"
+        );
         ensure!(
             valid_id(&self.id)
                 && self.label.chars().count() <= 48
@@ -154,6 +171,18 @@ pub(super) fn index(clips: &[Clip], rules: &[Response]) -> Result<BTreeMap<Strin
     }
     Ok(out)
 }
+fn rebind(params: &mut [param::Parameter], old: &[String], new: &[String]) -> Result<()> {
+    for b in params.iter_mut().flat_map(|p| &mut p.bindings) {
+        if let Some(k) = &mut b.event {
+            let i = old
+                .iter()
+                .position(|e| e == k)
+                .context("源参数引用的层已移除")?;
+            k.clone_from(&new[i]);
+        }
+    }
+    Ok(())
+}
 fn locate(d: &V, id: &str) -> Result<Clip> {
     let v = d["response_clips"]
         .as_array()
@@ -184,7 +213,10 @@ impl Snapshot {
             self.layers.len() == c.events.len()
                 && self.rules.len() == self.layers.len()
                 && c.edits.is_empty()
-                && c.detached.is_empty(),
+                && c.detached.is_empty()
+                && c.revision.is_none()
+                && c.time_overrides.is_empty()
+                && c.params.iter().all(|p| p.overrides.is_empty()),
             "片段快照不能包含单次修改"
         );
         let mut ids = BTreeSet::new();
@@ -199,7 +231,8 @@ impl Snapshot {
                 cfg.edits.is_empty()
                     && cfg.looks.is_empty()
                     && cfg.shares.is_empty()
-                    && cfg.only_key.is_none(),
+                    && cfg.only_key.is_none()
+                    && cfg.frozen.is_empty(),
                 "片段快照需要独立的源图层"
             );
             let _: Emitter = serde_json::from_value(l.clone())?;
@@ -259,6 +292,12 @@ pub fn snapshot(doc: &V, id: &str) -> Result<V> {
     let mut clip = locate(doc, id)?;
     clip.edits.clear();
     clip.detached.clear();
+    clip.revision = None;
+    clip.time_overrides.clear();
+    for p in &mut clip.params {
+        p.overrides.clear();
+    }
+
     let mut rules = vec![];
     let mut layers = vec![];
     for e in &clip.events {
@@ -272,6 +311,10 @@ pub fn snapshot(doc: &V, id: &str) -> Result<V> {
         cfg.looks.clear();
         cfg.shares.clear();
         cfg.only_key = None;
+        ensure!(
+            cfg.frozen.is_empty(),
+            "有固化的单次参数，请先使用源片段另存"
+        );
         let l = doc["emitters"]
             .as_array()
             .and_then(|a| a.iter().find(|x| x["id"] == r.target))
@@ -311,6 +354,13 @@ pub fn install(doc: &V, asset: &V, id: &str, event: &str) -> Result<V> {
     let mut d = doc.clone();
     let c = &mut source.clip;
     c.id = id.into();
+    rebind(
+        &mut c.params,
+        &c.events,
+        &(1..=c.events.len())
+            .map(|i| format!("{id}_r{i}"))
+            .collect::<Vec<_>>(),
+    )?;
     let priorities = std::mem::take(&mut c.priorities);
     for (i, ((e, r), l)) in c
         .events
@@ -400,6 +450,7 @@ pub(super) fn detach(d: &mut V, id: &str, single: Option<&str>) -> Result<()> {
             keys.insert(key.to_owned());
             cfg.only_key = Some(key.into());
             cfg.edits.retain(|e| e.key == key);
+            cfg.frozen.retain(|k, _| k == key);
             cfg.shares.clear();
             cfg.looks.retain(|k, _| k == key);
         } else {
@@ -416,6 +467,14 @@ pub(super) fn detach(d: &mut V, id: &str, single: Option<&str>) -> Result<()> {
             let row = cfg.edits.iter().position(|e| e.key == key);
             let raw = row.map(|p| cfg.edits.remove(p)).unwrap_or_default();
             cfg.edits.push(c.blend(event, &key, raw)?);
+            if let Some(x) = plan
+                .instances
+                .iter()
+                .find(|x| x.event == *event && x.key == key)
+                && !x.motion.neutral()
+            {
+                cfg.frozen.insert(key, x.motion.clone());
+            }
         }
         if dissolve {
             d["responses"][pos] = json!(r);
@@ -437,6 +496,10 @@ pub(super) fn detach(d: &mut V, id: &str, single: Option<&str>) -> Result<()> {
     let rows = d["response_clips"].as_array_mut().context("缺少片段")?;
     if let Some(key) = single {
         c.detached.push(key.into());
+        c.time_overrides.remove(key);
+        for p in &mut c.params {
+            p.overrides.remove(key);
+        }
         c.edits.retain(|e| e.key != key);
         *rows.iter_mut().find(|c| c["id"] == id).unwrap() = json!(c);
     } else {
@@ -476,4 +539,123 @@ pub(super) fn set_socket(d: &mut V, id: &str, socket: Option<Socket>) -> Result<
         }
     }
     Ok(())
+}
+
+/// Refresh an explicitly selected pinned instance. A full copy remains inside
+/// the work, so loss of the library cannot change playback or publication.
+/// Reordering source layers is a conflict: hidden layer indices must not drift.
+pub(crate) fn refresh(doc: &V, id: &str, previous: &V, next: &V, revision: &str) -> Result<V> {
+    let old: Snapshot = serde_json::from_value(previous.clone())?;
+    let mut new: Snapshot = serde_json::from_value(next.clone())?;
+    old.validate()?;
+    new.validate()?;
+    let current = locate(doc, id)?;
+    ensure!(
+        old.clip.events == new.clip.events && old.clip.events.len() == current.events.len(),
+        "源片段已增删或重排图层，请独立安装新版"
+    );
+    let mut d = doc.clone();
+    let c = &mut new.clip;
+    rebind(&mut c.params, &c.events, &current.events)?;
+    let mut local_priorities = BTreeMap::new();
+    for (i, event) in current.events.iter().enumerate() {
+        let row = d["responses"]
+            .as_array_mut()
+            .context("无响应")?
+            .iter_mut()
+            .find(|r| r["id"] == *event)
+            .context("图层已移除")?;
+        let mut r: Response = serde_json::from_value(row.clone())?;
+        ensure!(
+            r.id == format!("{id}_r{}", i + 1) && r.target == format!("{id}_l{}", i + 1),
+            "实例图层已重排"
+        );
+        let cfg = r.repeat.as_ref().context("需要重复响应")?;
+        let next = &new.rules[i];
+        let mut settings = next.repeat.clone().context("找不到新版规则")?;
+        settings.every = cfg.every;
+        settings.only_key.clone_from(&cfg.only_key);
+        settings.edits.clone_from(&cfg.edits);
+        settings.looks.clone_from(&cfg.looks);
+        settings.shares.clone_from(&cfg.shares);
+        settings.frozen.clone_from(&cfg.frozen);
+        r.repeat = Some(settings);
+        if r.delay == old.rules[i].delay {
+            r.delay = next.delay;
+        }
+        if r.velocity == old.rules[i].velocity {
+            r.velocity = next.velocity;
+        }
+        r.at = next.at;
+        r.anchor = next.anchor;
+        *row = json!(r);
+        let dest = d["emitters"]
+            .as_array_mut()
+            .context("无图层")?
+            .iter_mut()
+            .find(|l| l["id"] == r.target)
+            .context("图层已删除")?;
+        let mut base = old.layers[i].clone();
+        base["id"] = json!(r.target);
+        ensure!(
+            *dest == base,
+            "{} 已在本地编辑，请保留副本后再引入新版",
+            r.target
+        );
+        *dest = new.layers[i].clone();
+        dest["id"] = json!(r.target);
+        if let Some(&v) = c.priorities.get(&c.events[i]) {
+            local_priorities.insert(event.clone(), v);
+        }
+    }
+    for original in &current.params {
+        let Some(p) = c.params.iter_mut().find(|p| p.id == original.id) else {
+            ensure!(
+                original.overrides.is_empty()
+                    && old
+                        .clip
+                        .params
+                        .iter()
+                        .any(|o| o.id == original.id && o.value == original.value),
+                "新版删除了有本地修改的参数"
+            );
+            continue;
+        };
+        if old
+            .clip
+            .params
+            .iter()
+            .any(|o| o.id == original.id && o.value != original.value)
+        {
+            p.value = original.value;
+        }
+        p.overrides.clone_from(&original.overrides);
+    }
+    if current.transform != old.clip.transform {
+        c.transform = current.transform;
+    }
+    if current.duration != old.clip.duration {
+        c.duration = current.duration;
+    }
+    if current.warp != old.clip.warp {
+        c.warp = current.warp;
+    }
+    c.priorities = local_priorities;
+    c.id = current.id;
+    c.events = current.events;
+    c.edits = current.edits;
+    c.detached = current.detached;
+    c.time_overrides = current.time_overrides;
+    c.revision = Some(revision.into());
+    // Updating the source cannot silently relax a local spending limit.
+    c.total = current.total;
+    c.peak = current.peak;
+    *d["response_clips"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|c| c["id"] == id)
+        .unwrap() = json!(c);
+    inspect(&d)?;
+    Ok(d)
 }

@@ -1,6 +1,7 @@
 //! Black-box creation exercise. Only GUI events are used after opening the
 //! welcome screen. The sole fixture override is a fresh output directory.
 mod autumn80;
+mod bell86;
 #[path = "contact/tests.rs"]
 mod contact60;
 mod edge73;
@@ -43,11 +44,15 @@ impl Session {
     }
     fn modified(&mut self, events: Vec<Event>, modifiers: egui::Modifiers) {
         self.time += 0.035;
+        let size = self
+            .ctx
+            .data(|d| d.get_temp(egui::Id::new("creation.viewport")))
+            .unwrap_or_else(|| vec2(1540., 970.));
         let _ = self.ctx.run(
             egui::RawInput {
                 time: Some(self.time),
                 modifiers,
-                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1540., 970.))),
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
                 events,
                 ..Default::default()
             },
@@ -81,9 +86,9 @@ impl Session {
     }
     fn click(&mut self, label: &str) {
         let id = egui::Id::new(("assembly", label));
-        let menus = ["更多作品", "更多练习"];
+        let menus = ["更多作品", "更多练习", "选择作品", "选择练习"];
         self.ctx.data_mut(|d| {
-            for key in [label, menus[0], menus[1]] {
+            for key in std::iter::once(label).chain(menus) {
                 d.remove::<Rect>(egui::Id::new(("assembly", key)));
             }
         });

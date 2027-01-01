@@ -14,16 +14,26 @@ if ($spec.shaders) {
     $other, $game = $game, $other
     $credentials = Join-Path $Source 'complementary'
 }
-foreach ($profileDir in @($ordinary,"$ordinary-complementary","$ordinary-isolate","$ordinary-isolate-complementary")) {
-    if ($profileDir -ne $game -and (Test-Path "$profileDir\observer.pid") -and
-        (Get-Process -Id ([int](Get-Content "$profileDir\observer.pid")) -ErrorAction SilentlyContinue)) {
-        throw 'Close the other Observer profile before switching renderers'
+function Test-ObserverProfileActive([string]$ProfileDirectory) {
+    $marker = Join-Path $ProfileDirectory 'observer.pid'
+    if (!(Test-Path -LiteralPath $marker -PathType Leaf)) { return $false }
+    $written = (Get-Item -LiteralPath $marker).LastWriteTimeUtc
+    $owner = Get-Process -Id ([int](Get-Content -LiteralPath $marker)) -ErrorAction SilentlyContinue
+    if (!$owner) { return $false }
+    # A new process can inherit the PID long after this profile closed.
+    # Never signal it or remove its files. Fail closed for uncertain ownership.
+    if ($owner.ProcessName -ne 'javaw' -and $owner.StartTime -and $owner.StartTime.ToUniversalTime() -gt $written) {
+        return $false
     }
+    return $true
+}
+
+foreach ($profileDir in @($ordinary,"$ordinary-complementary","$ordinary-isolate","$ordinary-isolate-complementary")) {
+    if (!(Test-ObserverProfileActive $profileDir)) { continue }
+    if ($profileDir -eq $game) { throw "Observer is already running. See $game\logs\latest.log" }
+    throw 'Close the other Observer profile before switching renderers'
 }
 $java = (Get-Command javaw.exe).Source
-if ((Test-Path "$game\observer.pid") -and (Get-Process -Id ([int](Get-Content "$game\observer.pid")) -ErrorAction SilentlyContinue)) {
-    throw "Observer is already running. See $game\logs\latest.log"
-}
 if ($spec.isolated) {
     foreach ($folder in @($game,"$game\mods","$game\config","$game\shaderpacks","$game\options.txt")) {
         if ((Test-Path -LiteralPath $folder) -and ((Get-Item -LiteralPath $folder).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -138,6 +148,8 @@ Write-Output "MCFX Observer PID $($p.Id) in $game"
 $monitor = @'
 $proc = Get-Process -Id OBSERVER_ID -ErrorAction Stop
 $samplePower = 'SAMPLE_POWER' -eq 'True'
+$dense = 'CLIENT_CLOCK' -eq 'True'
+$batch = [Text.StringBuilder]::new()
 if ($samplePower) {
     try {
         Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
@@ -164,15 +176,23 @@ while (!$proc.HasExited) {
             [IO.File]::AppendAllText($powerFile,"$epoch $ac`n")
         } catch { $samplePower = $false }
     }
-    if ($gap -gt 30 -or $now - $last -ge 1000) {
+    # Opt-in exact intervals use the same process-lifetime clock. Batch
+    # writes to avoid unbuffered disk I/O on every wake-up.
+    if ($dense) {
+        $epoch = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        [void]$batch.Append("$epoch $gap`n")
+    }
+    if ($gap -gt 30 -or $now - $last -ge 1000 -or ($dense -and $now - $last -ge 200)) {
         $epoch = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
         $last = $now
         try {
             if ((Get-Item $file).Length -gt 1048576) { Move-Item -Force $file "$file.1" }
-            [IO.File]::AppendAllText($file,"$epoch $gap`n")
+            if ($dense) { [IO.File]::AppendAllText($file,$batch.ToString()) }
+            else { [IO.File]::AppendAllText($file,"$epoch $gap`n") }
         } catch {}
+        if ($dense) { [void]$batch.Clear() }
     }
 }
 '@
-$watchArgs = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($monitor.Replace('OBSERVER_ID',[string]$p.Id).Replace('SAMPLE_POWER',[string]([bool]$spec.transport))))
+$watchArgs = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($monitor.Replace('OBSERVER_ID',[string]$p.Id).Replace('SAMPLE_POWER',[string]([bool]$spec.transport)).Replace('CLIENT_CLOCK',[string]([bool]$spec.clientClock))))
 Start-Process -FilePath powershell.exe -WorkingDirectory $game -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-EncodedCommand',$watchArgs)

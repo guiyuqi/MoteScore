@@ -98,6 +98,11 @@ impl Flow {
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
                             if assembly::button(ui,"空白造型"){self.batch.blank=true;}
+                            for (id,name) in [("bell86","墨境 · 风铃"),("tone86","一声"),("drive86","一参多用")] {
+                                if assembly::hit(ui.link(name),name){pattern=Some(id);}
+                            }
+                        });
+                        ui.horizontal_wrapped(|ui|{
                             for (id,name) in [("rain85","墨境 · 听雨"),("drop85","一响"),("chime85","一触多响")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
@@ -148,6 +153,8 @@ impl Flow {
                             }
                             ui.menu_button("更多习作…",|ui|{
                                 for (group,ids) in [
+                                    ("片段参数与节奏",&["bell86","tone86","drive86","tempo86","share86"][..]),
+                                    ("听雨对照",&["shw86_a","shw86_b","shw86_c"]),
                                     ("多层事件片段",&["rain85","drop85","chime85","trio85","pace85"][..]),
                                     ("跳珠对照",&["dew85_a","dew85_b","dew85_c"]),
                                     ("挂点与实例",&["pearl84","skip84","tip84","three84","heft84"][..]),

@@ -15,6 +15,7 @@ use std::{
 pub mod clip;
 pub mod edit;
 mod instances;
+pub mod param;
 mod replay;
 mod socket;
 pub mod visibility;
@@ -571,7 +572,8 @@ impl Plan {
                         .iter()
                         .map(|e| e.key.as_str())
                         .chain(cfg.looks.keys().map(String::as_str))
-                        .chain(cfg.shares.keys().map(String::as_str)),
+                        .chain(cfg.shares.keys().map(String::as_str))
+                        .chain(cfg.frozen.keys().map(String::as_str)),
                 );
             }
         }

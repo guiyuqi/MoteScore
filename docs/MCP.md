@@ -1,6 +1,62 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.85.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.86.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.86 让一次触发带动多层参数
+
+在工程副本中用 `ride_read` 传 `{"id":"bell86","ticks":[123,183,225]}`。查看 `response_clips` 中的 `chime`。横向速度参数 `impact` 在每次接触时取值，供 `pulse` 的尺寸、`rimflash` 的亮度和 `gleam` 的高度共用。按 `instances[].event` 和 `key` 定位触点，检查 `motion.values` 的参数读数和 `motion.duration` 的持续倍率。
+
+```json
+{"name":"ride_edit","arguments":{"id":"bell86","edits":[
+  {"op":"set_parameter","id":"chime","param":"impact","key":"k123","value":0.8}
+]}}
+```
+
+这只覆盖第一击的力度。用 `ride_read` 传新 `proposal` 核对所有图层，检查其他触点、驱动曲线、绑定与 `tempo` 仍在。想恢复跟随时对同一个 `key` 传 `"value":null`。指定 `key` 后漏传 `value` 也会生成清除覆盖的提案，提交前请检查预览。省去 `key` 只能设手动参数的默认值。
+
+| 操作 | 写法与保留范围 |
+|---|---|
+| `parameter` | 传片段 `id` 与完整的 `parameter` 对象，按参数 ID 新建或整体替换。先读 `response_clips[].params[]`，保留 `overrides`、`bindings`、`curve`、`origin`、`seed`、`exposed`、`handle` 和数值范围 |
+| `set_parameter` | 传片段 `id`、参数名 `param`、`value` 和可选触点 `key`，只改该值 |
+| `remove_parameter` | 传片段 `id` 和 `param`，删除这个参数及所属绑定和覆盖 |
+| `time_map` | 传片段 `id` 与持续倍率 `duration`（0.25 至 4）。`warp` 为从源进度到实际进度的折线，起止点固定为 `[0,0]`、`[1,1]`，横坐标严格递增，纵坐标允许停留。省略 `warp` 会清除原曲线 |
+
+以下是给「跳珠」新建片段、联动水纹尺寸与珠沫高度的完整请求。片段已有同名参数时请先读出原对象，避免抹去手工覆盖。
+
+```json
+{"name":"ride_edit","arguments":{"id":"pearl84","edits":[
+  {"op":"clip","clip":{"id":"pool","events":["splash","foam"]}},
+  {"op":"parameter","id":"pool","parameter":{"id":"force","source":"order","min":0.5,"max":1.5,"value":1,
+    "curve":[[1,0.8],[2,1.2],[3,0.9]],"bindings":[
+      {"event":"splash","channel":"scale","curve":[[0.5,0.7],[1.5,1.3]]},
+      {"event":"foam","channel":"height","curve":[[0.5,0.6],[1.5,1.4]]}]}},
+  {"op":"time_map","id":"pool","duration":1,"warp":[[0,0],[0.5,0.5],[1,1]]}
+]}}
+```
+
+本例保留等速时间轴。把中点改为 `[0.5,0.6]` 后，末段会缩短，发射可能集中到同一刻。「跳珠」会触发峰值限制，可用 `ride_preview` 检查原因。
+
+`source` 支持 `manual`、`speed`、`vertical`、`horizontal`、`angle`、`order`、`progress`、`random`、`acceleration`、`distance`、`timeline`。其中 `order` 从 1 开始，`progress` 对应作品归一化时间，`timeline` 按触点所在刻查询，必须提供输入曲线。动态输入先经 `curve` 映射并限幅，单次覆盖直接写最终参数值。每个 `binding` 再把参数值映射为输出，未填 `event` 时影响片段全部成员。支持 `scale`、`height`、`width`、`grain`、`light`、`red`、`green`、`blue`、`duration` 倍率及 `turn`、`delay` 增量。
+
+### 按目标节奏自动试值
+
+```json
+{"name":"ride_optimize","arguments":{"id":"bell86","sequence":{"event":"pulse","preset":"balanced","offsets":[-1,0,3,9]},"parameter":{"clip":"chime","param":"impact","min":0,"max":2}}}
+```
+
+`parameter` 只配合 `sequence`，选择已公开且作用于该响应的一个参数。搜索区间可缩小，在参数上下限之内。按所选节奏联合试算最多六组逐触点覆盖，保留原驱动与所有绑定。检查 `visual.parameter.inputs`、`protected`、`trials`、`winner` 和 `overrides`。任何关联成员锁定的触点始终跳过。已有参数覆盖默认保留，明确允许重调时才设置 `replace_overrides:true`。此模式固定原有实例分配，`joint:true` 不解除限制。
+
+`visual.selected` 为 `original` 时没有改进方案，`proposal` 为 `null`。若为 `parameter`，仍需核对外层 `eligible`、`blocked` 并调用 `ride_preview`。离线预测只决定试拍候选。复测用同一 `sequence` 与预览过的 `proposal` 调用 `ride_retest`，省去 `parameter`。写回需要有 `--write` 权限的原会话、作者明确批准、`ride_apply` 的 `approve:true` 及原 `revision`。冲突时重新读取。撤销时向 `ride_undo` 同时传应用结果中的 `undo` 和新 `revision`。
+
+## 0.85.1 按图层和触点安排补拍
+
+使用下文的 Observer 工作区桥接器，在同一会话完成原版与光影两份 `sequence` 实拍。新回执的 `layers` 保留分层测量，`observer_compare` 会重新检查同一候选、时钟和局部区域。局部退步、覆盖不足或任一端缺少收益都会阻止推荐。旧回执可回读，缺少分层数据时需先重拍。完整的原稿重复拍摄、隔离包和补拍判据见[分层实测](LAYERS.md)。
+
+```json
+{"name":"observer_layer_retest","arguments":{"proposal":"ride-原候选令牌","jobs":["原版任务号","光影任务号"],"renderer":"vanilla","view":"detail","key":"k225","offset":0}}
+```
+
+`view`、`key` 和非负 `offset` 可省略。桥接器从两端优先找不确定区域，再找退步、自然波动。没有匹配项会返回 `guidance=no_target`。有目标时核对 `focus_reason`、`prior_blocked` 和 `plan`。补拍只围绕一处触点取前后各一刻及中心刻，边界按可见区间裁剪。要采集，仍须为该次 `plan_sha256` 单独批准 `observer_enqueue`。将 `renderer` 改为 `complementary` 可复查相同位置。补拍不会撤销原有告警或自动采纳候选。
 
 ## 0.85 一次触水同时驱动多个图层
 
@@ -15,7 +71,7 @@ MCFX 0.85.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程�
 
 检查 `review.response_clips` 的片段来源、`review.instances` 的各层起点和实际发射量。用 `ride_preview` 传 `{"proposal":"候选令牌","tick":183}`。继续改动时使用 `proposal` 替代 `id`。每次试改都会产生新候选，复测或采纳前需要重新预览。
 
-**修改已有片段前请先读出完整对象。** `clip`、`repeat` 和 `link` 分别整体替换片段、重复规则和响应。用 `ride_read` 从当前候选取出 `response_clips[]`、`responses[].repeat` 或 `responses[]`，按 ID 找到原对象，只改需要的字段，再完整提交。省略 `edits` 会清空已有的单次覆盖。替换重复规则时也要保留 `looks`、`shares` 和原有预算。引擎会保留已独立触点的 `detached` 和 `only_key` 记录。
+**修改已有片段前请先读出完整对象。** `clip`、`repeat` 和 `link` 分别整体替换片段、重复规则和响应。用 `ride_read` 从当前候选取出 `response_clips[]`、`responses[].repeat` 或 `responses[]`，按 ID 找到原对象，只改需要的字段，再完整提交。省略 `edits` 会清空已有的单次覆盖。替换片段还要保留 `params`、`duration`、`warp`、`time_overrides` 和关联快照的 `revision`。替换重复规则时也要保留 `looks`、`shares`、独立触点固化的 `frozen` 和原有预算。引擎会保留已独立触点的 `detached` 和 `only_key` 记录。
 
 | 操作 | 主要参数与效果 |
 |---|---|

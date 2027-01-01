@@ -14,6 +14,7 @@ mod lane;
 #[cfg(test)]
 mod tests;
 pub(super) use lane::Slide;
+mod params;
 mod shelf;
 pub(super) use shelf::DropAsset;
 
@@ -23,6 +24,7 @@ enum Scope {
     Group,
     Source,
     Layers,
+    Params,
     Shelf,
 }
 #[derive(Default)]
@@ -30,6 +32,7 @@ pub(super) struct Rack {
     scope: Scope,
     builder: Builder,
     shelf: shelf::Shelf,
+    params: params::Editor,
     checked: std::collections::BTreeSet<String>,
     pub(super) expanded: bool,
 }
@@ -271,6 +274,16 @@ impl Studio {
         false
     }
 }
+#[cfg(test)]
+impl Studio {
+    pub(in crate::studio) fn focus_clip_parameters(&mut self) -> bool {
+        if !self.focus_first_clip() {
+            return false;
+        }
+        self.ride.rack.scope = Scope::Params;
+        true
+    }
+}
 impl Rack {
     fn ungrouped(&mut self, ui: &mut Ui, app: &mut Studio, r: &Track, event: &str) {
         let mut ids = vec![];
@@ -393,6 +406,7 @@ impl Rack {
                 (Scope::Group, "本次"),
                 (Scope::Source, "源片段"),
                 (Scope::Layers, "图层"),
+                (Scope::Params, "参数"),
                 (Scope::Shelf, "片段库"),
             ] {
                 hit(ui.selectable_value(&mut self.scope, s, name), name);
@@ -558,6 +572,7 @@ impl Rack {
                     }
                 }
             }
+            Scope::Params => self.params.show(ui, app, &mut clip, &hits),
             Scope::Shelf => self.shelf.show(app, ui, Some(&clip), &cue.id),
         }
         let lost = clip

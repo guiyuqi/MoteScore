@@ -72,14 +72,14 @@ fn clip85_group_and_child_bars_respect_contact_time_and_undo() -> Result<()> {
     frame(&mut app, vec![]);
     frame(&mut app, vec![]);
     let rect = app.ride.lane_rect.unwrap();
-    let slip = |app: &mut Studio, row: u32| {
+    let slip = |app: &mut Studio, row: u32, from: u32, to: u32| {
         let x = |t| {
             Pos2::new(
                 app.tools.view.x(t, rect.left() + 71., rect.width() - 87.),
                 rect.top() + rect.height() * (row as f32 + 0.5) / 5.,
             )
         };
-        let (p, q) = (x(194), x(200));
+        let (p, q) = (x(from), x(to));
         let before = app.snapshot.clone();
         frame(app, vec![Event::PointerMoved(p), button(p, true)]);
         frame(app, vec![Event::PointerMoved(q)]);
@@ -95,9 +95,18 @@ fn clip85_group_and_child_bars_respect_contact_time_and_undo() -> Result<()> {
             .map(|h| (h.contact.tick, h.start))
             .collect::<Vec<_>>()
     };
-    slip(&mut app, 1);
+    // The last visible tick of the second group is 183 + 72. The handle
+    // stretches only this occurrence; neither contact nor layer delay moves.
+    slip(&mut app, 1, 255, 263);
+    assert_eq!(times(&app), vec![(183, 183), (183, 185)]);
+    let c = app.current_clip().unwrap();
+    assert_eq!(c.time_overrides.len(), 1);
+    assert!((c.time_overrides["k183"] - 80. / 72.).abs() < 1e-6);
+    app.history(true);
+    assert_eq!(app.snapshot, orig);
+    slip(&mut app, 1, 194, 200);
     assert_eq!(times(&app), vec![(183, 189), (183, 191)]);
-    slip(&mut app, 2);
+    slip(&mut app, 2, 194, 200);
     assert_eq!(times(&app), vec![(183, 195), (183, 191)]);
     app.history(true);
     app.history(true);

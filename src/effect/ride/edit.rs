@@ -5,6 +5,26 @@ use serde_json::{Value as V, json};
 #[derive(Clone, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Edit {
+    Parameter {
+        id: String,
+        parameter: param::Parameter,
+    },
+    RemoveParameter {
+        id: String,
+        param: String,
+    },
+    SetParameter {
+        id: String,
+        param: String,
+        key: Option<String>,
+        value: Option<f64>,
+    },
+    TimeMap {
+        id: String,
+        duration: f64,
+        #[serde(default)]
+        warp: Vec<[f64; 2]>,
+    },
     InstallClip {
         id: String,
         event: String,
@@ -217,6 +237,54 @@ fn retain_identity(current: &V, replacement: &mut Option<Repeat>) -> Result<()> 
 }
 fn step(d: &mut V, op: Edit) -> Result<()> {
     match op {
+        Edit::Parameter { id, parameter } => param::change(d, &id, |c| {
+            if let Some(p) = c.params.iter_mut().find(|p| p.id == parameter.id) {
+                *p = parameter
+            } else {
+                c.params.push(parameter)
+            }
+            Ok(())
+        })?,
+        Edit::RemoveParameter { id, param } => param::change(d, &id, |c| {
+            let pos = c
+                .params
+                .iter()
+                .position(|p| p.id == param)
+                .context("参数不存在")?;
+            c.params.remove(pos);
+            Ok(())
+        })?,
+        Edit::SetParameter {
+            id,
+            param,
+            key,
+            value,
+        } => param::change(d, &id, |c| {
+            let p = c
+                .params
+                .iter_mut()
+                .find(|p| p.id == param)
+                .context("参数不存在")?;
+            match (key, value) {
+                (Some(k), Some(v)) => {
+                    p.overrides.insert(k, v);
+                }
+                (Some(k), None) => {
+                    p.overrides.remove(&k);
+                }
+                (None, Some(v)) => {
+                    ensure!(p.source == "manual", "动态参数请改映射曲线或指定触点");
+                    p.value = v;
+                }
+                _ => anyhow::bail!("手动参数需要数值"),
+            }
+            Ok(())
+        })?,
+        Edit::TimeMap { id, duration, warp } => param::change(d, &id, |c| {
+            c.duration = Some(duration);
+            c.warp = warp;
+            Ok(())
+        })?,
         Edit::InstallClip { id, event, asset } => *d = clip::install(d, &asset, &id, &event)?,
         Edit::Clip { mut clip } => {
             // Fork ownership is structural. A source edit must never make a copied

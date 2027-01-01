@@ -80,6 +80,8 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "bell86" | "tone86" | "shw86_a" | "shw86_b" | "shw86_c" => Some(183),
+        "drive86" | "share86" | "tempo86" => Some(135),
         "rain85" | "drop85" | "dew85_a" | "dew85_b" | "dew85_c" => Some(183),
         "chime85" | "trio85" | "pace85" => Some(135),
         "pearl84" | "skip84" | "win84_a" | "win84_b" | "win84_c" => Some(183),
@@ -2651,7 +2653,9 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if mode == "clip85" {
+                    if mode == "params86" {
+                        ensure!(app.focus_clip_parameters(), "请打开有事件片段的作品");
+                    } else if mode == "clip85" {
                         ensure!(app.focus_first_clip(), "请打开有事件片段的作品");
                     } else if mode == "rhythm841" {
                         app.open_ride();
