@@ -4,9 +4,11 @@
 
 | 发行物 | 内容 | 适合谁 |
 | --- | --- | --- |
-| `MCFX-Studio-0.88.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
-| `MCFX-Gallery-puff88.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
-| `MCFX-Studio-0.88.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
+| `MCFX-Studio-0.89.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
+| `MCFX-Gallery-bloom89.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
+| `MCFX-Studio-0.89.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
+
+本地开发时直接运行 Studio 和命令行工具即可。需要核对实拍时打开[花潮画廊](../dist/studies/bloom89/gallery/index.html)，或查阅[0.89 播放台账](playback-0890.json)和[0.88.1 阶段记录](grading-0881.json)。上表列出正式打包时的文件名。开发安装只更新运行文件与必要记录，不重复解压历代画廊。
 
 打开「蒲风」画廊，从三株蒲公英的起风顺序切到「风过长廊」原作、同源和逐风版。`previous/index.html` 保存 360 张「风铃」复测照片。便携包保留[0.88 播放记录](playback-0880.json)和[0.87.1 复测记录](grading-0871.json)。构建盘紧张时先读[缓存管理](CACHE.md)。
 

@@ -44,7 +44,7 @@ fn merit(tr: &Track, t: usize, m: Metrics) -> f64 {
 
 pub(super) fn candidates(tr: &Track, fx: &Effect, t: usize, m: Metrics) -> Vec<Target> {
     let pen = tr.e.geometry.stroke.as_ref().unwrap();
-    let map = kinematics::world(tr.e, &fx.parents, &fx.offsets, 0, t as u32).0;
+    let map = Guide::new(fx, tr.e, 0, t as u32, false);
     let sample = &tr.samples[t];
     let mut result = vec![];
     for fraction in [0.5, 1. / 3., 2. / 3.] {

@@ -2,6 +2,7 @@
 //! welcome screen. The sole fixture override is a fresh output directory.
 mod autumn80;
 mod bell86;
+mod bloom89;
 #[path = "contact/tests.rs"]
 mod contact60;
 mod edge73;

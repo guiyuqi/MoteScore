@@ -5,6 +5,7 @@ import hashlib
 import shutil
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,9 +20,47 @@ TITLES = dict(dragon='游龙', inkline='一笔', jin='锦游 · 原版', carp_n=
 VIEWS = ['front', 'side', 'detail', 'top']
 
 
+def store_frame(path, image, frames):
+    """Keep every tick addressable. Share identical PNGs within this gallery only."""
+    if path.is_symlink():
+        raise ValueError(f"画廊帧不能为符号链接 {path}")
+    key = hashlib.sha256(image).digest()
+    first = frames.get(key)
+    present = path.is_file()
+    if first is not None and (first.is_symlink() or not first.is_file() or first.read_bytes() != image):
+        first = None
+    if present:
+        if first is not None and path.samefile(first):
+            return
+        if first is None and path.read_bytes() == image:
+            frames[key] = path
+            return
+    if first is None and not present:
+        with path.open("xb") as stream:
+            stream.write(image)
+    else:
+        # A previous build may already share this inode with other ticks.
+        # Replace only this name, never truncate the shared data.
+        with TemporaryDirectory(dir=path.parent) as folder:
+            new = Path(folder) / "frame"
+            if first is not None:
+                try:
+                    new.hardlink_to(first)
+                except OSError:  # A gallery can live on a volume without hard links.
+                    pass
+            if not new.exists():
+                if present and path.read_bytes() == image:
+                    return
+                new.write_bytes(image)
+            new.replace(path)
+    frames[key] = first or path
+
+
 def corpus(name, ids, archive, *, home=HERE, titles=TITLES, duration=184, tail=40, frame_dir="frames",
-           shot_count=27):
+           shot_count=27, frames=None):
     data = []
+    if frames is None:
+        frames = {}
     with ZipFile(archive) as z:
         plan = json.loads(z.read('plan.json'))
         shots = plan['shots']
@@ -47,7 +86,7 @@ def corpus(name, ids, archive, *, home=HERE, titles=TITLES, duration=184, tail=4
                     img = z.read(f'{prefix}/exact/{filename}')
                     if img[:8] != b'\x89PNG\r\n\x1a\n':
                         raise ValueError(filename)
-                    (dest / filename).write_bytes(img)
+                    store_frame(dest / filename, img, frames)
                 item = {}
                 for mode in ('exact','live-1'):
                     raw = json.loads(z.read(f'{prefix}/{mode}/raw.json'))

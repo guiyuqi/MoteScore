@@ -159,6 +159,11 @@ impl Studio {
                                 return;
                             }
                             if self.ride_open(){
+                                if self.ride.page == super::ride::Page::Component {
+                                    if ui.available_width()>285. {ui.colored_label(MINT,"拖动时间条改出场   ·   Shift 吸附   ·   Esc 取消");}
+                                    else if ui.available_width()>130. {ui.colored_label(MINT,"拖时间条改出场");}
+                                    return;
+                                }
                                 if self.ride.events && self.ride.page == super::ride::Page::Clips {
                                     ui.colored_label(MINT,if ui.available_width()>280.{"点轨名展开 · 拖整组或单层 · 双击改源"}else{"拖动色条调整节奏"});
                                     return;

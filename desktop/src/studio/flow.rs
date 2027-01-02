@@ -107,6 +107,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "bloom89",
+        "墨境 · 花潮",
+        include_bytes!("../../../examples/bloom89.mcfx.json"),
+    ),
+    (
+        "bud89",
+        "墨境 · 初蕾",
+        include_bytes!("../../../examples/bud89.mcfx.json"),
+    ),
+    (
+        "light89",
+        "逐灯",
+        include_bytes!("../../../examples/light89.mcfx.json"),
+    ),
+    (
+        "open89",
+        "花开",
+        include_bytes!("../../../examples/open89.mcfx.json"),
+    ),
+    (
+        "wave89",
+        "风浪",
+        include_bytes!("../../../examples/wave89.mcfx.json"),
+    ),
+    (
+        "pf89_a",
+        "蒲风 · 原作",
+        include_bytes!("../../../examples/pf89_a.mcfx.json"),
+    ),
+    (
+        "pf89_b",
+        "蒲风 · 次第",
+        include_bytes!("../../../examples/pf89_b.mcfx.json"),
+    ),
+    (
+        "pf89_c",
+        "蒲风 · 随风",
+        include_bytes!("../../../examples/pf89_c.mcfx.json"),
+    ),
+    (
         "puff88",
         "墨境 · 蒲风",
         include_bytes!("../../../examples/puff88.mcfx.json"),

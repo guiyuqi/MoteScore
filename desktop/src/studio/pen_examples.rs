@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 mod autumn;
 mod bell;
+mod bloom;
 mod cloud;
 mod edge;
 mod ferry;
@@ -385,6 +386,7 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     };
     let Some(first) = l.first() else { return &[] };
     for next in [
+        bloom::offer,
         puff::offer,
         hall::offer,
         bell::offer,
@@ -423,6 +425,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "花潮新芽",
+            "初蕾新芽",
             "蒲风立茎",
             "一絮立茎",
             "勾檐悬铃",
@@ -601,6 +605,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "逐灯",
+            "花开",
+            "风浪",
             "一源三色",
             "沿线悬灯",
             "风过草尖",
@@ -793,6 +800,7 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
 
 fn guided_step(name: &str, doc: &mut Value) -> anyhow::Result<Option<(u32, usize)>> {
     for apply in [
+        bloom::apply,
         puff::apply,
         hall::apply,
         bell::apply,

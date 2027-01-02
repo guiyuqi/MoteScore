@@ -421,7 +421,7 @@ impl Studio {
             }
         };
         if self.ride_apply(vec![step]) {
-            self.ride = Desk {
+            *self.ride = Desk {
                 open: true,
                 track: index,
                 ..Default::default()

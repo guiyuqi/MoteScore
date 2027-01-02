@@ -1,0 +1,256 @@
+{
+  "components": [
+    {
+      "id": "part1",
+      "instances": [
+        {
+          "id": "part1_1",
+          "offset": [
+            1.6,
+            0.0,
+            0.0
+          ],
+          "timing": {
+            "from": 0,
+            "hold_in": 0,
+            "hold_out": 0,
+            "phase": 0,
+            "repeat": 1,
+            "speed": 1.0,
+            "start": 6,
+            "to": 184
+          },
+          "tint": [
+            1.0,
+            0.48,
+            0.23
+          ]
+        },
+        {
+          "id": "part1_2",
+          "offset": [
+            3.2,
+            0.0,
+            0.0
+          ],
+          "timing": {
+            "from": 0,
+            "hold_in": 0,
+            "hold_out": 0,
+            "phase": 0,
+            "repeat": 1,
+            "speed": 1.0,
+            "start": 12,
+            "to": 184
+          }
+        }
+      ],
+      "label": "part1",
+      "layers": [
+        "ink_stroke_1"
+      ],
+      "pivot": [
+        -1.7033305088070039,
+        3.599275348227008,
+        0.0
+      ],
+      "timing": {
+        "from": 0,
+        "hold_in": 0,
+        "hold_out": 0,
+        "phase": 0,
+        "repeat": 1,
+        "speed": 1.0,
+        "start": 0,
+        "to": 184
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "ink_stroke_1",
+      "label": "笔触 1",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.8,
+              0.98,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.72
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "closed": false,
+          "count": 32,
+          "fill": false,
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "points": [
+            [
+              -2.556318998336792,
+              3.4417238235473633,
+              0.0
+            ],
+            [
+              -2.252756118774414,
+              3.7133328914642334,
+              0.0
+            ],
+            [
+              -1.9012621641159058,
+              3.6813788414001465,
+              0.0
+            ],
+            [
+              -1.6775842905044556,
+              3.3778159618377686,
+              0.0
+            ],
+            [
+              -1.4698833227157593,
+              3.6813788414001465,
+              0.0
+            ],
+            [
+              -1.1822974681854248,
+              3.7133328914642334,
+              0.0
+            ],
+            [
+              -0.8627576231956482,
+              3.4417238235473633,
+              0.0
+            ]
+          ],
+          "protect": [],
+          "smooth": 0.72,
+          "style": {
+            "colors": [
+              [
+                0.0,
+                [
+                  0.94,
+                  0.96,
+                  1.0
+                ]
+              ],
+              [
+                1.0,
+                [
+                  0.68,
+                  0.85,
+                  1.0
+                ]
+              ]
+            ],
+            "density": [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.22,
+                1.0
+              ],
+              [
+                0.72,
+                1.0
+              ],
+              [
+                1.0,
+                1.0
+              ]
+            ],
+            "feather": 0.0,
+            "grain": [
+              [
+                0.0,
+                0.507
+              ],
+              [
+                0.35,
+                0.78
+              ],
+              [
+                0.82,
+                0.6474
+              ],
+              [
+                1.0,
+                0.2964
+              ]
+            ],
+            "name": "白描",
+            "scatter": 0.0,
+            "twist": 0.0,
+            "width": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.3,
+                0.0
+              ],
+              [
+                0.72,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ]
+            ]
+          },
+          "wind": {
+            "period": 80,
+            "phase": 0.0,
+            "vector": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "write": {
+            "direction": "forward",
+            "duration": 32,
+            "ease": 0.8,
+            "fade": 0,
+            "glow": 0.0,
+            "hold": 0,
+            "start": 0,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "free89",
+  "label": "雁行",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 196,
+    "loop": false
+  }
+}

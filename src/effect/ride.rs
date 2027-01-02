@@ -177,6 +177,7 @@ pub struct Cue {
 }
 #[derive(Default)]
 pub struct Plan {
+    clocks: super::component::Clocks,
     pub(super) report_maps: BTreeMap<String, LayerMap>,
     pub modulators: Vec<modulation::Modulator>,
     paths: BTreeMap<String, Arc<[Pose]>>,
@@ -265,8 +266,12 @@ impl Track {
         n: u32,
         parent: Option<&[Pose]>,
         mods: &[modulation::Modulator],
+        timing: Option<super::component::Timing>,
     ) -> Arc<[Pose]> {
         let mut p = self.samples(n);
+        if let Some(time) = timing {
+            p = (0..n).map(|t| p[time.local(t, n) as usize]).collect();
+        }
         let links = modulation::links(mods, None, None, Some(&self.id));
         if !links.is_empty() {
             let first = p[0];
@@ -362,6 +367,7 @@ impl Response {
     fn resolve(&self, plan: &Plan, track: &Track, n: u32, path: &[Pose]) -> Result<Vec<Hit>> {
         use Trigger::*;
         let end = self.validate(n)?;
+        let clock = plan.clocks.get(&track.id);
         let relative = if let Some(k) = &self.other {
             ensure!(
                 matches!(self.kind, Enter | Exit) && *k != self.source,
@@ -371,23 +377,46 @@ impl Response {
         } else {
             None
         };
-        let last = track.keys.last().unwrap();
-        let arrival = (track.keys[0].tick..=last.tick)
-            .rev()
-            .take_while(|&i| {
-                length(sub(
-                    path[i as usize].position,
-                    path[last.tick as usize].position,
-                )) < 1e-9
-            })
-            .last()
-            .unwrap_or(last.tick);
+        let last = track.keys.last().unwrap().tick;
+        let key = match self.kind {
+            End => Some(last),
+            Arrive => {
+                // A component's path is already on the output timeline. Find
+                // the beginning of the terminal hold on the source timeline
+                // before projecting that key into each playback cycle.
+                let source = clock.map(|_| track.samples(n));
+                let point = |i: u32| {
+                    source
+                        .as_ref()
+                        .map_or_else(|| path[i as usize].position, |p| p[i as usize])
+                };
+                let finish = point(last);
+                Some(
+                    (track.keys[0].tick..=last)
+                        .rev()
+                        .take_while(|&i| length(sub(point(i), finish)) < 1e-9)
+                        .last()
+                        .unwrap_or(last),
+                )
+            }
+            _ => None,
+        };
         let mut hits = vec![];
-        let mut next = self.from;
+        let mut next = 0;
         let mut armed = true;
-        for tick in self.from..end {
+        for tick in 0..n {
+            // A fast clock can project an odd key onto an even sample. Test
+            // a keyed event's source window against the key itself.
+            let local = key.unwrap_or_else(|| clock.map_or(tick, |c| c.local(tick, n)));
+            if !(self.from..end).contains(&local) || clock.is_some_and(|c| !c.active(tick, n)) {
+                continue;
+            }
+            let reset = clock.is_some_and(|c| tick == c.start || c.crossing(tick, n));
+            if reset {
+                armed = true;
+            }
             let i = tick as usize;
-            let j = i.saturating_sub(1);
+            let j = if reset { i } else { i.saturating_sub(1) };
             let a = path[j].position;
             let b = path[i].position;
             let v = sub(b, a);
@@ -428,8 +457,9 @@ impl Response {
                     }
                     (last < self.level && length(v) >= self.level).then_some(1.)
                 }
-                Arrive => (tick == arrival).then_some(1.),
-                End => (tick == last.tick).then_some(1.),
+                Arrive | End => clock
+                    .map_or(tick == local, |c| c.at_key(tick, local, n))
+                    .then_some(1.),
             };
             if let Some(fraction) = f
                 && armed
@@ -510,6 +540,7 @@ impl Plan {
         layers: &[Emitter],
         clips: &[clip::Clip],
         mods: &[modulation::Modulator],
+        clocks: &super::component::Clocks,
     ) -> Result<Self> {
         ensure!(
             (1..=72000).contains(&n) && tracks.len() <= 64 && responses.len() <= 128,
@@ -521,7 +552,10 @@ impl Plan {
             "轨道计算量过大，请减少时长或响应数量"
         );
         let mut ids = HashSet::new();
-        let mut out = Self::default();
+        let mut out = Self {
+            clocks: clocks.clone(),
+            ..Default::default()
+        };
         let exists = |id: &str| layers.iter().any(|x| x.id == id);
         for r in tracks {
             ensure!(
@@ -570,7 +604,7 @@ impl Plan {
                     }
                     None => None,
                 };
-                let path = r.poses(n, parent, mods);
+                let path = r.poses(n, parent, mods, clocks.get(&r.id).copied());
                 ensure!(
                     mods.is_empty() || path.iter().all(|p| valid_vec(p.position)),
                     "调制后轨迹越界"
@@ -678,7 +712,7 @@ impl Plan {
         Ok(out)
     }
 }
-pub(super) fn prepare(doc: &mut Document) -> Result<Plan> {
+pub(super) fn prepare(doc: &mut Document, clocks: &super::component::Clocks) -> Result<Plan> {
     if doc.rides.is_empty()
         && doc.responses.is_empty()
         && doc.response_clips.is_empty()
@@ -694,6 +728,7 @@ pub(super) fn prepare(doc: &mut Document) -> Result<Plan> {
         &doc.emitters,
         &doc.response_clips,
         &doc.modulators,
+        clocks,
     )?;
     for (r, cue) in doc.responses.iter().zip(&mut plan.cues) {
         if !r.enabled {
@@ -765,5 +800,8 @@ pub fn inspect(document: &serde_json::Value) -> Result<Plan> {
     {
         return Ok(super::Effect::parse(&serde_json::to_vec(document)?)?.ride_plan);
     }
-    prepare(&mut serde_json::from_value(document.clone())?)
+    prepare(
+        &mut serde_json::from_value(document.clone())?,
+        &Default::default(),
+    )
 }

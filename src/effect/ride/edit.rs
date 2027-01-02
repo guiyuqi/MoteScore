@@ -24,6 +24,15 @@ pub enum Edit {
         id: String,
         layout: V,
     },
+    ComponentTiming {
+        id: String,
+        copy: Option<String>,
+        timing: super::super::component::Timing,
+    },
+    SequenceComponent {
+        id: String,
+        plan: V,
+    },
     InstallComponent {
         id: String,
         asset: V,
@@ -277,6 +286,10 @@ fn step(d: &mut V, op: Edit) -> Result<()> {
         }
         Edit::RemoveCopy { id, copy } => super::super::component::edit(d, &id, &copy, None)?,
         Edit::ArrangeComponent { id, layout } => super::super::component::arrange(d, &id, &layout)?,
+        Edit::ComponentTiming { id, copy, timing } => {
+            super::super::component::set_timing(d, &id, copy.as_deref(), timing)?
+        }
+        Edit::SequenceComponent { id, plan } => super::super::component::sequence(d, &id, &plan)?,
         Edit::InstallComponent { id, asset } => super::super::component::install(d, &id, &asset)?,
         Edit::UnlinkComponent { id } => {
             let i = super::super::component::index(d, &id)?;

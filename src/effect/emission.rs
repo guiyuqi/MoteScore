@@ -296,6 +296,12 @@ impl EmitterIR {
     }
     pub(super) fn runs(&self, t: u32, mut f: impl FnMut(usize, ParticleIR)) {
         let frame = self.modulation.get(t as usize);
+        let t = if let Some(c) = &self.clock {
+            let Some(at) = c.at(t) else { return };
+            at
+        } else {
+            t
+        };
         let mut f = |n, p| f(n, frame.map_or(p, |m| m.paint(p)));
         for p in self.secondary.samples(t) {
             f(1, p.dust);
@@ -373,7 +379,9 @@ impl EmitterIR {
         }
     }
     pub(super) fn each_tick(&self, duration: u32, mut f: impl FnMut(u32)) {
-        if self.stream.is_some() || self.accents.is_some() {
+        if let Some(c) = &self.clock {
+            (0..duration).filter(|&t| c.at(t).is_some()).for_each(f);
+        } else if self.stream.is_some() || self.accents.is_some() {
             (0..duration).for_each(f);
         } else if self.pulses.is_some() {
             (0..duration).filter(|&t| self.paints(t)).for_each(f);

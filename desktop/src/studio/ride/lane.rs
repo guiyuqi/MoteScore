@@ -13,7 +13,7 @@ impl Studio {
     pub(in crate::studio) fn ride_lane(&mut self, ui: &mut Ui, height: f32, n: u32) {
         self.time_tools(ui, n - 1, false);
         if self.ride.page == Page::Component {
-            return self.load_chart(ui, height);
+            return self.component_lane(ui, height, n);
         }
         if self.ride.signal.open {
             return self.signal_lane(ui, height, n);

@@ -260,7 +260,8 @@ class WindStudy(unittest.TestCase):
     def test_do_not_publish_changed_budget_or_mismatched_film_traces(self):
         forecasts = {k: dict(after=dict(peak=p, total=n), limit=m) for k, (p,n,m) in BUDGETS.items()}
 
-        def capture(folder, name, ids, schedules, cameras, commands, series):
+        def capture(folder, name, ids, schedules, cameras, commands, series, *, frames):
+            self.assertIsInstance(frames, dict)
             cameras["detail"] = {}
             return dict(name=name, ids=[dict(id=i) for i in ids])
 
@@ -279,6 +280,7 @@ class WindStudy(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "光影"):
                 report.report(home)
             self.assertEqual(len(load.call_args_list), len(GROUPS))
+            self.assertEqual(len({id(call.kwargs["frames"]) for call in load.call_args_list}), 1)
             playback.assert_not_called()
             self.assertFalse((home / "gallery/report.json").exists())
 

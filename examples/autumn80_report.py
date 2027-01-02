@@ -44,7 +44,8 @@ class ColorSeries(FrostSeries):
         out = super().live_evidence(folder, report)
         paths = sorted({folder / row["group"] / (row["series"] + ".zip") for row in report["runs"]})
         proof = analyze(paths)
-        audit(proof, report["runs"], out["livePeaks"], self.groups[1][1])
+        short = {key for group, ids in self.groups if self.length(group) == 240 for key in ids}
+        audit(proof, report["runs"], out["livePeaks"], short)
         out["anomaly"] = proof
         out["stillColor"] = tones.measure(folder, report["groups"], self.moments)
         return out

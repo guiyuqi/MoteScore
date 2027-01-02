@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 pub mod fidelity;
 pub mod layers;
+pub mod phase;
 mod projection;
 pub mod rhythm;
 pub mod risk;

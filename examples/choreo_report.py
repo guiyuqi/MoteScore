@@ -138,6 +138,8 @@ CLOUD_TITLES = dict(xing71='墨境 · 行云', lv71='墨境 · 一缕',
                     dian_c=PEN_TITLES['dian_c'], rush_b='点睛 · 交错', rush_c='点睛 · 运动补偿')
 # Repeat the fast turn three times. Rotate the order to avoid systematically
 # putting one version into the first slot after a deployment.
+BLOOM = [('leap', ('bloom89', 'bud89')), ('practice', ('light89', 'open89', 'wave89')),
+         ('rush', ('pf89_a', 'pf89_b', 'pf89_c'))]
 PUFF = [('leap', ('puff88', 'tuft88')), ('practice', ('ink88', 'lamp88', 'bend88')),
         ('rush', ('hl88_a', 'hl88_b', 'hl88_c'))]
 HALL = [('leap', ('hall87', 'gust87')), ('practice', ('air87', 'fade87', 'relay87')),
@@ -176,7 +178,7 @@ SWIFT = [('swift', ('yan72', 'lue72')),
 # the predeclared three-way study, even where the input hashes are identical.
 CONTOUR = [('guard', ('swift_a','swift_c','swift_d')),
            ('reverse', ('swift_d','swift_c','swift_a'))]
-TIMED_STUDIES = {"puff88", "hall87", "bell86", "rain85", "pearl84", "skiff83", "ferry82", "lamp81", "autumn80", "frost79", "snow78", "reed77", "willow76", "kite75", "leap74", "edge73", "swift72", "cloud71", "pen70", "blossom", "twins65", "lantern66", "stream67", "ink68", "brush69"}
+TIMED_STUDIES = {"bloom89", "puff88", "hall87", "bell86", "rain85", "pearl84", "skiff83", "ferry82", "lamp81", "autumn80", "frost79", "snow78", "reed77", "willow76", "kite75", "leap74", "edge73", "swift72", "cloud71", "pen70", "blossom", "twins65", "lantern66", "stream67", "ink68", "brush69"}
 
 
 def contact_resume(directory, archive):

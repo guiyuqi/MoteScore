@@ -722,7 +722,7 @@ impl Effect {
             } else {
                 ensure!(
                     self.can_lend(&b.donor),
-                    "二次发射的预算来源 {} 必须为可用的单点装饰层",
+                    "二次发射的预算来源 {} 必须为可用且未设置组件局部时间的单点装饰层",
                     b.donor
                 );
                 let d = self.emitters.iter().position(|e| e.id == b.donor).unwrap();

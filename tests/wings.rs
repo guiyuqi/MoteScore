@@ -929,15 +929,8 @@ fn check_archive<const M: usize>(folder: &Path, packs: [(&str, &[u8]); M]) -> Re
     for (key, (id, bytes)) in ["A", "B", "C"].into_iter().zip(packs) {
         let e = Effect::parse(bytes)?;
         let expected = e.load_profile().unwrap();
-        let zip = PathBuf::from(format!("dist/{id}-1.21.8.zip"));
         let record = report.plan.packs.iter().find(|p| p.id == id).unwrap();
-        let legacy = folder.join("legacy").join(zip.file_name().unwrap());
-        if legacy.is_file() {
-            petal_archive::original(&legacy, &zip, &record.sha256)?;
-        } else {
-            assert_eq!(record.sha256, pack::hash(&fs::read(&zip)?));
-        }
-        pack::compile(bytes, &format!("fx{id}"))?.write_zip(&zip, true)?;
+        petal_archive::verify(std::path::Path::new(&folder), id, bytes, &record.sha256)?;
         for view in &report.plan.views {
             let row = report
                 .rows

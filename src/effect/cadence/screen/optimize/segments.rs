@@ -13,31 +13,39 @@ pub(super) struct Zones {
 
 impl Zones {
     pub fn build(tr: &Track) -> Self {
-        if tr.c.balance.disabled() {
+        Self::layout(tr.c, tr.timing, tr.samples, &tr.rows, &tr.stats)
+    }
+    fn layout(
+        c: &Settings,
+        timing: &cadence::Settings,
+        samples: &[Sample],
+        rows: &[Row],
+        stats: &Stats,
+    ) -> Self {
+        if c.balance.disabled() {
             return Self::default();
         }
-        let rows = &tr.rows;
         let mut index = vec![usize::MAX; rows.len()];
         let mut ranges: Vec<Phase> = vec![];
         let mut previous = None;
         let mut fast = false;
         for (t, row) in rows.iter().enumerate() {
-            let frame = tr.stats.frames[t];
+            let frame = stats.frames[t];
             if !frame.active {
                 previous = None;
                 fast = false;
                 continue;
             }
-            let reset = previous.is_none() || tr.timing.boundaries.contains(&(t as u32));
+            let reset = previous.is_none() || timing.boundaries.contains(&(t as u32));
             let speed = if reset { 0. } else { row.travel(&rows[t - 1]) };
             // A dead band keeps a small speed oscillation from cutting a
             // stroke into alternating single-tick loans.
-            fast = (!reset && speed > tr.c.spacing_px * if fast { 0.58 } else { 1.05 })
-                || tr.samples[t].frame.turn > 35. && speed > tr.c.spacing_px * 0.4;
-            let rule =
-                tr.c.segments
-                    .iter()
-                    .find(|r| r.start <= t as u32 && r.end > t as u32);
+            fast = (!reset && speed > c.spacing_px * if fast { 0.58 } else { 1.05 })
+                || samples[t].frame.turn > 35. && speed > c.spacing_px * 0.4;
+            let rule = c
+                .segments
+                .iter()
+                .find(|r| r.start <= t as u32 && r.end > t as u32);
             let policy = match rule.map(|r| r.policy).unwrap_or_default() {
                 Policy::Auto if fast => Policy::Motion,
                 Policy::Auto => Policy::Detail,
@@ -376,4 +384,23 @@ pub(super) fn refine(
         }
         remaining -= share - fuel;
     }
+}
+
+/// Reconstruct the phase table against the locked final schedule. This
+/// compares the same births twice, without running the loan solver.
+pub(in crate::effect::cadence::screen) fn inspect(
+    c: &Settings,
+    timing: &cadence::Settings,
+    samples: &[Sample],
+    rows: &[Row],
+    stats: &mut Stats,
+    births: &Births,
+) {
+    let mut zones = Zones::layout(c, timing, samples, rows, stats);
+    let slots = births
+        .iter()
+        .map(|row| row.keys().copied().collect())
+        .collect::<Vec<_>>();
+    zones.capture(stats, &slots);
+    zones.finish(stats);
 }

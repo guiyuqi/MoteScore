@@ -1,5 +1,7 @@
 # EffectDocument 与 EffectIR · Schema 草案
 
+0.89 为组件源和副本增加可选 `timing`，为副本增加 `pins`。前者指定局部时间到作品刻的映射，后者按源笔触 ID 添加该副本专用的弧长保护点。屏幕采样可以用 `cadence.component_projection` 开启实际空间投影。省略新字段可继续读取旧稿。详见[时间字段和边界条件](TIMELINE.md)。
+
 0.88 在顶层增加可选 `components`。组件只引用本作品已有的图层和控制，不递归引用其它组件。展开前验证依赖，展开后检查预算。详见[组件与空间编排](COMPONENTS.md)。
 
 0.87 在文档顶层增加可选 `modulators`。时钟、绑定、输出范围和采样顺序见[共享参数轨道](MODULATION.md)。

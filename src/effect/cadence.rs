@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
 mod contour;
 mod motion;
+pub(super) mod projection;
 mod schedule;
 pub mod screen;
 pub use contour::{Contour, ContourFrame, Coverage, Transfer};
@@ -57,6 +58,10 @@ pub struct Settings {
     pub afterglow: f64,
     pub lock_total: bool,
     pub lock_peak: bool,
+    /// Opt in to planning in the placed component's frame. Legacy plans
+    /// preserve their exact exports and only correct the diagnostic replay.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub component_projection: bool,
     /// Zero inherits the visual budget, or the reference peak if unset.
     pub alive_limit: u32,
     /// Each boundary starts a new, independently funded section.
@@ -85,6 +90,7 @@ impl Default for Settings {
             afterglow: 0.65,
             lock_total: true,
             lock_peak: true,
+            component_projection: false,
             alive_limit: 0,
             boundaries: vec![],
             pins: vec![],
@@ -228,6 +234,9 @@ impl EmitterIR {
         self.cadence.as_ref().is_some_and(|p| p.mode != Mode::Fixed)
     }
     fn incompatible(&self) -> Option<&'static str> {
+        if self.clock.is_some() {
+            return Some("组件时间轴已固定出场与节奏，保留笔触时域采样");
+        }
         match self.schedule {
             Schedule::Once { .. } => Some("单次发射保留原刻"),
             Schedule::Repeating {
@@ -260,6 +269,9 @@ impl EmitterIR {
 }
 
 impl Effect {
+    pub fn has_component_layout(&self) -> bool {
+        !self.placements.is_empty()
+    }
     /// The baked source plan, before any optional export-quality filtering.
     pub fn cadence_report(&self) -> Option<&Report> {
         self.rhythm.as_deref()
@@ -539,6 +551,7 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
             result.focus.as_ref().and_then(|f| f.vision.as_ref()),
         );
     }
+    screen::review_components(&result, &mut report)?;
     result.rhythm = Some(Box::new(report));
     Ok(result)
 }

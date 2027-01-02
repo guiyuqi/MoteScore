@@ -115,6 +115,14 @@ impl Placement {
         self.radial.as_ref().map_or(1, |r| r.copies.r#const)
     }
     pub fn at(&self, tick: u32, (parent, orient): (LayerMap, LayerMap)) -> AtTick<'_> {
+        self.at_world(tick, tick, (parent, orient))
+    }
+    pub fn at_world(
+        &self,
+        tick: u32,
+        world: u32,
+        (parent, orient): (LayerMap, LayerMap),
+    ) -> AtTick<'_> {
         if let Some(&(base, directions)) = self.bound.get(tick as usize) {
             return AtTick {
                 placement: self,
@@ -125,7 +133,7 @@ impl Placement {
         }
         let (base, directions) = self.tf.maps(tick, [0.; 3]);
         let (parent, orient) = if let Some(binding) = &self.ride {
-            let (shift, axes) = binding.at(tick);
+            let (shift, axes) = binding.at(world);
             (parent.compose(axes.shift(shift)), orient.compose(axes))
         } else {
             (parent, orient)

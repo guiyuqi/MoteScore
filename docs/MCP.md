@@ -1,6 +1,44 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.88.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.89.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.89 给整组安排时间
+
+先读取「逐灯」。`component_timeline` 按源、副本列出起点、结束边界、锁定、可见性与对应的源刻。`samples` 为姿态采样，区间外是 `null`。某刻是否真正出粒子还要看发射间隔。完整字段见[组件时间轴](TIMELINE.md)。
+
+```json
+{"name":"ride_read","arguments":{"id":"light89","ticks":[3,39,75,120]}}
+```
+
+把出场间隔收紧到 18 刻，再单独让中灯从第 12 刻开始。省略 `copy` 时只改源段。`component_timing` 替换这一行的整套时间参数，传空对象恢复默认。所有编辑仍要先审查提案，逐刻预览，明确批准后再提交。
+
+```json
+{"name":"ride_edit","arguments":{"id":"light89","edits":[{"op":"sequence_component","id":"motif","plan":{"kind":"order","step":18}},{"op":"component_timing","id":"motif","copy":"mid","timing":{"start":12}}]}}
+```
+
+尝试从西向东传播。「蒲风」源、副本位置与风场保持不变。间隔按投影距离计算，四舍五入到 3 刻的倍数。提案中可检查三行起点 0、12、24。
+
+```json
+{"name":"ride_edit","arguments":{"id":"puff88","edits":[{"op":"sequence_component","id":"flower","plan":{"kind":"wave","step":4.2,"direction":[1,0,0],"snap":3}}]}}
+```
+
+`kind` 支持 `sync`、`order`、`wave`、`radial`、`path`、`scatter`、`converge`。用 `origin` 设扩散中心，`seed` 固定随机结果，`reverse` 反向，`extend` 允许延长时间轴。齐收需 `snap=1` 且关闭反向。锁定的副本保持原样。
+
+只想减少重叠峰值时，让优化器在现有排法上留出 6 刻余地。读取 `visual.trials` 中的负载或阻止原因。只有严格改善才会生成提案。原版和光影仍需实测。平方和 `energy` 在超过 64 位无符号整数时以十进制字符串返回。
+
+```json
+{"name":"ride_optimize","arguments":{"id":"light89","stagger":{"id":"motif","window":6}}}
+```
+
+## 0.88.1 对齐触点与补笔
+
+下面的请求把「风过长廊」原稿第 225 刻和候选的真实东铃触点对齐。返回 `phase.clock` 与 `phase.phase` 两组对照和去重的 `ticks`。首张第 1 刻作空场。计划本身标记为 `unmeasured`。
+
+```json
+{"name":"ride_read","arguments":{"id":"hl88_c","phase":{"reference":225,"event":"east_pulse","offsets":[0,3,9]}}}
+```
+
+将[复测记录](grading-0881.json)解析成对象作为 `ride_read.phase_ledger` 传入。核对作品、版本和源文件 SHA-256 后，`phase_review.attention` 给出需复看的机位和时刻。对屏幕采样笔触，可用 `set_copy` 的 `values.pins` 替换指定副本的局部锁点表。键是源层 ID，数组为严格递增的归一化弧长。传 `{}` 清除该副本的额外锁点。锁点与源层已有保护点取并集，采样预算不增加。详见[复测方法](PHASE.md)。
 
 ## 0.88 从一个组件编排整组作品
 

@@ -80,6 +80,10 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "bloom89" | "bud89" => Some(165),
+        "light89" | "wave89" => Some(135),
+        "open89" => Some(120),
+        "pf89_a" | "pf89_b" | "pf89_c" => Some(183),
         "puff88" | "tuft88" | "hl88_a" | "hl88_b" | "hl88_c" => Some(183),
         "ink88" | "lamp88" | "bend88" => Some(135),
         "hall87" | "gust87" | "chm87_a" | "chm87_b" | "chm87_c" => Some(183),
@@ -495,7 +499,9 @@ fn save_copy(dir: &Path, doc: &Value, policy: &Policy) -> Result<PathBuf> {
 }
 
 pub struct Studio {
-    ride: ride::Desk,
+    // The inspector owns cached review data and pending timeline drafts.
+    // Keep them off the stack when constructing or moving a Studio.
+    ride: Box<ride::Desk>,
     contact: contact::Panel,
     focus: focus::Panel,
     rig: bones::Tools,
@@ -670,7 +676,7 @@ impl Studio {
         self.remember(prev);
         self.saved.clone_from(&self.snapshot);
         self.contact = Default::default();
-        self.ride = Default::default();
+        *self.ride = Default::default();
         self.focus = Default::default();
         self.pen = pen::Panel::new();
         self.drag_start = None;

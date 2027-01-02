@@ -219,7 +219,7 @@ pub(super) fn build(
         .context("运动评估最多四百万点刻，请减少副本、采样或时长")?;
     let samples = motion::scan(fx, e, cfg, start_tick, end_tick, admitted);
     let mut contour = if cfg.mode == Mode::Contour {
-        let Some(model) = Model::new(fx, layer, &samples, &mut work.contour)? else {
+        let Some(model) = Model::new(fx, layer, &samples, &mut work.contour, false)? else {
             return Ok(Built {
                 metrics: samples,
                 planned: vec![],

@@ -1,7 +1,7 @@
 //! Temporal sampling is a presentation pass. Admission, particle sizes,
 //! physical origins and material IDs belong to the original fixed stroke.
 use super::*;
-use crate::effect::{Effect, PROTECTED_INDEX, Site, focus, kinematics};
+use crate::effect::{Effect, PROTECTED_INDEX, Site, cadence::projection::Guide, focus};
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -236,11 +236,17 @@ impl<'a> Sampler<'a> {
         slot: usize,
         cell: Cell,
         site: &Site<'_>,
-        map: crate::effect::LayerMap,
+        map: Guide,
         center: Vec3,
     ) -> (f64, Vec3) {
         let pen = self.pen;
         let cfg = &pen.temporal;
+        let local = self
+            .emitter
+            .clock
+            .as_ref()
+            .and_then(|c| c.at(t))
+            .unwrap_or(t);
         let n = pen.samples.len();
         let i = slot % n;
         let s = pen.samples[i].s;
@@ -257,19 +263,19 @@ impl<'a> Sampler<'a> {
             } else {
                 (cell.right, right - s)
             };
-            if span <= 1e-10 || (u - s).abs() <= 1e-10 || !self.permitted(s, u, t) {
+            if span <= 1e-10 || (u - s).abs() <= 1e-10 || !self.permitted(s, u, local) {
                 return fixed;
             }
             (
                 u,
-                map.vector(self.displacement(t, i, j, u, (u - s).abs() / span)),
+                map.vector(self.displacement(local, i, j, u, (u - s).abs() / span)),
             )
         };
         if let Some(corner) = cell.corner {
             return sample(corner);
         }
         // Preserve the moving front even when the author used glow only.
-        let progress = pen.write.progress(t);
+        let progress = pen.write.progress(local);
         if progress < 1.
             && pen.write.tip == 0
             && [left, right]
@@ -385,9 +391,7 @@ impl Effect {
                 && pen.temporal.mode != TemporalMode::Fixed
                 && emitter.show_source()
             {
-                for t in emitter.schedule.ticks() {
-                    active[t as usize] = true
-                }
+                emitter.each_tick(self.duration, |t| active[t as usize] = true);
                 if let Some(extra) = &emitter.pulses {
                     for &t in extra.keys() {
                         active[t as usize] = true;
@@ -437,9 +441,7 @@ impl Effect {
                 let map = match current {
                     Some((k, m)) if k == key => m,
                     _ => {
-                        let m =
-                            kinematics::world(layer.emitter, &self.parents, &self.offsets, copy, t)
-                                .0;
+                        let m = Guide::new(self, layer.emitter, copy, t, false);
                         current = Some((key, m));
                         m
                     }
@@ -451,6 +453,12 @@ impl Effect {
                 let fixed = frozen
                     .and_then(|p| p.get(site.emitter))
                     .and_then(|layer| layer.get(&(t, i)));
+                let local = layer
+                    .emitter
+                    .clock
+                    .as_ref()
+                    .and_then(|c| c.at(t))
+                    .unwrap_or(t);
                 let (arc, mut delta) = layer.choose(t, slot, cell, site, map, center);
                 if let Some((exact, _, _)) = fixed {
                     delta = *exact;
@@ -481,7 +489,7 @@ impl Effect {
                     *color
                 } else if !pen.temporal.stable_color && !painted && !pen.style.colors.is_empty() {
                     let mut dust = site.dust;
-                    pen.paint(t, i, arc, &mut dust);
+                    pen.paint(local, i, arc, &mut dust);
                     Some(layer.emitter.finish.map_or(dust, |f| f.paint(dust)).color)
                 } else {
                     None

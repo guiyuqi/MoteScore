@@ -1,0 +1,841 @@
+{
+  "components": [
+    {
+      "id": "flower",
+      "instances": [
+        {
+          "id": "mid",
+          "offset": [
+            2.85,
+            0.39,
+            1.12
+          ],
+          "scale": 1.16,
+          "timing": {
+            "from": 0,
+            "hold_in": 0,
+            "hold_out": 0,
+            "phase": 0,
+            "repeat": 1,
+            "speed": 1.0,
+            "start": 12,
+            "to": null
+          },
+          "tint": [
+            1.0,
+            0.94,
+            0.77
+          ],
+          "yaw": 8.0
+        },
+        {
+          "id": "east",
+          "offset": [
+            5.7,
+            -0.42,
+            1.8
+          ],
+          "scale": 0.88,
+          "timing": {
+            "from": 0,
+            "hold_in": 0,
+            "hold_out": 0,
+            "phase": 0,
+            "repeat": 1,
+            "speed": 1.0,
+            "start": 24,
+            "to": null
+          },
+          "tint": [
+            0.76,
+            0.93,
+            1.0
+          ],
+          "yaw": -13.0
+        }
+      ],
+      "label": "一株蒲英",
+      "layers": [
+        "stem",
+        "halo",
+        "sail",
+        "wake"
+      ],
+      "pivot": [
+        -3.15,
+        2.85,
+        -0.92
+      ]
+    }
+  ],
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "stem",
+      "label": "弓茎 · 金心",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 10,
+                "value": 0.17
+              },
+              {
+                "easing": "smooth",
+                "tick": 33,
+                "value": 0.56
+              },
+              {
+                "easing": "smooth",
+                "tick": 251,
+                "value": 0.5152000000000001
+              },
+              {
+                "easing": "smooth",
+                "tick": 288,
+                "value": 0.13
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 289,
+        "interval_ticks": 3,
+        "start_tick": 10,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 10,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -4.24,
+              1.3900000000000001,
+              -0.66
+            ],
+            [
+              -3.76,
+              1.1500000000000001,
+              -0.77
+            ],
+            [
+              -3.4699999999999998,
+              0.6099999999999999,
+              -0.8500000000000001
+            ],
+            [
+              -3.63,
+              1.55,
+              -1.01
+            ],
+            [
+              -3.6,
+              2.1500000000000004,
+              -1.04
+            ],
+            [
+              -3.38,
+              2.64,
+              -1.01
+            ],
+            [
+              -3.15,
+              2.85,
+              -0.92
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.26,
+                  0.87,
+                  0.54
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.11,
+                  0.57,
+                  0.35
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.73,
+                  0.18
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.82
+              ],
+              [
+                0.37,
+                1.06
+              ],
+              [
+                0.85,
+                0.97
+              ],
+              [
+                1,
+                0.7
+              ]
+            ],
+            "name": "弓茎 · 金心",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.4,
+                0.077
+              ],
+              [
+                0.94,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 239,
+            "start": 10,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {}
+    },
+    {
+      "id": "halo",
+      "label": "绒球 · 月白",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.79,
+              0.96,
+              1.0
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 38,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 64,
+                "value": 0.5
+              },
+              {
+                "easing": "smooth",
+                "tick": 236,
+                "value": 0.48
+              },
+              {
+                "easing": "smooth",
+                "tick": 271,
+                "value": 0.1
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 272,
+        "interval_ticks": 3,
+        "start_tick": 38,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -3.4619999999999997,
+              3.5780000000000003,
+              -0.8480000000000001
+            ]
+          },
+          {
+            "position": [
+              -3.806,
+              3.29,
+              -0.76
+            ]
+          },
+          {
+            "position": [
+              -3.95,
+              2.898,
+              -0.9680000000000001
+            ]
+          },
+          {
+            "position": [
+              -3.862,
+              2.5540000000000003,
+              -1.12
+            ]
+          },
+          {
+            "position": [
+              -3.582,
+              2.258,
+              -0.608
+            ]
+          },
+          {
+            "position": [
+              -3.182,
+              2.09,
+              -0.736
+            ]
+          },
+          {
+            "position": [
+              -2.718,
+              2.21,
+              -1.016
+            ]
+          },
+          {
+            "position": [
+              -2.4299999999999997,
+              2.5540000000000003,
+              -0.752
+            ]
+          },
+          {
+            "position": [
+              -3.534,
+              3.146,
+              -1.536
+            ]
+          },
+          {
+            "position": [
+              -2.9419999999999997,
+              2.65,
+              -1.6480000000000001
+            ]
+          },
+          {
+            "position": [
+              -3.3979999999999997,
+              2.69,
+              -0.23199999999999998
+            ]
+          },
+          {
+            "position": [
+              -2.886,
+              3.0740000000000003,
+              -0.256
+            ]
+          },
+          {
+            "position": [
+              -2.606,
+              2.946,
+              -1.44
+            ]
+          },
+          {
+            "position": [
+              -3.366,
+              2.386,
+              -1.472
+            ]
+          },
+          {
+            "position": [
+              -3.366,
+              3.346,
+              -0.43200000000000005
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {}
+    },
+    {
+      "id": "sail",
+      "label": "飞絮 · 先行",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.96,
+              0.83
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 39,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 65,
+                "value": 0.5
+              },
+              {
+                "easing": "smooth",
+                "tick": 261,
+                "value": 0.48
+              },
+              {
+                "easing": "smooth",
+                "tick": 296,
+                "value": 0.1
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 297,
+        "interval_ticks": 3,
+        "start_tick": 39,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -2.878,
+              3.218,
+              -0.736
+            ]
+          },
+          {
+            "position": [
+              -2.758,
+              3.442,
+              -0.712
+            ]
+          },
+          {
+            "position": [
+              -2.9259999999999997,
+              3.5220000000000002,
+              -0.648
+            ]
+          },
+          {
+            "position": [
+              -2.534,
+              3.346,
+              -0.704
+            ]
+          },
+          {
+            "position": [
+              -2.726,
+              3.458,
+              -0.504
+            ]
+          },
+          {
+            "position": [
+              -2.734,
+              3.482,
+              -0.896
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {}
+    },
+    {
+      "id": "wake",
+      "label": "飞絮 · 后发",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.82,
+              0.43
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 39,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 65,
+                "value": 0.475
+              },
+              {
+                "easing": "smooth",
+                "tick": 261,
+                "value": 0.45599999999999996
+              },
+              {
+                "easing": "smooth",
+                "tick": 296,
+                "value": 0.1
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 297,
+        "interval_ticks": 3,
+        "start_tick": 39,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -2.638,
+              2.858,
+              -1.024
+            ]
+          },
+          {
+            "position": [
+              -2.4059999999999997,
+              2.962,
+              -1.048
+            ]
+          },
+          {
+            "position": [
+              -2.566,
+              3.13,
+              -1.12
+            ]
+          },
+          {
+            "position": [
+              -2.2859999999999996,
+              3.0500000000000003,
+              -1.0
+            ]
+          },
+          {
+            "position": [
+              -2.4219999999999997,
+              3.0580000000000003,
+              -1.2240000000000002
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {}
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "pf89_c",
+  "label": "蒲风 · 随风",
+  "minecraft_version": "1.21.8",
+  "modulators": [
+    {
+      "bindings": [
+        {
+          "channel": "x",
+          "curve": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.23,
+              0.38
+            ],
+            [
+              0.54,
+              1.23
+            ],
+            [
+              1.0,
+              2.26
+            ]
+          ],
+          "layer": "sail",
+          "position": [
+            -3.15,
+            2.85,
+            -0.92
+          ]
+        },
+        {
+          "channel": "y",
+          "curve": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.22,
+              0.88
+            ],
+            [
+              0.55,
+              1.26
+            ],
+            [
+              0.74,
+              1.04
+            ],
+            [
+              1.0,
+              1.51
+            ]
+          ],
+          "layer": "sail",
+          "position": [
+            -3.15,
+            2.85,
+            -0.92
+          ]
+        },
+        {
+          "channel": "z",
+          "curve": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.36,
+              0.52
+            ],
+            [
+              1.0,
+              -0.39
+            ]
+          ],
+          "layer": "sail",
+          "position": [
+            -3.15,
+            2.85,
+            -0.92
+          ]
+        },
+        {
+          "channel": "x",
+          "curve": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.38,
+              0.55
+            ],
+            [
+              1.0,
+              1.64
+            ]
+          ],
+          "delay": 14,
+          "layer": "wake",
+          "position": [
+            -3.15,
+            2.85,
+            -0.92
+          ]
+        },
+        {
+          "channel": "y",
+          "curve": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.22,
+              0.36
+            ],
+            [
+              0.59,
+              0.19
+            ],
+            [
+              1.0,
+              0.74
+            ]
+          ],
+          "delay": 14,
+          "layer": "wake",
+          "position": [
+            -3.15,
+            2.85,
+            -0.92
+          ]
+        },
+        {
+          "channel": "z",
+          "curve": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.43,
+              -0.36
+            ],
+            [
+              1.0,
+              0.49
+            ]
+          ],
+          "delay": 14,
+          "layer": "wake",
+          "position": [
+            -3.15,
+            2.85,
+            -0.92
+          ]
+        },
+        {
+          "channel": "light",
+          "curve": [
+            [
+              0.0,
+              0.9
+            ],
+            [
+              0.16,
+              1.11
+            ],
+            [
+              1.0,
+              0.53
+            ]
+          ],
+          "layer": "halo",
+          "position": [
+            -3.15,
+            2.85,
+            -0.92
+          ]
+        }
+      ],
+      "clock": "global",
+      "curve": [
+        [
+          0,
+          0.0
+        ],
+        [
+          96,
+          0.0
+        ],
+        [
+          117,
+          0.08
+        ],
+        [
+          150,
+          0.45
+        ],
+        [
+          204,
+          0.92
+        ],
+        [
+          222,
+          1.0
+        ]
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "id": "breeze",
+      "label": "蒲风 · 东去",
+      "origin": [
+        -3.15,
+        2.85,
+        -0.92
+      ],
+      "shape": "curve",
+      "speed": 0.095
+    }
+  ],
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

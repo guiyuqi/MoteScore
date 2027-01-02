@@ -837,7 +837,15 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "puff88"
+            "bloom89"
+                | "bud89"
+                | "light89"
+                | "open89"
+                | "wave89"
+                | "pf89_a"
+                | "pf89_b"
+                | "pf89_c"
+                | "puff88"
                 | "tuft88"
                 | "ink88"
                 | "lamp88"

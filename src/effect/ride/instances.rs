@@ -217,7 +217,10 @@ impl Plan {
         stamps: Option<&HashSet<&str>>,
     ) -> Result<()> {
         let first = self.instances.len();
-        let ids = track.segment_keys(n);
+        let mut ids = track.segment_keys(n);
+        if let Some(clock) = self.clocks.get(&track.id) {
+            ids = (0..n).map(|t| ids[clock.local(t, n) as usize]).collect();
+        }
         let mut seen = BTreeMap::<u32, u32>::new();
         for h in hits {
             *seen.entry(ids[h.tick as usize]).or_default() += 1;

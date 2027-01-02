@@ -19,7 +19,11 @@ pub(super) struct WorldFrame<'a> {
 impl<'a> WorldFrame<'a> {
     pub(super) fn new(e: &'a EmitterIR, parents: &Parents, offsets: &[Vec3], t: u32) -> Self {
         Self {
-            placement: e.placement.at(t, parents.at(e.group, t)),
+            placement: e.placement.at_world(
+                e.clock.as_ref().and_then(|c| c.at(t)).unwrap_or(t),
+                t,
+                parents.at(e.group, t),
+            ),
             offset: offsets.get(t as usize).copied().unwrap_or_default(),
         }
     }

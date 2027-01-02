@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>墨境 · 花潮　|　星尘谱 0.89</title>
+<style>
+:root{color-scheme:dark;--paper:#13181b;--well:#0e1214;--rule:#394347;--ink:#eae6dc;--soft:#a4b4b5;--warm:#ffcc96;--cool:#87d7c2;--rose:#ef9d98}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft Yahei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,main,footer{width:min(1320px,94%);margin:auto}
+header,footer,nav,.bar,.panel,.tools,.inline,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:18px 0}
+header{border-bottom:1px solid var(--rule)}footer{border-top:1px solid var(--rule)}
+nav{gap:22px}
+a{color:var(--cool);text-underline-offset:4px;text-decoration-thickness:1px}
+nav a{color:var(--ink);text-decoration:none}
+button,select{font:inherit;color:inherit;border:1px solid var(--rule);border-radius:5px;background:transparent;padding:.28em .8em;cursor:pointer}
+select option{background:var(--well)}
+:is(button,select):hover,a:hover{color:var(--warm);border-color:var(--warm)}
+button[aria-pressed=true],#play{background:var(--warm);border-color:var(--warm);color:var(--well)}
+input{accent-color:var(--warm);cursor:pointer}
+input[type=range]{margin:0;min-width:96px}
+:focus-visible{outline:2px solid var(--cool);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:"Songti SC","SimSun",serif;font-weight:500;letter-spacing:.06em;line-height:1.28}
+h1{font-size:clamp(36px,4vw,56px)}h2{font-size:clamp(24px,3vw,32px)}
+#art{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(280px,1fr);gap:32px}
+aside{display:flex;flex-direction:column;gap:16px;justify-content:center}
+section{padding:36px 0}
+section+section{border-top:1px solid var(--rule)}
+.muted,small,.legend,figcaption,footer{color:var(--soft);font-size:13px}
+.warm,.over{color:var(--warm)}
+.cool{color:var(--cool)}
+.over{font-weight:600}
+.kicker{letter-spacing:.16em;color:var(--warm);font-size:12px;font-weight:600}
+.brand{font-size:20px;letter-spacing:.1em}
+.title{display:flex;gap:22px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+.title p{max-width:58ch}
+.viewer{min-width:0}
+#stage{position:relative;overflow:hidden;aspect-ratio:16/9;background:var(--well);border-radius:8px}
+#stage video,#divider{position:absolute;width:100%;height:100%;inset:0}
+#split{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+#stage:focus-within{outline:2px solid var(--warm)}
+#divider{background:var(--ink);width:2px;left:50%;transform:translateX(-1px);pointer-events:none}
+#divider::before{content:"‹ ›";position:absolute;border-radius:1em;left:1px;top:50%;color:var(--paper);background:var(--ink);transform:translate(-50%,-50%);text-align:center;width:2em;font:bold 16px/2em sans-serif}
+#stage b{position:absolute;background:rgba(10,16,20,.75);border-radius:4px;top:12px;padding:.2em .7em;font-weight:500;pointer-events:none}
+#left{left:12px}#right{right:12px}
+.bar{margin:12px 0 0;gap:8px}
+.bar input{flex:1}.bar output{font-family:monospace;color:var(--warm)}
+.inline,.tools,.panel{gap:6px}.panel{justify-content:space-between}
+.track{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:7px 0}
+.track button{padding:0;position:relative;overflow:hidden;display:block;height:24px;background:var(--well)}
+.track i,.track u{position:absolute;inset-block:0;background:var(--cool);opacity:.55}
+.track u{width:2px;background:white;opacity:1}
+.track:nth-of-type(2) i{background:var(--warm)}
+.track:nth-of-type(3) i{background:var(--rose)}
+#frames{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:14px;margin:14px 0}
+figure{margin:0}
+figure img{width:100%;display:block;aspect-ratio:16/9;border-radius:5px;background:var(--well);cursor:zoom-in}
+figure a{display:block;overflow:hidden;border-radius:5px}
+figure a:focus-visible{outline-offset:2px}
+#frames figure img{transform-origin:var(--aim-x,50%) var(--aim-y,50%);transform:scale(var(--zoom,1))}
+figcaption{padding:5px 0}
+#shot{width:100%}
+#curve{width:100%;height:88px;background:var(--well);border-radius:5px;cursor:crosshair;margin-top:14px;touch-action:none}
+.legend{gap:16px}
+.scroll{overflow:auto;margin:14px 0 24px}
+table{border-collapse:collapse;width:100%}
+td,th{text-align:right;border-bottom:1px solid var(--rule);padding:8px 12px;white-space:nowrap}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+th{font-size:13px;color:var(--soft);font-weight:400}
+td button{padding:.05em .4em;font-size:13px}
+summary{cursor:pointer;color:var(--cool)}
+#evidence{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft);font-family:inherit}
+[hidden]{display:none!important}
+@media(max-width:880px){#art{grid-template-columns:1fr}aside{order:-1;gap:10px}.track{margin:2px 0}section{padding:22px 0}nav{gap:12px}#frames{gap:8px}.bar{gap:5px}.bar button{padding:.3em .5em}}
+@media(max-width:600px){#frames{grid-template-columns:1fr}.title{gap:10px}.bar input{flex-basis:100%;order:-1}.panel{gap:10px}.brand{font-size:17px}aside{gap:8px}body{font-size:14px}small,figcaption{font-size:12px}}
+</style>
+<header>
+  <div class="brand">星尘谱 <small> MoteScore / 0.89</small></div>
+  <nav><a href="#art">双版影片</a><a href="#stills">定格对照</a><a href="#budget">预算与回执</a></nav>
+</header>
+<main>
+<section id="art">
+  <div class="viewer">
+    <div id="stage">
+      <video id="plain" muted playsinline preload="auto" src="bloom89.mp4" aria-label="原版影片"></video>
+      <video id="shade" muted playsinline preload="auto" src="bloom89-shader.mp4" aria-label="光影影片"></video>
+      <b id="left">原版</b><b id="right">Complementary</b>
+      <div id="divider"></div>
+      <input type="range" id="split" min="0" max="100" value="50" aria-label="拖动原版与光影分界线">
+    </div>
+    <div class="bar">
+      <button id="play">播放</button><button id="back">−1</button><button id="forward">+1</button>
+      <input type="range" id="time" min="0" max="319" value="150" aria-label="影片时间">
+      <output id="timeText">150 / 319</output>
+      <select id="speed" aria-label="播放速度"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select>
+    </div>
+    <div class="panel bar">
+      <div id="modes" class="tools" aria-label="播放方式"></div>
+      <div class="inline"><a href="bloom89.mp4">原版 MP4</a>　<a href="bloom89-shader.mp4">光影 MP4</a></div>
+    </div>
+    <p class="warm" id="problem" role="status" hidden>无法同步解码双路 H.264，请分别打开上面的影片。</p>
+  </div>
+  <aside>
+    <span class="kicker">01 / MINECRAFT JAVA 1.21.8</span>
+    <h1>墨境 · 花潮</h1>
+    <p>从左到右，三朵花依次舒展。试着把时间停在花瓣初落的瞬间，拖动画面中央的分界线，看看同一朵花在两种光照下的层次。</p>
+    <div id="tracks" aria-label="各株从生长到飘散的时间"></div>
+    <div id="poses" class="tools"></div>
+    <p class="muted">点轨道或节点定位。每端在同一近景机位独立拍摄十轮，每轮取连续 32 刻，拼合为每秒 20 帧的无声短片。粒子寿命随机，拼接处可能出现跳变。实时帧耗时见下方回执。</p>
+  </aside>
+</section>
+<section id="stills">
+  <div class="title">
+    <div><span class="kicker">02 / OBSERVER</span><h2>同一刻，四个视角</h2></div>
+    <p class="muted">双端对照只展示两端都拍过的时刻。同步放大后移动鼠标检查各版的同一区域。点击画面可查看原图，点击曲线可选择邻近的实拍帧。</p>
+  </div>
+  <div class="panel">
+    <div class="tools" id="works"></div><div class="tools" id="views"></div>
+    <label>同步放大 <select id="magnify"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option></select></label>
+    <label><input id="paired" type="checkbox" checked> 双端对照</label>
+  </div>
+  <div id="frames"></div>
+  <div class="panel"><div class="tools" id="beats"></div><output id="position" class="warm"></output></div>
+  <svg id="curve" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-label="当前机位原版在场粒子曲线"></svg>
+  <input id="shot" type="range" min="0" value="0" aria-label="选择定格">
+  <div id="legend" class="legend"></div>
+  <p id="story"></p>
+  <p class="muted" id="compare"></p>
+</section>
+<section id="budget">
+  <div class="title"><div><span class="kicker">03 / PERFORMANCE</span><h2>发射与存活</h2></div><p class="muted">预测区间覆盖原版寿命模型下 90% 的预计峰值分布。原版与光影的定格峰值独立列出。实时只统计原版，包含 80 刻尾段。</p></div>
+  <div class="scroll"><table><thead><tr><th>作品</th><th>每刻峰值</th><th>总发射</th><th>90% 预测区间</th><th>原版定格</th><th>光影定格</th><th>原版实时</th><th>预算</th></tr></thead><tbody id="limits"></tbody></table></div>
+  <div class="panel"><h3>原版实时记录</h3>
+    <div class="inline"><select aria-label="作品" id="filter"><option value="">全部作品</option></select>
+      <select id="angle" aria-label="机位"><option value="">全部机位</option></select>
+      <label><input type="checkbox" id="warnings"> 只看告警</label>
+    </div>
+  </div>
+  <p id="summary" class="muted"></p>
+  <div class="scroll"><table><thead><tr><th>作品</th><th>机位</th><th>轮次</th><th>收包最长 / ms</th><th>客户端最长帧 / ms</th><th>最慢服务端刻 / ms</th><th>在场峰值</th><th>告警</th></tr></thead><tbody id="records"></tbody></table></div>
+  <details id="review"><summary>查看服务端分段与播放异常</summary><p class="muted">点击告警查看对应时间窗。GC、长帧与收包间隔重叠只能表示时间相关，不能单凭重叠确认原因。</p><div id="evidence"></div></details>
+  <p class="muted">收包间隔超过 100 毫秒、客户端帧长超过 50 毫秒或在场粒子超过预算时复核同组机位。保留初次测量与所有复测。<a href="report.json">完整记录</a></p>
+</section>
+</main>
+<footer><span>墨境 · 花潮　/　星尘谱 0.89</span><a href="#art">回到影片 ↑</a></footer>
+<script type="application/json" id="payload">__LEAP_REPORT__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('payload').textContent);
+const {groups,runs,livePeaks,shaderStills,schedules,baseline}=data;
+const names={front:'正面',side:'侧面',detail:'近景',top:'俯视'};
+const works={leap:'花潮与初蕾',practice:'基础练习',rush:'蒲风三版'};
+const story={
+  leap:'「花潮」让三株花依次开放。「初蕾」只留一株，观察含苞、绽放、飘散的全过程。',
+  practice:'比较各组的先后顺序。相同造型可以用不同速度展开，整组运动也可以沿空间逐次传递。',
+  rush:'A「原作」沿用蒲风的逐刻指令，B「次第」按固定间隔起演，C「随风」随空间布局起演。第 1 刻空场用于核对背景。'
+};
+const colors=['#87d7c2','#ffcc96','#ef9d98'];
+const node=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e};
+function button(container,text,action){
+  const el=node('button',text);el.onclick=action;$(container).append(el);return el;
+}
+function choices(id,items,selected,action){
+  $(id).replaceChildren();
+  for(const [value,text] of Object.entries(items)){
+    const el=button(id,text,()=>{choose(id,value);action(value)});
+    el.dataset.value=value;
+  }
+  choose(id,selected);
+}
+function choose(id,value){
+  for(const el of $(id).children)el.setAttribute('aria-pressed',String(el.dataset.value===String(value)));
+}
+function row(id,cells){
+  const tr=node('tr');
+  for(const value of cells){const td=node('td');td.append(value);tr.append(td)}
+  $(id).append(tr);
+}
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+const pct=(event,elem)=>clamp((event.clientX-elem.getBoundingClientRect().left)/elem.clientWidth,0,1);
+const videos=[$('plain'),$('shade')];
+let playing=false,frame=150,raf=0,layout='wipe',stamp=0;
+function split(){
+  const x=layout==='wipe'?Number($('split').value):layout==='plain'?100:0;
+  $('shade').style.clipPath='inset(0 0 0 '+x+'%)';
+  $('divider').style.left=x+'%';
+  $('split').hidden=$('divider').hidden=layout!=='wipe';
+  $('left').hidden=x<15;$('right').hidden=x>65;
+}
+$('split').oninput=split;
+choices('modes',{wipe:'对照',plain:'原版',shade:'光影'},layout,key=>{layout=key;split()});split();
+for(const [name,start,end] of [['西株',4,267],['中株',25,288],['东株',46,309]]){
+  const box=node('div');box.className='track';
+  const rail=node('button'),strip=node('i');
+  rail.setAttribute('aria-label',name+'起演于第 '+start+' 刻');
+  strip.style.left=100*start/320+'%';strip.style.width=100*(end-start+1)/320+'%';
+  rail.append(strip,node('u'));
+  rail.onclick=e=>seek(e.detail===0?start:Math.floor(pct(e,rail)*320));
+  box.append(node('small',name),rail,node('small',start+'–'+end));$('tracks').append(box);
+}
+for(const [tick,title] of [[48,'含苞'],[96,'舒展'],[150,'花潮'],[195,'飞瓣'],[249,'汇聚'],[282,'余韵']]){
+  button('poses',title+' '+tick,()=>seek(tick)).dataset.value=tick;
+}
+function display(t){
+  frame=clamp(t,0,319);
+  $('time').value=frame;$('timeText').textContent=frame+' / 319';
+  document.querySelectorAll('#tracks u').forEach(u=>u.style.left=(100*frame/320)+'%');
+  choose('poses',frame);
+}
+function pause(){
+  ++stamp;playing=false;cancelAnimationFrame(raf);
+  videos.forEach(v=>v.pause());$('play').textContent='播放';
+}
+function seek(t){
+  pause();display(t);
+  for(const v of videos)if(v.readyState>=1)v.currentTime=(frame+.25)/20;
+}
+function update(){
+  if(!playing)return;
+  const [a,b]=videos;
+  if(a.ended||b.ended){seek(319);return}
+  display(Math.floor(a.currentTime*20));
+  if(!b.seeking&&Math.abs(a.currentTime-b.currentTime)>.045)b.currentTime=a.currentTime;
+  raf=requestAnimationFrame(update);
+}
+for(const v of videos){
+  v.onloadedmetadata=()=>{v.currentTime=(frame+.25)/20};
+  v.onerror=()=>{pause();$('problem').hidden=false};
+  v.onended=()=>{if(playing)seek(319)};
+}
+$('play').onclick=async()=>{
+  if(playing){seek(frame);return}
+  if(frame===319)seek(0);
+  const s=++stamp;playing=true;$('play').textContent='暂停';
+  try{await Promise.all(videos.map(v=>v.play()));if(s===stamp)update()}
+  catch{if(s===stamp){pause();$('problem').hidden=false}}
+};
+$('time').oninput=e=>seek(+e.target.value);
+$('back').onclick=()=>seek(frame-1);$('forward').onclick=()=>seek(frame+1);
+$('speed').onchange=e=>videos.forEach(v=>v.playbackRate=+e.target.value);
+seek(150);
+
+let group=groups[0],view='detail',tick=150;
+const current=()=>$('paired').checked?shaderStills.shots[group.name]:group.shots;
+const nearest=(values,n)=>values.reduce((a,b)=>Math.abs(n-a)<=Math.abs(n-b)?a:b);
+const items=new Map(groups.flatMap(g=>g.ids.map(item=>[item.id,item])));
+const fmt=n=>Number(n).toLocaleString('zh-CN');
+function sample(item,shaded){
+  const folder=shaded?'shaded':group.folder;
+  const path=folder+'/'+item.id+'/'+view+'/'+String(tick).padStart(4,'0')+'.png';
+  const t=shaded?'光影':'原版';
+  const fig=node('figure'),link=node('a'),im=node('img');
+  im.src=path;im.alt=item.title+' '+names[view]+' '+t+' 第 '+tick+' 刻';
+  link.href=path;link.target='_blank';link.rel='noopener';link.append(im);
+  const snap=(shaded?shaderStills.samples[item.id]:item.views)[view];
+  const color=data.stillColor.samples[item.id][view][tick]?.[shaded?'shader':'vanilla'];
+  const contrast=color?.contrast!=null?'　对比度 '+color.contrast.toFixed(3):'';
+  fig.append(link,node('figcaption',t+'　发射 '+item.packets[tick]+' · 在场 '+snap.alive[tick]+contrast));
+  return fig;
+}
+function graph(){
+  const svg=$('curve');svg.replaceChildren();$('legend').replaceChildren();
+  function path(d,color){
+    const el=document.createElementNS('http://www.w3.org/2000/svg','path');
+    el.setAttribute('d',d);el.setAttribute('stroke',color);el.setAttribute('stroke-width','1.5');
+    el.setAttribute('vector-effect','non-scaling-stroke');el.setAttribute('fill','none');svg.append(el);
+  }
+  const limit=Math.max(...group.ids.map(item=>schedules[item.id].limit));
+  group.ids.forEach((item,i)=>{
+    const points=item.views[view].alive.slice(0,320).map((n,t)=>[t*1000/319,96-92*n/limit].join(','));
+    path('M'+points.join(' L'),colors[i]);
+    const key=node('span','● '+item.title);key.style.color=colors[i];$('legend').append(key);
+  });
+  path('M'+tick*1000/319+' 0 v100','#f8edd5');
+  $('legend').append(node('span','原版定格在场数，上界 '+limit+' 颗'));
+}
+function render(){
+  const shots=current();
+  tick=nearest(shots,tick);$('position').textContent='第 '+tick+' 刻';
+  $('shot').max=shots.length-1;$('shot').value=shots.indexOf(tick);
+  const container=$('frames');container.replaceChildren();
+  container.style.setProperty('--cols',group.ids.length);
+  for(const item of group.ids){
+    const card=node('div');card.append(node('strong',item.title),sample(item,false));
+    if($('paired').checked)card.append(sample(item,true));
+    container.append(card);
+  }
+  $('beats').replaceChildren();
+  for(const t of shaderStills.shots[group.name]){
+    button('beats',t,()=>{tick=t;render()}).dataset.value=t;
+  }
+  choose('beats',tick);graph();
+  $('story').textContent=story[group.name];
+  const compare=$('compare');compare.textContent='';
+  if(group.name==='rush'){
+    const pairs=baseline.comparisons;
+    compare.textContent='对照 A，B 有 '+pairs.ab.retimed+' 刻的发射量变化，C 有 '+pairs.ac.retimed+' 刻发生变化。';
+    const area=data.waterResponse[view]?.[tick];
+    if(area?.vanilla&&area?.shader){
+      const values=group.ids.map(item=>[area.vanilla[item.id],area.shader[item.id]].map(v=>v?.contrast?.toFixed(4)??'—').join(' / '));
+      compare.textContent+=' 三版差异区域的原版 / 光影局部对比度依次为 '+values.join('、')+'。各版动画阶段不同。';
+    }
+  }
+}
+choices('works',works,'leap',value=>{
+  group=groups.find(g=>g.name===value);
+  tick={leap:150,practice:138,rush:183}[value];render()
+});
+choices('views',names,view,v=>{view=v;render()});
+$('paired').onchange=render;
+function aim(x,y){
+  $('frames').style.setProperty('--aim-x',x+'%');
+  $('frames').style.setProperty('--aim-y',y+'%');
+}
+$('magnify').onchange=e=>{
+  aim(50,50);$('frames').style.setProperty('--zoom',e.target.value);
+};
+$('frames').onpointermove=e=>{
+  const box=e.target.closest('figure a');
+  if(!box||$('magnify').value==='1')return;
+  const r=box.getBoundingClientRect();
+  aim(clamp((e.clientX-r.left)*100/r.width,0,100),clamp((e.clientY-r.top)*100/r.height,0,100));
+};
+$('shot').oninput=e=>{tick=current()[+e.target.value];render()};
+$('curve').onclick=e=>{tick=pct(e,$('curve'))*319;render()};
+render();
+
+for(const item of items.values()){
+  const schedule=schedules[item.id],life=schedule.lifetime;
+  const peak=src=>Math.max(...Object.values(src).flatMap(x=>x.alive));
+  const live=Math.max(...livePeaks.filter(r=>r.id===item.id).map(r=>r.peak));
+  row('limits',[item.title,item.peak_sites,fmt(item.particle_commands),life.lower+'–'+life.upper,
+                peak(item.views),peak(shaderStills.samples[item.id]),live,schedule.limit]);
+  $('filter').add(new Option(item.title,item.id));
+}
+for(const [key,name] of Object.entries(names))$('angle').add(new Option(name,key));
+const phases={profile:'首轮',recheck:'复测',quiet:'再测'};
+function records(){
+  const filtered=runs.filter((r,i)=>{
+    const key=$('filter').value,angle=$('angle').value;
+    const warning=r.longFrames.length||r.stalls.length||livePeaks[i].peak>livePeaks[i].limit;
+    return (!key||key===r.id)&&(!angle||angle===r.view)&&(!$('warnings').checked||warning);
+  });
+  $('records').replaceChildren();
+  for(const r of filtered){
+    const peak=livePeaks[runs.indexOf(r)];
+    const flags=[];
+    if(r.stalls.length)flags.push('收包 ×'+r.stalls.length);
+    if(r.longFrames.length)flags.push('长帧 ×'+r.longFrames.length);
+    if(peak.peak>peak.limit)flags.push('超量');
+    const cell=flags.length?node('button',flags.join(' · ')):node('span','—');
+    if(flags.length){
+      cell.className='over';
+      cell.onclick=()=>{
+        $('review').open=true;
+        const trace=data.anomaly.runs.find(a=>a.raw===peak.raw);
+        $('evidence').textContent=items.get(r.id).title+' / '+names[r.view]+' / '+phases[r.series]+r.trial+'\n'+
+          JSON.stringify({livePeak:peak,incidents:trace?.incidents??[],contexts:data.alertContext.filter(a=>a.raw===peak.raw)},null,2);
+        $('review').scrollIntoView({block:'nearest'});
+      };
+    }
+    row('records',[items.get(r.id).title,names[r.view],phases[r.series]+' '+r.trial,
+                   r.gap.toFixed(3),r.frame.toFixed(3),r.tick.toFixed(3),peak.peak,cell]);
+  }
+  $('summary').textContent='已选 '+filtered.length+' / '+runs.length+' 轮。共核对 '+fmt(data.anomaly.stageTicks)+' 刻的分段记录。';
+}
+for(const id of ['filter','angle','warnings'])$(id).onchange=records;
+records();
+</script>
+</html>

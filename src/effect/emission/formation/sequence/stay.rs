@@ -475,6 +475,8 @@ impl Effect {
             .find(|e| e.id == id && t < self.duration)?;
         let total = if let Some(plan) = &e.accents {
             plan.rows[t as usize].len()
+        } else if let Some(clock) = &e.clock {
+            clock.at(t).map_or(0, |local| e.selection(local).total)
         } else if e.schedule.hits(t) {
             e.selection(t).total
         } else {
@@ -486,6 +488,9 @@ impl Effect {
     pub fn can_lend(&self, id: &str) -> bool {
         self.emitters.iter().any(|e| {
             e.id == id
+                // Loans are reserved by world tick. A repeated source tick
+                // cannot own a single debit shared by multiple appearances.
+                && e.clock.is_none()
                 && e.stream.is_none()
                 && e.accents.is_none()
                 && e.path.is_none()
@@ -578,7 +583,7 @@ impl Effect {
                 } else {
                     ensure!(
                         self.can_lend(&h.donor),
-                        "{} 的接力来源 {} 需要启用的单点彩尘装饰层",
+                        "{} 的接力来源 {} 需要启用且未设置组件局部时间的单点彩尘装饰层",
                         e.id,
                         h.donor
                     );

@@ -57,9 +57,23 @@
     }
   },
   "$defs": {
+    "componentTiming": {
+      "type":"object","additionalProperties":false,
+      "properties":{
+        "start":{"type":"integer","minimum":0,"maximum":71999},
+        "from":{"type":"integer","minimum":0,"maximum":71999},
+        "to":{"type":["integer","null"],"minimum":1,"maximum":72000},
+        "speed":{"type":"number","minimum":0.125,"maximum":8},
+        "repeat":{"type":"integer","minimum":1,"maximum":32},
+        "phase":{"type":"integer","minimum":0,"maximum":71999},
+        "hold_in":{"type":"integer","minimum":0,"maximum":71999},
+        "hold_out":{"type":"integer","minimum":0,"maximum":71999}
+      }
+    },
     "component": {
       "type":"object","additionalProperties":false,"required":["id","layers"],
       "properties":{
+        "timing":{"$ref":"#/$defs/componentTiming"},
         "id":{"$ref":"#/$defs/id"},"label":{"type":"string","maxLength":128},
         "pivot":{"$ref":"#/$defs/ridePoint"},"prefix":{"$ref":"#/$defs/id"},
         "layers":{"type":"array","minItems":1,"maxItems":128,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
@@ -69,12 +83,14 @@
     "componentCopy": {
       "type":"object","additionalProperties":false,"required":["id"],
       "properties":{
+        "timing":{"$ref":"#/$defs/componentTiming"},
         "id":{"$ref":"#/$defs/id"},"offset":{"$ref":"#/$defs/ridePoint"},
         "scale":{"type":"number","minimum":0.01,"maximum":64},"yaw":{"type":"number","minimum":-3600,"maximum":3600},
         "tint":{"$ref":"#/$defs/vec3","items":{"minimum":0,"maximum":4}},
         "delay":{"type":"integer","minimum":-72000,"maximum":72000},
         "strength":{"type":"number","minimum":0,"maximum":4},
         "parameters":{"type":"object","propertyNames":{"pattern":"^[a-z0-9_]{1,48}[.][a-z0-9_]{1,48}$"},"additionalProperties":{"type":"number","minimum":-1000000,"maximum":1000000}},
+        "pins":{"type":"object","maxProperties":128,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"type":"array","minItems":1,"maxItems":64,"uniqueItems":true,"items":{"type":"number","minimum":0,"maximum":1}}},
         "enabled":{"type":"boolean"},"locked":{"type":"boolean"},
         "adopt":{"$ref":"#/$defs/id"},"pivot":{"$ref":"#/$defs/ridePoint"},
         "local":{"type":"object","additionalProperties":{"type":"array","items":{"type":"string","pattern":"^/","maxLength":512}}}
@@ -2180,6 +2196,7 @@
         "afterglow":{"$ref":"#/$defs/visionWeight","default":0.65},
         "lock_total":{"type":"boolean","default":true},
         "lock_peak":{"type":"boolean","default":true},
+        "component_projection":{"type":"boolean","default":false},
         "alive_limit":{"type":"integer","minimum":0,"maximum":16384,"default":0},
         "boundaries":{"type":"array","maxItems":128,"uniqueItems":true,"items":{"type":"integer","minimum":0,"maximum":71999}},
         "pins":{"type":"array","maxItems":64,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/visionWeight"}}}

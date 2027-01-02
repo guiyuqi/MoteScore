@@ -47,7 +47,7 @@ fn snow78_welcome_reopen_preserves_editable_motion() -> Result<()> {
             time: 0.,
             log: vec![],
         };
-        r.click(label);
+        r.open_older_example(label);
         r.draw(vec![]);
         assert_eq!(r.app.doc["id"], id);
         let pen = &r.app.doc["emitters"][r.app.selected]["source"]["settings"];

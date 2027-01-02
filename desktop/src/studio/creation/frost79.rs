@@ -47,7 +47,7 @@ fn frost79_welcome_reopens_the_appearance_page() -> Result<()> {
             time: 0.,
             log: vec![],
         };
-        r.click(label);
+        r.open_older_example(label);
         r.draw(vec![]);
         assert_eq!(r.app.doc["id"], id);
         assert!(r.app.pen.appearance_tracks());

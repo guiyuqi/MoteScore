@@ -1,7 +1,8 @@
 //! Contour mode keeps a common material reference for both schedules. Candidate
 //! masks are cached per birth and future tick; edits only revisit that horizon.
+use super::projection::{self, Guide};
 use super::{Block, Effect, Settings, View, motion::Sample};
-use crate::effect::{PROTECTED_INDEX, Vec3, focus, kinematics};
+use crate::effect::{PROTECTED_INDEX, Vec3, focus};
 use anyhow::Result;
 use serde::Serialize;
 mod exchange;
@@ -85,6 +86,7 @@ impl Model {
         layer: usize,
         samples: &[Sample],
         work: &mut usize,
+        inspect: bool,
     ) -> Result<Option<Self>> {
         let e = &fx.emitters[layer];
         let cfg = e.cadence.as_deref().unwrap().clone();
@@ -121,7 +123,7 @@ impl Model {
             let mut dots = vec![];
             let mut lines = vec![];
             if r.frame.active {
-                let time = t as u32;
+                let time = projection::local(e, t as u32, fx.duration);
                 let mut arc = vec![];
                 for &slot in &r.order {
                     let i = e.geometry.order.get(slot).copied().unwrap_or(slot);
@@ -142,7 +144,7 @@ impl Model {
                         arc[arc.len() - 1].0,
                     );
                 for copy in 0..copies {
-                    let map = kinematics::world(e, &fx.parents, &fx.offsets, copy as u32, time).0;
+                    let map = Guide::new(fx, e, copy as u32, t as u32, inspect);
                     let vertices: Vec<_> = arc.iter().map(|&(_, j)| map.point(dots[j].1)).collect();
                     lines.push(Ribbon::new(vertices, closed));
                 }
@@ -155,7 +157,7 @@ impl Model {
                 continue;
             }
             let maps: Vec<_> = (0..copies)
-                .map(|copy| kinematics::world(e, &fx.parents, &fx.offsets, copy as u32, t as u32).0)
+                .map(|copy| Guide::new(fx, e, copy as u32, t as u32, inspect))
                 .collect();
             for (slot, local, scale) in dots {
                 let mut mask = model.blank();
@@ -202,7 +204,12 @@ impl Model {
         let e = &fx.emitters[self.layer];
         for t in 0..self.stage.len() {
             self.stage[t].clear();
-            if self.lines[t].is_empty() || !e.paints(t as u32) {
+            if self.lines[t].is_empty()
+                || !e
+                    .clock
+                    .as_ref()
+                    .map_or_else(|| e.paints(t as u32), |c| c.at(t as u32).is_some())
+            {
                 continue;
             }
             let tick = t as u32;

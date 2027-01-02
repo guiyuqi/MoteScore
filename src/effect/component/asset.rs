@@ -46,6 +46,9 @@ pub fn snapshot(d: &Value, id: &str) -> Result<Value> {
     let c = &definitions(d)?[i];
     let g = Graph::closed(d, &c.layers)?;
     let mut v = json!({"id":id,"format":FORMAT,"label":c.label,"pivot":c.pivot,"minecraft_version":d["minecraft_version"],"timeline":d["timeline"],"seed":d["seed"].as_i64().unwrap_or(0)});
+    if let Some(timing) = c.timing {
+        v["timing"] = json!(timing);
+    }
     for k in TABLES {
         v[k] = Value::Array(
             rows(d, k)
@@ -141,6 +144,7 @@ fn validate(v: &Value) -> Result<Vec<String>> {
                             | "pivot"
                             | "minecraft_version"
                             | "timeline"
+                            | "timing"
                             | "seed"
                             | "groups"
                             | "stroke_motions"
@@ -163,6 +167,10 @@ fn validate(v: &Value) -> Result<Vec<String>> {
                     .all(|r| r["id"].as_str().is_some_and(|id| used.contains(id))),
             "组件引用不完整或夹带无关依赖"
         );
+    }
+    if let Some(timing) = tmp.as_object_mut().unwrap().remove("timing") {
+        let timing: Timing = serde_json::from_value(timing)?;
+        tmp["components"] = json!([{"id":"source","layers":layers,"timing":timing}]);
     }
     super::super::Effect::parse(&serde_json::to_vec(&tmp)?)
         .context("组件须能独立播放，请先解开外部分组、引用或补齐依赖")?;
@@ -230,7 +238,11 @@ pub fn install(d: &mut Value, id: &str, asset: &Value) -> Result<()> {
         array(&mut next, "modulators")?.push(out)
     }
     let layers = layers.iter().map(|k| &names[k]).collect::<Vec<_>>();
-    array(&mut next,"components")?.push(json!({"id":id,"label":asset["label"],"pivot":asset["pivot"],"layers":layers,"instances":[]}));
+    let mut source = json!({"id":id,"label":asset["label"],"pivot":asset["pivot"],"layers":layers,"instances":[]});
+    if let Some(timing) = asset.get("timing") {
+        source["timing"] = timing.clone();
+    }
+    array(&mut next, "components")?.push(source);
     super::super::Effect::parse(&serde_json::to_vec(&next)?)
         .context("装入后无法播放，请核对名称、时长和预算")?;
     *d = next;

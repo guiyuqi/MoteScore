@@ -2,7 +2,11 @@
 //! the line and previous grains through *that tick's* camera.
 use super::{Metrics, Settings, camera::Projection, survival};
 use crate::effect::{
-    Effect, EmitterIR, PROTECTED_INDEX, Vec3, cadence::motion::Sample, kinematics,
+    Effect, EmitterIR, PROTECTED_INDEX, Vec3,
+    cadence::{
+        motion::Sample,
+        projection::{self, Guide},
+    },
 };
 use anyhow::Result;
 use std::collections::BTreeMap;
@@ -74,7 +78,7 @@ impl Row {
         t: u32,
         c: &Settings,
     ) -> Self {
-        Self::build_copy(fx, e, sample, marks, t, c, 0)
+        Self::build_copy(fx, e, sample, marks, t, c, None)
     }
     pub(super) fn build_copy(
         fx: &Effect,
@@ -83,22 +87,23 @@ impl Row {
         marks: &[(f64, bool, usize)],
         t: u32,
         c: &Settings,
-        copy: u32,
+        copy: Option<u32>,
     ) -> Self {
         let pen = e.geometry.stroke.as_ref().unwrap();
-        let map = kinematics::world(e, &fx.parents, &fx.offsets, copy, t).0;
+        let map = Guide::new(fx, e, copy.unwrap_or(0), t, copy.is_some());
+        let local = projection::local(e, t, fx.duration);
         let mut nodes: Vec<_> = sample
             .order
             .iter()
             .map(|&slot| index(e, slot))
             .filter(|&i| pen.ids[i] < 8192)
-            .map(|i| (marks[i].0, map.point(e.local_point(t, i))))
+            .map(|i| (marks[i].0, map.point(e.local_point(local, i))))
             .collect();
         nodes.sort_by(|a, b| a.0.total_cmp(&b.0));
         if nodes.len() >= 3
             && pen.cadence_closed(
-                t,
-                e.sampling.reveal.at(t),
+                local,
+                e.sampling.reveal.at(local),
                 nodes[0].0,
                 nodes.last().unwrap().0,
             )

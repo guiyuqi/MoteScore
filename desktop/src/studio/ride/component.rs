@@ -2,6 +2,8 @@
 //! Inspector gestures use Studio's normal edit transaction. Pointer drags stay
 //! local until release, so a move triggers just one re-bake of contacts.
 use super::*;
+mod phase;
+mod time;
 use crate::view::Camera;
 use anyhow::{Context, Result, ensure};
 use egui::{Align2, Color32, FontId, Pos2, Rect, vec2};
@@ -17,6 +19,8 @@ pub(super) struct Editor {
     extra: std::collections::BTreeSet<String>,
     grab: Option<Grab>,
     layout: Layout,
+    rhythm: time::Rhythm,
+    review: phase::Review,
     library: Library,
     error: String,
 }
@@ -213,6 +217,7 @@ impl Library {
 impl Editor {
     pub(super) fn cancel(&mut self) {
         self.grab = None;
+        self.rhythm.cancel();
     }
     fn choose(&mut self, row: usize, copy: usize) {
         self.row = row;
@@ -285,6 +290,7 @@ impl Editor {
             {
                 self.cancel();
             }
+            self.rhythm.panel(app, ui, c, self.copy)?;
             if self.copy == 0 {
                 let mut label = c.label.clone();
                 let edit = ui.add(
@@ -308,6 +314,7 @@ impl Editor {
                 let mut copy = c.instances[k].clone();
                 let original = serde_json::to_value(&copy)?;
                 instance(ui, &mut copy);
+                local_pins(ui, &mut copy, c, &app.doc);
                 if app.doc["response_clips"].is_array() {
                     parameters(ui, &mut copy, &fx::parameters(&app.doc, &c.id)?);
                 }
@@ -320,6 +327,9 @@ impl Editor {
                 }
                 if copy.parameters.is_empty() && !c.instances[k].parameters.is_empty() {
                     row.as_object_mut().unwrap().remove("parameters");
+                }
+                if copy.pins.is_empty() && !c.instances[k].pins.is_empty() {
+                    row.as_object_mut().unwrap().remove("pins");
                 }
                 if copy.adopt.is_some() {
                     ui.small("已关联原有图层。解除关联会回到原布局。");
@@ -365,6 +375,9 @@ impl Editor {
             .body_returned
             .transpose()?;
         }
+        ui.collapsing("同阶段与轮廓复测", |ui| self.review.panel(ui, app))
+            .body_returned
+            .transpose()?;
         let library = ui.collapsing("工程组件库", |ui| {
             self.library.panel(ui, app, defs.get(self.row))
         });
@@ -424,9 +437,97 @@ fn parameters(ui: &mut Ui, copy: &mut Instance, knobs: &[fx::Knob]) {
     });
 }
 
+fn local_pins(ui: &mut Ui, q: &mut Instance, c: &Definition, doc: &Value) {
+    let layers: Vec<_> = doc["emitters"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|e| {
+            e["source"]["kind"] == "ink_stroke"
+                && e["cadence"]["screen"].is_object()
+                && c.layers.iter().any(|id| e["id"] == *id)
+        })
+        .collect();
+    if layers.is_empty() {
+        return;
+    }
+    ui.add_enabled_ui(!q.locked, |ui| {
+        ui.collapsing("局部锁点", |ui| {
+            ui.small("弧长 0 到 1 · 只调整当前副本，保留源层保护点与笔尖。");
+            for e in layers {
+                let id = e["id"].as_str().unwrap();
+                let settings = &e["source"]["settings"];
+                let reserve = if settings["closed"] == true { 3 } else { 2 };
+                let limit = settings["count"]
+                    .as_u64()
+                    .unwrap_or(0)
+                    .saturating_sub(reserve)
+                    .saturating_sub(settings["write"]["tip"].as_u64().unwrap_or(0))
+                    .min(64) as usize;
+                let mut pins = q.pins.get(id).cloned().unwrap_or_default();
+                let mut anchors: Vec<_> = settings["protect"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_f64)
+                    .chain(pins.iter().copied())
+                    .collect();
+                anchors.sort_by(f64::total_cmp);
+                anchors.dedup();
+                let room = anchors.len() < limit;
+                ui.push_id(id, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(id);
+                        if ui
+                            .add_enabled(room, egui::Button::new("＋ 锁点").small())
+                            .clicked()
+                        {
+                            anchors.extend([0., 1.]);
+                            anchors.sort_by(f64::total_cmp);
+                            if let Some(w) = anchors
+                                .windows(2)
+                                .max_by(|a, b| (a[1] - a[0]).total_cmp(&(b[1] - b[0])))
+                            {
+                                pins.push((w[0] + w[1]) * 0.5);
+                            }
+                        }
+                        if !pins.is_empty() && ui.small_button("仅跟随源").clicked() {
+                            pins.clear()
+                        }
+                    });
+                    let mut drop = None;
+                    for (k, p) in pins.iter_mut().enumerate() {
+                        ui.horizontal(|ui| {
+                            ui.add(
+                                DragValue::new(p)
+                                    .speed(0.001)
+                                    .range(0.0..=1.)
+                                    .max_decimals(6),
+                            );
+                            if ui.small_button("移除").clicked() {
+                                drop = Some(k)
+                            }
+                        });
+                    }
+                    if let Some(k) = drop {
+                        pins.remove(k);
+                    }
+                });
+                if pins.is_empty() {
+                    q.pins.remove(id);
+                } else {
+                    pins.sort_by(f64::total_cmp);
+                    pins.dedup();
+                    q.pins.insert(id.to_string(), pins);
+                }
+            }
+        });
+    });
+}
+
 fn instance(ui: &mut Ui, q: &mut Instance) {
     ui.horizontal(|ui| {
-        ui.checkbox(&mut q.locked, "锁定");
+        super::super::assembly::hit(ui.checkbox(&mut q.locked, "锁定"), "锁定组件");
         ui.add_enabled_ui(!q.locked, |ui| ui.checkbox(&mut q.enabled, "显示"));
     });
     ui.add_enabled_ui(!q.locked, |ui| {
@@ -504,7 +605,8 @@ impl Studio {
     pub(super) fn component_ribbon(&mut self, ui: &mut Ui) {
         super::super::ribbon::group(ui, "组件与副本", |ui| {
             let mut action = None;
-            for name in ["从本层创建", "关联复制", "单独染色", "解除关联"] {
+            for name in ["从本层创建", "关联复制", "单独染色", "依次起演", "解除关联"]
+            {
                 if button(ui, name) {
                     action = Some(name);
                 }
@@ -512,7 +614,14 @@ impl Studio {
             if let Some(name) = action {
                 match self.component_action(name) {
                     Ok((doc, row, copy)) => {
+                        let before = self.doc["timeline"]["duration_ticks"].clone();
                         if self.commit_component(doc) {
+                            let n = &self.doc["timeline"]["duration_ticks"];
+                            if *n != before {
+                                self.message = format!(
+                                    "已依次起演，时间轴从 {before} 延长到 {n} 刻 · Ctrl+Z 撤销"
+                                );
+                            }
                             self.ride.component.choose(row, copy);
                             self.ride.component.extra.clear();
                             let n = self.doc["components"][row]["instances"]
@@ -564,6 +673,25 @@ impl Studio {
         let index = self.ride.component.row;
         let c = all.get(index).context("请先从图层创建组件")?;
         let mut copy = self.ride.component.copy;
+        if name == "依次起演" {
+            ensure!(
+                c.instances.iter().any(|i| i.enabled && !i.locked),
+                "请先关联复制，至少启用一份未锁定副本"
+            );
+            let mut plain = d.clone();
+            if fx::sequence(&mut plain, &c.id, &json!({"kind":"order","step":6})).is_ok()
+                && mcfx::effect::Effect::parse(&serde_json::to_vec(&plain)?).is_ok()
+            {
+                d = plain;
+            } else {
+                fx::sequence(
+                    &mut d,
+                    &c.id,
+                    &json!({"kind":"order","step":6,"extend":true}),
+                )?;
+            }
+            return Ok((d, index, copy));
+        }
         let row = &mut d["components"][index];
         match name {
             "关联复制" => {
@@ -696,11 +824,21 @@ impl Studio {
                     let a = pin(c, j).unwrap();
                     (j, a, project(camera, r.rect, a).0.distance(p))
                 })
+                .chain(
+                    e.rhythm
+                        .handles()
+                        .into_iter()
+                        .enumerate()
+                        .filter(|_| e.rhythm.show)
+                        .map(|(k, a)| (k + 32, a, project(camera, r.rect, a).0.distance(p))),
+                )
                 .filter(|(_, _, d)| *d < 13.)
                 .min_by(|a, b| a.2.total_cmp(&b.2))
         {
-            e.choose(e.row, index);
-            if index > 0 && !c.instances[index - 1].locked {
+            if index < 32 {
+                e.choose(e.row, index);
+            }
+            if index >= 32 || index > 0 && !c.instances[index - 1].locked {
                 self.running = false;
                 e.grab = Some(Grab {
                     source: self.snapshot.clone(),
@@ -726,6 +864,11 @@ impl Studio {
             && pos.is_some()
             && g.delta != [0.; 3]
         {
+            if g.index >= 32 {
+                e.rhythm.set_handle(g.index - 32, g.point());
+                self.message = "已更新传播手柄。展开「群体节奏与错峰」后点击「编排起点」。".into();
+                return;
+            }
             let mut next = self.doc.clone();
             let row = &mut next["components"][e.row]["instances"][g.index - 1];
             let mut v: Point = serde_json::from_value(row["offset"].clone()).unwrap_or_default();
@@ -764,7 +907,9 @@ impl Studio {
             painter.line_segment([anchor, center], (1., tint.gamma_multiply(0.48)));
             painter.circle_filled(center, 4., tint);
             painter.circle_stroke(center, if active { 9. } else { 7. }, (1.5, tint));
-            let label = if q.locked {
+            let label = if e.rhythm.show {
+                format!("{} · {} 刻", q.id, q.timing.unwrap_or_default().start)
+            } else if q.locked {
                 format!("{} · 锁", q.id)
             } else {
                 q.id.clone()
@@ -775,6 +920,33 @@ impl Studio {
                 label,
                 FontId::proportional(13.),
                 tint,
+            );
+        }
+        if e.rhythm.show {
+            let mut pts = e.rhythm.handles();
+            if let Some(g) = e.grab.as_ref().filter(|g| g.index >= 32) {
+                pts[g.index - 32] = g.point();
+            }
+            let [a, b] = pts.map(|v| project(camera, r.rect, v).0);
+            painter.circle_stroke(a, 10., (2., GOLD));
+            painter.circle_filled(a, 4., GOLD);
+            if a.distance(b) > 1. {
+                painter.arrow(a, b - a, (2.5, GOLD));
+            }
+            painter.circle_stroke(b, 7., (1.5, GOLD));
+            painter.text(
+                a + vec2(0., 14.),
+                Align2::CENTER_TOP,
+                "扩散中心",
+                FontId::proportional(12.),
+                GOLD,
+            );
+            painter.text(
+                b + vec2(0., -13.),
+                Align2::CENTER_BOTTOM,
+                "波浪方向",
+                FontId::proportional(12.),
+                GOLD,
             );
         }
         painter.rect_filled(

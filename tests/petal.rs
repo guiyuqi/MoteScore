@@ -257,17 +257,8 @@ fn observer_replays_match_source_and_each_tick() -> Result<()> {
     for (key, id, bytes) in [("A", "petal", FULL), ("B", "petal_s", LIGHT)] {
         let e = Effect::parse(bytes)?;
         let expected = e.load_profile().unwrap();
-        let zip = PathBuf::from(format!("dist/{id}-1.21.8.zip"));
         let record = report.plan.packs.iter().find(|p| p.id == id).unwrap();
-        let legacy = PathBuf::from(&folder)
-            .join("legacy")
-            .join(zip.file_name().unwrap());
-        if legacy.is_file() {
-            petal_archive::original(&legacy, &zip, &record.sha256)?;
-        } else {
-            assert_eq!(record.sha256, pack::hash(&fs::read(&zip)?));
-        }
-        pack::compile(bytes, &format!("fx{id}"))?.write_zip(&zip, true)?;
+        petal_archive::verify(std::path::Path::new(&folder), id, bytes, &record.sha256)?;
         for view in &report.plan.views {
             let row = report
                 .rows

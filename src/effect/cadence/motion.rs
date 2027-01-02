@@ -1,9 +1,9 @@
 //! Compare a material point to itself in world space. Neither adaptive
 //! reordering, nor a moving temporal phase, can create fictitious motion.
-use super::{Effect, EmitterIR, Frame, Layer, Settings};
+use super::{Effect, EmitterIR, Frame, Layer, Settings, projection};
 use crate::effect::{
     focus,
-    kinematics::{self, angle, delta, norm},
+    kinematics::{angle, delta, norm},
     stroke, vision,
 };
 
@@ -80,9 +80,15 @@ pub(super) fn scan(
             (b, ids)
         })
         .collect();
+    let first = e.schedule.ticks().next().unwrap_or(0);
+    let last = e.schedule.ticks().last().unwrap_or(first);
     for t in start..end {
+        if e.clock.is_some() && !projection::shown(e, t, fx.duration, first, last) {
+            continue;
+        }
+        let local_t = projection::local(e, t, fx.duration);
         let r = &mut samples[t as usize];
-        let selection = e.select_material(t, true);
+        let selection = e.select_material(local_t, true);
         if selection.total == 0 {
             continue;
         }
@@ -110,7 +116,7 @@ pub(super) fn scan(
         let maps: Vec<_> = (0..copies as u32)
             .map(|copy| {
                 [t, t.saturating_sub(1), t.saturating_sub(2)]
-                    .map(|tick| kinematics::world(e, &fx.parents, &fx.offsets, copy, tick).0)
+                    .map(|tick| projection::Guide::new(fx, e, copy, tick, e.clock.is_some()))
             })
             .collect();
         let mut slow_grain = f64::INFINITY;
@@ -124,13 +130,13 @@ pub(super) fn scan(
                     .is_some_and(|sk| sk.frames[t as usize].keep[i])
                 || enabled.iter().any(|(_, ids)| ids[i]);
             let mut dust = e.dust;
-            dust.scale = e.appearance.scale.at(t);
+            dust.scale = e.appearance.scale.at(local_t);
             if let Some(p) = pen {
-                p.appearance(t, i, &mut dust);
+                p.appearance(local_t, i, &mut dust);
             }
             slow_grain = slow_grain.min(dust.scale);
-            let [here, last, older] =
-                [t, t.saturating_sub(1), t.saturating_sub(2)].map(|v| e.local_point(v, i));
+            let [here, last, older] = [t, t.saturating_sub(1), t.saturating_sub(2)]
+                .map(|v| e.local_point(projection::local(e, v, fx.duration), i));
             let mut local = 0f64;
             for m in &maps {
                 let b = m[1].point(last);

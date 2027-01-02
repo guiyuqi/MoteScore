@@ -8,6 +8,7 @@ use super::{
     standard_cameras,
 };
 use crate::color::{Backdrop, oklab};
+use crate::effect::cadence::{Report, contour::Model, projection};
 use crate::effect::{Effect, PROTECTED_INDEX, cadence::motion::Sample};
 use anyhow::{Result, ensure};
 use serde::Serialize;
@@ -180,8 +181,9 @@ impl Effect {
                 let samples = (0..self.duration)
                     .map(|t| {
                         let mut sample = Sample::default();
-                        if (start..=end).contains(&t) || e.paints(t) {
-                            sample.order = e.select_material(t, true).indices(copy).collect();
+                        if projection::shown(e, t, self.duration, start, end) {
+                            let local = projection::local(e, t, self.duration);
+                            sample.order = e.select_material(local, true).indices(copy).collect();
                         }
                         sample
                     })
@@ -202,7 +204,7 @@ impl Effect {
                         .iter()
                         .enumerate()
                         .map(|(t, s)| {
-                            Row::build_copy(self, e, s, &marks, t as u32, &cfg, copy as u32)
+                            Row::build_copy(self, e, s, &marks, t as u32, &cfg, Some(copy as u32))
                         })
                         .collect::<Vec<_>>();
                     for (t, row) in by_tick.iter().enumerate() {
@@ -258,4 +260,156 @@ impl Effect {
         }
         Ok(summaries)
     }
+}
+
+/// Re-read placed legacy copies using their final births without changing
+/// legacy exports. Timed components also use this pass. They never lend
+/// particles to another time window or participate in adaptive retiming.
+pub(in crate::effect::cadence) fn review_components(
+    fx: &Effect,
+    report: &mut Report,
+) -> Result<()> {
+    use super::measure::births;
+    use crate::effect::cadence::{Mode, motion};
+    let mut selected = BTreeMap::new();
+    let mut work = 480_000usize;
+    for (index, e) in fx.emitters.iter().enumerate() {
+        let Some(cfg) = e.cadence.as_deref() else {
+            continue;
+        };
+        let timed = e.clock.is_some();
+        if !e.adaptive()
+            || !(timed || (!cfg.component_projection && fx.placements.contains_key(&e.id)))
+        {
+            continue;
+        }
+        let Some(layer) = report.layers.iter_mut().find(|l| l.id == e.id) else {
+            continue;
+        };
+        if timed {
+            let profile = fx.layer_profile(&e.id);
+            layer.frames = (0..fx.duration)
+                .map(|t| {
+                    let n = profile
+                        .as_ref()
+                        .map_or(0, |p| p[t as usize].commands as u32);
+                    super::super::Frame {
+                        active: n > 0,
+                        before: n,
+                        after: n,
+                        ..Default::default()
+                    }
+                })
+                .collect();
+        }
+        if cfg.mode != Mode::Contour
+            || e.geometry.stroke.is_none()
+            || e.placement.copies() != 1
+            || e.stream.is_some()
+            || e.baked_rows().is_some()
+        {
+            continue;
+        }
+        if timed {
+            layer.screen = cfg.screen.as_ref().map(|_| Default::default());
+        }
+        let cost = fx.duration as usize * e.geometry.samples.len().max(1);
+        if cost > work || e.geometry.samples.len() > 128 || selected.len() >= 32 {
+            if let Some(s) = &mut layer.screen {
+                s.warning = "组件回读超出分析上限，请减少点数或时长".into();
+                s.frames.clear();
+            }
+            layer.contour = None;
+            continue;
+        }
+        work -= cost;
+        let j = selected.len();
+        selected.insert(e.id.as_str(), (j, index));
+    }
+    if selected.is_empty() {
+        return Ok(());
+    }
+    let ids = selected.iter().map(|(&id, &(j, _))| (id, j)).collect();
+    let points = births(fx, &ids)?;
+    let mut contour_work = 480_000;
+    for layer in &mut report.layers {
+        let Some(&(j, index)) = selected.get(layer.id.as_str()) else {
+            continue;
+        };
+        let e = &fx.emitters[index];
+        let cfg = e.cadence.as_deref().unwrap();
+        let counts = points[j].iter().map(|p| p.len() as u32).collect::<Vec<_>>();
+        let (start, end) = if e.clock.is_some() {
+            (0, fx.duration)
+        } else {
+            (
+                e.schedule.ticks().next().unwrap_or(0),
+                e.schedule.ticks().last().map_or(0, |v| v + 1),
+            )
+        };
+        let samples = motion::scan(fx, e, cfg, start, end, &counts);
+        if e.clock.is_some() {
+            layer.frames = samples
+                .iter()
+                .map(|s| super::super::Frame {
+                    after: s.frame.before,
+                    ..s.frame
+                })
+                .collect();
+            motion::summarize(
+                layer,
+                &samples,
+                fx.focus.as_ref().and_then(|f| f.vision.as_ref()),
+            );
+        } else {
+            layer
+                .note
+                .push_str(" 组件按原版排程，轮廓与断口显示最终投影。");
+        }
+        let mut projected = Model::new(fx, index, &samples, &mut contour_work, true)?
+            .map(|model| model.report(&[], false));
+        // Projection only changes how we measure the outline. An untimed
+        // copy has already borrowed points during scheduling. Keep the
+        // accepted transfers and both sides of every tick's ledger.
+        if e.clock.is_none()
+            && let Some(previous) = layer.contour.take()
+        {
+            if let Some(next) = &mut projected {
+                next.transfers = previous.transfers;
+                next.guarded = previous.guarded;
+                for (frame, booked) in next.frames.iter_mut().zip(previous.frames) {
+                    frame.donated = booked.donated;
+                    frame.received = booked.received;
+                }
+            } else {
+                projected = Some(previous);
+            }
+        }
+        layer.contour = projected;
+        let Some(screen) = &mut layer.screen else {
+            continue;
+        };
+        let Some(c) = cfg.screen.as_deref() else {
+            continue;
+        };
+        let marks = e.geometry.stroke.as_ref().unwrap().cadence_marks();
+        let mut rows = samples
+            .iter()
+            .enumerate()
+            .map(|(t, s)| Row::build_copy(fx, e, s, &marks, t as u32, c, Some(0)))
+            .collect::<Vec<_>>();
+        for (t, row) in points[j].iter().enumerate() {
+            for &dot in row.values() {
+                footprint(fx, &mut rows, c, cfg.forecast, t, dot, 1);
+            }
+        }
+        let mut timeline = Row::timeline(&rows, fx.looping);
+        for (now, old) in timeline.iter_mut().zip(&screen.frames) {
+            now.added = old.added;
+            now.removed = old.removed;
+        }
+        screen.frames = timeline;
+        super::optimize::segments::inspect(c, cfg, &samples, &rows, screen, &points[j]);
+    }
+    Ok(())
 }

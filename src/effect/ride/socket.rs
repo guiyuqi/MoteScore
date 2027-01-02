@@ -106,8 +106,9 @@ impl Plan {
             let parts = s.frames(e, n, work)?;
             for t in 0..n {
                 let (pos, axes) = binding.at(t);
-                let base = axes.shift(pos).compose(e.transform.maps(t, [0.; 3]).0);
-                frames.push(parts.get(t as usize).map_or(base, |p| base.compose(*p)));
+                let local = self.clocks.get(id).map_or(t, |c| c.local(t, n));
+                let base = axes.shift(pos).compose(e.transform.maps(local, [0.; 3]).0);
+                frames.push(parts.get(local as usize).map_or(base, |p| base.compose(*p)));
             }
         } else {
             frames.extend(

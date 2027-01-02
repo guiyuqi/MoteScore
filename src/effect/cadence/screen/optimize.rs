@@ -6,14 +6,14 @@ use super::{
 };
 use crate::effect::{
     Effect, EmitterIR,
+    cadence::projection::Guide,
     cadence::{self, Budget, Plan, Report, motion::Sample},
-    kinematics,
 };
 use anyhow::Result;
 use std::{collections::BTreeMap, sync::Arc};
 
 mod continuity;
-mod segments;
+pub(super) mod segments;
 
 struct Track<'a> {
     id: usize,
@@ -104,7 +104,7 @@ impl Track<'_> {
         }
         let s = (m.arc[0] + m.arc[1]) * 0.5;
         let pen = self.e.geometry.stroke.as_ref()?;
-        let map = kinematics::world(self.e, &fx.parents, &fx.offsets, 0, t as u32).0;
+        let map = Guide::new(fx, self.e, 0, t as u32, false);
         let mut best = None;
         let mut closest = f64::INFINITY;
         for (rank, &slot) in sample.order.iter().enumerate() {

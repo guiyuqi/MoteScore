@@ -297,6 +297,7 @@ pub struct Effect {
     pub closed_path: bool,
 }
 struct EmitterIR {
+    clock: Option<component::Clock>,
     cadence: Option<Box<cadence::Settings>>,
     pulses: Option<cadence::Pulses>,
     repairs: Option<cadence::Repairs>,
@@ -573,6 +574,7 @@ impl Emitter {
             f.validate()?;
         }
         let mut ir = EmitterIR {
+            clock: None,
             cadence: self.cadence,
             pulses: None,
             repairs: None,
@@ -639,8 +641,10 @@ impl Effect {
         let mut doc: Document =
             serde_json::from_slice(bytes).context("invalid or unsupported Schema 1 document")?;
         let mut placements = component::Placements::new();
+        let mut clocks = component::Clocks::new();
         if !doc.components.is_empty() {
-            let (expanded, map) = component::expand(serde_json::from_slice(bytes)?)?;
+            let (expanded, map, times) = component::expand(serde_json::from_slice(bytes)?)?;
+            clocks = times;
             doc = serde_json::from_value(expanded).context("组件展开后无法解析")?;
             for track in &mut doc.modulators {
                 for b in &mut track.bindings {
@@ -683,7 +687,12 @@ impl Effect {
             (1..=128).contains(&doc.emitters.len()),
             "expected 1..128 emitters"
         );
-        let mut movement = ride::prepare(&mut doc)?;
+        let mut movement = ride::prepare(&mut doc, &clocks)?;
+        // Response playback is bound to the re-evaluated world contact, so
+        // applying a second time shift would delay it twice.
+        for event in &doc.responses {
+            clocks.remove(&event.target);
+        }
         if let Some(ref p) = doc.focus {
             for c in &p.cues {
                 ensure!(
@@ -888,6 +897,22 @@ impl Effect {
             duration,
             &mut remaining,
         )?;
+        for e in &mut emitters {
+            if let Some(&timing) = clocks.get(&e.id) {
+                ensure!(
+                    e.stream.is_none()
+                        && e.accents.is_none()
+                        && e.baked_rows().is_none()
+                        && e.parent_surface.is_none(),
+                    "组件 {} 包含独立模拟或脱离轨迹，请单独编排该图层",
+                    e.id
+                );
+                e.clock = Some(
+                    component::Clock::new(timing, &e.schedule, duration)
+                        .with_context(|| format!("图层 {} 的局部时间", e.id))?,
+                );
+            }
+        }
         movement.ordinary(&mut emitters, duration);
         // Account for coincidences between schedules without expanding particle positions.
         let mut loads = vec![0usize; duration as usize];
@@ -1078,7 +1103,7 @@ impl Effect {
             .emitters
             .iter()
             .map(|e| {
-                if e.stream.is_some() {
+                if e.stream.is_some() || e.clock.is_some() {
                     self.duration as usize
                 } else {
                     e.schedule.ticks().len()
@@ -1346,6 +1371,13 @@ impl Effect {
                 }
                 continue;
             }
+            let world = tick;
+            let tick = if let Some(c) = &r.clock {
+                let Some(local) = c.at(world) else { continue };
+                local
+            } else {
+                tick
+            };
             if hidden.contains(&layer) || !r.show_source() || !r.paints(tick) {
                 continue;
             }
@@ -1358,7 +1390,9 @@ impl Effect {
                 sites.len() + selection.total - r.relay.given(tick) <= limit,
                 "tick {tick} 的总发射点数超过 {limit}，请减少份数或采样点"
             );
-            let transform = r.placement.at(tick, self.parents.at(r.group, tick));
+            let transform = r
+                .placement
+                .at_world(tick, world, self.parents.at(r.group, world));
             let appearance = ParticleIR {
                 color: r.appearance.color.at(tick),
                 scale: r.appearance.scale.at(tick),

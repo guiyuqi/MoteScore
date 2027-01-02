@@ -48,7 +48,7 @@ fn reed77_welcome_and_reopen_preserve_editable_strokes() -> Result<()> {
             time: 0.,
             log: vec![],
         };
-        r.click(label);
+        r.open_older_example(label);
         r.draw(vec![]);
         assert_eq!(r.app.doc["id"], id);
         assert_eq!(r.app.tick, pen_preview(id).unwrap());

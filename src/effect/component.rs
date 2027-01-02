@@ -8,12 +8,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 mod asset;
+mod budget;
+pub use budget::fit_stagger;
 mod graph;
 pub use asset::{install, list, load, save, snapshot};
 mod layout;
+mod time;
 pub use graph::localize_edits;
 use graph::{Graph, TABLES};
 pub use layout::arrange;
+pub(super) use time::{Clock, Clocks};
+pub use time::{Timing, sequence, set_timing};
 type Set = BTreeSet<String>;
 type Fields = BTreeMap<String, Vec<String>>;
 fn one() -> f64 {
@@ -29,6 +34,8 @@ fn yes() -> bool {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Definition {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timing: Option<Timing>,
     pub id: String,
     #[serde(default)]
     pub label: String,
@@ -44,6 +51,8 @@ pub struct Definition {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Instance {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timing: Option<Timing>,
     pub id: String,
     pub offset: Vec3,
     pub yaw: f64,
@@ -53,6 +62,9 @@ pub struct Instance {
     pub strength: f64,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub parameters: BTreeMap<String, f64>,
+    /// Additional arc-length anchors on this copy only, keyed by source layer.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub pins: BTreeMap<String, Vec<f64>>,
     pub enabled: bool,
     pub locked: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -65,6 +77,7 @@ pub struct Instance {
 impl Default for Instance {
     fn default() -> Self {
         Self {
+            timing: None,
             id: String::new(),
             offset: [0.; 3],
             yaw: 0.,
@@ -73,6 +86,7 @@ impl Default for Instance {
             delay: 0,
             strength: one(),
             parameters: BTreeMap::new(),
+            pins: BTreeMap::new(),
             enabled: yes(),
             locked: false,
             adopt: None,
@@ -118,10 +132,13 @@ impl Pose {
         if self.scale == 1. && self.trig == [1., 0.] {
             return std::array::from_fn(|k| v[k] + self.offset[k]);
         }
-        let [x, y, z] = std::array::from_fn(|k| (v[k] - self.pivot[k]) * self.scale);
-        let [c, s] = self.trig;
-        let w = [x * c + z * s, y, z * c - x * s];
+        let w = self.vector(std::array::from_fn(|k| v[k] - self.pivot[k]));
         std::array::from_fn(|k| self.pivot[k] + w[k] + self.offset[k])
+    }
+    pub(super) fn vector(&self, v: Vec3) -> Vec3 {
+        let [x, y, z] = v.map(|d| d * self.scale);
+        let [c, s] = self.trig;
+        [x * c + z * s, y, z * c - x * s]
     }
     fn apply(self, s: &mut Site<'_>) -> Result<()> {
         s.position = self.point(s.position);
@@ -151,11 +168,12 @@ pub fn definitions(d: &Value) -> Result<Vec<Definition>> {
     Ok(a)
 }
 pub(super) type Placements = BTreeMap<String, Pose>;
-pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements)> {
+pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements, Clocks)> {
+    let mut clocks = Clocks::new();
     let defs = definitions(&doc)?;
     let mut poses = Placements::new();
     if defs.is_empty() {
-        return Ok((doc, poses));
+        return Ok((doc, poses, clocks));
     }
     doc.as_object_mut()
         .context("缺少作品")?
@@ -185,11 +203,41 @@ pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements)> {
         for id in &c.layers {
             ensure!(claims.insert(id.clone()), "图层 {id} 已由其它组件占用")
         }
+        let mut clock = |ids: Vec<String>, timing: Option<Timing>| -> Result<()> {
+            if let Some(time) = timing.filter(|v| *v != Timing::default()) {
+                time.check(serde_json::from_value(
+                    original["timeline"]["duration_ticks"].clone(),
+                )?)?;
+                for key in ids {
+                    clocks.insert(key, time);
+                }
+            }
+            Ok(())
+        };
+        clock(graph.ids(), c.timing)?;
         let size = graph.size(&original)?;
         let knobs = knobs(&original, &graph)?;
         let mut ids = Set::new();
         for inst in &c.instances {
             let pose = Pose::new(&c, inst)?;
+            if !inst.enabled
+                && let Some(time) = inst.timing
+            {
+                time.check(serde_json::from_value(
+                    original["timeline"]["duration_ticks"].clone(),
+                )?)?;
+            }
+            for (layer, pins) in &inst.pins {
+                ensure!(
+                    c.layers.contains(layer),
+                    "局部锁点只能指定组件的源图层 {layer}"
+                );
+                let v = rows(&original, "emitters")
+                    .iter()
+                    .find(|e| e["id"] == *layer)
+                    .context("局部锁点图层不存在")?;
+                graph::anchors(v, pins)?;
+            }
             for (key, x) in &inst.parameters {
                 ensure!(
                     knobs
@@ -205,6 +253,7 @@ pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements)> {
                 ensure!(claims.insert(dest.clone()), "实例层 {dest} 冲突");
             }
             if inst.enabled {
+                clock(names.values().cloned().collect(), inst.timing)?;
                 for dest in names.values() {
                     ensure!(
                         poses.insert(dest.clone(), pose).is_none(),
@@ -240,7 +289,7 @@ pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements)> {
             );
         }
     }
-    Ok((doc, poses))
+    Ok((doc, poses, clocks))
 }
 pub(super) fn apply(map: &Placements, sites: &mut [Site<'_>]) -> Result<()> {
     if !map.is_empty() {
@@ -343,9 +392,11 @@ pub fn edit(d: &mut Value, id: &str, copy: &str, values: Option<Value>) -> Resul
                         | "yaw"
                         | "scale"
                         | "tint"
+                        | "timing"
                         | "delay"
                         | "strength"
                         | "parameters"
+                        | "pins"
                         | "enabled"
                         | "locked"
                 )),
@@ -367,7 +418,7 @@ pub fn edit(d: &mut Value, id: &str, copy: &str, values: Option<Value>) -> Resul
 /// Resolved controls are read-only. Keep source rows separate so that a
 /// round trip through an inspector cannot append the same clones twice.
 pub fn controls(d: &Value) -> Result<(Vec<Value>, Vec<Value>)> {
-    let (doc, _) = expand(d.clone())?;
+    let (doc, _, _) = expand(d.clone())?;
     Ok((
         rows(&doc, "rides").to_vec(),
         rows(&doc, "responses").to_vec(),
@@ -384,7 +435,7 @@ pub fn inventory(d: &Value) -> Result<Value> {
             variants.push(json!({"instance":i,"pivot":Pose::new(&c,i)?.point(i.pivot.unwrap_or(c.pivot)),
                 "layers":c.layers.iter().map(|id|&names[id]).collect::<Vec<_>>(),"references":names}));
         }
-        rows.push(json!({"id":c.id,"layers":c.layers,"pivot":c.pivot,"parameters":knobs(d,&g)?,"instances":variants}));
+        rows.push(json!({"id":c.id,"layers":c.layers,"pivot":c.pivot,"timing":c.timing,"parameters":knobs(d,&g)?,"instances":variants}));
     }
     Ok(json!(rows))
 }

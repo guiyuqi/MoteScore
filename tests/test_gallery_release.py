@@ -16,8 +16,23 @@ import workspace
 
 
 class GalleryDistribution(unittest.TestCase):
+    def test_bloom_timeline_and_retests_are_portable(self):
+        self.assertEqual(workspace.EXAMPLES[:8], workspace.BLOOM89)
+        self.assertEqual(workspace.BLOOM89, ("bloom89","bud89","light89","open89","wave89",
+                                             "pf89_a","pf89_b","pf89_c"))
+        src = ("[实拍](../dist/studies/bloom89/gallery/index.html) "
+               "[时间轴](TIMELINE.md) [同阶段](PHASE.md) [测量](grading-0881.json) "
+               "[作品](../examples/BLOOM89.md)")
+        expected = ("[实拍](observation/bloom89/index.html) "
+                    "[时间轴](docs/TIMELINE.md) [同阶段](docs/PHASE.md) [测量](docs/grading-0881.json) "
+                    "[作品](examples/BLOOM89.md)")
+        for relocate in (workspace.portable_start, workspace.portable_mcp):
+            self.assertEqual(relocate(src), expected)
+        self.assertIn("gallery.html#bloom89", gallery.core_links("MCP.md", expected, {}))
+        self.assertEqual(gallery.media_group("observation/bloom89/index.html"), "bloom89")
+
     def test_puff_and_dual_review_are_portable(self):
-        self.assertEqual(workspace.EXAMPLES[:8], workspace.PUFF88)
+        self.assertEqual(workspace.EXAMPLES[8:16], workspace.PUFF88)
         self.assertEqual(workspace.PUFF88, ("puff88", "tuft88", "ink88", "lamp88", "bend88",
                                            "hl88_a", "hl88_b", "hl88_c"))
         src = ("[双版](../dist/studies/puff88/gallery/index.html) "

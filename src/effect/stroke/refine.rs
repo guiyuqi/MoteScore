@@ -451,8 +451,9 @@ impl Effect {
                 let arc = self
                     .site_arc(t, output, e, site.index)
                     .context("无效笔触材料坐标")?;
-                let key = r.at(t);
-                let local = r.local_at(t, arc, pen.closed);
+                let time = e.clock.as_ref().and_then(|c| c.at(t)).unwrap_or(t);
+                let key = r.at(time);
+                let local = r.local_at(time, arc, pen.closed);
                 let cue = lighting.as_ref().and_then(|_| {
                     self.focus
                         .as_ref()?
@@ -486,14 +487,14 @@ impl Effect {
                         // the material, preserving the admitted slot and arc.
                         if value != reference.factor(t, arc, pen.closed) {
                             let mut fresh = *d;
-                            fresh.scale = e.appearance.scale.at(t) * value;
+                            fresh.scale = e.appearance.scale.at(time) * value;
                             let s = e
                                 .repairs
                                 .as_ref()
                                 .and_then(|p| p.get(&(t, i)))
                                 .copied()
                                 .unwrap_or_else(|| pen.arc(t, i));
-                            pen.paint(t, i, s, &mut fresh);
+                            pen.paint(time, i, s, &mut fresh);
                             let finished = e.finish.map_or(fresh, |f| f.paint(fresh));
                             let grain = self
                                 .focus

@@ -368,6 +368,16 @@ pub(in crate::effect) struct Frame {
 }
 impl Frame {
     pub(super) fn at(links: &Links<'_>, tick: u32, hit: u32, pos: Vec3, key: Option<&str>) -> Self {
+        Self::timed(links, tick, hit, pos, key, None)
+    }
+    fn timed(
+        links: &Links<'_>,
+        tick: u32,
+        hit: u32,
+        pos: Vec3,
+        key: Option<&str>,
+        local: Option<(u32, u32)>,
+    ) -> Self {
         let mut f = Self {
             offset: [0.; 3],
             width: 1.,
@@ -381,7 +391,13 @@ impl Frame {
             if b.key.is_some() && b.key.as_deref() != key {
                 continue;
             }
-            let v = m.value(b, tick, hit, pos);
+            let v = if let Some((t, local_hit)) = local
+                && m.clock == "local"
+            {
+                m.value(b, t, local_hit, pos)
+            } else {
+                m.value(b, tick, hit, pos)
+            };
             if let Some(p) = b.pivot {
                 f.pivot = p;
             }
@@ -412,13 +428,15 @@ impl Frame {
         if self.width == 1. && self.height == 1. && self.turn == 0. {
             return add(p, self.offset);
         }
-        let [x, y, z] = sub(p, self.pivot);
-        let q = LayerMap::rotation([0., self.turn, 0.]).vector([
+        let q = self.vector(sub(p, self.pivot));
+        add(add(q, self.pivot), self.offset)
+    }
+    pub(in crate::effect) fn vector(self, [x, y, z]: Vec3) -> Vec3 {
+        LayerMap::rotation([0., self.turn, 0.]).vector([
             x * self.width,
             y * self.height,
             z * self.width,
-        ]);
-        add(add(q, self.pivot), self.offset)
+        ])
     }
     pub(in crate::effect) fn paint(self, mut d: ParticleIR) -> ParticleIR {
         if d.kind.tint() {
@@ -447,7 +465,26 @@ impl Plan {
                 .and_then(|c| c.contact);
             let start = contact.map_or_else(|| e.schedule.ticks().next().unwrap_or(0), |h| h.tick);
             let pos = contact.map_or([0.; 3], |h| h.position);
-            e.modulation = (0..n).map(|t| Frame::at(&l, t, start, pos, None)).collect()
+            let local_start = start;
+            let start = e
+                .clock
+                .as_ref()
+                .and_then(|clock| (0..n).find(|&t| clock.at(t).is_some()))
+                .unwrap_or(start);
+            e.modulation = (0..n)
+                .map(|t| {
+                    Frame::timed(
+                        &l,
+                        t,
+                        start,
+                        pos,
+                        None,
+                        e.clock.as_ref().map(|c| {
+                            (c.at(t).unwrap_or_else(|| c.timing.local(t, n)), local_start)
+                        }),
+                    )
+                })
+                .collect()
         }
     }
 }

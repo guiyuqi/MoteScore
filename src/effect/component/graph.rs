@@ -146,7 +146,44 @@ fn merge(mut x: Value, old: &Value, inst: &Instance, key: &str) -> Result<Value>
     }
     Ok(x)
 }
+/// Pins add to the stroke's existing reservations, never replace them. Check
+/// the merged version too, as adopted layers may differ from the source.
+pub(super) fn anchors(layer: &Value, pins: &[f64]) -> Result<Vec<f64>> {
+    ensure!(
+        layer["source"]["kind"] == "ink_stroke" && layer["cadence"]["screen"].is_object(),
+        "局部锁点需要启用屏幕采样的笔触"
+    );
+    ensure!(
+        (1..=64).contains(&pins.len())
+            && pins.iter().all(|x| (0.0..=1.).contains(x))
+            && pins.windows(2).all(|p| p[0] < p[1]),
+        "局部锁点应在 0 到 1 之间，按弧长递增"
+    );
+    let settings = &layer["source"]["settings"];
+    let mut union: Vec<f64> = settings
+        .get("protect")
+        .cloned()
+        .map(serde_json::from_value)
+        .transpose()?
+        .unwrap_or_default();
+    union.extend_from_slice(pins);
+    union.sort_by(f64::total_cmp);
+    union.dedup();
+    let slots = settings["count"].as_u64().context("笔触没有点数")?;
+    let tip = settings["write"]["tip"].as_u64().unwrap_or(0);
+    let reserve = if settings["closed"] == true { 3 } else { 2 };
+    ensure!(
+        union.len() <= 64
+            && union.len() as u64 <= slots.saturating_sub(tip).saturating_sub(reserve),
+        "锁点已满，须为笔尖与基础轮廓留出点数"
+    );
+    Ok(union)
+}
+
 impl Graph {
+    pub fn ids(&self) -> Vec<String> {
+        self.nodes.iter().cloned().collect()
+    }
     pub fn contains(&self, id: &str) -> bool {
         self.nodes.contains(id)
     }
@@ -291,6 +328,20 @@ impl Graph {
                     v["label"] = json!(format!("{} · {}", i.id, v["label"].as_str().unwrap()))
                 }
                 a.push(v)
+            }
+            if k == "emitters"
+                && let Some(pins) = i
+                    .pins
+                    .iter()
+                    .find_map(|(layer, pins)| (names.get(layer) == Some(&key)).then_some(pins))
+            {
+                let row = a
+                    .iter_mut()
+                    .find(|x| x["id"] == key)
+                    .context("缺少锁点图层")?;
+                let points = anchors(row, pins)?;
+                row["source"]["settings"]["protect"] = json!(points);
+                row["cadence"]["component_projection"] = json!(true);
             }
             if k == "response_clips" && !i.parameters.is_empty() {
                 let source = names

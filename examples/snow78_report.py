@@ -86,8 +86,9 @@ def report(folder=HOME, series=SERIES, reference_fn=None, moments=MOMENTS):
         cap, total, limit = series.caps[key]
         if (forecast["after"]["peak"], forecast["after"]["total"], forecast["limit"]) != (cap,total,limit):
             raise ValueError(f"{key} 工程预算发生变化")
-    cameras, commands = {}, {}
-    groups = [common.load_group(folder, name, ids, forecasts, cameras, commands, series) for name, ids in series.groups]
+    cameras, commands, frames = {}, {}, {}
+    groups = [common.load_group(folder, name, ids, forecasts, cameras, commands, series, frames=frames)
+              for name, ids in series.groups]
     reference = (reference_fn or baseline)(folder, groups[2], commands)
     movies = common.films(folder, groups[0]["ids"][0], cameras["detail"], series)
     if movies["vanilla"]["traceSha256"] != movies["shader"]["traceSha256"]:

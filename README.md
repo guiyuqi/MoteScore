@@ -4,13 +4,27 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.88.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.89.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.88.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.89.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.89 · 组件时间轴与群体动画
+
+从首页打开「墨境 · 花潮」，拖到第 147 刻，看三朵花的五瓣展开。继续播放到第 249 刻，看三瓣向画面上方汇合。三株共用七个源图层，起演时间分别为 0、21、42 刻。整件作品保留每刻 45 颗、全程 9,138 颗的预算。
+
+第一次操作可以从「逐灯」开始。在「运动 → 共享轨迹 → 组件」拖动底部时间条，或用视口箭头设定传播方向。试完「花开」和「风浪」，再打开「初蕾」与「蒲风」的三种节奏。用普通工具画一笔、复制两次，也能从空白画出「雁行」。
+
+[时间轴与群体节奏](docs/TIMELINE.md) · [八件教程与雁行](examples/BLOOM89.md) · [实机对照](docs/OBSERVER89.md) · [播放台账](docs/playback-0890.json) · [MCP 群体创作](docs/MCP.md)
+
+### 0.88.1 · 视觉连续性与事件阶段复测
+
+「风过长廊」换了起风时间，东铃的触点从 225 刻移到 231 刻。新版可同时比较同一作品刻和各自触点后的同一阶段。「蒲风」里斜置的花茎也会在实际位置检查断线，支持只给一株增加弧长保护点。
+
+[复测方法与结果](docs/PHASE.md) · [分歧、缺口与候选](docs/grading-0881.json)
 
 ## 0.88 · 参数化特效组件与空间编排
 

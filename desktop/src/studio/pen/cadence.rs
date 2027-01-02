@@ -318,6 +318,13 @@ pub(in crate::studio) fn panel(
         Rhythm::Contour => "预看下一段轮廓，比较补点与出借的代价。",
     });
     if c.mode == Rhythm::Contour {
+        if c.component_projection || fx.has_component_layout() {
+            hit(
+                ui.checkbox(&mut c.component_projection, "按组件位置补笔")
+                    .on_hover_text("用摆放后的轮廓重算采样，旧作品默认保留原排程。已有独立时间的组件只评估断口，出场与发射时刻保持不变。"),
+                "按组件位置补笔",
+            );
+        }
         contour::controls(ui, &mut c);
         if c.screen.is_some() {
             ui.colored_label(MINT, "已启用屏幕保真 · 在「补笔」页管理");

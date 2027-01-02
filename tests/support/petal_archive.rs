@@ -4,9 +4,42 @@ use std::{fs, io::Read, path::Path};
 #[path = "dispatch_archive.rs"]
 mod dispatch_archive;
 
+/// A recorded study can outlive its release. Compile just the current pack
+/// in temporary storage rather than rebuilding the distribution in place.
+pub fn verify(folder: &Path, id: &str, source: &[u8], sha: &str) -> Result<()> {
+    let name = format!("{id}-1.21.8.zip");
+    let legacy = folder.join("legacy").join(&name);
+    let artifact = mcfx::pack::compile(source, &format!("fx{id}"))?;
+    if !legacy.is_file() {
+        // For an undetached recording the release ZIP is the original.
+        let current = Path::new("dist").join(name);
+        assert_eq!(mcfx::pack::hash(&fs::read(&current)?), sha);
+        return artifact.write_zip(&current, true);
+    }
+    struct Scratch(std::path::PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(self.0.join("current.zip"));
+            let _ = fs::remove_dir(&self.0);
+        }
+    }
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "mcfx-archive-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    fs::create_dir(&dir)?;
+    let scratch = Scratch(dir);
+    let current = scratch.0.join("current.zip");
+    artifact.write_zip(&current, false)?;
+    artifact.write_zip(&current, true)?;
+    original(&legacy, &current, sha)
+}
+
 /// Check the exact recorded bytes, then compare every generated function
 /// after expanding the 0.78.1 clock. No frame or cleanup command may change.
-pub fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
+fn original(legacy: &Path, rebuilt: &Path, sha: &str) -> Result<()> {
     let name_of_pack = legacy.file_name().unwrap().to_str().unwrap();
     // Some early studies recompiled the baseline under a newer version.
     let in_study = |study: &str| {
