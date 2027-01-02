@@ -201,7 +201,18 @@ impl Key {
 // Minimum sum of squared displacements. The source remains slot zero. Ties
 // keep document order. Author-defined slots and restored poses keep their ids.
 fn match_slots(prev: &[Vec3], next: &mut [Vec3]) {
-    let n = prev.len();
+    let raw = next.to_vec();
+    let p = assignment(prev.len() - 1, |a, k| {
+        let d = sub(prev[a + 1], raw[k + 1]);
+        dot(d, d)
+    });
+    for j in 1..prev.len() {
+        next[p[j]] = raw[j]
+    }
+}
+// Returns 1-indexed row per column, with a sentinel in slot zero.
+pub(super) fn assignment(size: usize, score: impl Fn(usize, usize) -> f64) -> Vec<usize> {
+    let n = size + 1;
     let (mut u, mut v) = (vec![0.; n], vec![0.; n]);
     let (mut p, mut way) = (vec![0; n], vec![0; n]);
     for i in 1..n {
@@ -217,8 +228,7 @@ fn match_slots(prev: &[Vec3], next: &mut [Vec3]) {
                 if used[k] {
                     continue;
                 }
-                let d = sub(prev[a], next[k]);
-                let cost = dot(d, d) - u[a] - v[k];
+                let cost = score(a - 1, k - 1) - u[a] - v[k];
                 if cost < minv[k] {
                     minv[k] = cost;
                     way[k] = j;
@@ -247,10 +257,7 @@ fn match_slots(prev: &[Vec3], next: &mut [Vec3]) {
             j = k;
         }
     }
-    let raw = next.to_vec();
-    for j in 1..n {
-        next[p[j]] = raw[j];
-    }
+    p
 }
 
 #[derive(Debug, PartialEq)]
@@ -376,6 +383,7 @@ pub(in crate::effect) struct Placement {
     slot: usize,
     shared: Option<Arc<Route>>,
     local: Option<Arc<Route>>,
+    pub(super) formation: Option<Arc<Vec<formation::Window>>>,
     correction: Option<Arc<Vec<encounter::Key>>>,
     size: f64,
     turn: f64,
@@ -392,12 +400,16 @@ impl Placement {
         (self.slot != 0).then(|| Self {
             shared: None,
             local: None,
+            formation: None,
             correction: None,
             ..self.clone()
         })
     }
     pub(in crate::effect) fn dynamic(&self) -> bool {
-        self.local.is_some() || self.shared.is_some() || self.correction.is_some()
+        self.local.is_some()
+            || self.shared.is_some()
+            || self.formation.is_some()
+            || self.correction.is_some()
     }
     pub(in crate::effect) fn at(&self, t: u32) -> Pose {
         if !self.dynamic() {
@@ -415,6 +427,9 @@ impl Placement {
         };
         let mut local_turn = [0., self.turn, 0.];
         let mut center = slot;
+        if let Some(track) = &self.formation {
+            center = add(center, formation::at(track, t as u32));
+        }
         if let Some(track) = &self.correction {
             let (delta, bank) = encounter::sample(track, t as u32);
             center = add(center, delta);
@@ -437,14 +452,20 @@ impl Placement {
         let p = self.at(t);
         LayerMap::basis(AXES.map(|v| p.vector(v))).shift(p.point([0.; 3]))
     }
-    /// Reorient an emitted world-space point around the same pivot as playback.
-    /// An instance can already have inherited yaw, scale, banking or a look target.
+    // Keep the author's formation and local motion, remove avoidance only.
+    pub(super) fn authored(&self) -> Self {
+        Self {
+            correction: None,
+            ..self.clone()
+        }
+    }
     pub(super) fn trial(&self, keys: &[encounter::Key]) -> Self {
         Self {
             correction: Some(Arc::new(keys.to_vec())),
             ..self.clone()
         }
     }
+    /// Reorient an emitted point around the same pivot as playback.
     pub(super) fn remap(&self, trial: &Self, t: u32) -> impl Fn(Vec3) -> Vec3 + use<> {
         let a = self.at(t);
         let b = trial.at(t);
@@ -489,7 +510,7 @@ pub(super) fn prepare(c: &Definition, n: u32) -> Result<Vec<Placement>> {
         .as_ref()
         .map(|m| Route::new(m, &rest, &ids, n).map(Arc::new))
         .transpose()?;
-    bases
+    let mut paths = bases
         .into_iter()
         .enumerate()
         .map(|(slot, base)| {
@@ -518,6 +539,7 @@ pub(super) fn prepare(c: &Definition, n: u32) -> Result<Vec<Placement>> {
                 center: c.pivot,
                 slot,
                 shared: shared.clone(),
+                formation: None,
                 correction: slot
                     .checked_sub(1)
                     .and_then(|i| c.encounter.as_ref()?.tracks.get(&c.instances[i].id))
@@ -527,7 +549,9 @@ pub(super) fn prepare(c: &Definition, n: u32) -> Result<Vec<Placement>> {
                 turn,
             })
         })
-        .collect()
+        .collect::<Result<Vec<_>>>()?;
+    formation::compile(c, n, &mut paths)?;
+    Ok(paths)
 }
 
 pub fn positions(c: &Definition, n: u32, ticks: &[u32]) -> Result<Vec<Vec<Vec3>>> {

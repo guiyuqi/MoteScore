@@ -75,7 +75,7 @@ def compare_motion(a, b):
             y[tuple(q[2:5])] += 1
         timeline.append((x-y).total())
     if not any(timeline):
-        raise ValueError("归雁候选未改变实际发射位置")
+        raise ValueError("候选未改变实际发射位置")
     return dict(changed=sum(n > 0 for n in timeline), moved=sum(timeline), timeline=timeline)
 
 

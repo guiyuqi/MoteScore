@@ -2,10 +2,29 @@
 //! The solver never runs in Minecraft. Authored paths and emitter clocks are immutable.
 use super::*;
 use crate::effect::Effect;
+mod framing;
 mod measure;
 mod solve;
 use measure::Study;
+
+// Rank all slot assignments against the same authored trajectory.
+pub(super) struct Comparison(Study);
+impl Comparison {
+    pub fn from_source(d: &Value, id: &str, s: &Settings, fx: &Effect) -> Result<Self> {
+        Ok(Self(Study::new(d, id, s, fx)?))
+    }
+    pub fn report(&self, s: &Settings) -> Result<Value> {
+        Ok(self.0.evaluate(s, &Tracks::new())?.report(&self.0, s))
+    }
+    pub fn compare(&self, d: &Value, id: &str, s: &Settings, fx: &Effect) -> Result<Value> {
+        let study = Study::new(d, id, s, fx)?;
+        Ok(study
+            .evaluate_from(s, &Tracks::new(), Some(&self.0))?
+            .report(&study, s))
+    }
+}
 pub use solve::plan;
+pub(super) use solve::protect;
 const VIEWS: [&str; 4] = ["front", "side", "top", "detail"];
 const ZERO: Vec3 = [0.; 3];
 fn add(a: Vec3, b: Vec3) -> Vec3 {
@@ -31,6 +50,10 @@ fn smooth(x: f64) -> f64 {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {
+    #[serde(skip_serializing_if = "legacy")]
+    pub preference: String,
+    #[serde(skip_serializing_if = "standard_margin")]
+    pub margin: f64,
     pub mode: String,
     pub view: String,
     pub gap: f64,
@@ -38,9 +61,17 @@ pub struct Settings {
     pub locked: Vec<String>,
     pub rules: Vec<Rule>,
 }
+fn legacy(s: &str) -> bool {
+    s == "legacy"
+}
+fn standard_margin(v: &f64) -> bool {
+    *v == 24.
+}
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            preference: "legacy".into(),
+            margin: 24.,
             mode: "auto".into(),
             view: "front".into(),
             gap: 0.25,
@@ -105,7 +136,12 @@ pub struct Bake {
 impl Settings {
     fn validate(&self, c: &Definition, n: u32) -> Result<()> {
         ensure!(
-            (0.0..=8.).contains(&self.gap)
+            (0.0..=180.).contains(&self.margin)
+                && matches!(
+                    self.preference.as_str(),
+                    "legacy" | "balanced" | "outline" | "frame" | "motion" | "original"
+                )
+                && (0.0..=8.).contains(&self.gap)
                 && (0.0..=32.).contains(&self.limit)
                 && self.rules.len() <= 32
                 && self.locked.len() <= 31

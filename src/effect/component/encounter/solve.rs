@@ -176,6 +176,9 @@ impl Study {
                     }
                     let risk = if s.mode == "space" {
                         p.space
+                    } else if s.preference != "legacy" {
+                        let other = (0..4).map(|k| p.visual(k)).fold(0., f64::max);
+                        p.risk(v).max(other * 0.5)
                     } else {
                         p.risk(v)
                     };
@@ -205,6 +208,20 @@ impl Study {
                             });
                             *strength = strength.max(amplitude * smooth(1. - d / 18.) * taper);
                         }
+                    }
+                }
+            }
+        }
+        if s.preference != "legacy" && mode != "rules" && s.mode != "space" {
+            for (row, pressure) in force.iter_mut().zip(&base.edge_pressure) {
+                for (t, &p) in pressure.iter().enumerate().filter(|(_, p)| **p > 0.) {
+                    for (k, cell) in row
+                        .iter_mut()
+                        .enumerate()
+                        .take(t + 19)
+                        .skip(t.saturating_sub(18))
+                    {
+                        *cell = cell.max(p * smooth(1. - t.abs_diff(k) as f64 / 18.));
                     }
                 }
             }
@@ -329,7 +346,7 @@ fn simplify(src: &[Key], anchors: &BTreeSet<u32>) -> Vec<Key> {
         .collect()
 }
 
-fn protect(a: &Effect, b: &Effect) -> Result<()> {
+pub(crate) fn protect(a: &Effect, b: &Effect) -> Result<()> {
     let life = |f: &Effect| f.lifetime_range().map(|l| (l.upper, l.stress));
     ensure!(
         a.duration == b.duration
@@ -399,6 +416,8 @@ pub fn plan(d: &Value, id: &str, s: &Settings) -> Result<(Value, Value)> {
     for m in modes {
         for &sign in if m == "rules" {
             &[1.][..]
+        } else if s.preference != "legacy" && s.mode == "auto" {
+            &[1., -1., 0.55, -0.55][..]
         } else {
             &[1., -1.][..]
         } {
@@ -467,7 +486,12 @@ pub fn plan(d: &Value, id: &str, s: &Settings) -> Result<(Value, Value)> {
             let worse = |key: &str| {
                 new[key].as_f64().unwrap_or(0.) > old[key].as_f64().unwrap_or(0.) + 1e-6
             };
-            (worse("mean") || worse("peak") || worse("cut_births")).then_some(*name)
+            (worse("mean")
+                || worse("peak")
+                || worse("cut_births")
+                || worse("tail")
+                || worse("margin_loss"))
+            .then_some(*name)
         })
         .collect::<Vec<_>>();
     Ok((

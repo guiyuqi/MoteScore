@@ -1,0 +1,305 @@
+{
+  "components": [
+    {
+      "formation": {
+        "clips": [
+          {
+            "end": 319,
+            "id": "arc",
+            "keys": [
+              {
+                "form": "line",
+                "offset": [
+                  0.0,
+                  3.15,
+                  0.0
+                ],
+                "spacing": 1.6,
+                "tick": 0
+              },
+              {
+                "form": "guide",
+                "points": [
+                  [
+                    -3.8,
+                    2.1,
+                    -1.0
+                  ],
+                  [
+                    0.0,
+                    4.85,
+                    0.6
+                  ],
+                  [
+                    3.8,
+                    2.1,
+                    -1.0
+                  ]
+                ],
+                "tick": 120
+              },
+              {
+                "form": "guide",
+                "points": [
+                  [
+                    -3.8,
+                    4.2,
+                    0.3
+                  ],
+                  [
+                    0.0,
+                    1.65,
+                    -0.8
+                  ],
+                  [
+                    3.8,
+                    4.2,
+                    0.3
+                  ]
+                ],
+                "tick": 234
+              }
+            ],
+            "matching": "fixed",
+            "members": [
+              "blue",
+              "green",
+              "rose",
+              "red"
+            ],
+            "start": 0
+          }
+        ]
+      },
+      "id": "blue",
+      "instances": [
+        {
+          "id": "green",
+          "tint": [
+            0.5,
+            1.23,
+            0.72
+          ]
+        },
+        {
+          "id": "rose",
+          "tint": [
+            2.68,
+            0.72,
+            0.71
+          ]
+        },
+        {
+          "id": "red",
+          "tint": [
+            3.11,
+            0.69,
+            0.23
+          ]
+        }
+      ],
+      "label": "列弧",
+      "layers": [
+        "chevron"
+      ],
+      "pivot": [
+        0.0,
+        3.15,
+        0.0
+      ]
+    }
+  ],
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 3,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "chevron",
+      "label": "折翼",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 3,
+                "value": 0.17
+              },
+              {
+                "easing": "smooth",
+                "tick": 26,
+                "value": 0.44
+              },
+              {
+                "easing": "smooth",
+                "tick": 202,
+                "value": 0.4048
+              },
+              {
+                "easing": "smooth",
+                "tick": 239,
+                "value": 0.13
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 3,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.38,
+              -0.2,
+              0.0
+            ],
+            [
+              0.0,
+              0.18,
+              0.15
+            ],
+            [
+              0.38,
+              -0.2,
+              0.0
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.21,
+                  0.48,
+                  0.92
+                ]
+              ],
+              [
+                0.53,
+                [
+                  1.0,
+                  0.92,
+                  0.77
+                ]
+              ],
+              [
+                1,
+                [
+                  0.23,
+                  0.88,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.82
+              ],
+              [
+                0.37,
+                1.06
+              ],
+              [
+                0.85,
+                0.97
+              ],
+              [
+                1,
+                0.7
+              ]
+            ],
+            "name": "折翼",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.35,
+                0.041
+              ],
+              [
+                0.72,
+                0.015
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.15,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "arc92",
+  "label": "列弧",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

@@ -766,5 +766,6 @@ impl Desk {
     }
     pub(super) fn cancel_slide(&mut self) {
         self.slide = None;
+        self.component.cancel();
     }
 }

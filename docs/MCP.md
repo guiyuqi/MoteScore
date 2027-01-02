@@ -1,6 +1,48 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.91.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.92.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.92 分组、换阵与智能复测
+
+先同时读 `formation` 和 `flight`。前者显示片段成员、每个造型帧对应的槽号和采样刻正在生效的组，后者给出实际支点轨迹。这里第 72 刻仍是五只一队，第 73 刻分为两队。一个成员可以跨段换队，不能同时参加两个片段。`formation.clips[].assignments[].tick` 是作品时间，`formation.score.clips[].keys[].tick` 是片段相对时间。
+
+```json
+{"name":"ride_read","arguments":{"id":"wing92","formation":"swift","flight":"swift","ticks":[72,73,105,191,192]}}
+```
+
+试着把左队中间的造型提起半格。先读原帧再改，`formation_key` 会替换一整帧。示例在左队第 32 刻使用两个自定槽位，换算为作品第 105 刻。编辑只产生候选。
+
+```json
+{"name":"ride_edit","arguments":{"id":"wing92","formation":"swift","ticks":[73,105,191],"edits":[{"op":"formation_key","id":"swift","clip":"west","key":{"tick":32,"form":"custom","points":[[-4.4,5.05,-0.87],[-2.51,2.97,0.63]]}}]}}
+```
+
+创建或替换单段用 `group_clip`，删除用 `remove_group_clip`。`formation` 整体替换 `score.clips`，适合一次性拆分或合并相邻片段。`remove_formation_key` 不能删掉段首帧。`clear_formation` 只清除队形，已有避让修正要另用 `clear_encounter`。导出整组时传 `ensemble`，安装会重映射源成员和固定槽位。
+
+```json
+{"name":"ride_edit","arguments":{"id":"sy92_a","formation":"swift","ticks":[84,120,156],"edits":[{"op":"group_clip","id":"swift","clip":{"id":"pass","members":["swift","wingmate"],"start":84,"end":156,"matching":"short","pins":{"swift":0},"keys":[{"tick":0,"form":"offset"},{"tick":36,"form":"guide","points":[[-2,3,0],[0,4,0],[2,3,0]]},{"tick":72,"form":"offset"}]}}]}}
+```
+
+自动试排只比较对应关系，保留引导线、片段时长、发射排程、颜色与固定槽位。省略 `clip` 时对可编辑片段统一尝试六种策略。`visual.choices` 给出代价与筛选结果。四机位裁切、平均空间冲突、发射或存活预算退化的方案不能采用。同分保留原稿。试排不会覆盖几何关键帧或重烘焙交会轨道。
+
+```json
+{"name":"ride_optimize","arguments":{"id":"wing92","ticks":[73,105,191,192,228],"formation":{"id":"swift","clip":"horizon","settings":{"view":"front","preference":"balanced","margin":24}}}}
+```
+
+在已保存稿上请求拍摄计划，或者把作品 `id` 换为经过 `ride_preview` 的合格 `proposal`。`budget` 限制不同拍摄时刻的数量，取 1 到 32，默认 12。`ranked` 标明优先机位、原因、采样窗和风险上升标记，`ticks` 为升序去重后的实际目标。即使全片峰值下降，local_risks 仍保留每个机位各窗口中同一刻增幅超过 0.01 的最大回退。先争取覆盖有风险的各机位，再拉开采样时间，最后才补邻帧。`input_sha256` 绑定原稿和候选的有效输入。`plan_sha256` 对回包去掉 `plan_sha256` 和可选 `texts` 后的紧凑 JSON 计算。方案不自动开服、启游戏或写入作品。
+
+```json
+{"name":"ride_retest","arguments":{"id":"sy92_c","formation":{"id":"swift","budget":6},"views":["side","front","detail","top"],"renderer":"complementary"}}
+```
+
+要复用实测，把[播放台账](playback-0920.json)的 `framing` 对象作为同级的 `measurements` 传入。`sy92_a`、`sy92_b`、`sy92_c` 各有独立的文件摘要。复测检查保存稿和依赖的版本、组件、机位、画幅、阈值、窗口与像素计数。原版选 `vanilla`，光影选 `complementary`。`measured.rows` 是原作实拍统计，`diagnostics` 和未拍候选仍是估计。`observed_tail` 提示 12 刻混叠率比 3 刻增加超过 2 个百分点。回执来自调用方，服务不会读取图像重新分割像素。更改了真源或缺少某个实拍机位时会拒绝复用。
+
+## 0.91.1 辨认余辉和贴边
+
+```json
+{"name":"ride_read","arguments":{"id":"swal91","ticks":[90,120,192],"encounter":{"id":"swift","settings":{"preference":"frame","view":"side","margin":24}}}}
+```
+
+在 `encounter.views` 里对照 `fresh`、`redraw`、`tail` 三个平均值及对应的 `peak_ticks`、`peak_risks`。`edge.margin_px` 是扣除颗粒估计半径后的最小余量。`margin` 可设 0–180 像素。`preference` 可选 `balanced`、`outline`、`frame`、`motion`、`original`。未指定时，旧交会稿沿用 `legacy`，新分组优化默认为均衡。详见[留白与余辉](FRAMING.md)。
 
 ## 0.91 让副本在交会时让行
 

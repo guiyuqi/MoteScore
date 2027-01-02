@@ -13,6 +13,7 @@ pub use budget::fit_stagger;
 mod graph;
 pub use asset::{group_snapshot, install, list, load, save, snapshot};
 pub mod encounter;
+pub mod formation;
 mod layout;
 pub mod motion;
 mod time;
@@ -38,6 +39,8 @@ fn yes() -> bool {
 pub struct Definition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encounter: Option<encounter::Bake>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub formation: Option<formation::Score>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motion: Option<motion::Motion>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -249,7 +252,7 @@ pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements, Clocks)> {
         clock(graph.ids(), c.timing)?;
         let n = serde_json::from_value(original["timeline"]["duration_ticks"].clone())?;
         let paths = motion::prepare(&c, n)?;
-        if c.motion.is_some() {
+        if c.motion.is_some() || c.formation.is_some() {
             for key in graph.ids() {
                 ensure!(
                     poses.insert(key.clone(), paths[0].clone()).is_none(),
@@ -508,7 +511,7 @@ pub fn inventory(d: &Value) -> Result<Value> {
             variants.push(json!({"correction_keys":correction_keys,"instance":i,"pivot":Pose::new(&c,i)?.point(i.pivot.unwrap_or(c.pivot)),
                 "layers":c.layers.iter().map(|id|&names[id]).collect::<Vec<_>>(),"references":names}));
         }
-        rows.push(json!({"id":c.id,"motion":c.motion,"sequence":c.sequence,"encounter":c.encounter.as_ref().map(|b|&b.settings),"layers":c.layers,"pivot":c.pivot,"timing":c.timing,"parameters":knobs(d,&g)?,"instances":variants}));
+        rows.push(json!({"id":c.id,"formation":c.formation,"motion":c.motion,"sequence":c.sequence,"encounter":c.encounter.as_ref().map(|b|&b.settings),"layers":c.layers,"pivot":c.pivot,"timing":c.timing,"parameters":knobs(d,&g)?,"instances":variants}));
     }
     Ok(json!(rows))
 }

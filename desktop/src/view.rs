@@ -108,6 +108,7 @@ impl egui_wgpu::CallbackTrait for Points {
 
 pub struct Scene<'a> {
     pub effect: &'a Effect,
+    pub layers: Option<&'a std::collections::BTreeSet<String>>,
     pub child: Option<(&'a str, usize, Option<usize>)>,
     pub isolated: Option<usize>,
     pub painting: bool,
@@ -274,6 +275,7 @@ impl Camera {
     pub fn show(&self, ui: &egui::Ui, rect: Rect, scene: Scene<'_>) -> anyhow::Result<()> {
         let Scene {
             effect,
+            layers,
             cohort,
             isolated,
             painting,
@@ -369,6 +371,9 @@ impl Camera {
             } else {
                 effect.frame(t)?
             };
+            if let Some(ids) = layers {
+                sites.retain(|s| ids.contains(s.emitter));
+            }
             if t == tick {
                 count = sites.len();
             }

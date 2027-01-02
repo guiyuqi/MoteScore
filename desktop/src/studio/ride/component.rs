@@ -4,6 +4,7 @@
 use super::*;
 mod encounter;
 mod flight;
+mod formation;
 mod isolation;
 mod phase;
 mod time;
@@ -24,6 +25,7 @@ pub(super) struct Editor {
     layout: Layout,
     flight: flight::Desk,
     encounter: encounter::Desk,
+    formation: formation::Desk,
     rhythm: time::Rhythm,
     review: phase::Review,
     library: Library,
@@ -138,13 +140,56 @@ struct Library {
     selected: usize,
     message: String,
 }
-fn next_id(doc: &Value) -> String {
+fn next_id(doc: &Value, asset: Option<&Value>) -> String {
+    let members = asset
+        .and_then(|v| v.pointer("/ensemble/instances"))
+        .and_then(Value::as_array);
     (1..)
         .map(|k| format!("part{k}"))
-        .find(|s| fx::index(doc, s).is_err())
+        .find(|s| {
+            !members.is_some_and(|copies| copies.iter().any(|i| i["id"] == s.as_str()))
+                && fx::index(doc, s).is_err()
+        })
         .unwrap()
 }
 impl Library {
+    // The library alias is also the source member's identity inside a saved group.
+    fn name_asset(asset: &mut Value, id: &str) -> Result<()> {
+        if id.is_empty() || asset["id"] == id {
+            return Ok(());
+        }
+        let prior = asset["id"].as_str().context("缺少组件名")?.to_owned();
+        if let Some(clips) = asset
+            .pointer_mut("/ensemble/formation/clips")
+            .and_then(Value::as_array_mut)
+        {
+            for clip in clips {
+                for member in clip["members"].as_array_mut().context("缺少队形成员")? {
+                    if *member == prior {
+                        *member = id.into();
+                    }
+                }
+                if let Some(pins) = clip.get_mut("pins").and_then(Value::as_object_mut)
+                    && let Some(slot) = pins.remove(&prior)
+                {
+                    ensure!(pins.insert(id.to_owned(), slot).is_none(), "固定槽位重名");
+                }
+            }
+        }
+        if let Some(rules) = asset
+            .pointer_mut("/ensemble/encounter/settings/rules")
+            .and_then(Value::as_array_mut)
+        {
+            for rule in rules {
+                if rule["target"] == prior {
+                    rule["target"] = id.into();
+                }
+            }
+        }
+        asset["id"] = id.into();
+        Ok(())
+    }
+
     fn panel(
         &mut self,
         ui: &mut Ui,
@@ -178,10 +223,7 @@ impl Library {
                     } else {
                         fx::snapshot(&app.doc, &c.id)?
                     };
-                    let id = self.id.trim();
-                    if !id.is_empty() {
-                        asset["id"] = id.into();
-                    }
+                    Self::name_asset(&mut asset, self.id.trim())?;
                     fx::save(root, &asset)?;
                     self.choices = fx::list(root)?;
                     self.selected = self
@@ -206,8 +248,16 @@ impl Library {
                 .show_index(ui, &mut self.selected, self.choices.len(), |j| {
                     &self.choices[j]
                 });
+            let (install, apply) = ui
+                .horizontal_wrapped(|ui| {
+                    (
+                        button(ui, "装入组件"),
+                        current.is_some() && button(ui, "只套用航线与编队"),
+                    )
+                })
+                .inner;
             if let Some(c) = current
-                && button(ui, "只套用航线与编队")
+                && apply
             {
                 let asset = fx::load(root, &self.choices[self.selected])?;
                 let motion = asset
@@ -216,9 +266,9 @@ impl Library {
                 fx::motion::set(&mut app.doc, &c.id, None, motion.clone())?;
                 self.message = "已套用空间动画，原造型和节奏保留".into();
             }
-            if button(ui, "装入组件") {
+            if install {
                 let asset = fx::load(root, &self.choices[self.selected])?;
-                let id = next_id(&app.doc);
+                let id = next_id(&app.doc, Some(&asset));
                 let mut next = app.doc.clone();
                 fx::install(&mut next, &id, &asset)?;
                 let row = fx::index(&next, &id)?;
@@ -237,11 +287,12 @@ impl Library {
 
 impl Editor {
     pub(super) fn dragging(&self) -> bool {
-        self.grab.is_some() || self.rhythm.sliding()
+        self.grab.is_some() || self.rhythm.sliding() || self.formation.dragging()
     }
     pub(super) fn cancel(&mut self) {
         self.grab = None;
         self.rhythm.cancel();
+        self.formation.cancel();
     }
     fn choose(&mut self, row: usize, copy: usize) {
         self.row = row;
@@ -252,6 +303,17 @@ impl Editor {
     fn options(&mut self, app: &mut Studio, ui: &mut Ui) -> Result<()> {
         let defs = fx::definitions(&app.doc)?;
         self.row = self.row.min(defs.len().saturating_sub(1));
+        if self.formation.open {
+            if let Some(c) = defs.get(self.row) {
+                self.error.clear();
+                self.formation.panel(app, ui, c)?;
+                if self.formation.review {
+                    self.encounter.open = true;
+                }
+                return Ok(());
+            }
+            self.formation.open = false;
+        }
         if self.encounter.open {
             if let Some(c) = defs.get(self.row).filter(|c| !c.instances.is_empty()) {
                 self.copy = self.copy.min(c.instances.len());
@@ -337,6 +399,16 @@ impl Editor {
                 self.rhythm.chart = false;
                 app.running = false;
                 app.message = "交会草稿 · 先诊断或试算，采用后才写入工程".into();
+                return Ok(());
+            }
+            if (n > 0 || c.formation.is_some()) && button(ui, "分合与转场") {
+                self.cancel();
+                self.error.clear();
+                self.formation.begin(c, app.tick);
+                self.rhythm.show = false;
+                self.rhythm.chart = false;
+                app.running = false;
+                app.message = "分合与转场 · 框选成员后新建片段，点时间条切换队形".into();
                 return Ok(());
             }
             self.flight.panel(app, ui, c, self.copy)?;
@@ -643,6 +715,7 @@ fn instance(ui: &mut Ui, q: &mut Instance) {
 
 impl Studio {
     pub(in crate::studio) fn focus_component(&mut self) {
+        self.ride.component.formation.open = false;
         self.ride.component.encounter.open = false;
         self.open_ride();
         self.ride.events = false;
@@ -708,7 +781,7 @@ impl Studio {
                 .context("请选择图层")?
                 .to_owned();
             ensure!(layer != "empty_canvas", "请先绘制图案");
-            let id = next_id(&d);
+            let id = next_id(&d, None);
             let mut selected = vec![layer.clone()];
             selected.extend(
                 self.ride
@@ -857,6 +930,9 @@ impl Grab {
 }
 impl Studio {
     pub(super) fn component_input(&mut self, ui: &Ui, r: &egui::Response) {
+        if self.ride.component.formation.open {
+            return self.swarm_input(ui, r);
+        }
         if self.ride.component.encounter.open {
             return self.encounter_input(ui, r);
         }
@@ -1011,6 +1087,9 @@ impl Studio {
             return;
         };
         let Some(c) = defs.get(e.row) else { return };
+        if e.formation.open {
+            return self.swarm_overlay(ui, r.rect, camera, c);
+        }
         if e.encounter.open {
             return self.encounter_overlay(ui, r, camera, c);
         }
@@ -1110,4 +1189,30 @@ impl Studio {
             MINT,
         );
     }
+}
+
+#[test]
+fn formation_asset_renamed_keeps_source_pins_on_install() -> Result<()> {
+    let mut d: Value = serde_json::from_slice(include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../examples/wing92.mcfx.json"
+    )))?;
+    d["components"][0]["formation"]["clips"][0]["pins"] = json!({"swift":2});
+    let mut asset = fx::group_snapshot(&d, "swift")?;
+    Library::name_asset(&mut asset, "spring")?;
+    assert_eq!(
+        asset["ensemble"]["formation"]["clips"][0]["pins"],
+        json!({"spring":2})
+    );
+    let reserved = json!({"ensemble":{"instances":[{"id":"part1"},{"id":"part3"}]}});
+    assert_eq!(next_id(&d, Some(&reserved)), "part2");
+    let dest = next_id(&d, Some(&asset));
+    assert_eq!(dest, "part1");
+    fx::install(&mut d, &dest, &asset)?;
+    assert_eq!(next_id(&d, Some(&reserved)), "part2");
+    let first = &d["components"][1]["formation"]["clips"][0];
+    assert_eq!(first["pins"], json!({"part1":2}));
+    assert_eq!(first["members"][2], "part1");
+    assert_eq!(d["components"][0]["id"], "swift");
+    Ok(())
 }

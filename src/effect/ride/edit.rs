@@ -1,5 +1,6 @@
 //! Shared operations for Studio gestures, undoable MCP previews and import tools.
 //! Operate on the original JSON so unrelated assets, local curves and links survive.
+use super::super::component::formation;
 use super::*;
 use serde_json::{Value as V, json};
 #[derive(Clone, Deserialize)]
@@ -39,6 +40,31 @@ pub enum Edit {
         id: String,
         copy: Option<String>,
         timing: super::super::component::Timing,
+    },
+    Formation {
+        id: String,
+        score: formation::Score,
+    },
+    ClearFormation {
+        id: String,
+    },
+    GroupClip {
+        id: String,
+        clip: formation::Clip,
+    },
+    RemoveGroupClip {
+        id: String,
+        clip: String,
+    },
+    FormationKey {
+        id: String,
+        clip: String,
+        key: formation::Key,
+    },
+    RemoveFormationKey {
+        id: String,
+        clip: String,
+        tick: u32,
     },
     ClearEncounter {
         id: String,
@@ -346,6 +372,33 @@ fn step(d: &mut V, op: Edit) -> Result<()> {
         Edit::ArrangeComponent { id, layout } => super::super::component::arrange(d, &id, &layout)?,
         Edit::ComponentTiming { id, copy, timing } => {
             super::super::component::set_timing(d, &id, copy.as_deref(), timing)?
+        }
+        Edit::Formation { id, score } => formation::set(d, &id, Some(score))?,
+        Edit::ClearFormation { id } => formation::set(d, &id, None)?,
+        Edit::GroupClip { id, clip } => {
+            let mut s = formation::get(d, &id)?;
+            if let Some(c) = s.clips.iter_mut().find(|c| c.id == clip.id) {
+                *c = clip
+            } else {
+                s.clips.push(clip)
+            }
+            formation::set(d, &id, Some(s))?;
+        }
+        Edit::RemoveGroupClip { id, clip } => {
+            let mut s = formation::get(d, &id)?;
+            let i = s
+                .clips
+                .iter()
+                .position(|c| c.id == clip)
+                .context("找不到分组片段")?;
+            s.clips.remove(i);
+            formation::set(d, &id, (!s.clips.is_empty()).then_some(s))?;
+        }
+        Edit::FormationKey { id, clip, key } => {
+            formation::edit_key(d, &id, &clip, key.tick, Some(key))?
+        }
+        Edit::RemoveFormationKey { id, clip, tick } => {
+            formation::edit_key(d, &id, &clip, tick, None)?
         }
         Edit::ClearEncounter { id } => super::super::component::encounter::clear(d, &id)?,
         Edit::CorrectionKey {

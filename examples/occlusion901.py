@@ -127,7 +127,7 @@ def probe(parts, camera, tick, image, blank):
 
 def nearest_border(parts, camera):
     """Full-animation clearance of emitted centres, independent of photographed ticks."""
-    points = [(i, k, coord) for i, row in enumerate(parts) for k in MEMBERS for coord in row[k]]
+    points = [(i, k, coord) for i, row in enumerate(parts) for k in row for coord in row[k]]
     x, y = p.project([v[2] for v in points], camera).T
     distances = np.stack((x, p.WIDTH-x, y, p.HEIGHT-y))
     edge, i = np.unravel_index(distances.argmin(), distances.shape)

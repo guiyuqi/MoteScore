@@ -1,0 +1,4299 @@
+{
+  "format": "mcfx-framing-0911-v1",
+  "minecraft": "1.21.8",
+  "previousSha256": "8de652d5949e42503d1a5f82502a7259b798471e00645cb1a585af095ce2a3f1",
+  "swallowPack": "dea30505e2e1559b14e85350d8126aca46b4c6309defc8da956939dff96748ad",
+  "swallow": {
+    "method": {
+      "radiusPx": 6,
+      "rgbThreshold": 32,
+      "windows": [
+        1,
+        3,
+        12
+      ],
+      "size": [
+        1280,
+        720
+      ],
+      "fov": 77,
+      "cameras": {
+        "front": {
+          "x": 0,
+          "y": -55.4,
+          "z": 8,
+          "yaw": -180,
+          "pitch": 0.501
+        },
+        "side": {
+          "x": -14,
+          "y": -55.4,
+          "z": 0,
+          "yaw": -90,
+          "pitch": 0.286
+        },
+        "detail": {
+          "x": 0,
+          "y": -55,
+          "z": 6,
+          "yaw": -180,
+          "pitch": 4.479
+        },
+        "top": {
+          "x": 0,
+          "y": -39,
+          "z": 0,
+          "yaw": -180,
+          "pitch": 90
+        }
+      },
+      "origin": [
+        0,
+        -57,
+        0
+      ],
+      "backgroundTick": 1,
+      "eyeHeight": 1.62,
+      "members": [
+        "swift",
+        "wingmate"
+      ],
+      "margins": "all changed pixels, including glow",
+      "overlap": "ambiguous / visible"
+    },
+    "receipts": {
+      "vanilla": {
+        "sha256": "a8189d8c21ef935d839d3b5afae8ed543ce8092f4b835211b137537372ebe467",
+        "frames": 36,
+        "imageDigest": "03149c5d3bece1390ed75f8b3739619bdabe236e79a35b9afdb50e242344ce87",
+        "runs": 4,
+        "peak": 250,
+        "missing": []
+      },
+      "shader": {
+        "sha256": "5240d7f0759086fe590e3215992a98819375cbe0a176b0fc08df4ad56ff9970f",
+        "frames": 24,
+        "imageDigest": "057f360ac9ca80c58f144a6320c0ced7a9c8525f16abf853068b92be43746e24",
+        "runs": 4,
+        "peak": 257,
+        "missing": []
+      }
+    },
+    "rows": [
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 66,
+        "mode": "vanilla",
+        "image": "0b1fafd79c1f50a43d23f2a5b6485c82f84bb91938ddc7eef5bd6ec03a29d12f",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "1": {
+            "area": 1819,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 506,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 251,
+              "wingmate": 255
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5011,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1001,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 511,
+              "wingmate": 490
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 11881,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1243,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 658,
+              "wingmate": 585
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 449,
+          "top": 286,
+          "right": 457,
+          "bottom": 325
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 90,
+        "mode": "vanilla",
+        "image": "ffefa1c1bc3beb4c07986a5fb166dbfd06f98cce384693253f4e33fdeef3ed35",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "1": {
+            "area": 1824,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 529,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 286,
+              "wingmate": 243
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5077,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1165,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 629,
+              "wingmate": 536
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 12430,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1454,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 775,
+              "wingmate": 679
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 443,
+          "top": 288,
+          "right": 458,
+          "bottom": 286
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 120,
+        "mode": "vanilla",
+        "image": "7eda04334cae0111e422783520f4134a4e8ba6a53e7f5f478431aa825b9dedfd",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "1": {
+            "area": 1807,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 636,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 339,
+              "wingmate": 297
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4939,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1317,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 745,
+              "wingmate": 572
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 11210,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1527,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 891,
+              "wingmate": 636
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 523,
+          "top": 277,
+          "right": 551,
+          "bottom": 309
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 153,
+        "mode": "vanilla",
+        "image": "d55753c3c1ee90c5dcc93bfd03c80021f0a19e486fc349c519733202eeacde4c",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "1": {
+            "area": 2255,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 600,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 339,
+              "wingmate": 261
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5616,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1112,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 545,
+              "wingmate": 567
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 12677,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1271,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 610,
+              "wingmate": 661
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 478,
+          "top": 303,
+          "right": 455,
+          "bottom": 277
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 171,
+        "mode": "vanilla",
+        "image": "38490cf0d69b808c721d41110478667540004b1956b302cd3035d96c25e3ac3e",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "1": {
+            "area": 2512,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 567,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 223,
+              "wingmate": 344
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5052,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 984,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 363,
+              "wingmate": 621
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 12329,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1159,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 399,
+              "wingmate": 760
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 455,
+          "top": 239,
+          "right": 486,
+          "bottom": 321
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 192,
+        "mode": "vanilla",
+        "image": "7bcf0b7f6e98e7f4b1c81c3f87f05288c378eb59ddd4c8c4b02631e0b73a4f93",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "1": {
+            "area": 2006,
+            "shared": 60,
+            "projected": 0.02991,
+            "visible": 564,
+            "ambiguous": 36,
+            "ratio": 0.06383,
+            "unique": {
+              "swift": 219,
+              "wingmate": 309
+            },
+            "pairs": {
+              "swift/wingmate": [
+                60,
+                36
+              ]
+            }
+          },
+          "3": {
+            "area": 5001,
+            "shared": 451,
+            "projected": 0.090182,
+            "visible": 962,
+            "ambiguous": 189,
+            "ratio": 0.196466,
+            "unique": {
+              "swift": 244,
+              "wingmate": 529
+            },
+            "pairs": {
+              "swift/wingmate": [
+                451,
+                189
+              ]
+            }
+          },
+          "12": {
+            "area": 10945,
+            "shared": 574,
+            "projected": 0.052444,
+            "visible": 1081,
+            "ambiguous": 224,
+            "ratio": 0.207216,
+            "unique": {
+              "swift": 238,
+              "wingmate": 619
+            },
+            "pairs": {
+              "swift/wingmate": [
+                574,
+                224
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 482,
+          "top": 262,
+          "right": 547,
+          "bottom": 369
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 231,
+        "mode": "vanilla",
+        "image": "bc22142a7b70bd0ddf94b60a56e6d089ee49de5746d7bf03383c3b3e0d213345",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "1": {
+            "area": 2060,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 613,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 283,
+              "wingmate": 330
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5478,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1160,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 541,
+              "wingmate": 619
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 13508,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1467,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 632,
+              "wingmate": 835
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 467,
+          "top": 300,
+          "right": 437,
+          "bottom": 260
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 252,
+        "mode": "vanilla",
+        "image": "5702c440d81dc1362fe2fef4eac3c2dcac43d810da9b7efe29159768132d266c",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "1": {
+            "area": 2901,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 849,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 369,
+              "wingmate": 480
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 6053,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1562,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 766,
+              "wingmate": 796
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 13343,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1822,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 905,
+              "wingmate": 917
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 447,
+          "top": 288,
+          "right": 456,
+          "bottom": 285
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 66,
+        "mode": "vanilla",
+        "image": "a3f377e372f06582b5830be077bd1989994c311ccad99f3a5bfcdf8af4b436fa",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "1": {
+            "area": 1455,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 349,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 175,
+              "wingmate": 174
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 2719,
+            "shared": 5,
+            "projected": 0.001839,
+            "visible": 487,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 296,
+              "wingmate": 191
+            },
+            "pairs": {
+              "swift/wingmate": [
+                5,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 4093,
+            "shared": 907,
+            "projected": 0.221598,
+            "visible": 536,
+            "ambiguous": 184,
+            "ratio": 0.343284,
+            "unique": {
+              "swift": 313,
+              "wingmate": 39
+            },
+            "pairs": {
+              "swift/wingmate": [
+                907,
+                184
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 580,
+          "top": 312,
+          "right": 630,
+          "bottom": 330
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 90,
+        "mode": "vanilla",
+        "image": "0e4b7dddbcd5c8de895f92483d78ba289119edb832935716ad7d3875d2621224",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "1": {
+            "area": 1641,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 316,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 171,
+              "wingmate": 145
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 2955,
+            "shared": 188,
+            "projected": 0.063621,
+            "visible": 466,
+            "ambiguous": 13,
+            "ratio": 0.027897,
+            "unique": {
+              "swift": 273,
+              "wingmate": 180
+            },
+            "pairs": {
+              "swift/wingmate": [
+                188,
+                13
+              ]
+            }
+          },
+          "12": {
+            "area": 4501,
+            "shared": 1026,
+            "projected": 0.227949,
+            "visible": 498,
+            "ambiguous": 165,
+            "ratio": 0.331325,
+            "unique": {
+              "swift": 288,
+              "wingmate": 45
+            },
+            "pairs": {
+              "swift/wingmate": [
+                1026,
+                165
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 585,
+          "top": 320,
+          "right": 605,
+          "bottom": 308
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 120,
+        "mode": "vanilla",
+        "image": "7e03696ac26714cbea8da88d4192fe135d35169863f2ecf060212d9f040f5efb",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "1": {
+            "area": 1624,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 258,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 137,
+              "wingmate": 121
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 3217,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 365,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 185,
+              "wingmate": 180
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 4388,
+            "shared": 12,
+            "projected": 0.002735,
+            "visible": 369,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 185,
+              "wingmate": 184
+            },
+            "pairs": {
+              "swift/wingmate": [
+                12,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 584,
+          "top": 307,
+          "right": 567,
+          "bottom": 338
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 153,
+        "mode": "vanilla",
+        "image": "3e68f6b456a39c47cb7aa1cd5ca40836d385da55e4580d3aebe763a4e9041eb1",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "1": {
+            "area": 1543,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 271,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 110,
+              "wingmate": 161
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 2942,
+            "shared": 14,
+            "projected": 0.004759,
+            "visible": 440,
+            "ambiguous": 1,
+            "ratio": 0.002273,
+            "unique": {
+              "swift": 157,
+              "wingmate": 282
+            },
+            "pairs": {
+              "swift/wingmate": [
+                14,
+                1
+              ]
+            }
+          },
+          "12": {
+            "area": 4658,
+            "shared": 327,
+            "projected": 0.070202,
+            "visible": 475,
+            "ambiguous": 11,
+            "ratio": 0.023158,
+            "unique": {
+              "swift": 161,
+              "wingmate": 303
+            },
+            "pairs": {
+              "swift/wingmate": [
+                327,
+                11
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 592,
+          "top": 317,
+          "right": 604,
+          "bottom": 325
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 171,
+        "mode": "vanilla",
+        "image": "ae81d865c4cee4a6303721157a629f9c688c4a00d92eebd81d41d2ca5473d5c9",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "1": {
+            "area": 1652,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 218,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 88,
+              "wingmate": 130
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4234,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 396,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 154,
+              "wingmate": 242
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 7132,
+            "shared": 546,
+            "projected": 0.076556,
+            "visible": 410,
+            "ambiguous": 15,
+            "ratio": 0.036585,
+            "unique": {
+              "swift": 148,
+              "wingmate": 247
+            },
+            "pairs": {
+              "swift/wingmate": [
+                546,
+                15
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 588,
+          "top": 290,
+          "right": 568,
+          "bottom": 338
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 192,
+        "mode": "vanilla",
+        "image": "a1593c5822a822cb0efead153eecc99e20dbf12e5914295f6564d90284c966c1",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "1": {
+            "area": 1632,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 239,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 106,
+              "wingmate": 133
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 3346,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 334,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 158,
+              "wingmate": 176
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 6321,
+            "shared": 144,
+            "projected": 0.022781,
+            "visible": 349,
+            "ambiguous": 4,
+            "ratio": 0.011461,
+            "unique": {
+              "swift": 158,
+              "wingmate": 187
+            },
+            "pairs": {
+              "swift/wingmate": [
+                144,
+                4
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 529,
+          "top": 315,
+          "right": 550,
+          "bottom": 369
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 231,
+        "mode": "vanilla",
+        "image": "10c46ac538b14d0e55d5911e48ed9af4dc1298262349c6357321c301350680f6",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "1": {
+            "area": 1717,
+            "shared": 111,
+            "projected": 0.064648,
+            "visible": 359,
+            "ambiguous": 48,
+            "ratio": 0.133705,
+            "unique": {
+              "swift": 154,
+              "wingmate": 157
+            },
+            "pairs": {
+              "swift/wingmate": [
+                111,
+                48
+              ]
+            }
+          },
+          "3": {
+            "area": 3247,
+            "shared": 255,
+            "projected": 0.078534,
+            "visible": 547,
+            "ambiguous": 83,
+            "ratio": 0.151737,
+            "unique": {
+              "swift": 289,
+              "wingmate": 175
+            },
+            "pairs": {
+              "swift/wingmate": [
+                255,
+                83
+              ]
+            }
+          },
+          "12": {
+            "area": 5350,
+            "shared": 399,
+            "projected": 0.074579,
+            "visible": 575,
+            "ambiguous": 87,
+            "ratio": 0.151304,
+            "unique": {
+              "swift": 308,
+              "wingmate": 180
+            },
+            "pairs": {
+              "swift/wingmate": [
+                399,
+                87
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 573,
+          "top": 316,
+          "right": 609,
+          "bottom": 327
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 252,
+        "mode": "vanilla",
+        "image": "5733d66fcb7d178b6ce79c7859b1b9d9de018ea540909bde4dbf3b4efa523437",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "1": {
+            "area": 1079,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 250,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 124,
+              "wingmate": 126
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 2959,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 420,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 219,
+              "wingmate": 201
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 4694,
+            "shared": 284,
+            "projected": 0.060503,
+            "visible": 452,
+            "ambiguous": 2,
+            "ratio": 0.004425,
+            "unique": {
+              "swift": 243,
+              "wingmate": 207
+            },
+            "pairs": {
+              "swift/wingmate": [
+                284,
+                2
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 613,
+          "top": 318,
+          "right": 588,
+          "bottom": 327
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 66,
+        "mode": "vanilla",
+        "image": "8c1e29f4559ef79a3e860ae8b6ba56792967892d74d086f099299b90015c967b",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "1": {
+            "area": 2035,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 756,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 359,
+              "wingmate": 397
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5959,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1611,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 789,
+              "wingmate": 822
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 15735,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2041,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1010,
+              "wingmate": 1031
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 389,
+          "top": 258,
+          "right": 395,
+          "bottom": 317
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 90,
+        "mode": "vanilla",
+        "image": "18201e9c6274e77b9a417bf19eacfcbb124526066020091746ba56e7a3a3343b",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "1": {
+            "area": 2288,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 845,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 492,
+              "wingmate": 353
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 6387,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1915,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1053,
+              "wingmate": 862
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 17846,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2428,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1296,
+              "wingmate": 1132
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 385,
+          "top": 278,
+          "right": 393,
+          "bottom": 258
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 120,
+        "mode": "vanilla",
+        "image": "28ee886322d4919ee50b9d07f7302e72543ade08768671e90f8ee7405db185a8",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "1": {
+            "area": 2259,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1088,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 680,
+              "wingmate": 408
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 6417,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2243,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1355,
+              "wingmate": 888
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 17292,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2671,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1650,
+              "wingmate": 1021
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 445,
+          "top": 249,
+          "right": 522,
+          "bottom": 267
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 153,
+        "mode": "vanilla",
+        "image": "a2ef06804c626a9bc0a5c7e367801cbc1e83e1cc414e2503021d231c2f11b80f",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "1": {
+            "area": 2478,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 823,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 429,
+              "wingmate": 394
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 6720,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1718,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 784,
+              "wingmate": 934
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 18572,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2125,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 956,
+              "wingmate": 1169
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 425,
+          "top": 275,
+          "right": 383,
+          "bottom": 243
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 171,
+        "mode": "vanilla",
+        "image": "c9f4893bdc01d184f48e6ebb1ba9a89440caadf379b13f3df0c86eb4b3e90cb6",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "1": {
+            "area": 2732,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1014,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 355,
+              "wingmate": 659
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 6330,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1845,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 597,
+              "wingmate": 1248
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 16996,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2228,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 694,
+              "wingmate": 1534
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 363,
+          "top": 192,
+          "right": 392,
+          "bottom": 319
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 192,
+        "mode": "vanilla",
+        "image": "44532bd845b75f72b39d344140c83239af160f98a07ad0b1fc7d6883ac5652dc",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "1": {
+            "area": 2201,
+            "shared": 114,
+            "projected": 0.051795,
+            "visible": 920,
+            "ambiguous": 85,
+            "ratio": 0.092391,
+            "unique": {
+              "swift": 227,
+              "wingmate": 608
+            },
+            "pairs": {
+              "swift/wingmate": [
+                114,
+                85
+              ]
+            }
+          },
+          "3": {
+            "area": 6247,
+            "shared": 305,
+            "projected": 0.048823,
+            "visible": 1851,
+            "ambiguous": 177,
+            "ratio": 0.095624,
+            "unique": {
+              "swift": 435,
+              "wingmate": 1239
+            },
+            "pairs": {
+              "swift/wingmate": [
+                305,
+                177
+              ]
+            }
+          },
+          "12": {
+            "area": 15800,
+            "shared": 390,
+            "projected": 0.024684,
+            "visible": 2273,
+            "ambiguous": 189,
+            "ratio": 0.08315,
+            "unique": {
+              "swift": 470,
+              "wingmate": 1614
+            },
+            "pairs": {
+              "swift/wingmate": [
+                390,
+                189
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 453,
+          "top": 233,
+          "right": 523,
+          "bottom": 377
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 231,
+        "mode": "vanilla",
+        "image": "69349e69b73a729565dfccdd0438be9616c36be18ecd3cce6c5f68caf23950e1",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "1": {
+            "area": 2353,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1061,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 530,
+              "wingmate": 531
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 6698,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2082,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1095,
+              "wingmate": 987
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 18367,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2641,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1291,
+              "wingmate": 1350
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 408,
+          "top": 278,
+          "right": 362,
+          "bottom": 211
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 252,
+        "mode": "vanilla",
+        "image": "314288aa14aa407e85ff676b58d1ae98b44fdf8a5d51fd31ad2467cf76f57e6b",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "1": {
+            "area": 3042,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1226,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 545,
+              "wingmate": 681
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 7152,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2558,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1220,
+              "wingmate": 1338
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 17621,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3091,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1538,
+              "wingmate": 1553
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 365,
+          "top": 266,
+          "right": 375,
+          "bottom": 244
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 66,
+        "mode": "vanilla",
+        "image": "84ef1229e6df079cc4c65eac2d6c446ac50ffd29a9beb9394ece672b1967cf4c",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "1": {
+            "area": 1936,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 230,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 98,
+              "wingmate": 132
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5013,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 384,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 175,
+              "wingmate": 209
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 7108,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 394,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 177,
+              "wingmate": 217
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 542,
+          "top": 302,
+          "right": 538,
+          "bottom": 352
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 90,
+        "mode": "vanilla",
+        "image": "d07c0d408023369ca19e51f362fd3c2c7768a3c1a31779c4bb8e21fdfef89d36",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "1": {
+            "area": 1884,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 223,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 113,
+              "wingmate": 110
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4789,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 386,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 188,
+              "wingmate": 198
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 6257,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 389,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 189,
+              "wingmate": 200
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 553,
+          "top": 307,
+          "right": 547,
+          "bottom": 335
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 120,
+        "mode": "vanilla",
+        "image": "fc6967aa819819747cbbe897501f88c7dd2d4408a9c641528b6074170e461779",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "1": {
+            "area": 1951,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 210,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 96,
+              "wingmate": 114
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4072,
+            "shared": 695,
+            "projected": 0.170678,
+            "visible": 333,
+            "ambiguous": 81,
+            "ratio": 0.243243,
+            "unique": {
+              "swift": 107,
+              "wingmate": 145
+            },
+            "pairs": {
+              "swift/wingmate": [
+                695,
+                81
+              ]
+            }
+          },
+          "12": {
+            "area": 7829,
+            "shared": 710,
+            "projected": 0.090688,
+            "visible": 348,
+            "ambiguous": 81,
+            "ratio": 0.232759,
+            "unique": {
+              "swift": 115,
+              "wingmate": 152
+            },
+            "pairs": {
+              "swift/wingmate": [
+                710,
+                81
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 590,
+          "top": 306,
+          "right": 589,
+          "bottom": 303
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 153,
+        "mode": "vanilla",
+        "image": "5ffadc9f1e4e27c95b56b0f0c75a8929f8bfdd74db0d429474e92f9416f89789",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "1": {
+            "area": 1835,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 182,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 108,
+              "wingmate": 74
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4981,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 331,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 158,
+              "wingmate": 173
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8137,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 342,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 160,
+              "wingmate": 182
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 551,
+          "top": 332,
+          "right": 563,
+          "bottom": 326
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 171,
+        "mode": "vanilla",
+        "image": "b3c78f574e4cb3b893a6094238f63c5370563ab8a967c0a5bda8a792f17f4763",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "1": {
+            "area": 1771,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 164,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 68,
+              "wingmate": 96
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4715,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 270,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 123,
+              "wingmate": 147
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 9364,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 296,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 136,
+              "wingmate": 160
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 549,
+          "top": 309,
+          "right": 554,
+          "bottom": 302
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 192,
+        "mode": "vanilla",
+        "image": "f3c2531170314ce1f83e8317b2a7b09e86b674c7c5deafe9ed831c01aefe7705",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "1": {
+            "area": 1926,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 194,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 95,
+              "wingmate": 99
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4818,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 339,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 174,
+              "wingmate": 165
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 9731,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 363,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 190,
+              "wingmate": 173
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 585,
+          "top": 256,
+          "right": 590,
+          "bottom": 285
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 231,
+        "mode": "vanilla",
+        "image": "f5fa7d49eb3ea9a4770d80e13c57407e76920c177121db9dcc91e413f88fdf66",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "1": {
+            "area": 1794,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 238,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 104,
+              "wingmate": 134
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4554,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 402,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 199,
+              "wingmate": 203
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8764,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 432,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 210,
+              "wingmate": 222
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 549,
+          "top": 315,
+          "right": 552,
+          "bottom": 328
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 252,
+        "mode": "vanilla",
+        "image": "83359cdb263f7a2f4ab08dcfe0a0ae8619c4e9510a4ed7f0088c74c0ef1e871b",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "1": {
+            "area": 1768,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 180,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 93,
+              "wingmate": 87
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4727,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 319,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 171,
+              "wingmate": 148
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 7239,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 322,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 172,
+              "wingmate": 150
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 552,
+          "top": 341,
+          "right": 557,
+          "bottom": 318
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 24,
+        "mode": "shader",
+        "image": "0f0138d0ddc2acbd29f9fb353ca0bc4d9d372563399edaf45e46c5982f2752cf",
+        "blank": "214917361e9799c7814246f4b0382df896df5c41ca1de6b20e48643e4ee3bdf6",
+        "windows": {
+          "1": {
+            "area": 1836,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 243,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 146,
+              "wingmate": 97
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4389,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 319,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 175,
+              "wingmate": 144
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 7201,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 335,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 188,
+              "wingmate": 147
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 448,
+          "top": 303,
+          "right": 467,
+          "bottom": 346
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 66,
+        "mode": "shader",
+        "image": "0d06d272db2b6db178d4109f2e06d417e9123aa0076cce294e146c90372f0a32",
+        "blank": "214917361e9799c7814246f4b0382df896df5c41ca1de6b20e48643e4ee3bdf6",
+        "windows": {
+          "1": {
+            "area": 1819,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 548,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 242,
+              "wingmate": 306
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5011,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1301,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 543,
+              "wingmate": 758
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 11881,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1639,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 686,
+              "wingmate": 953
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 447,
+          "top": 286,
+          "right": 455,
+          "bottom": 324
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 120,
+        "mode": "shader",
+        "image": "80320ac1a17c8c94ec2e4de0b2d0ab809d188aaeaa5f339c3d97f6efb6ee63ac",
+        "blank": "214917361e9799c7814246f4b0382df896df5c41ca1de6b20e48643e4ee3bdf6",
+        "windows": {
+          "1": {
+            "area": 1807,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 853,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 404,
+              "wingmate": 449
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4939,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1938,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 942,
+              "wingmate": 996
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 11210,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2214,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1152,
+              "wingmate": 1062
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 540,
+          "top": 279,
+          "right": 555,
+          "bottom": 310
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 174,
+        "mode": "shader",
+        "image": "1bee904c2461f198ab92b2b31aaab6f1713b2cff017187cf7ec40b08a6a90557",
+        "blank": "214917361e9799c7814246f4b0382df896df5c41ca1de6b20e48643e4ee3bdf6",
+        "windows": {
+          "1": {
+            "area": 2330,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 697,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 253,
+              "wingmate": 444
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5027,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1516,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 436,
+              "wingmate": 1080
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 10992,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2078,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 494,
+              "wingmate": 1584
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 442,
+          "top": 246,
+          "right": 496,
+          "bottom": 321
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 231,
+        "mode": "shader",
+        "image": "591b7674d05bdde084f57e3c76c025db2f6995518327b280ed0b65225ec47f6f",
+        "blank": "214917361e9799c7814246f4b0382df896df5c41ca1de6b20e48643e4ee3bdf6",
+        "windows": {
+          "1": {
+            "area": 2060,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 897,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 403,
+              "wingmate": 494
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5478,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1799,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 771,
+              "wingmate": 1028
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 13508,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2802,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 931,
+              "wingmate": 1871
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 467,
+          "top": 300,
+          "right": 438,
+          "bottom": 280
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "front",
+        "tick": 282,
+        "mode": "shader",
+        "image": "0b20340ad631acfa03cada730c11bcc3d7e46804b6dce99ab1f2f8ec0f464beb",
+        "blank": "214917361e9799c7814246f4b0382df896df5c41ca1de6b20e48643e4ee3bdf6",
+        "windows": {
+          "1": {
+            "area": 2021,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 169,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 82,
+              "wingmate": 87
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5667,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 283,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 163,
+              "wingmate": 120
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 15131,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 358,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 164,
+              "wingmate": 194
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 593,
+          "top": 239,
+          "right": 392,
+          "bottom": 373
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 24,
+        "mode": "shader",
+        "image": "663178092294a7872d3af8b497707fd06ed7408f249f9196246dcc530db0a8e8",
+        "blank": "24af619f6474b4156a87e9134981ee37f5161db84fd6b4fe38a2a7e57247b010",
+        "windows": {
+          "1": {
+            "area": 1673,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 188,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 140,
+              "wingmate": 48
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 3275,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 300,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 239,
+              "wingmate": 61
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 5391,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 314,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 253,
+              "wingmate": 61
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 491,
+          "top": 300,
+          "right": 693,
+          "bottom": 354
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 66,
+        "mode": "shader",
+        "image": "f15be3dbf69d9e65b91485b421812a300f60f300e5da8c1a54eb5c1c2589e723",
+        "blank": "24af619f6474b4156a87e9134981ee37f5161db84fd6b4fe38a2a7e57247b010",
+        "windows": {
+          "1": {
+            "area": 1455,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 514,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 232,
+              "wingmate": 282
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 2719,
+            "shared": 5,
+            "projected": 0.001839,
+            "visible": 741,
+            "ambiguous": 1,
+            "ratio": 0.00135,
+            "unique": {
+              "swift": 391,
+              "wingmate": 349
+            },
+            "pairs": {
+              "swift/wingmate": [
+                5,
+                1
+              ]
+            }
+          },
+          "12": {
+            "area": 4093,
+            "shared": 907,
+            "projected": 0.221598,
+            "visible": 786,
+            "ambiguous": 318,
+            "ratio": 0.40458,
+            "unique": {
+              "swift": 405,
+              "wingmate": 63
+            },
+            "pairs": {
+              "swift/wingmate": [
+                907,
+                318
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 574,
+          "top": 322,
+          "right": 628,
+          "bottom": 330
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 120,
+        "mode": "shader",
+        "image": "6745f9d629ff5524f88251d999f143464f883a246e57ff5e5647bc2d6f01b253",
+        "blank": "24af619f6474b4156a87e9134981ee37f5161db84fd6b4fe38a2a7e57247b010",
+        "windows": {
+          "1": {
+            "area": 1624,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 354,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 176,
+              "wingmate": 178
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 3217,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 488,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 223,
+              "wingmate": 265
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 4388,
+            "shared": 12,
+            "projected": 0.002735,
+            "visible": 502,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 229,
+              "wingmate": 273
+            },
+            "pairs": {
+              "swift/wingmate": [
+                12,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 584,
+          "top": 307,
+          "right": 567,
+          "bottom": 338
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 174,
+        "mode": "shader",
+        "image": "3d498b7b85c632df1dac7ce01a9602eac85a579bc1c9db72a1708fcb23e4da8f",
+        "blank": "24af619f6474b4156a87e9134981ee37f5161db84fd6b4fe38a2a7e57247b010",
+        "windows": {
+          "1": {
+            "area": 1589,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 300,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 89,
+              "wingmate": 211
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4145,
+            "shared": 3,
+            "projected": 0.000724,
+            "visible": 576,
+            "ambiguous": 2,
+            "ratio": 0.003472,
+            "unique": {
+              "swift": 155,
+              "wingmate": 419
+            },
+            "pairs": {
+              "swift/wingmate": [
+                3,
+                2
+              ]
+            }
+          },
+          "12": {
+            "area": 6987,
+            "shared": 237,
+            "projected": 0.03392,
+            "visible": 603,
+            "ambiguous": 7,
+            "ratio": 0.011609,
+            "unique": {
+              "swift": 161,
+              "wingmate": 435
+            },
+            "pairs": {
+              "swift/wingmate": [
+                237,
+                7
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 581,
+          "top": 291,
+          "right": 569,
+          "bottom": 337
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 231,
+        "mode": "shader",
+        "image": "a74db06085b60e1de63c5ba49f63d139fac7971675bfb68eed16f23c7d0f2137",
+        "blank": "24af619f6474b4156a87e9134981ee37f5161db84fd6b4fe38a2a7e57247b010",
+        "windows": {
+          "1": {
+            "area": 1717,
+            "shared": 111,
+            "projected": 0.064648,
+            "visible": 509,
+            "ambiguous": 70,
+            "ratio": 0.137525,
+            "unique": {
+              "swift": 166,
+              "wingmate": 273
+            },
+            "pairs": {
+              "swift/wingmate": [
+                111,
+                70
+              ]
+            }
+          },
+          "3": {
+            "area": 3247,
+            "shared": 255,
+            "projected": 0.078534,
+            "visible": 790,
+            "ambiguous": 116,
+            "ratio": 0.146835,
+            "unique": {
+              "swift": 346,
+              "wingmate": 328
+            },
+            "pairs": {
+              "swift/wingmate": [
+                255,
+                116
+              ]
+            }
+          },
+          "12": {
+            "area": 5350,
+            "shared": 399,
+            "projected": 0.074579,
+            "visible": 826,
+            "ambiguous": 118,
+            "ratio": 0.142857,
+            "unique": {
+              "swift": 373,
+              "wingmate": 335
+            },
+            "pairs": {
+              "swift/wingmate": [
+                399,
+                118
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 567,
+          "top": 316,
+          "right": 614,
+          "bottom": 327
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "side",
+        "tick": 282,
+        "mode": "shader",
+        "image": "ebcf4af504dfd0e7a4cb81851409a0d67e028ba70b9b261ce7bbc08cf2bb3469",
+        "blank": "24af619f6474b4156a87e9134981ee37f5161db84fd6b4fe38a2a7e57247b010",
+        "windows": {
+          "1": {
+            "area": 1859,
+            "shared": 1,
+            "projected": 0.000538,
+            "visible": 75,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 25,
+              "wingmate": 50
+            },
+            "pairs": {
+              "swift/wingmate": [
+                1,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 3177,
+            "shared": 80,
+            "projected": 0.025181,
+            "visible": 88,
+            "ambiguous": 2,
+            "ratio": 0.022727,
+            "unique": {
+              "swift": 28,
+              "wingmate": 58
+            },
+            "pairs": {
+              "swift/wingmate": [
+                80,
+                2
+              ]
+            }
+          },
+          "12": {
+            "area": 6329,
+            "shared": 1155,
+            "projected": 0.182493,
+            "visible": 90,
+            "ambiguous": 44,
+            "ratio": 0.488889,
+            "unique": {
+              "swift": 28,
+              "wingmate": 18
+            },
+            "pairs": {
+              "swift/wingmate": [
+                1155,
+                44
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 613,
+          "top": 298,
+          "right": 615,
+          "bottom": 369
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 24,
+        "mode": "shader",
+        "image": "2120d43c212dade2bdf47088ccbb4a346b75d260719a9475773bb466211a8a7d",
+        "blank": "455a04da6b4cd722bb71009db04b684addf50ea34370892507aa7a663ae6f653",
+        "windows": {
+          "1": {
+            "area": 2111,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 347,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 200,
+              "wingmate": 147
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5418,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 503,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 281,
+              "wingmate": 222
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 9380,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 517,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 292,
+              "wingmate": 225
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 400,
+          "top": 280,
+          "right": 412,
+          "bottom": 349
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 66,
+        "mode": "shader",
+        "image": "acb5f0f9cde8041d5c5e4d0c96826ca40fbed47a0c006f4bca8055d5f0d11b58",
+        "blank": "455a04da6b4cd722bb71009db04b684addf50ea34370892507aa7a663ae6f653",
+        "windows": {
+          "1": {
+            "area": 2035,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 987,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 446,
+              "wingmate": 541
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5959,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2437,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1087,
+              "wingmate": 1350
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 15735,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3202,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1417,
+              "wingmate": 1785
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 386,
+          "top": 254,
+          "right": 401,
+          "bottom": 317
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 120,
+        "mode": "shader",
+        "image": "934d881aa48e8809921c549a414a80472336493ce7115cd048d070f7bb87bbc0",
+        "blank": "455a04da6b4cd722bb71009db04b684addf50ea34370892507aa7a663ae6f653",
+        "windows": {
+          "1": {
+            "area": 2259,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1303,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 684,
+              "wingmate": 619
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 6417,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3280,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1656,
+              "wingmate": 1624
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 17292,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3921,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 2068,
+              "wingmate": 1853
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 467,
+          "top": 250,
+          "right": 521,
+          "bottom": 269
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 174,
+        "mode": "shader",
+        "image": "5a8e0797b88e9453d427c44e4b02e6d647cf7572c4aee0a32029cc8075a541a1",
+        "blank": "455a04da6b4cd722bb71009db04b684addf50ea34370892507aa7a663ae6f653",
+        "windows": {
+          "1": {
+            "area": 2589,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1181,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 331,
+              "wingmate": 850
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 6392,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2756,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 691,
+              "wingmate": 2065
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 15969,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 4462,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 834,
+              "wingmate": 3628
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 348,
+          "top": 189,
+          "right": 401,
+          "bottom": 319
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 231,
+        "mode": "shader",
+        "image": "2cafba4a09c327538fceadb7e526c81c6dc24aa6236c80b30dfdc119ad3c6f5a",
+        "blank": "455a04da6b4cd722bb71009db04b684addf50ea34370892507aa7a663ae6f653",
+        "windows": {
+          "1": {
+            "area": 2353,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1288,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 627,
+              "wingmate": 661
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 6698,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3040,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1431,
+              "wingmate": 1609
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 18367,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 4694,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 1863,
+              "wingmate": 2831
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 410,
+          "top": 280,
+          "right": 356,
+          "bottom": 225
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "detail",
+        "tick": 282,
+        "mode": "shader",
+        "image": "6373b7565b016afe10f3d781daf81df46cabda85d6c6d16da6222647df9a4deb",
+        "blank": "455a04da6b4cd722bb71009db04b684addf50ea34370892507aa7a663ae6f653",
+        "windows": {
+          "1": {
+            "area": 2445,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 195,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 76,
+              "wingmate": 119
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 7082,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 508,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 220,
+              "wingmate": 288
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 21083,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 598,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 238,
+              "wingmate": 360
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 631,
+          "top": 193,
+          "right": 301,
+          "bottom": 392
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 24,
+        "mode": "shader",
+        "image": "1fcedc0e4af8566b1082df1870396d40e58f54f93e0181d2b3f6b1f51aa77795",
+        "blank": "889564cd59a382251081c0ca36472623fc053a364d7c1dd18565e1f37abb6bd7",
+        "windows": {
+          "1": {
+            "area": 2027,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 109,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 70,
+              "wingmate": 39
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5308,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 164,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 113,
+              "wingmate": 51
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8314,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 165,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 114,
+              "wingmate": 51
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 508,
+          "top": 258,
+          "right": 537,
+          "bottom": 413
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 66,
+        "mode": "shader",
+        "image": "e68974666f295342390c6c27a1e525d5fae84d897ca9cff17e23d9085bd0331f",
+        "blank": "889564cd59a382251081c0ca36472623fc053a364d7c1dd18565e1f37abb6bd7",
+        "windows": {
+          "1": {
+            "area": 1936,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 296,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 123,
+              "wingmate": 173
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5013,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 487,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 215,
+              "wingmate": 272
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 7108,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 495,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 216,
+              "wingmate": 279
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 534,
+          "top": 309,
+          "right": 533,
+          "bottom": 352
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 120,
+        "mode": "shader",
+        "image": "eff99675f67e7c0f90763c0ae7a29ab40eb2a8a5c05a21d8e8b56cf28928714c",
+        "blank": "889564cd59a382251081c0ca36472623fc053a364d7c1dd18565e1f37abb6bd7",
+        "windows": {
+          "1": {
+            "area": 1951,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 257,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 118,
+              "wingmate": 139
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4072,
+            "shared": 695,
+            "projected": 0.170678,
+            "visible": 480,
+            "ambiguous": 152,
+            "ratio": 0.316667,
+            "unique": {
+              "swift": 140,
+              "wingmate": 188
+            },
+            "pairs": {
+              "swift/wingmate": [
+                695,
+                152
+              ]
+            }
+          },
+          "12": {
+            "area": 7829,
+            "shared": 710,
+            "projected": 0.090688,
+            "visible": 504,
+            "ambiguous": 152,
+            "ratio": 0.301587,
+            "unique": {
+              "swift": 153,
+              "wingmate": 199
+            },
+            "pairs": {
+              "swift/wingmate": [
+                710,
+                152
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 597,
+          "top": 306,
+          "right": 590,
+          "bottom": 303
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 174,
+        "mode": "shader",
+        "image": "96185bf890ad678196b33a328f15156a5ecb4c644759a132386d15934df24dc3",
+        "blank": "889564cd59a382251081c0ca36472623fc053a364d7c1dd18565e1f37abb6bd7",
+        "windows": {
+          "1": {
+            "area": 1781,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 194,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 90,
+              "wingmate": 104
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4793,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 356,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 159,
+              "wingmate": 197
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8411,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 374,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 173,
+              "wingmate": 201
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 556,
+          "top": 302,
+          "right": 567,
+          "bottom": 303
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 231,
+        "mode": "shader",
+        "image": "00c8c87f45e7edfbdb3fc78b521ded078fdb156b2efd9e1b064e2272b75e356c",
+        "blank": "889564cd59a382251081c0ca36472623fc053a364d7c1dd18565e1f37abb6bd7",
+        "windows": {
+          "1": {
+            "area": 1794,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 267,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 119,
+              "wingmate": 148
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 4554,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 477,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 241,
+              "wingmate": 236
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8764,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 530,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 272,
+              "wingmate": 258
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 550,
+          "top": 315,
+          "right": 550,
+          "bottom": 332
+        }
+      },
+      {
+        "id": "swal91",
+        "view": "top",
+        "tick": 282,
+        "mode": "shader",
+        "image": "828ebccb4d96815a8ee812edc3d59c6139fe64aec7ae5246c07c7e71b7cdb659",
+        "blank": "889564cd59a382251081c0ca36472623fc053a364d7c1dd18565e1f37abb6bd7",
+        "windows": {
+          "1": {
+            "area": 1943,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 89,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 32,
+              "wingmate": 57
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "3": {
+            "area": 5011,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 127,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 55,
+              "wingmate": 72
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8788,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 132,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "swift": 57,
+              "wingmate": 75
+            },
+            "pairs": {
+              "swift/wingmate": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "margin": {
+          "left": 622,
+          "top": 328,
+          "right": 522,
+          "bottom": 330
+        }
+      }
+    ],
+    "borders": {
+      "swal91": {
+        "front": {
+          "edge": "top",
+          "tick": 282,
+          "member": "swift",
+          "distance": 238.41
+        },
+        "side": {
+          "edge": "top",
+          "tick": 3,
+          "member": "swift",
+          "distance": 275.66
+        },
+        "detail": {
+          "edge": "top",
+          "tick": 282,
+          "member": "swift",
+          "distance": 193.41
+        },
+        "top": {
+          "edge": "top",
+          "tick": 5,
+          "member": "swift",
+          "distance": 219.48
+        }
+      }
+    }
+  },
+  "shaderBackground": {
+    "sha256": "70ac287949a8e29cb666299b83b53c8494bbe911126e76ab2cc14d4acda2d57b",
+    "frames": 4,
+    "imageDigest": "961cece20477604e5b0672e41cd7a8b464741ee4a406e9f6b97609dcb7950dbe",
+    "runs": 4,
+    "peak": 351,
+    "missing": []
+  },
+  "gooseReceipts": {
+    "vanilla": {
+      "sha256": "1e6b4485b59ae7c8cf8011b182d4fb555605746e6a791287f6524cd104a283e3",
+      "frames": 144,
+      "imageDigest": "c44ec1291b95dbd99b021e0ea5a6d9316f3a6caf350b387b6e3a84be02c8adc1",
+      "runs": 12,
+      "peak": 346,
+      "missing": []
+    },
+    "shader": {
+      "sha256": "70ac287949a8e29cb666299b83b53c8494bbe911126e76ab2cc14d4acda2d57b",
+      "frames": 72,
+      "imageDigest": "b50cc73e256b2fdbf3bbc97367df746b08c9f6a3f29625baf0df46f63bb3dbfc",
+      "runs": 12,
+      "peak": 355,
+      "missing": []
+    }
+  },
+  "lowerEdge": {
+    "gy91_a": {
+      "153": {
+        "pixels": 171,
+        "image": "55da575133591d3599eb1e104b55552bd906a250ef212cacf36a35015fb1cd94",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      },
+      "156": {
+        "pixels": 152,
+        "image": "f928dcd2efa1439b7c46cffbb6358c034d366a17f965acac9f88b6c70a1dcb19",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      },
+      "159": {
+        "pixels": 146,
+        "image": "6da43f0ba023f9c6194cba205c22a0a3ad00b134b3a70fe6cce73b6d223be6ca",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      },
+      "161": {
+        "pixels": 148,
+        "image": "e2c89fd75c85578c223afb108233b91bda4ddb240320045b8aea419227c5dbc1",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      }
+    },
+    "gy91_b": {
+      "153": {
+        "pixels": 49,
+        "image": "d7cf538801a08224efaa5afd34600448d2e8c3d6686bb4890a172b4ef05ff991",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      },
+      "156": {
+        "pixels": 20,
+        "image": "31170de8e71268ae04f47167648c7161493f3907dc6d966d1aca9874a901a2ad",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      },
+      "159": {
+        "pixels": 4,
+        "image": "10ecafde332b03768625b27bc872e9ba9e84ab92ad6e458b75f0fb35fc33d8e9",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      },
+      "161": {
+        "pixels": 11,
+        "image": "99d672fa7d1db940a31e6b64c6b6977075c663a7e9635199b1ef2a6fac06192d",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      }
+    },
+    "gy91_c": {
+      "153": {
+        "pixels": 36,
+        "image": "63495b09d27a27af2ad78c8dbbe9ce817a487a8ba42105c2f851d7e1b215183f",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      },
+      "156": {
+        "pixels": 27,
+        "image": "86b9810468550f0ee509f658226fe6fed55d0061f9bacd11aab4f1d34ecfbe16",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      },
+      "159": {
+        "pixels": 34,
+        "image": "4da28f655aa8a322bcc9463b431ec13f6bbfdf203435c0c0131079e5cba06088",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      },
+      "161": {
+        "pixels": 38,
+        "image": "44b36b9dc17e996c406054caf4e97c480c494c973611c8b2944d7fc0bf464c67",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0"
+      }
+    }
+  },
+  "gooseBorders": {
+    "gy91_a": {
+      "front": {
+        "edge": "top",
+        "tick": 285,
+        "member": "east",
+        "distance": 226.72
+      },
+      "side": {
+        "edge": "top",
+        "tick": 301,
+        "member": "east",
+        "distance": 227.11
+      },
+      "detail": {
+        "edge": "bottom",
+        "tick": 159,
+        "member": "west",
+        "distance": 160.68
+      },
+      "top": {
+        "edge": "top",
+        "tick": 290,
+        "member": "west",
+        "distance": 194.19
+      }
+    },
+    "gy91_b": {
+      "front": {
+        "edge": "bottom",
+        "tick": 159,
+        "member": "west",
+        "distance": 155.84
+      },
+      "side": {
+        "edge": "top",
+        "tick": 301,
+        "member": "east",
+        "distance": 227.11
+      },
+      "detail": {
+        "edge": "bottom",
+        "tick": 159,
+        "member": "west",
+        "distance": 16.95
+      },
+      "top": {
+        "edge": "top",
+        "tick": 290,
+        "member": "west",
+        "distance": 194.19
+      }
+    },
+    "gy91_c": {
+      "front": {
+        "edge": "bottom",
+        "tick": 156,
+        "member": "west",
+        "distance": 162.0
+      },
+      "side": {
+        "edge": "top",
+        "tick": 301,
+        "member": "east",
+        "distance": 227.11
+      },
+      "detail": {
+        "edge": "bottom",
+        "tick": 156,
+        "member": "west",
+        "distance": 34.34
+      },
+      "top": {
+        "edge": "top",
+        "tick": 290,
+        "member": "west",
+        "distance": 194.19
+      }
+    }
+  },
+  "gooseRegressions": [
+    {
+      "id": "gy91_b",
+      "mode": "vanilla",
+      "view": "front",
+      "tick": 231,
+      "original": 0.009195,
+      "measured": 0.017009
+    },
+    {
+      "id": "gy91_b",
+      "mode": "vanilla",
+      "view": "side",
+      "tick": 231,
+      "original": 0.444122,
+      "measured": 0.587896
+    },
+    {
+      "id": "gy91_b",
+      "mode": "vanilla",
+      "view": "detail",
+      "tick": 231,
+      "original": 0.004104,
+      "measured": 0.007039
+    },
+    {
+      "id": "gy91_b",
+      "mode": "vanilla",
+      "view": "top",
+      "tick": 118,
+      "original": 0.014359,
+      "measured": 0.01652
+    },
+    {
+      "id": "gy91_c",
+      "mode": "vanilla",
+      "view": "top",
+      "tick": 161,
+      "original": 0.039841,
+      "measured": 0.057873
+    },
+    {
+      "id": "gy91_b",
+      "mode": "shader",
+      "view": "front",
+      "tick": 231,
+      "original": 0.010668,
+      "measured": 0.013064
+    },
+    {
+      "id": "gy91_b",
+      "mode": "shader",
+      "view": "side",
+      "tick": 231,
+      "original": 0.44163,
+      "measured": 0.617111
+    },
+    {
+      "id": "gy91_b",
+      "mode": "shader",
+      "view": "detail",
+      "tick": 231,
+      "original": 0.004845,
+      "measured": 0.018335
+    },
+    {
+      "id": "gy91_c",
+      "mode": "shader",
+      "view": "top",
+      "tick": 118,
+      "original": 0.013429,
+      "measured": 0.018584
+    }
+  ],
+  "trailAlerts": [
+    {
+      "id": "gy91_c",
+      "mode": "vanilla",
+      "view": "top",
+      "tick": 161,
+      "original": 0.039841,
+      "measured": 0.057873
+    },
+    {
+      "id": "gy91_c",
+      "mode": "shader",
+      "view": "top",
+      "tick": 118,
+      "original": 0.013429,
+      "measured": 0.018584
+    }
+  ]
+}

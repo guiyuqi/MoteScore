@@ -24,6 +24,7 @@ mod skiff83;
 mod snow78;
 mod swallow91;
 mod willow76;
+mod wing92;
 #[path = "pen/tests.rs"]
 mod writing70;
 use super::*;

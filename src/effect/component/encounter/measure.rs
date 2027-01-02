@@ -107,15 +107,28 @@ impl Pair {
 #[derive(Clone, Copy, Default)]
 pub(super) struct Framing {
     clipped: usize,
+    loss: f64,
+    count: usize,
     worst: Option<(f64, usize, usize, usize)>,
 }
 impl Framing {
-    fn see(&mut self, pixel: Pixel, tick: usize, id: usize, layer: usize) {
+    fn loss(self, margin: f64) -> f64 {
+        if margin == 0. || self.count == 0 {
+            return 0.;
+        }
+        let worst = self.worst.map_or(0., |v| (1. - v.0 / margin).clamp(0., 1.));
+        worst * 0.8 + self.loss * 0.2 / self.count as f64
+    }
+    fn see(&mut self, pixel: Pixel, tick: usize, id: usize, layer: usize, margin: f64) {
         let gap = if pixel.r == 0. {
             -1.
         } else {
             (640. - pixel.x.abs()).min(360. - pixel.y.abs()) - pixel.r
         };
+        if margin > 0. {
+            self.loss += (1. - gap / margin).clamp(0., 1.);
+            self.count += 1;
+        }
         self.clipped += usize::from(gap < 0.);
         if self.worst.is_none_or(|(m, _, _, _)| gap < m) {
             self.worst = Some((gap, tick, id, layer))
@@ -124,7 +137,11 @@ impl Framing {
 }
 pub(super) struct Evaluation {
     pub pairs: Vec<Vec<Pair>>,
+    pub edge_pressure: Vec<Vec<f64>>,
     pub score: f64,
+    movement: framing::Movement,
+    windows: [framing::Windows; 4],
+    by_tick: Vec<[[f64; 3]; 4]>,
     pub space: f64,
     views: [f64; 4],
     framing: [Framing; 4],
@@ -173,7 +190,7 @@ impl Evaluation {
                 .copied()
                 .unwrap_or_default();
             let [a, b, la, lb] = pair_names(p, p.layers(k));
-            let row = json!({"tick":tick,"a":a,"b":b,"layer_a":la,"layer_b":lb,"space":p.space,"overlap":p.projected[k],"trail":p.trail[k],"score":p.risk(k),"allowed":p.allowed});
+            let row = json!({"tick":tick,"windows":self.by_tick[tick],"a":a,"b":b,"layer_a":la,"layer_b":lb,"space":p.space,"overlap":p.projected[k],"trail":p.trail[k],"score":p.risk(k),"allowed":p.allowed});
             if p.risk(k) > high {
                 high = p.risk(k);
                 worst = row.clone();
@@ -188,8 +205,9 @@ impl Evaluation {
                     let (peak, tick, p) = self.peaks[v];
                     let [a, b, la, lb] = pair_names(p, p.layers[v]);
                     let frame = self.framing[v];
+                    let windows=self.windows[v];
                     let edge=frame.worst.map(|(margin,t,i,l)|json!({
-                "tick":t,"member":study.ids[i],"layer":study.layers[l],"margin_px":margin, "watch":margin<24.
+                "tick":t,"member":study.ids[i],"layer":study.layers[l],"margin_px":margin, "watch":margin<s.margin
             }));
                     if peak > 0. {
                         retest.push(
@@ -198,7 +216,9 @@ impl Evaluation {
                         );
                     }
                     json!({"view":view,"mean":self.views[v],"peak":peak,"tick":tick,"a":a,"b":b,
-                "layer_a":la,"layer_b":lb,"cut_births":frame.clipped,"edge":edge})
+                "layer_a":la,"layer_b":lb,"cut_births":frame.clipped,"edge":edge,
+                "fresh":windows.mean[0],"redraw":windows.mean[1],"tail":windows.mean[2],"margin_loss":frame.loss(s.margin),
+                "peak_ticks":windows.tick,"peak_risks":windows.high})
                 })
                 .collect::<Vec<_>>();
         let closest=self.closest.map(|(t,p)|{
@@ -211,8 +231,9 @@ impl Evaluation {
             .zip(&study.locked)
             .filter_map(|(id, lock)| lock.then_some(id))
             .collect::<Vec<_>>();
-        json!({"method":"birth_contours_091","peak":study.peak,"total":study.total,"upper":study.upper,"score":self.score,
-   "space_mean":self.space,"closest":closest,"views":views,"frames":frames,"worst":worst,"protected":protected,"view":s.view,
+        json!({"window_order":["fresh","redraw","tail"],"view_order":VIEWS,"method":"birth_contours_091","peak":study.peak,"total":study.total,"upper":study.upper,"score":self.score,
+   "compactness":self.movement.compactness,"speed":self.movement.speed,"acceleration":self.movement.acceleration,
+   "deviation":self.movement.deviation,"turn":self.movement.bend,"preference":s.preference,"margin":s.margin,"space_mean":self.space,"closest":closest,"views":views,"frames":frames,"worst":worst,"protected":protected,"view":s.view,
    "sampled":self.thinned,"outside":self.clipped,"retest":retest,"redraw_ticks":3,"history_ticks":12,"estimated":true})
     }
 }
@@ -288,6 +309,20 @@ impl Study {
         })
     }
     pub(super) fn evaluate(&self, s: &Settings, tracks: &Tracks) -> Result<Evaluation> {
+        self.evaluate_from(s, tracks, None)
+    }
+    pub(super) fn evaluate_from(
+        &self,
+        s: &Settings,
+        tracks: &Tracks,
+        reference: Option<&Self>,
+    ) -> Result<Evaluation> {
+        if let Some(earlier) = reference {
+            ensure!(
+                earlier.ids == self.ids && earlier.n == self.n,
+                "动作比较需要相同成员和时长"
+            );
+        }
         let cams = cameras();
         let m = self.ids.len();
         let k = primary(s);
@@ -300,9 +335,19 @@ impl Study {
             .collect();
         let mut cache = vec![Vec::<Point>::new(); m];
         let mut clouds = vec![Vec::new(); m];
+        let mut births = vec![Vec::new(); m];
         let mut ev = Evaluation {
             pairs: Vec::with_capacity(self.n),
+            edge_pressure: vec![vec![0.; self.n]; m],
             score: 0.,
+            windows: [framing::Windows::default(); 4],
+            movement: framing::Movement::track(
+                &self.poses,
+                &trial,
+                self.n,
+                reference.map(|r| r.poses.as_slice()),
+            ),
+            by_tick: Vec::with_capacity(self.n),
             space: 0.,
             views: [0.; 4],
             framing: [Framing::default(); 4],
@@ -323,11 +368,34 @@ impl Study {
                     .as_ref()
                     .filter(|_| !sites.is_empty())
                     .map(|x| self.poses[i].remap(x, t as u32));
-                for p in sites {
+                // Sample births independently. A sparse update following a dense
+                // refresh can otherwise disappear from the instantaneous window.
+                births[i].clear();
+                let take = sites.len().min(max_points);
+                for (ord, p) in sites.iter().enumerate() {
                     let at = remap.as_ref().map_or(p.at, |f| f(p.at));
                     let radius = (0.14 * p.dust.scale).clamp(0.055, 0.5);
-                    for (v, cam) in cams.iter().enumerate() {
-                        ev.framing[v].see(cam.project(at, radius), t, i, p.layer);
+                    let pixels = std::array::from_fn(|v| cams[v].project(at, radius));
+                    if take > 0 && ord == ((2 * births[i].len() + 1) * sites.len()) / (take * 2) {
+                        births[i].push(Particle {
+                            at,
+                            layer: p.layer,
+                            old: false,
+                            life: 1.,
+                            pixels,
+                        });
+                    }
+                    for (v, pixel) in pixels.iter().copied().enumerate() {
+                        ev.framing[v].see(pixel, t, i, p.layer, s.margin);
+                        if s.margin > 0. {
+                            let clearance = if pixel.r == 0. {
+                                -1.
+                            } else {
+                                (640. - pixel.x.abs()).min(360. - pixel.y.abs()) - pixel.r
+                            };
+                            ev.edge_pressure[i][t] = ev.edge_pressure[i][t]
+                                .max((1. - clearance / s.margin).clamp(0., 1.));
+                        }
                     }
                     prev.push(Point { at, ..*p });
                 }
@@ -356,6 +424,7 @@ impl Study {
             }
             let mut pairs = Vec::new();
             let mut frame_space: f64 = 0.;
+            let mut windows = [[0_f64; 3]; 4];
             let mut seen = [0_f64; 4];
             for i in 0..m {
                 for j in i + 1..m {
@@ -373,7 +442,19 @@ impl Study {
                     }
                     if !p.allowed {
                         frame_space = frame_space.max(p.space);
+                        let now = if births[i].is_empty() || births[j].is_empty() {
+                            Pair::default()
+                        } else {
+                            measure(&births[i], &births[j], 0.)
+                        };
                         for (v, x) in seen.iter_mut().enumerate() {
+                            for (q, value) in windows[v].iter_mut().zip([
+                                now.projected[v],
+                                p.projected[v],
+                                p.trail[v],
+                            ]) {
+                                *q = q.max(value);
+                            }
                             *x = x.max(p.visual(v));
                             if p.visual(v) > ev.peaks[v].0 {
                                 ev.peaks[v] = (p.visual(v), t, p);
@@ -386,11 +467,18 @@ impl Study {
             for (sum, v) in ev.views.iter_mut().zip(seen) {
                 *sum += v;
             }
+            for (w, values) in ev.windows.iter_mut().zip(windows) {
+                w.record(t, values)
+            }
             ev.space += frame_space;
             space_peak = space_peak.max(frame_space);
             ev.pairs.push(pairs);
+            ev.by_tick.push(windows);
         }
         // Divide only once so a fully superimposed shot never reports >100%.
+        for w in &mut ev.windows {
+            w.normalize(self.n);
+        }
         ev.space /= self.n as f64;
         ev.views = ev.views.map(|s| s / self.n as f64);
         let space = ev.space * 0.8 + space_peak * 0.2;
@@ -402,6 +490,14 @@ impl Study {
                 + 0.45 * visual(k)
                 + 0.05 * (0..4).filter(|v| *v != k).map(visual).sum::<f64>()
         };
+        if s.preference != "legacy" && s.mode != "space" {
+            let views = ev.windows.map(|w| w.cost());
+            let visual = views[k] * 0.44 + views.iter().sum::<f64>() * 0.14;
+            let losses = ev.framing.map(|f| f.loss(s.margin));
+            let edge = losses.iter().copied().fold(0., f64::max) * 0.65
+                + losses.iter().sum::<f64>() * 0.0875;
+            ev.score = ev.movement.cost(s, space, visual, edge);
+        }
         Ok(ev)
     }
 }

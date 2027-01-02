@@ -10,7 +10,7 @@ const GLAZE: V = [0.38, 0.84, 1.];
 const WHITE: V = [0.99, 0.98, 0.88];
 const ROUGE: V = [1., 0.29, 0.09];
 
-fn stroke(
+pub(super) fn stroke(
     id: &str,
     name: &str,
     path: &[V],
@@ -44,7 +44,7 @@ fn weight(brief: bool, s: f64) -> Value {
     }
 }
 
-fn wings(d: &mut Value, brief: bool) {
+pub(super) fn wings(d: &mut Value, brief: bool) {
     d["timeline"]["duration_ticks"] = 320.into();
     let (n, beats, limit) = if brief { (6, 56, 114) } else { (14, 98, 488) };
     let mut layers = vec![];
@@ -100,7 +100,7 @@ fn wings(d: &mut Value, brief: bool) {
     d["emitters"] = layers.into();
 }
 
-fn tail(d: &mut Value, brief: bool) {
+pub(super) fn tail(d: &mut Value, brief: bool) {
     let mut new = vec![];
     let sched = schedule(5, if brief { 56 } else { 98 });
     if brief {
@@ -164,7 +164,7 @@ fn tail(d: &mut Value, brief: bool) {
     d["emitters"].as_array_mut().unwrap().extend(new);
 }
 
-fn beat(d: &mut Value, brief: bool) {
+pub(super) fn beat(d: &mut Value, brief: bool) {
     let layers = d["emitters"].as_array_mut().unwrap();
     // Two quick strokes, then a shallow glide as the pair passes.
     for (i, q) in [-1., 1.].into_iter().enumerate() {
@@ -472,7 +472,10 @@ pub(super) fn offer(d: &Value) -> &'static [&'static str] {
     };
     let first = &d["emitters"][0];
     let c = &d["components"][0];
-    if c.get("encounter").is_some() || d["components"].as_array().is_some_and(|v| v.len() != 1) {
+    if c.get("formation").is_some()
+        || c.get("encounter").is_some()
+        || d["components"].as_array().is_some_and(|v| v.len() != 1)
+    {
         return &[];
     }
     let pair = |index: usize, id: &str| c["instances"][index]["id"] == id;

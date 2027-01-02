@@ -4,13 +4,23 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.91.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.92.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.91.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.92.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.92 · 群体分合与队形转场
+
+在「墨境 · 燕阵」里，五只燕子沿一道弧线入场，第 73 刻分成两路，第 192 刻再合阵。先打开「列弧」，去「运动 → 共享轨迹 → 组件 → 分合与转场」，拖动一个控制点试试。再用「分流」「合阵」练习分组和接续。所有动作在导出前求解，游戏里只需原版数据包。
+
+[分合工作台](docs/SWARM92.md) · [八件作品与练习](examples/SWARM92.md) · [原版与光影](docs/OBSERVER92.md) · [MCP 编排和复测](docs/MCP.md)
+
+### 0.91.1 · 多视角留白与余辉保真
+
+从四个机位检查画框余量、当前颗粒、三刻轮廓和旧颗粒拖尾。让行时可以侧重轮廓、留白、动作或原航线。详见[留白与余辉](docs/FRAMING.md)。
 
 ## 0.91 · 群体交会与智能避让
 

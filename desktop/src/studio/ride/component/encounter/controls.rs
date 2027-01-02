@@ -8,6 +8,14 @@ const MODES: [(&str, &str); 7] = [
     ("bank", "侧倾"),
     ("rules", "仅执行规则"),
 ];
+const PREFERENCES: [(&str, &str); 6] = [
+    ("balanced", "均衡"),
+    ("outline", "轮廓优先"),
+    ("frame", "留白优先"),
+    ("motion", "运动优先"),
+    ("original", "原轨迹优先"),
+    ("legacy", "旧版评分"),
+];
 const KINDS: [(&str, &str); 6] = [
     ("meet", "定点交会"),
     ("follow", "跟随"),
@@ -113,7 +121,7 @@ impl Session {
                 .collect::<Vec<_>>()
                 .join("、");
             ui.colored_label(GOLD, format!("请复看{names}"))
-                .on_hover_text("这些机位的平均重叠、峰值或画框裁切数有上升。");
+                .on_hover_text("这些机位的遮挡、余辉残留、留白损失或裁切数有上升。");
         }
         if let Some(reason) = report["blocked"].as_str() {
             ui.colored_label(GOLD, reason);
@@ -190,6 +198,53 @@ impl Session {
                 }
             }
         }
+        ui.collapsing("留白、余辉与运动", |ui| {
+            ui.small("点机位看最小留白 · 点平均风险看峰值");
+            for row in r["views"].as_array().into_iter().flatten() {
+                let view = row["view"].as_str().unwrap_or("");
+                ui.horizontal_wrapped(|ui| {
+                    if ui.small_button(title(&VIEWS, view)).clicked() {
+                        app.camera = camera(view);
+                        jump(app, &row["edge"]["tick"]);
+                    }
+                    ui.label(format!("留白损失 {}", percent(&row["margin_loss"])))
+                        .on_hover_text("边缘最差时刻占八成，发射点的平均损失占两成");
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 3.;
+                    for (i, (field, name)) in
+                        [("fresh", "新生"), ("redraw", "重绘"), ("tail", "残留")]
+                            .iter()
+                            .enumerate()
+                    {
+                        let peak = &row["peak_risks"][i];
+                        let tick = &row["peak_ticks"][i];
+                        let label = format!("{name} {}", percent(&row[*field]));
+                        let enabled = peak.as_f64().is_some_and(|v| v > 0.);
+                        if hit(
+                            ui.add_enabled(enabled, egui::Button::new(label).small())
+                                .on_hover_text(format!("第 {tick} 刻 · 峰值 {}", percent(peak))),
+                            &format!("定位{view}{name}"),
+                        ) {
+                            app.camera = camera(view);
+                            jump(app, tick)
+                        }
+                    }
+                });
+            }
+            if let Some(v) = r["deviation"].as_f64() {
+                let metric = |k: &str| r[k].as_f64().unwrap_or_default();
+                ui.small(format!(
+                    "平均偏移 {v:.2} 格 · 紧凑度 {:.2} 格",
+                    metric("compactness")
+                ));
+                ui.small(format!(
+                    "峰速 {:.2} 格/刻 · 加速度 {:.2} 格/刻²",
+                    metric("speed"),
+                    metric("acceleration")
+                ));
+            }
+        });
         ui.small("点机位看遮挡峰值 · 视口近似角度");
         ui.horizontal_wrapped(|ui| {
             for row in r["views"].as_array().into_iter().flatten() {
@@ -272,6 +327,31 @@ impl Session {
             }
         });
         choose(ui, "策略", &MODES, &mut self.draft.mode);
+        ui.horizontal_wrapped(|ui| {
+            ui.label("偏好");
+            ui.add_enabled_ui(self.draft.mode == "auto", |ui| {
+                ComboBox::from_id_salt("meeting_policy")
+                    .width(94.)
+                    .selected_text(title(&PREFERENCES, &self.draft.preference))
+                    .show_ui(ui, |ui| {
+                        for (id, name) in PREFERENCES {
+                            hit(
+                                ui.selectable_value(&mut self.draft.preference, id.into(), name),
+                                name,
+                            );
+                        }
+                    })
+                    .response
+                    .on_hover_text("多视角智能避让会按所选偏好排序，旧版评分用于对照旧稿");
+            });
+            ui.add(
+                DragValue::new(&mut self.draft.margin)
+                    .range(0.0..=180.0)
+                    .prefix("留白 ")
+                    .suffix(" px"),
+            )
+            .on_hover_text("画框内希望保留的安全距离，参考 Observer 机位");
+        });
         ui.horizontal_wrapped(|ui| {
             ui.label("主机位");
             for (key, name) in VIEWS {

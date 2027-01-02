@@ -11,7 +11,8 @@ pub(super) fn schema() -> V {
     json!({"type":"object","required":["id"],"additionalProperties":false,
  "description":"Component ID and optional settings. gap and limit in blocks; source and locked copies are fixed. Auto searches directions against a primary view, three secondary views and remaining dust. Rules: {kind,member,target,start,end,offset?,radius?,turns?}. Target is the source component ID or an enabled copy.",
  "properties":{"id":{"type":"string"},"settings":{"type":"object","additionalProperties":false,
- "properties":{"mode":{"enum":["auto","space","lift","side","pace","bank","rules"]},"view":{"enum":["front","side","top","detail"]},
+ "properties":{"preference":{"enum":["legacy","balanced","outline","frame","motion","original"]},"margin":{"type":"number","minimum":0,"maximum":180},
+ "mode":{"enum":["auto","space","lift","side","pace","bank","rules"]},"view":{"enum":["front","side","top","detail"]},
  "gap":{"type":"number","minimum":0,"maximum":8},"limit":{"type":"number","minimum":0,"maximum":32},
  "locked":{"type":"array","maxItems":31,"uniqueItems":true,"items":{"type":"string"}},
  "rules":{"type":"array","maxItems":32,"items":{"type":"object","additionalProperties":false,"required":["kind","member","target","start","end"],
@@ -27,7 +28,7 @@ fn options(d: &V, arg: &V) -> Result<(String, encounter::Settings)> {
     };
     Ok((q.id, settings))
 }
-fn compact(r: &mut V, ticks: &[u32]) {
+pub(super) fn compact(r: &mut V, ticks: &[u32]) {
     let rows = r["frames"].take();
     r["frames"] = json!(
         ticks
@@ -54,7 +55,11 @@ pub(super) fn read(d: &V, args: &V, ticks: &[u32]) -> Result<V> {
     report["id"] = json!(id);
     Ok(report)
 }
-fn exclusive(args: &V) -> Result<()> {
+pub(super) fn exclusive(args: &V) -> Result<()> {
+    ensure!(
+        args.get("formation").is_none() || args.get("encounter").is_none(),
+        "请分别执行分组与交会优化"
+    );
     ensure!(
         [
             "modulation",
@@ -131,11 +136,16 @@ impl Trials {
             String::from_utf8(after.resolve(p)?)?,
         ];
         let doc: V = serde_json::from_str(&texts[1])?;
-        let (id, s) = options(&doc, &args["encounter"])?;
+        let grouping = args.get("formation");
+        let (id, s, limit) = if let Some(options) = grouping {
+            formations::retest_options(&doc, options)?
+        } else {
+            let (id, s) = options(&doc, &args["encounter"])?;
+            (id, s, 16)
+        };
         let n = doc["timeline"]["duration_ticks"]
             .as_u64()
             .context("duration")?;
-        let mut ticks = BTreeSet::new();
         let mut evidence = vec![];
         for text in &texts {
             let d: V = serde_json::from_str(text)?;
@@ -146,29 +156,20 @@ impl Trials {
                     && d["timeline"]["loop"] != true,
                 "复测要求同长度的非循环 1.21.8 作品，时长 2–600 刻"
             );
-            let mut r = encounter::diagnose(&d, &id, &s)?;
-            for row in r["views"].as_array().context("views")? {
-                if !views.iter().any(|v| row["view"] == *v) {
-                    continue;
-                }
-                if row["peak"].as_f64().unwrap_or(0.) > 0. {
-                    ticks.insert(row["tick"].as_u64().context("tick")?.max(1));
-                }
-                if row["edge"]["watch"] == true {
-                    ticks.insert(row["edge"]["tick"].as_u64().context("edge tick")?.max(1));
-                }
-            }
-            if let Some(t) = r["worst"]["tick"].as_u64() {
-                ticks.insert(t.max(1));
-            }
-            compact(&mut r, &[]);
-            evidence.push(r);
+            evidence.push(encounter::diagnose(&d, &id, &s)?);
         }
-        if ticks.is_empty() {
-            ticks.insert(n / 2);
+        let regressions = formations::local_risks(&evidence[0], &evidence[1], &views)?;
+        for r in &mut evidence {
+            compact(r, &[]);
         }
         let mut out = json!({"format":"mcfx-encounter-plan-v1","evidence":"contour_retest_plan","id":after.id,"component":id,"revision":before.stamp.resolved,
-  "compiler":env!("CARGO_PKG_VERSION"),"views":views,"renderer":renderer,"ticks":ticks,"passes":views.len()*3,"schedule":["original","candidate","original"],"duration":n,"diagnostics":evidence,"estimated":true});
+  "compiler":env!("CARGO_PKG_VERSION"),"views":views,"renderer":renderer,"input_sha256":texts.iter().map(|s|revision(s.as_bytes())).collect::<Vec<_>>(),"passes":views.len()*3,"schedule":["original","candidate","original"],"duration":n,"diagnostics":evidence,"local_risks":regressions,"estimated":true});
+        if let Some(ledger) = args.get("measurements") {
+            ensure!(grouping.is_some(), "实拍数据请搭配 formation 复测");
+            out["measured"] = formations::measurements(ledger, &before, &out, &views)?;
+        }
+        formations::rank(&mut out, &doc, &id, &views, limit, grouping.is_some())?;
+        out["plan_sha256"] = json!(revision(&serde_json::to_vec(&out)?));
         if args["include_inputs"] == true {
             out["texts"] = json!(texts);
         }

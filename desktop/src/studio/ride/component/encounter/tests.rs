@@ -2,7 +2,11 @@ use super::*;
 use egui::{Context, Event, Key, Modifiers, PointerButton, RawInput};
 use std::time::{Duration, Instant};
 
-fn draw(ctx: &Context, app: &mut Studio, events: Vec<Event>) {
+pub(in crate::studio::ride::component) fn draw(
+    ctx: &Context,
+    app: &mut Studio,
+    events: Vec<Event>,
+) {
     let _ = ctx.run(
         RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(960., 640.))),
@@ -12,7 +16,7 @@ fn draw(ctx: &Context, app: &mut Studio, events: Vec<Event>) {
         |ctx| app.draw(ctx),
     );
 }
-fn setup(ctx: &Context) -> Result<Studio> {
+pub(in crate::studio::ride::component) fn setup(ctx: &Context) -> Result<Studio> {
     let mut app = Studio::start(ctx)?;
     let d = json!({"format":"mc-particle-effect","schema_version":1,"minecraft_version":"1.21.8","id":"encounter_test",
         "timeline":{"duration_ticks":48,"loop":false},
@@ -29,7 +33,7 @@ fn setup(ctx: &Context) -> Result<Studio> {
     }
     Ok(app)
 }
-fn point(ctx: &Context, label: &str) -> Pos2 {
+pub(in crate::studio::ride::component) fn point(ctx: &Context, label: &str) -> Pos2 {
     let rect = ctx
         .data(|d| d.get_temp::<Rect>(egui::Id::new(("assembly", label))))
         .unwrap_or_else(|| panic!("找不到 {label}"));
@@ -39,7 +43,7 @@ fn point(ctx: &Context, label: &str) -> Pos2 {
     );
     rect.center()
 }
-fn pointer(pos: Pos2, pressed: bool) -> Event {
+pub(in crate::studio::ride::component) fn pointer(pos: Pos2, pressed: bool) -> Event {
     Event::PointerButton {
         pos,
         button: PointerButton::Primary,
@@ -47,7 +51,7 @@ fn pointer(pos: Pos2, pressed: bool) -> Event {
         modifiers: Modifiers::NONE,
     }
 }
-fn click(ctx: &Context, app: &mut Studio, label: &str) {
+pub(in crate::studio::ride::component) fn click(ctx: &Context, app: &mut Studio, label: &str) {
     draw(ctx, app, vec![]);
     draw(ctx, app, vec![]);
     let at = point(ctx, label);
@@ -92,6 +96,7 @@ fn narrow_inspect_preview_apply_revert_and_undo() -> Result<()> {
     );
     assert_eq!(app.snapshot, source);
     // New input invalidates the old review and restores the compact controls.
+    assert_eq!(state(&app).draft.preference, "balanced");
     click(&ctx, &mut app, "收起诊断");
     click(&ctx, &mut app, "添加环绕");
     assert!(state(&app).comparison.is_none());
@@ -222,6 +227,24 @@ fn allow_only_supports_an_empty_track_then_inserting_and_removing_its_last_key()
     let mut app = setup(&ctx)?;
     click(&ctx, &mut app, "交会与避让");
     click(&ctx, &mut app, "允许交叠");
+    // Front is clear but these two rings overlap throughout the side view.
+    // A local exception must not exempt the rest of the timeline.
+    let request = state(&app).draft.clone();
+    let (partial, _) = solver::plan(&app.doc, "pair", &request)?;
+    assert_eq!(partial["before"]["views"][0]["mean"], 0.);
+    assert!(partial["before"]["views"][1]["mean"].as_f64().unwrap() > 0.);
+    assert!(partial["after"]["score"].as_f64() < partial["before"]["score"].as_f64());
+    let rule = &mut app
+        .ride
+        .component
+        .encounter
+        .state
+        .as_mut()
+        .unwrap()
+        .draft
+        .rules[0];
+    rule.start = 0;
+    rule.end = 47;
     click(&ctx, &mut app, "试算避让");
     wait(&ctx, &mut app);
     let trial = state(&app).visible().expect("放行规则应能单独采用");

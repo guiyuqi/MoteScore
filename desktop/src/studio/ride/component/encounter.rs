@@ -14,7 +14,7 @@ mod controls;
 mod plot;
 mod scene;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 const RED: Color32 = Color32::from_rgb(255, 131, 118);
 const BLUE: Color32 = Color32::from_rgb(128, 184, 250);
@@ -118,7 +118,11 @@ impl Session {
     fn from_app(app: &Studio, c: &Definition) -> Result<Self> {
         let id = c.id.clone();
         let row = fx::index(&app.doc, &id)?;
-        let saved = solver::settings(&app.doc, &id)?;
+        let mut saved = solver::settings(&app.doc, &id)?;
+        // Existing bakes keep their original scoring policy until explicitly changed.
+        if c.encounter.is_none() {
+            saved.preference = "balanced".into();
+        }
         let inventory = fx::inventory(&app.doc)?;
         let mut layers = HashMap::new();
         for (i, part) in std::iter::once(&inventory[row])

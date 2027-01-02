@@ -80,6 +80,11 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "wing92" => Some(105),
+        "split92" => Some(153),
+        "arc92" | "fork92" => Some(120),
+        "join92" => Some(192),
+        "sy92_a" | "sy92_b" | "sy92_c" => Some(195),
         "flock90" | "solo90" => Some(66),
         "swal91" => Some(66),
         "pass91" => Some(90),
@@ -1905,7 +1910,7 @@ impl Studio {
         self.time = Instant::now();
     }
     fn advance(&mut self, ticks: u32, duration: u32, looping: bool) {
-        if let Some((a, b)) = self.glyph_loop() {
+        if let Some((a, b)) = self.swarm_loop().or_else(|| self.glyph_loop()) {
             let len = u64::from(b - a + 1);
             let step = u64::from(self.tick.saturating_sub(a)) + u64::from(ticks);
             self.tick = a + (step % len) as u32;
@@ -1936,7 +1941,7 @@ impl Studio {
     }
     fn toggle(&mut self, duration: u32, looping: bool) {
         if !self.running
-            && let Some((a, b)) = self.glyph_loop()
+            && let Some((a, b)) = self.swarm_loop().or_else(|| self.glyph_loop())
         {
             if !(a..=b).contains(&self.tick) {
                 self.seek(a);
@@ -2706,7 +2711,9 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if mode == "encounter91" {
+                    if mode == "formation92" {
+                        app.focus_formation_preview()?;
+                    } else if mode == "encounter91" {
                         app.focus_encounter_preview()?;
                     } else if mode == "component88" {
                         app.focus_component();
