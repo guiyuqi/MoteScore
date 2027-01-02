@@ -1049,7 +1049,7 @@ impl Studio {
             Scene {
                 painting: self.brush_open() || self.pen_open(),
                 finishing_window: self.finishing_window(),
-                effect: &self.effect,
+                effect: self.encounter_effect().unwrap_or(&self.effect),
                 tick: self.tick,
                 trail: self.ghost,
                 child: if self.events_open() && self.channels.events.solo > 0 {

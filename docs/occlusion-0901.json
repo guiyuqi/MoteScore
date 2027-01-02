@@ -1,0 +1,2544 @@
+{
+  "format": "mcfx-occlusion-0901-v1",
+  "minecraft": "1.21.8",
+  "previousSha256": "e4547723ca420c074d555c0afe9d1c014a7024a66d6931de1b5e1de6c8e49c2d",
+  "goosePack": "89866d49c1672c6934983d7aeb46789deebb3940232c9fd3ca94c3072febf9ef",
+  "goose": {
+    "method": {
+      "radiusPx": 6,
+      "rgbThreshold": 32,
+      "windows": [
+        3,
+        12
+      ],
+      "size": [
+        1280,
+        720
+      ],
+      "fov": 77,
+      "cameras": {
+        "front": {
+          "x": 0,
+          "y": -55.4,
+          "z": 8,
+          "yaw": -180,
+          "pitch": 0.501
+        },
+        "side": {
+          "x": -14,
+          "y": -55.4,
+          "z": 0,
+          "yaw": -90,
+          "pitch": 0.286
+        },
+        "detail": {
+          "x": 0,
+          "y": -55,
+          "z": 6,
+          "yaw": -180,
+          "pitch": 4.479
+        },
+        "top": {
+          "x": 0,
+          "y": -39,
+          "z": 0,
+          "yaw": -180,
+          "pitch": 90
+        }
+      },
+      "origin": [
+        0,
+        -57,
+        0
+      ],
+      "backgroundTick": 1,
+      "eyeHeight": 1.62
+    },
+    "receipts": {
+      "vanilla": {
+        "sha256": "f905f89de71a639dac27b940d3d62110f99125c83c8ffeb5cbdad1f4f5f24bf4",
+        "frames": 28,
+        "imageDigest": "4e4a3669e532ef7dc4069cf24b77f6dcb7ec18ca5389b692beb7dd590dfd426d",
+        "runs": 4,
+        "peak": 348,
+        "missing": []
+      },
+      "shader": {
+        "sha256": "520957c544517a981f8bae6c63e3bb94c0a0a3afafbf0677cf18f3566a16959a",
+        "frames": 12,
+        "imageDigest": "235b8e19b42f86c0731d7389573a454e69e2ca45c58b99407fab57fd37681b8b",
+        "runs": 4,
+        "peak": 349,
+        "missing": []
+      }
+    },
+    "rows": [
+      {
+        "id": "flock90",
+        "view": "front",
+        "tick": 66,
+        "mode": "vanilla",
+        "image": "c8e9abd3427fd25c4b6cbf4c74c8e7e065fc02d1f349b05f9ff9009480d60fb7",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "3": {
+            "area": 5300,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1807,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 682,
+              "west": 580,
+              "east": 545
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 11078,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2371,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 910,
+              "west": 773,
+              "east": 688
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "front",
+        "tick": 105,
+        "mode": "vanilla",
+        "image": "1bb8ac78a1c92445775ae85e704c70ca30a3e54228f7a233f584faa7f7a5a5ab",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "3": {
+            "area": 5792,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2312,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 951,
+              "west": 839,
+              "east": 522
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 12448,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3135,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1292,
+              "west": 1096,
+              "east": 747
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "front",
+        "tick": 121,
+        "mode": "vanilla",
+        "image": "1eda97645f984840bfcbe637f88454eaa9380c046edeaaaf6948b04524ddabb1",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "3": {
+            "area": 5350,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2576,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 977,
+              "west": 985,
+              "east": 614
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 14097,
+            "shared": 22,
+            "projected": 0.001561,
+            "visible": 3533,
+            "ambiguous": 4,
+            "ratio": 0.001132,
+            "unique": {
+              "leader": 1346,
+              "west": 1330,
+              "east": 853
+            },
+            "pairs": {
+              "leader/west": [
+                22,
+                4
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "front",
+        "tick": 135,
+        "mode": "vanilla",
+        "image": "ad775c4f0d6e3d4d3fb22ed294e5ee98c4bc51f3115aa95ff22a3a86cc842e41",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "3": {
+            "area": 6162,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3001,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1230,
+              "west": 920,
+              "east": 851
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 12973,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3696,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1475,
+              "west": 1090,
+              "east": 1131
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "front",
+        "tick": 147,
+        "mode": "vanilla",
+        "image": "97ec4fe018125084c9f5bcc3e024825c9ed611095451cefb94b96ed187ade5c0",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "3": {
+            "area": 6576,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3199,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1069,
+              "west": 1086,
+              "east": 1044
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 13381,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3882,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1181,
+              "west": 1342,
+              "east": 1359
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "front",
+        "tick": 231,
+        "mode": "vanilla",
+        "image": "173fbee337679a757a3cf4c881ccd431249e4cb444b84d04ca826e06c5d82a06",
+        "blank": "abdf0f8282b3bc05413ecd614dd1cfb5c083fbeaf993ab62774db1abebc8330a",
+        "windows": {
+          "3": {
+            "area": 5149,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1079,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 444,
+              "west": 260,
+              "east": 375
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8706,
+            "shared": 120,
+            "projected": 0.013784,
+            "visible": 1285,
+            "ambiguous": 19,
+            "ratio": 0.014786,
+            "unique": {
+              "leader": 521,
+              "west": 325,
+              "east": 420
+            },
+            "pairs": {
+              "leader/west": [
+                120,
+                19
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "side",
+        "tick": 66,
+        "mode": "vanilla",
+        "image": "dc7adf7d3fe0030271cabab2b4cd74e6d2840f0bc05fc5e2895d135496ea670f",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "3": {
+            "area": 2370,
+            "shared": 413,
+            "projected": 0.174262,
+            "visible": 916,
+            "ambiguous": 221,
+            "ratio": 0.241266,
+            "unique": {
+              "leader": 263,
+              "west": 334,
+              "east": 98
+            },
+            "pairs": {
+              "leader/west": [
+                8,
+                0
+              ],
+              "leader/east": [
+                34,
+                10
+              ],
+              "west/east": [
+                371,
+                211
+              ]
+            }
+          },
+          "12": {
+            "area": 4210,
+            "shared": 1066,
+            "projected": 0.253207,
+            "visible": 1177,
+            "ambiguous": 530,
+            "ratio": 0.450297,
+            "unique": {
+              "leader": 345,
+              "west": 240,
+              "east": 62
+            },
+            "pairs": {
+              "leader/west": [
+                253,
+                79
+              ],
+              "leader/east": [
+                204,
+                59
+              ],
+              "west/east": [
+                725,
+                418
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "side",
+        "tick": 105,
+        "mode": "vanilla",
+        "image": "073d76f421c4e62de1b4c90a6c42b477538c8382ec83a01b5406afdedf165637",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "3": {
+            "area": 3686,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1020,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 344,
+              "west": 427,
+              "east": 249
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 4934,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1095,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 370,
+              "west": 467,
+              "east": 258
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "side",
+        "tick": 121,
+        "mode": "vanilla",
+        "image": "ac6cfe8dcc3b7bcc7013724a3a24745cbafb8b9c5783f0674b7f0e0e3a6abff4",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "3": {
+            "area": 4133,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1064,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 328,
+              "west": 437,
+              "east": 299
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 6614,
+            "shared": 18,
+            "projected": 0.002721,
+            "visible": 1264,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 348,
+              "west": 450,
+              "east": 466
+            },
+            "pairs": {
+              "leader/west": [
+                18,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "side",
+        "tick": 135,
+        "mode": "vanilla",
+        "image": "bfdef440ff715f50c8ebc71bd9a7934b19cc80b0fadf3c4674d18d433cd9c162",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "3": {
+            "area": 2808,
+            "shared": 1255,
+            "projected": 0.446937,
+            "visible": 845,
+            "ambiguous": 546,
+            "ratio": 0.646154,
+            "unique": {
+              "leader": 143,
+              "west": 112,
+              "east": 44
+            },
+            "pairs": {
+              "leader/west": [
+                354,
+                158
+              ],
+              "leader/east": [
+                750,
+                317
+              ],
+              "west/east": [
+                829,
+                385
+              ]
+            }
+          },
+          "12": {
+            "area": 6159,
+            "shared": 1550,
+            "projected": 0.251664,
+            "visible": 1027,
+            "ambiguous": 612,
+            "ratio": 0.59591,
+            "unique": {
+              "leader": 95,
+              "west": 162,
+              "east": 158
+            },
+            "pairs": {
+              "leader/west": [
+                544,
+                206
+              ],
+              "leader/east": [
+                1049,
+                412
+              ],
+              "west/east": [
+                849,
+                394
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "side",
+        "tick": 147,
+        "mode": "vanilla",
+        "image": "770292806ed13a3bd400ac5504a57abf863d0c7ba02b98e6d65723f6ca5df11c",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "3": {
+            "area": 3454,
+            "shared": 916,
+            "projected": 0.2652,
+            "visible": 1012,
+            "ambiguous": 433,
+            "ratio": 0.427866,
+            "unique": {
+              "leader": 184,
+              "west": 133,
+              "east": 262
+            },
+            "pairs": {
+              "leader/west": [
+                371,
+                178
+              ],
+              "leader/east": [
+                24,
+                10
+              ],
+              "west/east": [
+                561,
+                265
+              ]
+            }
+          },
+          "12": {
+            "area": 4510,
+            "shared": 2082,
+            "projected": 0.461641,
+            "visible": 1059,
+            "ambiguous": 699,
+            "ratio": 0.660057,
+            "unique": {
+              "leader": 127,
+              "west": 0,
+              "east": 233
+            },
+            "pairs": {
+              "leader/west": [
+                909,
+                338
+              ],
+              "leader/east": [
+                713,
+                236
+              ],
+              "west/east": [
+                1664,
+                547
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "side",
+        "tick": 231,
+        "mode": "vanilla",
+        "image": "6fdaaef55a1a1770cf1cdaeedb0482ba8a75f5b8ccf51a92f833f12d529ef9c5",
+        "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+        "windows": {
+          "3": {
+            "area": 2186,
+            "shared": 482,
+            "projected": 0.220494,
+            "visible": 702,
+            "ambiguous": 246,
+            "ratio": 0.350427,
+            "unique": {
+              "leader": 193,
+              "west": 72,
+              "east": 191
+            },
+            "pairs": {
+              "leader/west": [
+                126,
+                61
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                356,
+                185
+              ]
+            }
+          },
+          "12": {
+            "area": 3090,
+            "shared": 772,
+            "projected": 0.249838,
+            "visible": 722,
+            "ambiguous": 329,
+            "ratio": 0.455679,
+            "unique": {
+              "leader": 161,
+              "west": 30,
+              "east": 202
+            },
+            "pairs": {
+              "leader/west": [
+                312,
+                95
+              ],
+              "leader/east": [
+                107,
+                43
+              ],
+              "west/east": [
+                565,
+                277
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "detail",
+        "tick": 66,
+        "mode": "vanilla",
+        "image": "df819c0e4f70df3a49302b1d34e12fe46b62e7c8002d840205073b8b66b429b9",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "3": {
+            "area": 6282,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2744,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1136,
+              "west": 884,
+              "east": 724
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 14971,
+            "shared": 8,
+            "projected": 0.000534,
+            "visible": 3964,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1697,
+              "west": 1289,
+              "east": 978
+            },
+            "pairs": {
+              "leader/west": [
+                8,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "detail",
+        "tick": 105,
+        "mode": "vanilla",
+        "image": "53cb5c629d14a103269d721ca86eedca0f62e54561cf60f325700710c58e78b1",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "3": {
+            "area": 7147,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3280,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1364,
+              "west": 1158,
+              "east": 758
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 17973,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 5042,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 2062,
+              "west": 1876,
+              "east": 1104
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "detail",
+        "tick": 121,
+        "mode": "vanilla",
+        "image": "44b099e5177ee3ff84762a5350b2958c9b8f03471000c7201f7fa8f648519b39",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "3": {
+            "area": 6958,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3883,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1614,
+              "west": 1490,
+              "east": 779
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 20001,
+            "shared": 146,
+            "projected": 0.0073,
+            "visible": 5598,
+            "ambiguous": 105,
+            "ratio": 0.018757,
+            "unique": {
+              "leader": 2305,
+              "west": 2020,
+              "east": 1168
+            },
+            "pairs": {
+              "leader/west": [
+                146,
+                105
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "detail",
+        "tick": 135,
+        "mode": "vanilla",
+        "image": "2af3d3e7b0a760eedc4611fd7fef9a6a39ab1f81f3bf1c714ac42611c254f549",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "3": {
+            "area": 8152,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 4323,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1612,
+              "west": 1516,
+              "east": 1195
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 20874,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 6490,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 2432,
+              "west": 2064,
+              "east": 1994
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "detail",
+        "tick": 147,
+        "mode": "vanilla",
+        "image": "76791cbff36d6d0d76dfd506d81c00731adfa3335980495b7931986924d58767",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "3": {
+            "area": 8442,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 4666,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1430,
+              "west": 1590,
+              "east": 1646
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 22904,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 7211,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 2076,
+              "west": 2486,
+              "east": 2649
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "detail",
+        "tick": 231,
+        "mode": "vanilla",
+        "image": "71bb50c1e40b63157cfa46f5af24b74d227a3ae6c3bd11b50ff66be4b35e6073",
+        "blank": "9ba096e2323ab5332f9d52df365be1754c2d6ed1b83e4c0963c5e7269c4af8d0",
+        "windows": {
+          "3": {
+            "area": 6304,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1714,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 683,
+              "west": 428,
+              "east": 603
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 11934,
+            "shared": 97,
+            "projected": 0.008128,
+            "visible": 2080,
+            "ambiguous": 4,
+            "ratio": 0.001923,
+            "unique": {
+              "leader": 791,
+              "west": 558,
+              "east": 727
+            },
+            "pairs": {
+              "leader/west": [
+                97,
+                4
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "top",
+        "tick": 66,
+        "mode": "vanilla",
+        "image": "79d1e5ab5d39a0dae0fbdd20dc10b6b56abdc4abbddf39e502621e6eae34eded",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "3": {
+            "area": 5506,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 894,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 310,
+              "west": 271,
+              "east": 313
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8448,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 989,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 332,
+              "west": 311,
+              "east": 346
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "top",
+        "tick": 105,
+        "mode": "vanilla",
+        "image": "ce7e61b78ef91d333fd2971d110d141040ba44d4e2ee94320bd4a2c8cf03dba7",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "3": {
+            "area": 5177,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 774,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 286,
+              "west": 213,
+              "east": 275
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8603,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 919,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 306,
+              "west": 262,
+              "east": 351
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "top",
+        "tick": 121,
+        "mode": "vanilla",
+        "image": "b456c7381033ef030762850386e3f0b9594b9c2324ce7a238a569813819f8cfb",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "3": {
+            "area": 5020,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 712,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 259,
+              "west": 205,
+              "east": 248
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 10000,
+            "shared": 62,
+            "projected": 0.0062,
+            "visible": 916,
+            "ambiguous": 4,
+            "ratio": 0.004367,
+            "unique": {
+              "leader": 294,
+              "west": 246,
+              "east": 372
+            },
+            "pairs": {
+              "leader/west": [
+                62,
+                4
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "top",
+        "tick": 135,
+        "mode": "vanilla",
+        "image": "6eaeaceb9d1687eecd0d78bab7c4b2e5cd190ae487b17a6d67a2ea317f4ac65a",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "3": {
+            "area": 5159,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 761,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 271,
+              "west": 248,
+              "east": 242
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 7986,
+            "shared": 24,
+            "projected": 0.003005,
+            "visible": 829,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 285,
+              "west": 273,
+              "east": 271
+            },
+            "pairs": {
+              "leader/west": [
+                24,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "top",
+        "tick": 147,
+        "mode": "vanilla",
+        "image": "86992f6cec01636dc4b1fb9553b141864ec32f7d4161864313d821adf471fc04",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "3": {
+            "area": 5005,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 734,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 265,
+              "west": 260,
+              "east": 209
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8291,
+            "shared": 2,
+            "projected": 0.000241,
+            "visible": 807,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 279,
+              "west": 285,
+              "east": 243
+            },
+            "pairs": {
+              "leader/west": [
+                2,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "top",
+        "tick": 231,
+        "mode": "vanilla",
+        "image": "424a4e3aa7a44c7c14b4390843443f22f7c0a030fa6d6deb96401040495ac2a7",
+        "blank": "d850a5ebfac346ac3ef792174a8e65dea5d7726864298230da683a9093a6e245",
+        "windows": {
+          "3": {
+            "area": 5173,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 636,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 203,
+              "west": 223,
+              "east": 210
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 7973,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 690,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 213,
+              "west": 257,
+              "east": 220
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "front",
+        "tick": 66,
+        "mode": "shader",
+        "image": "9669f6576efb7f8cf7e4f60123920504025f138be409e5408bbe4c2d1123fbff",
+        "blank": "12f63d4ea29cd436f924b701c9cc1f82ddacbba7ebb981d629ef3b6413d3374e",
+        "windows": {
+          "3": {
+            "area": 5300,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2206,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 762,
+              "west": 799,
+              "east": 645
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 11078,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 2992,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1132,
+              "west": 1043,
+              "east": 817
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "front",
+        "tick": 147,
+        "mode": "shader",
+        "image": "e4037f57aad49890ed45296505b02b6f93f2833f2e93509e707ec4c3982b2868",
+        "blank": "12f63d4ea29cd436f924b701c9cc1f82ddacbba7ebb981d629ef3b6413d3374e",
+        "windows": {
+          "3": {
+            "area": 6576,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3960,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1349,
+              "west": 1385,
+              "east": 1226
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 13381,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 4998,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1586,
+              "west": 1736,
+              "east": 1676
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "front",
+        "tick": 231,
+        "mode": "shader",
+        "image": "043356bc1bef7314f6ef5cecafb8a65834e27c9c145287166b368a64ea9219dd",
+        "blank": "12f63d4ea29cd436f924b701c9cc1f82ddacbba7ebb981d629ef3b6413d3374e",
+        "windows": {
+          "3": {
+            "area": 5149,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1426,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 509,
+              "west": 345,
+              "east": 572
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8706,
+            "shared": 120,
+            "projected": 0.013784,
+            "visible": 1666,
+            "ambiguous": 16,
+            "ratio": 0.009604,
+            "unique": {
+              "leader": 564,
+              "west": 448,
+              "east": 638
+            },
+            "pairs": {
+              "leader/west": [
+                120,
+                16
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "side",
+        "tick": 66,
+        "mode": "shader",
+        "image": "806bd34fca312efac37e750ae94bbfae55b3d16cb8572d9a0e2e255e9a9f6337",
+        "blank": "61cb20dd1362d5d8094e2c88ae810b22930572ca1d3b9dc93cc26997900a5eea",
+        "windows": {
+          "3": {
+            "area": 2370,
+            "shared": 413,
+            "projected": 0.174262,
+            "visible": 1108,
+            "ambiguous": 238,
+            "ratio": 0.214801,
+            "unique": {
+              "leader": 332,
+              "west": 449,
+              "east": 89
+            },
+            "pairs": {
+              "leader/west": [
+                8,
+                1
+              ],
+              "leader/east": [
+                34,
+                11
+              ],
+              "west/east": [
+                371,
+                226
+              ]
+            }
+          },
+          "12": {
+            "area": 4210,
+            "shared": 1066,
+            "projected": 0.253207,
+            "visible": 1475,
+            "ambiguous": 604,
+            "ratio": 0.409492,
+            "unique": {
+              "leader": 395,
+              "west": 426,
+              "east": 50
+            },
+            "pairs": {
+              "leader/west": [
+                253,
+                101
+              ],
+              "leader/east": [
+                204,
+                68
+              ],
+              "west/east": [
+                725,
+                471
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "side",
+        "tick": 147,
+        "mode": "shader",
+        "image": "ddff4fe86fa8e7c7a51b123de2961e2c17439867048a7707f7a711ae7ed9aa73",
+        "blank": "61cb20dd1362d5d8094e2c88ae810b22930572ca1d3b9dc93cc26997900a5eea",
+        "windows": {
+          "3": {
+            "area": 3454,
+            "shared": 916,
+            "projected": 0.2652,
+            "visible": 1173,
+            "ambiguous": 509,
+            "ratio": 0.43393,
+            "unique": {
+              "leader": 246,
+              "west": 162,
+              "east": 256
+            },
+            "pairs": {
+              "leader/west": [
+                371,
+                209
+              ],
+              "leader/east": [
+                24,
+                16
+              ],
+              "west/east": [
+                561,
+                314
+              ]
+            }
+          },
+          "12": {
+            "area": 4510,
+            "shared": 2082,
+            "projected": 0.461641,
+            "visible": 1239,
+            "ambiguous": 848,
+            "ratio": 0.684423,
+            "unique": {
+              "leader": 170,
+              "west": 0,
+              "east": 221
+            },
+            "pairs": {
+              "leader/west": [
+                909,
+                425
+              ],
+              "leader/east": [
+                713,
+                313
+              ],
+              "west/east": [
+                1664,
+                680
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "side",
+        "tick": 231,
+        "mode": "shader",
+        "image": "ceb04d803a24cfda1e8b749854a7c75b4a52306be632463300a89ab72591de4f",
+        "blank": "61cb20dd1362d5d8094e2c88ae810b22930572ca1d3b9dc93cc26997900a5eea",
+        "windows": {
+          "3": {
+            "area": 2186,
+            "shared": 482,
+            "projected": 0.220494,
+            "visible": 813,
+            "ambiguous": 274,
+            "ratio": 0.337023,
+            "unique": {
+              "leader": 220,
+              "west": 105,
+              "east": 214
+            },
+            "pairs": {
+              "leader/west": [
+                126,
+                70
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                356,
+                204
+              ]
+            }
+          },
+          "12": {
+            "area": 3090,
+            "shared": 772,
+            "projected": 0.249838,
+            "visible": 845,
+            "ambiguous": 381,
+            "ratio": 0.450888,
+            "unique": {
+              "leader": 186,
+              "west": 44,
+              "east": 234
+            },
+            "pairs": {
+              "leader/west": [
+                312,
+                110
+              ],
+              "leader/east": [
+                107,
+                51
+              ],
+              "west/east": [
+                565,
+                322
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "detail",
+        "tick": 66,
+        "mode": "shader",
+        "image": "6d9a9cde432057e4b5ed7075941ad0bc89d825587e0182879521a9bf9586b717",
+        "blank": "9b1803da7104c380270ef9f6cef00684d33a1df0ddc96ffca743138f58dab455",
+        "windows": {
+          "3": {
+            "area": 6282,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 3153,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 1138,
+              "west": 1065,
+              "east": 950
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 14971,
+            "shared": 8,
+            "projected": 0.000534,
+            "visible": 4485,
+            "ambiguous": 4,
+            "ratio": 0.000892,
+            "unique": {
+              "leader": 1600,
+              "west": 1572,
+              "east": 1309
+            },
+            "pairs": {
+              "leader/west": [
+                8,
+                4
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "detail",
+        "tick": 147,
+        "mode": "shader",
+        "image": "e754c4222d92e997a444f83d0401139a82f92ad6bb061a409b750b34be49cadd",
+        "blank": "9b1803da7104c380270ef9f6cef00684d33a1df0ddc96ffca743138f58dab455",
+        "windows": {
+          "3": {
+            "area": 8442,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 5985,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 2018,
+              "west": 2150,
+              "east": 1817
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 22904,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 8825,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 2778,
+              "west": 3080,
+              "east": 2967
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "detail",
+        "tick": 231,
+        "mode": "shader",
+        "image": "5a7626752d869839d742a6cb7a61353c358a5fa7d3993a16a309a3763a837b4b",
+        "blank": "9b1803da7104c380270ef9f6cef00684d33a1df0ddc96ffca743138f58dab455",
+        "windows": {
+          "3": {
+            "area": 6304,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1924,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 839,
+              "west": 450,
+              "east": 635
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 11934,
+            "shared": 97,
+            "projected": 0.008128,
+            "visible": 2486,
+            "ambiguous": 21,
+            "ratio": 0.008447,
+            "unique": {
+              "leader": 996,
+              "west": 616,
+              "east": 853
+            },
+            "pairs": {
+              "leader/west": [
+                97,
+                21
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "top",
+        "tick": 66,
+        "mode": "shader",
+        "image": "6b730ba96ee775e00d9ca78a5ffccf3265ff7e84807bfe53fb26b7c6988e84aa",
+        "blank": "414d4f3ddcf551d5038b45fbb65765e6e2e7d0575cb9fa6611d28c1632a972a0",
+        "windows": {
+          "3": {
+            "area": 5506,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 987,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 331,
+              "west": 335,
+              "east": 321
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8448,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 1058,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 352,
+              "west": 365,
+              "east": 341
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "top",
+        "tick": 147,
+        "mode": "shader",
+        "image": "bdceed401e04b17a4004af69abb3fd478987b1a4148b2d20f670833b775bb147",
+        "blank": "414d4f3ddcf551d5038b45fbb65765e6e2e7d0575cb9fa6611d28c1632a972a0",
+        "windows": {
+          "3": {
+            "area": 5005,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 788,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 295,
+              "west": 293,
+              "east": 200
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 8291,
+            "shared": 2,
+            "projected": 0.000241,
+            "visible": 888,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 320,
+              "west": 322,
+              "east": 246
+            },
+            "pairs": {
+              "leader/west": [
+                2,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "flock90",
+        "view": "top",
+        "tick": 231,
+        "mode": "shader",
+        "image": "e38bc1b34feff23f34f7029eb06118a0886d67415d7acf0a38934fb1a38a1fe3",
+        "blank": "414d4f3ddcf551d5038b45fbb65765e6e2e7d0575cb9fa6611d28c1632a972a0",
+        "windows": {
+          "3": {
+            "area": 5173,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 706,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 201,
+              "west": 246,
+              "east": 259
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          },
+          "12": {
+            "area": 7973,
+            "shared": 0,
+            "projected": 0.0,
+            "visible": 775,
+            "ambiguous": 0,
+            "ratio": 0.0,
+            "unique": {
+              "leader": 227,
+              "west": 274,
+              "east": 274
+            },
+            "pairs": {
+              "leader/west": [
+                0,
+                0
+              ],
+              "leader/east": [
+                0,
+                0
+              ],
+              "west/east": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "borders": {
+      "flock90": {
+        "front": {
+          "edge": "top",
+          "tick": 285,
+          "member": "east",
+          "distance": 226.72
+        },
+        "side": {
+          "edge": "top",
+          "tick": 301,
+          "member": "east",
+          "distance": 227.11
+        },
+        "detail": {
+          "edge": "bottom",
+          "tick": 159,
+          "member": "west",
+          "distance": 160.68
+        },
+        "top": {
+          "edge": "top",
+          "tick": 290,
+          "member": "west",
+          "distance": 194.19
+        }
+      }
+    }
+  },
+  "flowerReceipts": {
+    "vanilla": {
+      "sha256": "8bb14dc8107fd48fe5f6dabb04bf79d64e1d9c5443df770f19f4398d78c999d2",
+      "frames": 72,
+      "imageDigest": "1d41f57b8330f642f7ac64a13df8859294f1be5db574631c08036f72c3ffcc1f",
+      "runs": 12,
+      "peak": 374,
+      "missing": []
+    },
+    "shader": {
+      "sha256": "64ee925835323d0abacc176c9c1476e8c7f5ee56b9752d172fbb340421cdb8b3",
+      "frames": 72,
+      "imageDigest": "4d62339e864c53e74dc8774f90c759e93b5cdca9dd4fd560dc7dfff43c677a90",
+      "runs": 12,
+      "peak": 375,
+      "missing": []
+    }
+  },
+  "flowerAlerts": [
+    {
+      "view": "front",
+      "tick": 96,
+      "vanilla": "below",
+      "shader": "above",
+      "opposite": true,
+      "vanillaContrast": [
+        0.02393671,
+        0.02406772,
+        0.02297116
+      ],
+      "vanillaVsLower": -0.040338,
+      "shaderContrast": [
+        0.03233648,
+        0.03351798,
+        0.0335968
+      ],
+      "shaderVsLower": 0.038975
+    },
+    {
+      "view": "front",
+      "tick": 249,
+      "vanilla": "below",
+      "shader": "above",
+      "opposite": true,
+      "vanillaContrast": [
+        0.00762475,
+        0.00732585,
+        0.00720614
+      ],
+      "vanillaVsLower": -0.016341,
+      "shaderContrast": [
+        0.00954043,
+        0.01058875,
+        0.01130419
+      ],
+      "shaderVsLower": 0.184872
+    },
+    {
+      "view": "side",
+      "tick": 183,
+      "vanilla": "above",
+      "shader": "below",
+      "opposite": true,
+      "vanillaContrast": [
+        0.02238249,
+        0.02262656,
+        0.0229411
+      ],
+      "vanillaVsLower": 0.024957,
+      "shaderContrast": [
+        0.02956517,
+        0.02931709,
+        0.02669621
+      ],
+      "shaderVsLower": -0.089398
+    },
+    {
+      "view": "detail",
+      "tick": 183,
+      "vanilla": "below",
+      "shader": "below",
+      "opposite": false,
+      "vanillaContrast": [
+        0.03261867,
+        0.03563115,
+        0.03098472
+      ],
+      "vanillaVsLower": -0.050092,
+      "shaderContrast": [
+        0.0401048,
+        0.04161909,
+        0.03969733
+      ],
+      "shaderVsLower": -0.01016
+    },
+    {
+      "view": "detail",
+      "tick": 228,
+      "vanilla": "above",
+      "shader": "below",
+      "opposite": true,
+      "vanillaContrast": [
+        0.02357527,
+        0.02417527,
+        0.02431115
+      ],
+      "vanillaVsLower": 0.031214,
+      "shaderContrast": [
+        0.03083051,
+        0.0343444,
+        0.03020188
+      ],
+      "shaderVsLower": -0.02039
+    },
+    {
+      "view": "detail",
+      "tick": 249,
+      "vanilla": "below",
+      "shader": "below",
+      "opposite": false,
+      "vanillaContrast": [
+        0.01063368,
+        0.01101087,
+        0.01013834
+      ],
+      "vanillaVsLower": -0.046582,
+      "shaderContrast": [
+        0.01507444,
+        0.01490371,
+        0.01259694
+      ],
+      "shaderVsLower": -0.154778
+    }
+  ]
+}

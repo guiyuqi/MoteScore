@@ -3,7 +3,7 @@
 use super::*;
 use crate::effect::Effect;
 
-fn signature(f: &Effect) -> Value {
+pub(super) fn signature(f: &Effect) -> Value {
     let plan = &f.ride_plan;
     json!([
         plan.missing,

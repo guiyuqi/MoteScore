@@ -1,6 +1,38 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.90.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.91.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.91 让副本在交会时让行
+
+让 Agent 先找最难辨认的时刻，再在同一工程里预览多个方案。以下请求使用示例工程。外层 `id` 是作品，`encounter.id` 是作品中的组件。每个请求最多指定 64 刻。省略 `settings` 时沿用工程已保存的规则，传入时按整套设置替换，未填写的字段取默认值。先用 `ride_read` 取回要保留的规则与锁。
+
+复现「归雁 · 远航」的选法。`review_views` 标出均值、峰值或裁切点数上升的机位。`constrained_ticks` 统计每个副本受最大位移限制的次数。比较前后 `visual.before` 与 `visual.after` 的四机位风险、空间间距、画外样本数和三个预算数字。原作不动，`proposal` 指向候选。如果没有值得换用的方案，结果会给出 `keep_original`，没有可采用的令牌。
+
+```json
+{"name":"ride_optimize","arguments":{"id":"gy91_a","ticks":[105,118,135,147,159,231],"encounter":{"id":"goose","settings":{"mode":"auto","view":"side","gap":0.45,"limit":1.6}}}}
+```
+
+在「交会」中让两弧第二次接近的方式改成跟随。两条规则都以原航线为准。保持 `member` 是可编辑副本，`target` 为组件名或另一启用副本。重叠的运动规则会报错。用 `allow` 可以特许某一对在某段时间内交叠。
+
+```json
+{"name":"ride_optimize","arguments":{"id":"meet91","ticks":[90,120,150,210],"encounter":{"id":"ink","settings":{"mode":"rules","limit":3,"rules":[{"kind":"meet","start":45,"end":165,"member":"second","target":"ink","offset":[1.1,0.15,0]},{"kind":"follow","start":174,"end":240,"member":"second","target":"ink","offset":[1.4,0.5,0]}]}}}}
+```
+
+也可只改「交会」现有的一个修正关键帧。同刻替换，传入 `"key":null` 删除指定帧。`clear_encounter` 连同设置一起删除整组修正，保留手动航线。用 `ensemble` 读整组资产时，规则和修正轨道会随副本一起导出。
+
+```json
+{"name":"ride_edit","arguments":{"id":"meet91","ticks":[120],"encounter":{"id":"ink"},"edits":[{"op":"correction_key","id":"ink","copy":"second","tick":120,"key":{"tick":120,"offset":[0,0.3,0],"bank":-15}}]}}
+```
+
+写入前用 `ride_preview` 按令牌查看文档；再对该令牌请求 `ride_retest`，传入 `encounter`、`views` 和 `renderer`（`vanilla` 或 `complementary`）。只读复测也可传已保存作品的 `id`。当前输出是原作、候选、原作三轮的**拍摄计划**，不会启动游戏或生成实拍成绩。设置 `include_inputs:true` 可以拿到两份输入。计划适用于 1.21.8、非循环、2 至 600 刻的同长作品。采用时传原修订号和显式批准给 `ride_apply`，保留回执以便 `ride_undo`。工程更改后须重新试算。
+
+## 0.90.1 用四机位确认轮廓重合
+
+在同一刻同时查 `flight` 的支点与 `encounter` 的颗粒轮廓，区分正面相交和真实靠近。返回的 `frames` 只含所选刻，`views`、`closest`、`worst` 与 `retest` 来自全时长扫描。每行标出一对成员、关联图层、空间风险、重合和余辉风险。每台相机还有 `edge`，其中 `watch:true` 提示距画框的估计余量不足 24 像素。定向复测会把该刻一并带上。`sampled:true` 表示估计用到抽样。`upper` 为 90% 在场估计上界，不等于预算上限。详见[测量说明](OCCLUSION.md)、[交会工作台](ENCOUNTER91.md)和[实机对照](../dist/studies/swallow91/gallery/index.html)。
+
+```json
+{"name":"ride_read","arguments":{"id":"gy91_a","flight":"goose","ticks":[135,147,231],"encounter":{"id":"goose","settings":{"view":"side"}}}}
+```
 
 ## 0.90 给整组图案编排航线
 

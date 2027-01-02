@@ -81,6 +81,11 @@ fn brush_preview(id: &str) -> Option<u32> {
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
         "flock90" | "solo90" => Some(66),
+        "swal91" => Some(66),
+        "pass91" => Some(90),
+        "yield91" | "meet91" => Some(120),
+        "ring91" => Some(60),
+        "gy91_a" | "gy91_b" | "gy91_c" => Some(135),
         "boat90" | "gust90" => Some(120),
         "line90" => Some(48),
         "hc90_a" | "hc90_b" | "hc90_c" => Some(147),
@@ -2701,7 +2706,9 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if mode == "component88" {
+                    if mode == "encounter91" {
+                        app.focus_encounter_preview()?;
+                    } else if mode == "component88" {
                         app.focus_component();
                     } else if mode == "mod87" {
                         app.focus_modulation();

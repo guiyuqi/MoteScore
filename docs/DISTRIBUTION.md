@@ -4,11 +4,11 @@
 
 | 发行物 | 内容 | 适合谁 |
 | --- | --- | --- |
-| `MCFX-Studio-0.90.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
-| `MCFX-Gallery-flock90.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
-| `MCFX-Studio-0.90.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
+| `MCFX-Studio-0.91.0-windows-x64.zip` | Studio、命令行工具、可编辑示例、练习、独立数据包、制作手册与已有的播放记录 | 创作和发布 |
+| `MCFX-Gallery-swallow91.zip` 等 | 一套画廊与对应实机记录。早期预览单独汇总 | 只想看某个作品 |
+| `MCFX-Studio-0.91.0-windows-x64-offline.zip` | 便携包加所有发行画廊、早期短片与诊断资料 | 没有网络的展示环境 |
 
-本地开发时直接运行 Studio 和命令行工具即可。需要核对实拍时打开[归雁画廊](../dist/studies/flock90/gallery/index.html)，或查阅[0.90 播放台账](playback-0900.json)和[0.89.1 单株复测记录](isolation-0891.json)。上表列出正式打包时的文件名。开发安装只更新运行文件与必要记录，不重复解压历代画廊。
+本地开发时直接运行 Studio 和命令行工具即可。需要核对实拍时打开[双燕画廊](../dist/studies/swallow91/gallery/index.html)，或查阅[0.91 播放台账](playback-0910.json)和[0.90.1 遮挡校准](occlusion-0901.json)。上表列出正式打包时的文件名。开发安装只更新运行文件与必要记录，不重复解压历代画廊。
 
 [上一轮花潮画廊](../dist/studies/bloom89/gallery/index.html)保留「蒲风」原作、次第和随风三个版本。历史告警见[播放记录](playback-0890.json)和[阶段记录](grading-0881.json)。
 

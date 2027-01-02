@@ -12,6 +12,7 @@ mod budget;
 pub use budget::fit_stagger;
 mod graph;
 pub use asset::{group_snapshot, install, list, load, save, snapshot};
+pub mod encounter;
 mod layout;
 pub mod motion;
 mod time;
@@ -35,6 +36,8 @@ fn yes() -> bool {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Definition {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub encounter: Option<encounter::Bake>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motion: Option<motion::Motion>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -497,10 +500,15 @@ pub fn inventory(d: &Value) -> Result<Value> {
         let mut variants = Vec::new();
         for i in &c.instances {
             let names = g.names(&c, i)?;
-            variants.push(json!({"instance":i,"pivot":Pose::new(&c,i)?.point(i.pivot.unwrap_or(c.pivot)),
+            let correction_keys = c
+                .encounter
+                .as_ref()
+                .and_then(|b| b.tracks.get(&i.id))
+                .map_or(0, Vec::len);
+            variants.push(json!({"correction_keys":correction_keys,"instance":i,"pivot":Pose::new(&c,i)?.point(i.pivot.unwrap_or(c.pivot)),
                 "layers":c.layers.iter().map(|id|&names[id]).collect::<Vec<_>>(),"references":names}));
         }
-        rows.push(json!({"id":c.id,"motion":c.motion,"sequence":c.sequence,"layers":c.layers,"pivot":c.pivot,"timing":c.timing,"parameters":knobs(d,&g)?,"instances":variants}));
+        rows.push(json!({"id":c.id,"motion":c.motion,"sequence":c.sequence,"encounter":c.encounter.as_ref().map(|b|&b.settings),"layers":c.layers,"pivot":c.pivot,"timing":c.timing,"parameters":knobs(d,&g)?,"instances":variants}));
     }
     Ok(json!(rows))
 }

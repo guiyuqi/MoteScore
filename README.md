@@ -4,13 +4,23 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.90.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.91.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.90.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.91.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.91 · 群体交会与智能避让
+
+在「墨境 · 双燕」第 120 刻，青燕向右掠过，暖燕从上方穿过。到第 253 刻，两只燕子又转为并飞。打开「擦肩」可以单独看第一段。要自己做一次，先选「让行」，在「运动 → 共享轨迹 → 组件 → 交会与避让」对照手动航线，拖动目标，再点「试算避让」。
+
+[从两笔半弧开始](docs/ENCOUNTER91.md) · [八件作品与自由练习](examples/SWALLOW91.md) · [原版和光影](docs/OBSERVER91.md) · [用 MCP 编排](docs/MCP.md)
+
+### 0.90.1 · 多视角轮廓与遮挡诊断
+
+「归雁」的原作、错羽、远航都保留 9,138 个发射点，换机位检查同一刻，区分实际接近、画面重叠和旧颗粒余辉。参阅[场地校准与测量口径](docs/OCCLUSION.md)。
 
 ## 0.90 · 动态组件阵列与群体空间动画
 

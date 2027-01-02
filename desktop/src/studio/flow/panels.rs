@@ -99,16 +99,18 @@ impl Flow {
                         ui.spacing_mut().item_spacing.y=8.;
                         ui.horizontal_wrapped(|ui|{
                             if assembly::button(ui,"空白造型"){self.batch.blank=true;}
-                            for (id,name) in [("flock90","墨境 · 归雁"),("solo90","孤鸿"),("boat90","行舟")] {
+                            for (id,name) in [("swal91","墨境 · 双燕"),("pass91","擦肩"),("yield91","让行")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                         });
                         ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("bloom89","墨境 · 花潮"),("bud89","初蕾"),("light89","逐灯")] {
+                            for (id,name) in [("flock90","墨境 · 归雁"),("solo90","孤鸿"),("boat90","行舟")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                             let menu=ui.menu_button("更多习作…",|ui|{
                                 let groups = [
+                                    ("交会与避让",&["swal91","pass91","yield91","ring91","meet91"][..]),
+                                    ("归雁对照",&["gy91_a","gy91_b","gy91_c"]),
                                     ("群体飞行与阵列",&["flock90","solo90","boat90","line90","gust90"][..]),
                                     ("花潮对照",&["hc90_a","hc90_b","hc90_c"]),
                                     ("群体动画",&["bloom89","bud89","light89","open89","wave89"]),
@@ -202,6 +204,7 @@ impl Flow {
                             assembly::hit(menu.response,"更多习作…");
                         });
                         for links in [
+                            [("bloom89","墨境 · 花潮"),("bud89","初蕾"),("light89","逐灯")],
                             [("puff88","墨境 · 蒲风"),("tuft88","一絮"),("ink88","一源三色")],
                             [("hall87","墨境 · 风过长廊"),("gust87","一阵风"),("air87","呼吸微光")],
                             [("bell86","墨境 · 风铃"),("tone86","一声"),("drive86","一参多用")],

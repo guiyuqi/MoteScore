@@ -837,7 +837,15 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "flock90"
+            "swal91"
+                | "pass91"
+                | "yield91"
+                | "ring91"
+                | "meet91"
+                | "gy91_a"
+                | "gy91_b"
+                | "gy91_c"
+                | "flock90"
                 | "solo90"
                 | "boat90"
                 | "line90"

@@ -463,6 +463,9 @@ impl Studio {
         let Some(c) = defs.get(self.ride.component.row) else {
             return self.load_chart(ui, height);
         };
+        if self.ride.component.encounter.open {
+            return self.encounter_lane(ui, height, n);
+        }
         if self.ride.component.rhythm.chart {
             return self.load_chart(ui, height);
         }

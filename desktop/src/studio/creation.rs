@@ -22,6 +22,7 @@ mod rain85;
 mod reed77;
 mod skiff83;
 mod snow78;
+mod swallow91;
 mod willow76;
 #[path = "pen/tests.rs"]
 mod writing70;

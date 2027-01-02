@@ -40,6 +40,15 @@ pub enum Edit {
         copy: Option<String>,
         timing: super::super::component::Timing,
     },
+    ClearEncounter {
+        id: String,
+    },
+    CorrectionKey {
+        id: String,
+        copy: String,
+        tick: u32,
+        key: Option<super::super::component::encounter::Key>,
+    },
     ComponentMotion {
         id: String,
         copy: Option<String>,
@@ -337,6 +346,41 @@ fn step(d: &mut V, op: Edit) -> Result<()> {
         Edit::ArrangeComponent { id, layout } => super::super::component::arrange(d, &id, &layout)?,
         Edit::ComponentTiming { id, copy, timing } => {
             super::super::component::set_timing(d, &id, copy.as_deref(), timing)?
+        }
+        Edit::ClearEncounter { id } => super::super::component::encounter::clear(d, &id)?,
+        Edit::CorrectionKey {
+            id,
+            copy,
+            tick,
+            key,
+        } => {
+            let index = super::super::component::index(d, &id)?;
+            let c = &super::super::component::definitions(d)?[index];
+            let q = c
+                .instances
+                .iter()
+                .find(|x| x.id == copy)
+                .context("未找到副本")?;
+            ensure!(!q.locked && q.enabled, "副本已锁定或隐藏");
+            let mut b = c.encounter.clone().context("请先生成交会轨道")?;
+            let keys = b.tracks.entry(copy.clone()).or_default();
+            if let Some(k) = key {
+                ensure!(tick == k.tick, "关键帧时间不一致");
+                match keys.binary_search_by_key(&tick, |v| v.tick) {
+                    Ok(i) => keys[i] = k,
+                    Err(i) => keys.insert(i, k),
+                }
+            } else {
+                let i = keys
+                    .iter()
+                    .position(|v| v.tick == tick)
+                    .context("找不到修正帧")?;
+                keys.remove(i);
+                if keys.is_empty() {
+                    b.tracks.remove(&copy);
+                }
+            }
+            d["components"][index]["encounter"] = serde_json::to_value(b)?;
         }
         Edit::ComponentMotion { id, copy, motion } => {
             super::super::component::motion::set(d, &id, copy.as_deref(), motion)?

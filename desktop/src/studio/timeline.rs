@@ -160,6 +160,11 @@ impl Studio {
                             }
                             if self.ride_open(){
                                 if self.ride.page == super::ride::Page::Component {
+                                    if self.encounter_open() {
+                                        if ui.available_width()>275. {ui.colored_label(MINT,"交会时间条 · 拖动定位 · Ctrl+滚轮缩放");}
+                                        else if ui.available_width()>105. {ui.colored_label(MINT,"交会 · 拖动定位");}
+                                        return;
+                                    }
                                     if ui.available_width()>285. {ui.colored_label(MINT,"拖动时间条改出场   ·   Shift 吸附   ·   Esc 取消");}
                                     else if ui.available_width()>130. {ui.colored_label(MINT,"拖时间条改出场");}
                                     return;

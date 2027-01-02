@@ -2,6 +2,7 @@
 //! Inspector gestures use Studio's normal edit transaction. Pointer drags stay
 //! local until release, so a move triggers just one re-bake of contacts.
 use super::*;
+mod encounter;
 mod flight;
 mod isolation;
 mod phase;
@@ -22,6 +23,7 @@ pub(super) struct Editor {
     grab: Option<Grab>,
     layout: Layout,
     flight: flight::Desk,
+    encounter: encounter::Desk,
     rhythm: time::Rhythm,
     review: phase::Review,
     library: Library,
@@ -250,6 +252,13 @@ impl Editor {
     fn options(&mut self, app: &mut Studio, ui: &mut Ui) -> Result<()> {
         let defs = fx::definitions(&app.doc)?;
         self.row = self.row.min(defs.len().saturating_sub(1));
+        if self.encounter.open {
+            if let Some(c) = defs.get(self.row).filter(|c| !c.instances.is_empty()) {
+                self.copy = self.copy.min(c.instances.len());
+                return self.encounter.panel(app, ui, c, &mut self.copy);
+            }
+            self.encounter.open = false;
+        }
         let layers = options(&app.doc, "emitters");
         ui.horizontal(|ui| {
             ui.label("源层");
@@ -299,18 +308,36 @@ impl Editor {
             let c = &defs[self.row];
             let n = c.instances.len();
             self.copy = self.copy.min(n);
-            if ComboBox::from_id_salt("component_copy")
-                .width(220.)
-                .show_index(ui, &mut self.copy, n + 1, |j| {
-                    if j == 0 {
-                        "源 · 旋转和缩放支点".to_owned()
-                    } else {
-                        format!("副本 {j}   ·   {}", c.instances[j - 1].id)
+            let mut enter = false;
+            let selected = ui
+                .horizontal(|ui| {
+                    let changed = ComboBox::from_id_salt("component_copy")
+                        .width(if n > 0 { 145. } else { 220. })
+                        .show_index(ui, &mut self.copy, n + 1, |j| {
+                            if j == 0 {
+                                "源 · 旋转和缩放支点".to_owned()
+                            } else {
+                                format!("副本 {j}   ·   {}", c.instances[j - 1].id)
+                            }
+                        })
+                        .changed();
+                    if n > 0 {
+                        enter = button(ui, "交会与避让");
                     }
+                    changed
                 })
-                .changed()
-            {
+                .inner;
+            if selected || enter {
                 self.cancel();
+            }
+            if enter {
+                self.error.clear();
+                self.encounter.open = true;
+                self.rhythm.show = false;
+                self.rhythm.chart = false;
+                app.running = false;
+                app.message = "交会草稿 · 先诊断或试算，采用后才写入工程".into();
+                return Ok(());
             }
             self.flight.panel(app, ui, c, self.copy)?;
             self.rhythm.panel(app, ui, c, self.copy)?;
@@ -616,6 +643,7 @@ fn instance(ui: &mut Ui, q: &mut Instance) {
 
 impl Studio {
     pub(in crate::studio) fn focus_component(&mut self) {
+        self.ride.component.encounter.open = false;
         self.open_ride();
         self.ride.events = false;
         self.ride.signal.open = false;
@@ -829,6 +857,9 @@ impl Grab {
 }
 impl Studio {
     pub(super) fn component_input(&mut self, ui: &Ui, r: &egui::Response) {
+        if self.ride.component.encounter.open {
+            return self.encounter_input(ui, r);
+        }
         let camera = self.physics_camera();
         let (press, down, release, pos, mods, cancel) = ui.input(|i| {
             (
@@ -980,6 +1011,9 @@ impl Studio {
             return;
         };
         let Some(c) = defs.get(e.row) else { return };
+        if e.encounter.open {
+            return self.encounter_overlay(ui, r, camera, c);
+        }
         if flight::active(c) && !e.rhythm.show {
             flight::draw(
                 e,

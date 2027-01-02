@@ -50,6 +50,9 @@ pub fn group_snapshot(d: &Value, id: &str) -> Result<Value> {
         "请先解除旧布局关联，普通副本可直接保存"
     );
     v["ensemble"] = json!({"instances":c.instances});
+    if let Some(b) = &c.encounter {
+        v["ensemble"]["encounter"] = json!(b);
+    }
     if let Some(m) = &c.motion {
         v["ensemble"]["motion"] = json!(m);
     }
@@ -195,10 +198,10 @@ fn validate(v: &Value) -> Result<Vec<String>> {
     }
     if let Some(group) = ensemble {
         ensure!(
-            group.as_object().is_some_and(|o| o
-                .keys()
-                .all(|s| matches!(s.as_str(), "instances" | "motion" | "sequence")))
-                && group["instances"].is_array()
+            group.as_object().is_some_and(|o| o.keys().all(|s| matches!(
+                s.as_str(),
+                "instances" | "motion" | "sequence" | "encounter"
+            ))) && group["instances"].is_array()
                 && rows(&group, "instances")
                     .iter()
                     .all(|q| q["adopt"].is_null()),
@@ -288,6 +291,16 @@ pub fn install(d: &mut Value, id: &str, asset: &Value) -> Result<()> {
             .as_object_mut()
             .unwrap()
             .extend(ensemble.as_object().context("需要编排资产")?.clone());
+        if let Some(rules) = source
+            .pointer_mut("/encounter/settings/rules")
+            .and_then(Value::as_array_mut)
+        {
+            for r in rules {
+                if r["target"] == asset["id"] {
+                    r["target"] = json!(id);
+                }
+            }
+        }
         for copy in array(&mut source, "instances")? {
             for field in ["pins", "parameters"] {
                 if let Some(fields) = copy.get_mut(field).and_then(Value::as_object_mut) {

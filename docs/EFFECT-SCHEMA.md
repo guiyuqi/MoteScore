@@ -1,5 +1,17 @@
 # EffectDocument 与 EffectIR · Schema 草案
 
+## 0.91 组件交会修正
+
+可选的 `components[].encounter` 包含 `settings`（创作意图）和 `tracks`（已经试算或手工编辑的稀疏轨道）。旧稿缺省时保持原结果。导出时只采样已存轨道，不再搜索。改完规则需要重新试算并采用，清除该字段恢复手动航线。详见[交会操作](ENCOUNTER91.md)、[四机位诊断](OCCLUSION.md)和 [Schema](../schema/effect-v1.schema.json)。
+
+```json
+{"settings":{"view":"side","mode":"rules","limit":1.6,"rules":[{"kind":"meet","member":"west","target":"goose","start":90,"end":150,"offset":[0,1,0]}]},"tracks":{"west":[{"tick":90},{"tick":120,"offset":[0,1,0],"bank":15},{"tick":150}]}}
+```
+
+- 模式有自动、仅空间、升降、横移、沿航线错步、侧倾和仅规则，分别为 `auto/space/lift/side/pace/bank/rules`。主机位取 `front/side/top/detail`。默认最小间隙 `gap` 为 0.25 格，世界偏移上限 `limit` 为 1.2 格。源与锁定成员不会被自动移动。
+- 规则时间为工程刻，含首尾。交会按中点相对误差修正，跟随和环绕读取目标的手动位置，分离与等距在迎面相穿时尝试沿弧线过渡。位置偏移、半径用格，圈数可为负。每组成对的放行规则只在区间内豁免双方。约束会淡入、淡出，限幅时不保证抵达目标。
+- 每个副本最多 4096 个修正帧，按刻严格递增。世界平移 `offset` 的长度不得超过上限，`bank` 为局部侧倾角，范围 ±60°。首尾外保持，帧间线性。首尾零帧用于回到原航线。实例的播放时间、发射顺序和粒子样式不随轨道改变。整组另存并安装到新 ID 时，源目标引用一起改名。
+
 ## 0.90 动态组件阵列
 
 组件可选 `motion`、`sequence`。作品刻定位整组航线，`timing` 只控制组内的内容播放。源占第一个位置，副本按声明顺序占位，停用的副本保留其位置。无动画的旧稿保持原有的静态变换。

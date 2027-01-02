@@ -376,6 +376,7 @@ pub(in crate::effect) struct Placement {
     slot: usize,
     shared: Option<Arc<Route>>,
     local: Option<Arc<Route>>,
+    correction: Option<Arc<Vec<encounter::Key>>>,
     size: f64,
     turn: f64,
 }
@@ -391,11 +392,12 @@ impl Placement {
         (self.slot != 0).then(|| Self {
             shared: None,
             local: None,
+            correction: None,
             ..self.clone()
         })
     }
     pub(in crate::effect) fn dynamic(&self) -> bool {
-        self.local.is_some() || self.shared.is_some()
+        self.local.is_some() || self.shared.is_some() || self.correction.is_some()
     }
     pub(in crate::effect) fn at(&self, t: u32) -> Pose {
         if !self.dynamic() {
@@ -413,9 +415,14 @@ impl Placement {
         };
         let mut local_turn = [0., self.turn, 0.];
         let mut center = slot;
+        if let Some(track) = &self.correction {
+            let (delta, bank) = encounter::sample(track, t as u32);
+            center = add(center, delta);
+            local_turn[2] += bank;
+        }
         if let Some(r) = &self.local {
             let a = r.at(0, t);
-            center = add(slot, rotate(mul(a.offset, scale), rot));
+            center = add(center, rotate(mul(a.offset, scale), rot));
             local_turn = add(local_turn, r.turn(t, center, a.rotation, rot));
             p.scale *= a.scale;
         }
@@ -430,7 +437,27 @@ impl Placement {
         let p = self.at(t);
         LayerMap::basis(AXES.map(|v| p.vector(v))).shift(p.point([0.; 3]))
     }
-    fn position(&self, t: u32) -> Vec3 {
+    /// Reorient an emitted world-space point around the same pivot as playback.
+    /// An instance can already have inherited yaw, scale, banking or a look target.
+    pub(super) fn trial(&self, keys: &[encounter::Key]) -> Self {
+        Self {
+            correction: Some(Arc::new(keys.to_vec())),
+            ..self.clone()
+        }
+    }
+    pub(super) fn remap(&self, trial: &Self, t: u32) -> impl Fn(Vec3) -> Vec3 + use<> {
+        let a = self.at(t);
+        let b = trial.at(t);
+        let from = a.point(a.pivot);
+        let to = b.point(b.pivot);
+        let axes = AXES.map(|v| mul(a.vector(v), 1. / (a.scale * a.scale)));
+        move |at| {
+            let v = sub(at, from);
+            let local = axes.map(|u| u[0] * v[0] + u[1] * v[1] + u[2] * v[2]);
+            add(to, b.vector(local))
+        }
+    }
+    pub(super) fn position(&self, t: u32) -> Vec3 {
         self.at(t).point(self.base.pivot)
     }
 }
@@ -439,6 +466,9 @@ pub(super) fn prepare(c: &Definition, n: u32) -> Result<Vec<Placement>> {
         c.instances.len() < 32 && valid_vec(c.pivot),
         "组内最多 32 份，检查支点"
     );
+    if let Some(bake) = &c.encounter {
+        bake.validate(c, n)?;
+    }
     let mut rest = vec![[0.; 3]];
     let mut ids = vec![c.id.as_str()];
     let mut bases = vec![Pose::new(
@@ -488,6 +518,10 @@ pub(super) fn prepare(c: &Definition, n: u32) -> Result<Vec<Placement>> {
                 center: c.pivot,
                 slot,
                 shared: shared.clone(),
+                correction: slot
+                    .checked_sub(1)
+                    .and_then(|i| c.encounter.as_ref()?.tracks.get(&c.instances[i].id))
+                    .map(|track| Arc::new(track.clone())),
                 local,
                 size,
                 turn,
