@@ -2,6 +2,8 @@
 //! Inspector gestures use Studio's normal edit transaction. Pointer drags stay
 //! local until release, so a move triggers just one re-bake of contacts.
 use super::*;
+mod flight;
+mod isolation;
 mod phase;
 mod time;
 use crate::view::Camera;
@@ -19,12 +21,14 @@ pub(super) struct Editor {
     extra: std::collections::BTreeSet<String>,
     grab: Option<Grab>,
     layout: Layout,
+    flight: flight::Desk,
     rhythm: time::Rhythm,
     review: phase::Review,
     library: Library,
     error: String,
 }
 struct Grab {
+    tick: u32,
     source: Vec<u8>,
     index: usize,
     rect: Rect,
@@ -125,6 +129,7 @@ impl Layout {
 
 #[derive(Default)]
 struct Library {
+    group: bool,
     root: Option<PathBuf>,
     choices: Vec<String>,
     id: String,
@@ -156,7 +161,7 @@ impl Library {
             };
             self.choices = fx::list(root)?;
         }
-        ui.small("保存源层及其依赖。装入后可独立修改。");
+        ui.checkbox(&mut self.group, "连同阵列、航线与时间一起保存");
         if let Some(c) = current {
             ui.horizontal(|ui| -> Result<()> {
                 let input = ui.add(
@@ -166,7 +171,11 @@ impl Library {
                 );
                 super::super::assembly::hit(input, "组件资产 ID");
                 if button(ui, "保存组件") {
-                    let mut asset = fx::snapshot(&app.doc, &c.id)?;
+                    let mut asset = if self.group {
+                        fx::group_snapshot(&app.doc, &c.id)?
+                    } else {
+                        fx::snapshot(&app.doc, &c.id)?
+                    };
                     let id = self.id.trim();
                     if !id.is_empty() {
                         asset["id"] = id.into();
@@ -195,6 +204,16 @@ impl Library {
                 .show_index(ui, &mut self.selected, self.choices.len(), |j| {
                     &self.choices[j]
                 });
+            if let Some(c) = current
+                && button(ui, "只套用航线与编队")
+            {
+                let asset = fx::load(root, &self.choices[self.selected])?;
+                let motion = asset
+                    .pointer("/ensemble/motion")
+                    .context("这份资产没有保存航线")?;
+                fx::motion::set(&mut app.doc, &c.id, None, motion.clone())?;
+                self.message = "已套用空间动画，原造型和节奏保留".into();
+            }
             if button(ui, "装入组件") {
                 let asset = fx::load(root, &self.choices[self.selected])?;
                 let id = next_id(&app.doc);
@@ -215,6 +234,9 @@ impl Library {
 }
 
 impl Editor {
+    pub(super) fn dragging(&self) -> bool {
+        self.grab.is_some() || self.rhythm.sliding()
+    }
     pub(super) fn cancel(&mut self) {
         self.grab = None;
         self.rhythm.cancel();
@@ -290,6 +312,7 @@ impl Editor {
             {
                 self.cancel();
             }
+            self.flight.panel(app, ui, c, self.copy)?;
             self.rhythm.panel(app, ui, c, self.copy)?;
             if self.copy == 0 {
                 let mut label = c.label.clone();
@@ -317,6 +340,14 @@ impl Editor {
                 local_pins(ui, &mut copy, c, &app.doc);
                 if app.doc["response_clips"].is_array() {
                     parameters(ui, &mut copy, &fx::parameters(&app.doc, &c.id)?);
+                }
+                if copy.locked != c.instances[k].locked {
+                    fx::edit(
+                        &mut app.doc,
+                        &c.id,
+                        &copy.id,
+                        Some(json!({"locked":copy.locked})),
+                    )?;
                 }
                 let after = serde_json::to_value(&copy)?;
                 let row = &mut app.doc["components"][self.row]["instances"][k];
@@ -375,6 +406,11 @@ impl Editor {
             .body_returned
             .transpose()?;
         }
+        let locks = ui.collapsing("采样预算与局部保护", |ui| {
+            isolation::panel(ui, app, defs.get(self.row), self.copy)
+        });
+        super::super::assembly::hit(locks.header_response, "采样预算与局部保护");
+        locks.body_returned.transpose()?;
         ui.collapsing("同阶段与轮廓复测", |ui| self.review.panel(ui, app))
             .body_returned
             .transpose()?;
@@ -807,7 +843,10 @@ impl Studio {
         let e = &mut self.ride.component;
         if cancel
             || e.grab.as_ref().is_some_and(|g| {
-                g.rect != r.rect || g.source != self.snapshot || (!down && !release)
+                g.tick != self.tick
+                    || g.rect != r.rect
+                    || g.source != self.snapshot
+                    || (!down && !release)
             })
         {
             e.cancel();
@@ -820,6 +859,7 @@ impl Studio {
             && let Ok(defs) = fx::definitions(&self.doc)
             && let Some(c) = defs.get(e.row)
             && let Some((index, origin, _)) = (0..=c.instances.len())
+                .filter(|_| !flight::active(c) || e.rhythm.show)
                 .map(|j| {
                     let a = pin(c, j).unwrap();
                     (j, a, project(camera, r.rect, a).0.distance(p))
@@ -832,15 +872,41 @@ impl Studio {
                         .filter(|_| e.rhythm.show)
                         .map(|(k, a)| (k + 32, a, project(camera, r.rect, a).0.distance(p))),
                 )
+                .chain(
+                    (flight::active(c) && !e.rhythm.show)
+                        .then(|| {
+                            flight::handles(
+                                c,
+                                self.doc["timeline"]["duration_ticks"].as_u64().unwrap_or(1) as u32,
+                                self.tick,
+                            )
+                        })
+                        .into_iter()
+                        .flatten()
+                        .map(|(k, a)| (k, a, project(camera, r.rect, a).0.distance(p))),
+                )
+                .chain(
+                    flight::grips(e, c, r.rect, self.tick)
+                        .into_iter()
+                        .filter(|(_, a, _)| Rect::from_center_size(*a, vec2(86., 24.)).contains(p))
+                        .map(|(k, _, v)| (k, [v, 0., 0.], -1.)),
+                )
                 .filter(|(_, _, d)| *d < 13.)
                 .min_by(|a, b| a.2.total_cmp(&b.2))
         {
             if index < 32 {
                 e.choose(e.row, index);
             }
+            if index >= 400 {
+                e.choose(e.row, index - 400);
+                if index > 400 && c.instances[index - 401].locked {
+                    return;
+                }
+            }
             if index >= 32 || index > 0 && !c.instances[index - 1].locked {
                 self.running = false;
                 e.grab = Some(Grab {
+                    tick: self.tick,
                     source: self.snapshot.clone(),
                     index,
                     rect: r.rect,
@@ -857,16 +923,45 @@ impl Studio {
             return;
         };
         if let Some(p) = pos {
-            g.update(p, mods.shift);
+            if (34..=36).contains(&g.index) {
+                g.delta[0] = f64::from(p.x - g.start.x);
+            } else {
+                g.update(p, mods.shift);
+            }
         }
         if release
             && let Some(g) = e.grab.take()
             && pos.is_some()
             && g.delta != [0.; 3]
         {
+            if (34..=36).contains(&g.index) {
+                let mut next = self.doc.clone();
+                match flight::tweak(&mut next, e.row, self.tick, &g) {
+                    Ok(()) => {
+                        self.commit_component(next);
+                    }
+                    Err(err) => self.message = err.to_string(),
+                }
+                return;
+            }
+            if g.index >= 64 {
+                let mut next = self.doc.clone();
+                match flight::drag(&mut next, e.row, self.tick, &g) {
+                    Ok(()) => {
+                        self.commit_component(next);
+                    }
+                    Err(error) => self.message = error.to_string(),
+                }
+                return;
+            }
             if g.index >= 32 {
                 e.rhythm.set_handle(g.index - 32, g.point());
-                self.message = "已更新传播手柄。展开「群体节奏与错峰」后点击「编排起点」。".into();
+                self.message = if self.doc["components"][e.row]["sequence"].is_object() {
+                    "已移动传播手柄。展开「群体节奏与错峰」后点击「更新联动」。"
+                } else {
+                    "已更新传播手柄。展开「群体节奏与错峰」后点击「编排起点」。"
+                }
+                .into();
                 return;
             }
             let mut next = self.doc.clone();
@@ -885,6 +980,18 @@ impl Studio {
             return;
         };
         let Some(c) = defs.get(e.row) else { return };
+        if flight::active(c) && !e.rhythm.show {
+            flight::draw(
+                e,
+                c,
+                ui,
+                r.rect,
+                camera,
+                self.tick,
+                self.doc["timeline"]["duration_ticks"].as_u64().unwrap_or(1) as u32,
+            );
+            return;
+        }
         let painter = ui.painter_at(r.rect);
         let anchor = project(camera, r.rect, c.pivot).0;
         for (i, q) in c.instances.iter().enumerate() {
@@ -924,7 +1031,7 @@ impl Studio {
         }
         if e.rhythm.show {
             let mut pts = e.rhythm.handles();
-            if let Some(g) = e.grab.as_ref().filter(|g| g.index >= 32) {
+            if let Some(g) = e.grab.as_ref().filter(|g| (32..34).contains(&g.index)) {
                 pts[g.index - 32] = g.point();
             }
             let [a, b] = pts.map(|v| project(camera, r.rect, v).0);

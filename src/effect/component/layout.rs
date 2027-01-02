@@ -22,7 +22,7 @@ enum Layout {
         seed: u32,
     },
 }
-fn sample(path: &[Vec3], count: usize) -> Result<Vec<Vec3>> {
+pub(super) fn sample(path: &[Vec3], count: usize) -> Result<Vec<Vec3>> {
     ensure!(
         (2..=256).contains(&path.len())
             && path[0] == [0.; 3]

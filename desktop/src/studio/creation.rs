@@ -7,6 +7,7 @@ mod bloom89;
 mod contact60;
 mod edge73;
 mod ferry82;
+mod flock90;
 #[path = "focus/tests.rs"]
 mod focus59;
 mod free_ride;

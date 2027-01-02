@@ -43,6 +43,7 @@ type Vec3 = [f64; 3];
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Document {
+    sampling: Option<Box<cadence::isolation::Settings>>,
     #[serde(default)]
     components: Vec<serde_json::Value>,
     #[serde(default)]
@@ -263,6 +264,11 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    sampling: Option<Box<cadence::isolation::Settings>>,
+    sampling_report: Option<Box<cadence::isolation::Report>>,
+    // Only sparse temporal overrides from the final repair pass are needed
+    // when an author subsequently locks the exact currently visible result.
+    sampling_phases: Option<std::sync::Arc<cadence::Frozen>>,
     placements: component::Placements,
     pub ride_plan: ride::Plan,
     finish_pass: Option<Box<stroke::FinishPass>>,
@@ -621,12 +627,18 @@ impl Emitter {
 
 impl Effect {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
-        let original = Self::evaluate(bytes, None)?;
+        Self::parse_document(bytes, false)
+    }
+    fn parse_document(bytes: &[u8], keep_phases: bool) -> Result<Self> {
+        let (original, flight) = Self::evaluate(bytes, None)?;
         let mut effect = if original.emitters.iter().any(|e| e.adaptive()) {
-            cadence::compile(bytes, original)?
+            cadence::compile(bytes, original, flight)?
         } else {
             original
         };
+        if !keep_phases {
+            effect.sampling_phases = None;
+        }
         // Lock after temporal, contact, focus and cadence decisions. Never
         // feed a locked change back to a motion or exposure optimizer.
         if effect.emitters.iter().any(|e| e.geometry.stroke.is_some()) {
@@ -635,9 +647,13 @@ impl Effect {
         }
         effect.prepare_light_stage()?;
         component::world_hits(&effect.placements, &mut effect.ride_plan);
+        effect.check_sampling()?;
         Ok(effect)
     }
-    fn evaluate(bytes: &[u8], plan: Option<&cadence::Plan>) -> Result<Self> {
+    fn evaluate(
+        bytes: &[u8],
+        plan: Option<&cadence::Plan>,
+    ) -> Result<(Self, component::Placements)> {
         let mut doc: Document =
             serde_json::from_slice(bytes).context("invalid or unsupported Schema 1 document")?;
         let mut placements = component::Placements::new();
@@ -655,7 +671,7 @@ impl Effect {
                             .or(b.ride.as_ref())
                             .or(b.clip.as_ref())
                             .and_then(|id| map.get(id))
-                            .copied();
+                            .cloned();
                     }
                 }
             }
@@ -925,6 +941,9 @@ impl Effect {
             total: loads.iter().sum(),
         };
         let mut effect = Self {
+            sampling: doc.sampling,
+            sampling_report: None,
+            sampling_phases: None,
             ride_plan: movement,
             placements,
             attachments: links,
@@ -963,8 +982,13 @@ impl Effect {
         effect.prepare_formations()?;
         effect.prepare_stays(&mut loads)?;
         effect.prepare_events(&mut loads)?;
+        let replay = effect.sampling_plan(plan)?;
+        let plan = replay.as_ref().or(plan);
         if let Some(plan) = plan {
             effect.install_cadence(plan, &mut loads);
+            if !plan.frozen.is_empty() {
+                effect.sampling_phases = Some(plan.frozen.clone());
+            }
         }
         if let Some(p) = doc.contacts {
             effect.prepare_contacts(p)?;
@@ -972,8 +996,9 @@ impl Effect {
         if doc.focus.is_some() || doc.vision.is_some() {
             effect.prepare_focus(doc.focus, doc.vision)?;
         }
+        let flight = cadence::rest_layout(&mut effect);
         effect.prepare_temporal(plan.map(|p| p.frozen.as_ref()))?;
-        Ok(effect)
+        Ok((effect, flight))
     }
     /// Maximum possible lifetime for a birth at each tick. Rendering can skip
     /// inactive ticks and expired batches before expanding any site coordinates.
@@ -1503,7 +1528,7 @@ impl Effect {
                 }
             }
         }
-        component::apply(&self.placements, &mut sites)?;
+        component::apply(&self.placements, tick, &mut sites)?;
         Ok(sites)
     }
 }

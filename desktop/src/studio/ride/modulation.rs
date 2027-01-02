@@ -493,13 +493,11 @@ fn reference(app: &Studio, b: &Binding, t: u32) -> (u32, [f64; 3]) {
             .and_then(|a| a.iter().find(|v| v["id"] == *id))
         {
             let s = &layer["schedule"];
-            return (
-                s["start_tick"]
-                    .as_u64()
-                    .or_else(|| s["at_tick"].as_u64())
-                    .unwrap_or(0) as u32,
-                plan.report_map(id).point([0.; 3]),
-            );
+            let start = s["start_tick"]
+                .as_u64()
+                .or_else(|| s["at_tick"].as_u64())
+                .unwrap_or(0) as u32;
+            return (start, plan.report_map_at(id, start).point([0.; 3]));
         }
     }
     let first = app.doc["rides"]

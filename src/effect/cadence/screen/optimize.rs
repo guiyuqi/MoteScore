@@ -465,6 +465,9 @@ pub(in crate::effect::cadence) fn refine(
     let mut remaining = 1_200_000usize;
     for (id, (layer, samples)) in report.layers.iter_mut().zip(analysis).enumerate() {
         let e = fx.emitters.iter().find(|e| e.id == layer.id).unwrap();
+        if fx.sample_locked(&e.id) {
+            continue;
+        }
         let timing = e.cadence.as_ref().unwrap();
         let Some(c) = timing.screen.as_deref() else {
             continue;
@@ -548,7 +551,15 @@ pub(in crate::effect::cadence) fn refine(
         tr.zones = segments::Zones::build(tr);
     }
 
-    let cap = cap.min(report.after.peak);
+    let cap = if fx
+        .sampling
+        .as_ref()
+        .is_some_and(|policy| policy.headroom(cap) > 0)
+    {
+        cap
+    } else {
+        cap.min(report.after.peak)
+    };
     // A stroke-specific cap explicitly reserves headroom. When inheriting
     // a shared scene budget keep the existing peak for neighbouring effects.
     let ceiling = if tracks.iter().all(|tr| tr.timing.alive_limit != 0) {
@@ -567,7 +578,7 @@ pub(in crate::effect::cadence) fn refine(
         let mut plan = bake(fx, &mut tracks, &swaps);
         plan.frozen = frozen.clone();
         warning = "补笔复算超出原预算或在场上限，保留原排程";
-        let Ok(trial) = Effect::evaluate(bytes, Some(&plan)) else {
+        let Ok(trial) = super::super::candidate_layout(bytes, &plan) else {
             break;
         };
         let Ok(cost) = Budget::measure(&trial) else {
@@ -722,7 +733,7 @@ pub(in crate::effect::cadence) fn refine(
             }
             let mut plan = bake(fx, &mut tracks, &swaps);
             plan.frozen = frozen.clone();
-            let Ok(trial) = Effect::evaluate(bytes, Some(&plan)) else {
+            let Ok(trial) = super::super::candidate_layout(bytes, &plan) else {
                 break;
             };
             let cost = Budget::measure(&trial)?;

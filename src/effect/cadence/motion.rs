@@ -179,6 +179,12 @@ pub(super) fn scan(
             .max(locked + bend)
             .max((c.contour * count as f64).ceil() as usize)
             .min(count);
+        if let Some(policy) = &fx.sampling {
+            // Protect the authored exposure, not an empty tick that might
+            // receive a supplementary birth. A partial admission stays partial.
+            let admitted = (r.frame.before as usize / copies).min(count);
+            r.floor = r.floor.max(policy.floor(admitted));
+        }
         r.order = points.into_iter().map(|p| p.3).collect();
         let speed = rank90(&mut speeds);
         let turn = rank90(&mut turns);

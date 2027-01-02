@@ -236,7 +236,11 @@ impl Studio {
         edited |= vector(ui, &mut c.anchor);
         if let Some(hit) = info.contact
             && ui.small_button("把当前交点设为原落点").clicked()
-            && let Some(anchor) = self.effect.ride_plan.report_map(&c.id).local(hit.position)
+            && let Some(anchor) = self
+                .effect
+                .ride_plan
+                .report_map_at(&c.id, hit.tick)
+                .local(hit.position)
         {
             c.anchor = anchor;
             edited = true;

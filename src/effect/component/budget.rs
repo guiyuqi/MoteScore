@@ -81,6 +81,7 @@ impl Cost {
 pub fn fit_stagger(d: &Value, id: &str, window: u32) -> Result<(Value, Option<Value>)> {
     ensure!((1..=32).contains(&window), "错峰窗口为 1–32 刻");
     let c = &definitions(d)?[index(d, id)?];
+    ensure!(c.sequence.is_none(), "请先固定联动起点，再试算错峰");
     let mut rows = c
         .instances
         .iter()
@@ -97,7 +98,7 @@ pub fn fit_stagger(d: &Value, id: &str, window: u32) -> Result<(Value, Option<Va
     );
     let before = Cost::of(&base)?;
     let events = signature(&base);
-    drop(base);
+    let protect = d.get("sampling").map(|_| base);
     let mut best = before;
     let mut winner = None;
     let mut trials = vec![];
@@ -126,6 +127,14 @@ pub fn fit_stagger(d: &Value, id: &str, window: u32) -> Result<(Value, Option<Va
             ensure!(signature(&effect) == events, "触点或分配变化");
             let cost = Cost::of(&effect)?;
             ensure!(cost.protects(before), "发射或寿命预算");
+            if let Some(reference) = &protect {
+                let visual = super::super::cadence::isolation::compare(reference, &effect, &[])?;
+                ensure!(
+                    visual.accepted,
+                    "局部轮廓保护 · {}",
+                    visual.blocked.join(" / ")
+                );
+            }
             Ok(cost)
         })();
         match trial {

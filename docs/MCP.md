@@ -1,6 +1,42 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.89.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.90.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.90 给整组图案编排航线
+
+对含有示例的工程，先读「归雁」第 60、118、135 和 224 刻。这里的 `id` 是作品，`flight` 和 `ensemble` 都指组件。前者让 MCP 输出每份的支点、正向轴、比例和最近接近时刻，后者返回可安装的 `group_asset`。前向向量含缩放，求单位方向时应先归一化。组件本地振翅时间仍在 `component_timeline` 里。
+
+```json
+{"name":"ride_read","arguments":{"id":"flock90","flight":"goose","ensemble":"goose","ticks":[60,118,135,224]}}
+```
+
+从「列阵」开始，把原航线换成雁阵、纵队、横队三帧，再给第三笔加高度修正。最后一条操作只修改该副本，省略 `copy` 才会操作全组。插入空间帧时，同刻已有的帧会被整帧替换。想保留其他字段，请先取回原帧。
+
+```json
+{"name":"ride_edit","arguments":{"id":"line90","flight":"motif","ticks":[3,105,225],"edits":[{"op":"component_motion","id":"motif","motion":{"curve":"smooth","keys":[{"tick":3,"form":"vee","spacing":2.2,"angle":104},{"tick":105,"offset":[1,0.4,0],"form":"column","spacing":2},{"tick":225,"form":"line","spacing":2.4}]}},{"op":"component_key","id":"motif","copy":"third","key":{"tick":3}},{"op":"component_key","id":"motif","copy":"third","key":{"tick":105,"offset":[0,0.7,0]}},{"op":"component_key","id":"motif","copy":"third","key":{"tick":225}}]}}
+```
+
+`review.flight.closest` 给出两个支点间的最近距离。计算检查相邻样本间的直线运动，`stride` 标出间隔。近于 0.25 格会标记 `overlap_risk`。羽翼宽度、视线遮挡和余辉要再看画面。单成员没有最近的一对，`closest` 为 `null`。用 `remove_component_key` 和 `tick` 删除单帧，`component_motion` 传 `motion:null` 清除该航线。
+
+要让「风过」第二笔靠近第一笔，并保留这一次算出的所有起点，可在同一提案中执行以下操作。
+
+```json
+{"name":"ride_edit","arguments":{"id":"gust90","ticks":[3,21,75],"edits":[{"op":"set_copy","id":"motif","copy":"second","values":{"offset":[1,0,0]}},{"op":"link_sequence","id":"motif","plan":null}]}}
+```
+
+再次传入 `{"kind":"wave","direction":[1,0,0],"step":18,"snap":3}` 作为 `plan` 可恢复联动。移植整组时，把 `group_asset` 作为 `install_component` 的 `asset` 提交，使用新组件 ID。移植航线时只传其 `ensemble.motion` 给目标的 `component_motion`。选择哪种方式可参考[群体空间动画](FLIGHT90.md)。每份提案的正式写入仍须预览、检查预算与版本，取得批准后再提交。源文件变更后应重新读取。
+
+## 0.89.1 保住已经完成的一笔
+
+从「蒲风 · 原作」锁定源株的茎，再让中、东两株错开起演。这样一次提交可以核对锁前和错峰后的发射签名。下列调用只生成候选。
+
+```json
+{"name":"ride_edit","arguments":{"id":"pf89_a","ticks":[9,18,72],"edits":[{"op":"sampling_budget","peak":45,"base":0,"reserve":0},{"op":"lock_samples","layers":["stem"]},{"op":"component_timing","id":"flower","copy":"mid","timing":{"start":9}},{"op":"component_timing","id":"flower","copy":"east","timing":{"start":18}}]}}
+```
+
+`ride_read` 里的 `sampling` 与 `ride_edit` 里的 `review.sampling` 都保留全程峰值、总数与各层签名。`tick_indices` 和 `ticks` 按请求顺序对应，最多 64 刻，默认第 0 刻。用 `unlock_samples` 指定同一组 `layers` 可解除锁定。检查通过仅表示预算和锁成立，采用候选前还需按[逐株复测方法](ISOLATION.md)检查两个环境。
+
+使用实拍记录时，给 `ride_read` 的 `phase_ledger` 传入已解析的 [0.89.1 台账](isolation-0891.json) 对象，选中 `pf89_a`、`pf89_b` 或 `pf89_c` 当时的原始修订。查看 `phase_review` 中的逐株汇总、机位和重点时刻，再用这些刻请求 `ride_preview`。已有同阶段记录仍可用 `mcfx-phase-v1` 读取。
 
 ## 0.89 给整组安排时间
 

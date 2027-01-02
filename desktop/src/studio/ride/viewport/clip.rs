@@ -8,7 +8,7 @@ use mcfx::effect::{
 };
 fn center(plan: &Plan, hit: &Instance, clip: &Clip, offset: Point) -> Point {
     let delta = plan
-        .report_map(&hit.event)
+        .report_map_at(&hit.event, hit.contact.tick)
         .vector(plus(clip.transform.offset, offset));
     plus(hit.contact.position, delta)
 }
@@ -134,7 +134,7 @@ pub(super) fn change(
             let local = app
                 .effect
                 .ride_plan
-                .report_map(&h.event)
+                .report_map_at(&h.event, h.contact.tick)
                 .local_vector(delta)?;
             tf.offset =
                 std::array::from_fn(|i| (local[i] - clip.transform.offset[i]).clamp(-16., 16.));

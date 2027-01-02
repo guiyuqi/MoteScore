@@ -490,7 +490,16 @@ impl Effect {
                 } else if !pen.temporal.stable_color && !painted && !pen.style.colors.is_empty() {
                     let mut dust = site.dust;
                     pen.paint(local, i, arc, &mut dust);
-                    Some(layer.emitter.finish.map_or(dust, |f| f.paint(dust)).color)
+                    dust = layer.emitter.finish.map_or(dust, |f| f.paint(dust));
+                    if let Some(m) = layer.emitter.modulation.get(t as usize) {
+                        dust = m.paint(dust);
+                    }
+                    if dust.kind.tint()
+                        && let Some(p) = self.placements.get(site.emitter)
+                    {
+                        dust.color = p.at(t).tint_color(dust.color);
+                    }
+                    Some(dust.color)
                 } else {
                     None
                 };

@@ -101,37 +101,49 @@ fn sphere_center(plan: &Plan, cue: &Response, t: u32) -> Point {
     cue.other
         .as_ref()
         .and_then(|id| plan.position(id, t))
-        .unwrap_or_else(|| plan.report_map(&cue.id).point(cue.center))
+        .unwrap_or_else(|| plan.report_map_at(&cue.id, t).point(cue.center))
 }
-// A component can yaw and scale uniformly. Its local vertical stays upright.
-fn display_level(plan: &Plan, cue: &Response) -> f64 {
-    plan.report_map(&cue.id).point([0., cue.level, 0.])[1]
+// Event surfaces use the component's current local basis, including bank.
+fn plane_anchor(plan: &Plan, cue: &Response, t: u32, world: Point) -> Point {
+    let basis = plan.report_map_at(&cue.id, t);
+    let mut local = basis.local(world).unwrap_or_default();
+    local[1] = cue.level;
+    basis.point(local)
 }
-fn display_radius(plan: &Plan, cue: &Response) -> f64 {
-    plan.report_map(&cue.id).vector([0., cue.radius, 0.])[1]
+fn display_scale(plan: &Plan, cue: &Response, t: u32) -> f64 {
+    plan.report_map_at(&cue.id, t)
+        .vector([0., 1., 0.])
+        .into_iter()
+        .map(|v| v * v)
+        .sum::<f64>()
+        .sqrt()
+}
+fn display_radius(plan: &Plan, cue: &Response, t: u32) -> f64 {
+    cue.radius * display_scale(plan, cue, t)
 }
 fn range_handles(plan: &Plan, cue: &Response, t: u32, camera: Camera, rect: Rect) -> Vec<Handle> {
     let mut grips = Vec::new();
     let mut add = |grip, at| grips.push(Handle { grip, at, tick: t });
     match cue.kind {
         Trigger::Touch | Trigger::Leave => {
-            let mut p = plan
+            let p = plan
                 .cues
                 .iter()
                 .find(|c| c.id == cue.id)
                 .and_then(|c| c.contact)
-                .map(|h| h.position)
+                .and_then(|h| plan.report_map_at(&cue.id, h.tick).local(h.position))
+                .map(|local| plan.report_map_at(&cue.id, t).point(local))
                 .or_else(|| plan.position(&cue.source, t))
                 .unwrap_or_default();
-            p[1] = display_level(plan, cue);
-            add(Grip::Level, p);
+            add(Grip::Level, plane_anchor(plan, cue, t, p));
         }
         Trigger::Enter | Trigger::Exit => {
             let c = sphere_center(plan, cue, t);
             if cue.other.is_none() {
                 add(Grip::Center, c);
             }
-            let reach = display_radius(plan, cue).max(26. / f64::from(screen(camera, rect, c).1));
+            let reach =
+                display_radius(plan, cue, t).max(26. / f64::from(screen(camera, rect, c).1));
             let right = camera
                 .plane(Vec2::new(1., 0.))
                 .map(|x| f64::from(x) * reach);
@@ -201,7 +213,10 @@ impl Subject {
                             .map_or([0.; 3], |e| e.transform.offset);
                         Handle {
                             grip: Grip::Instance(j),
-                            at: plus(i.contact.position, plan.report_map(&cue.id).vector(offset)),
+                            at: plus(
+                                i.contact.position,
+                                plan.report_map_at(&cue.id, i.contact.tick).vector(offset),
+                            ),
                             tick: i.contact.tick,
                         }
                     })
@@ -284,7 +299,7 @@ impl Drag {
             }
             Subject::Event(mut response) => {
                 let plan = &app.effect.ride_plan;
-                let map = plan.report_map(&response.id);
+                let map = plan.report_map_at(&response.id, h.tick);
                 match h.grip {
                     Grip::Clip(j)
                     | Grip::ClipScale(j)
@@ -306,8 +321,9 @@ impl Drag {
                     }
                     Grip::Level => {
                         let dy = -(d.y / self.camera.pitch.cos().abs().max(0.25));
-                        let y = align(display_level(plan, &response) + f64::from(dy));
-                        let level = map.local([0., y, 0.])?[1];
+                        let level = align(
+                            response.level + f64::from(dy) / display_scale(plan, &response, h.tick),
+                        );
                         if level == response.level || dy == 0. {
                             return None;
                         }
@@ -320,8 +336,10 @@ impl Drag {
                         response.center = map.local(world)?;
                     }
                     Grip::Radius => {
-                        let distance = align(display_radius(plan, &response) + f64::from(d.x));
-                        let radius = map.local_vector([0., distance, 0.])?[1].clamp(1e-5, 1e6);
+                        let distance =
+                            align(display_radius(plan, &response, h.tick) + f64::from(d.x));
+                        let radius =
+                            (distance / display_scale(plan, &response, h.tick)).clamp(1e-5, 1e6);
                         if radius == response.radius || d.x == 0. {
                             return None;
                         }
@@ -538,7 +556,14 @@ fn draw_range(
         let Some(h) = handles.first() else { return };
         let radius = (105. / f64::from(screen(camera, rect, h.at).1)).clamp(0.5, 48.);
         for s in [-1_f64, -0.5, 0., 0.5, 1.] {
-            let at = |x: f64, z: f64| project(plus(h.at, [x * radius, 0., z * radius]));
+            let at = |x: f64, z: f64| {
+                let r = radius / display_scale(plan, cue, h.tick);
+                project(plus(
+                    h.at,
+                    plan.report_map_at(&cue.id, h.tick)
+                        .vector([x * r, 0., z * r]),
+                ))
+            };
             let pen = (
                 1.,
                 wire.gamma_multiply(if s.abs() == 1. { 1. } else { 0.55 }),
@@ -551,12 +576,12 @@ fn draw_range(
         note(
             draw,
             p + Vec2::new(12., 15.),
-            &format!("水平面  Y {:.3}", display_level(plan, cue)),
+            &format!("局部平面  Y {:.3}", cue.level),
             color,
         );
     } else if matches!(cue.kind, Trigger::Enter | Trigger::Exit) {
         let c = sphere_center(plan, cue, app.tick);
-        let radius = display_radius(plan, cue);
+        let radius = display_radius(plan, cue, app.tick);
         for (i, j) in [(0, 1), (1, 2), (2, 0)] {
             let line = (0..=48)
                 .map(|k| {
@@ -725,14 +750,14 @@ impl Studio {
                         .collect::<Vec<_>>();
                     draw.add(egui::Shape::line(path, (1.25, BLUE)));
                     if matches!(cue.kind, Trigger::Touch | Trigger::Leave) {
-                        let mut base = h.at;
-                        base[1] = display_level(plan, cue);
+                        let base = plane_anchor(plan, cue, h.tick, h.at);
                         draw.line_segment([project(base), project(h.at)], (1., AMBER));
                         for axis in [0, 2] {
-                            let mut a = base;
-                            let mut b = base;
-                            a[axis] -= 0.4;
-                            b[axis] += 0.4;
+                            let mut along = [0.; 3];
+                            along[axis] = 0.4 / display_scale(plan, cue, h.tick);
+                            let delta = plan.report_map_at(&cue.id, h.tick).vector(along);
+                            let a = plus(base, delta);
+                            let b = plus(base, delta.map(|x| -x));
                             draw.line_segment([project(a), project(b)], (1., AMBER));
                         }
                     }
@@ -987,15 +1012,15 @@ mod tests {
             panic!()
         };
         near(sphere_center(plan, &response, 231), moved);
-        assert!((display_radius(plan, &response) - 1.02).abs() < 1e-6);
+        assert!((display_radius(plan, &response, 231) - 1.02).abs() < 1e-6);
         response.level = 2.72;
-        assert!((display_level(plan, &response) - 3.12).abs() < 1e-6);
+        assert!((plane_anchor(plan, &response, 231, [0.; 3])[1] - 3.12).abs() < 1e-6);
         let (at, _, edit) = drag(&app, Grip::Radius);
         let Edit::Link { response } = edit else {
             panic!()
         };
         let expected = 1.02 + f64::from(21. / screen(camera, rect, at).1);
-        assert!((display_radius(plan, &response) - expected).abs() < 1e-6);
+        assert!((display_radius(plan, &response, 231) - expected).abs() < 1e-6);
         let i = plan
             .instances
             .iter()

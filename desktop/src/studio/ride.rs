@@ -758,6 +758,9 @@ impl Studio {
 }
 
 impl Desk {
+    pub(super) fn dragging_component(&self) -> bool {
+        self.component.dragging()
+    }
     pub(super) fn sliding_clip(&self) -> bool {
         self.slide.is_some()
     }

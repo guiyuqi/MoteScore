@@ -11,8 +11,9 @@ mod asset;
 mod budget;
 pub use budget::fit_stagger;
 mod graph;
-pub use asset::{install, list, load, save, snapshot};
+pub use asset::{group_snapshot, install, list, load, save, snapshot};
 mod layout;
+pub mod motion;
 mod time;
 pub use graph::localize_edits;
 use graph::{Graph, TABLES};
@@ -35,6 +36,10 @@ fn yes() -> bool {
 #[serde(deny_unknown_fields)]
 pub struct Definition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<motion::Motion>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sequence: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timing: Option<Timing>,
     pub id: String,
     #[serde(default)]
@@ -51,6 +56,8 @@ pub struct Definition {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Instance {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub motion: Option<motion::Motion>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timing: Option<Timing>,
     pub id: String,
@@ -78,6 +85,7 @@ impl Default for Instance {
     fn default() -> Self {
         Self {
             timing: None,
+            motion: None,
             id: String::new(),
             offset: [0.; 3],
             yaw: 0.,
@@ -100,6 +108,7 @@ pub(super) struct Pose {
     pivot: Vec3,
     offset: Vec3,
     trig: [f64; 2],
+    axes: Option<[Vec3; 3]>,
     scale: f64,
     tint: Vec3,
 }
@@ -124,12 +133,13 @@ impl Pose {
             pivot,
             offset: i.offset,
             trig: [libm::cos(a), libm::sin(a)],
+            axes: None,
             scale: i.scale,
             tint: i.tint,
         })
     }
     pub(super) fn point(&self, v: Vec3) -> Vec3 {
-        if self.scale == 1. && self.trig == [1., 0.] {
+        if self.axes.is_none() && self.scale == 1. && self.trig == [1., 0.] {
             return std::array::from_fn(|k| v[k] + self.offset[k]);
         }
         let w = self.vector(std::array::from_fn(|k| v[k] - self.pivot[k]));
@@ -137,14 +147,20 @@ impl Pose {
     }
     pub(super) fn vector(&self, v: Vec3) -> Vec3 {
         let [x, y, z] = v.map(|d| d * self.scale);
+        if let Some(axes) = self.axes {
+            return super::LayerMap::basis(axes).vector([x, y, z]);
+        }
         let [c, s] = self.trig;
         [x * c + z * s, y, z * c - x * s]
+    }
+    pub(super) fn tint_color(self, rgb: Vec3) -> Vec3 {
+        std::array::from_fn(|k| (rgb[k] * self.tint[k]).clamp(0., 1.))
     }
     fn apply(self, s: &mut Site<'_>) -> Result<()> {
         s.position = self.point(s.position);
         ensure!(valid_vec(s.position), "组件变换后超出坐标边界");
         if s.dust.kind.tint() {
-            s.dust.color = std::array::from_fn(|k| (s.dust.color[k] * self.tint[k]).clamp(0., 1.));
+            s.dust.color = self.tint_color(s.dust.color);
         }
         Ok(())
     }
@@ -163,11 +179,24 @@ pub fn definitions(d: &Value) -> Result<Vec<Definition>> {
     let Some(v) = d.get("components") else {
         return Ok(Vec::new());
     };
-    let a: Vec<Definition> = serde_json::from_value(v.clone())?;
+    let mut a: Vec<Definition> = serde_json::from_value(v.clone())?;
     ensure!(a.len() <= 32, "最多 32 个组件");
+    for c in &mut a {
+        if let Some(plan) = c.sequence.take() {
+            ensure!(
+                plan["extend"] != true,
+                "联动起点不能自动延长作品，请先延长时间轴"
+            );
+            // Solve against authored offsets, never against yesterday's bake.
+            let mut tmp = json!({"timeline":{"duration_ticks":d["timeline"]["duration_ticks"]},"components":[c]});
+            sequence(&mut tmp, &c.id, &plan)?;
+            *c = serde_json::from_value(tmp["components"][0].take())?;
+            c.sequence = Some(plan);
+        }
+    }
     Ok(a)
 }
-pub(super) type Placements = BTreeMap<String, Pose>;
+pub(super) type Placements = BTreeMap<String, motion::Placement>;
 pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements, Clocks)> {
     let mut clocks = Clocks::new();
     let defs = definitions(&doc)?;
@@ -215,10 +244,20 @@ pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements, Clocks)> {
             Ok(())
         };
         clock(graph.ids(), c.timing)?;
+        let n = serde_json::from_value(original["timeline"]["duration_ticks"].clone())?;
+        let paths = motion::prepare(&c, n)?;
+        if c.motion.is_some() {
+            for key in graph.ids() {
+                ensure!(
+                    poses.insert(key.clone(), paths[0].clone()).is_none(),
+                    "组件运动引用冲突 {key}"
+                );
+            }
+        }
         let size = graph.size(&original)?;
         let knobs = knobs(&original, &graph)?;
         let mut ids = Set::new();
-        for inst in &c.instances {
+        for (slot, inst) in c.instances.iter().enumerate() {
             let pose = Pose::new(&c, inst)?;
             if !inst.enabled
                 && let Some(time) = inst.timing
@@ -256,7 +295,9 @@ pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements, Clocks)> {
                 clock(names.values().cloned().collect(), inst.timing)?;
                 for dest in names.values() {
                     ensure!(
-                        poses.insert(dest.clone(), pose).is_none(),
+                        poses
+                            .insert(dest.clone(), paths[slot + 1].clone())
+                            .is_none(),
                         "组件内部标识与其它副本冲突 {dest}"
                     );
                 }
@@ -291,10 +332,11 @@ pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements, Clocks)> {
     }
     Ok((doc, poses, clocks))
 }
-pub(super) fn apply(map: &Placements, sites: &mut [Site<'_>]) -> Result<()> {
+pub(super) fn apply(map: &Placements, tick: u32, sites: &mut [Site<'_>]) -> Result<()> {
     if !map.is_empty() {
         for group in sites.chunk_by_mut(|a, b| a.emitter == b.emitter) {
             if let Some(p) = map.get(group[0].emitter) {
+                let p = p.at(tick);
                 for s in group {
                     p.apply(s)?
                 }
@@ -340,24 +382,23 @@ pub fn associate(d: &mut Value, id: &str, source: &str, siblings: &[(&str, Vec3)
 }
 
 pub(super) fn world_hits(map: &Placements, plan: &mut super::ride::Plan) {
-    let project = |hit: &mut super::ride::Hit, pose: &Pose| {
-        hit.position = pose.point(hit.position);
-        let origin = Pose {
-            pivot: [0.; 3],
-            offset: [0.; 3],
-            ..*pose
-        };
-        hit.velocity = origin.point(hit.velocity);
+    let project = |hit: &mut super::ride::Hit, placement: &motion::Placement| {
+        let t = hit.tick;
+        let current = placement.at(t);
+        let old = placement.at(t.saturating_sub(1));
+        let local = hit.position;
+        hit.position = current.point(local);
+        hit.velocity = current.vector(hit.velocity);
+        if placement.dynamic() {
+            let last = old.point(local);
+            for (k, v) in hit.velocity.iter_mut().enumerate() {
+                *v += hit.position[k] - last[k];
+            }
+        }
     };
-    // Expose world-space paths and sockets to editors only after baking.
-    // The local samples used for swept contacts must never see the pose twice.
-    for (id, pose) in map {
-        let [co, si] = pose.trig;
-        let transform = super::LayerMap::basis([[co, 0., -si], [0., 1., 0.], [si, 0., co]])
-            .resized(pose.scale)
-            .shift(pose.point([0.; 3]));
-        plan.report_maps.insert(id.clone(), transform);
-    }
+    // Contacts stay local during simulation. The spatial edit is composed
+    // exactly once, when exposing each contact, socket or path to the editor.
+    plan.report_maps.clone_from(map);
     for h in &mut plan.instances {
         if let Some(p) = map.get(&h.target) {
             project(&mut h.contact, p)
@@ -372,6 +413,22 @@ pub(super) fn world_hits(map: &Placements, plan: &mut super::ride::Plan) {
 /// Sparse, atomic instance edits. A frozen variant must first be unlocked.
 pub fn edit(d: &mut Value, id: &str, copy: &str, values: Option<Value>) -> Result<()> {
     let i = index(d, id)?;
+    let linked = !d["components"][i]["sequence"].is_null();
+    ensure!(
+        !linked || values.as_ref().is_none_or(|v| v.get("timing").is_none()),
+        "请先固定联动起点，再手动改时间"
+    );
+    // A linked start only exists on the evaluated row. Pin that value
+    // before switching the member out of the sequence solver.
+    let pin = if linked && values.as_ref().is_some_and(|v| v["locked"] == true) {
+        definitions(d)?[i]
+            .instances
+            .iter()
+            .find(|m| m.id == copy && m.enabled && !m.locked)
+            .map(|m| m.timing.unwrap_or_default())
+    } else {
+        None
+    };
     let a = array(&mut d["components"][i], "instances")?;
     let at = a.iter().position(|s| s["id"] == copy);
     let mut v = at
@@ -389,6 +446,7 @@ pub fn edit(d: &mut Value, id: &str, copy: &str, values: Option<Value>) -> Resul
                 && changes.keys().all(|k| matches!(
                     k.as_str(),
                     "offset"
+                        | "motion"
                         | "yaw"
                         | "scale"
                         | "tint"
@@ -403,6 +461,13 @@ pub fn edit(d: &mut Value, id: &str, copy: &str, values: Option<Value>) -> Resul
             "未知或空的实例参数"
         );
         v.as_object_mut().unwrap().extend(changes.clone());
+        if let Some(time) = pin {
+            if time == Timing::default() {
+                v.as_object_mut().unwrap().remove("timing");
+            } else {
+                v["timing"] = json!(time);
+            }
+        }
         let _: Instance = serde_json::from_value(v.clone())?;
         if let Some(n) = at {
             a[n] = v
@@ -435,7 +500,7 @@ pub fn inventory(d: &Value) -> Result<Value> {
             variants.push(json!({"instance":i,"pivot":Pose::new(&c,i)?.point(i.pivot.unwrap_or(c.pivot)),
                 "layers":c.layers.iter().map(|id|&names[id]).collect::<Vec<_>>(),"references":names}));
         }
-        rows.push(json!({"id":c.id,"layers":c.layers,"pivot":c.pivot,"timing":c.timing,"parameters":knobs(d,&g)?,"instances":variants}));
+        rows.push(json!({"id":c.id,"motion":c.motion,"sequence":c.sequence,"layers":c.layers,"pivot":c.pivot,"timing":c.timing,"parameters":knobs(d,&g)?,"instances":variants}));
     }
     Ok(json!(rows))
 }

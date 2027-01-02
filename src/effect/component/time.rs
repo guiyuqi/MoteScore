@@ -196,6 +196,7 @@ pub fn set_timing(d: &mut Value, id: &str, copy: Option<&str>, timing: Timing) -
     let n = duration(d)?;
     timing.check(n)?;
     let row = &mut d["components"][i];
+    ensure!(row["sequence"].is_null(), "请先固定联动起点，再手动改时间");
     let dest = if let Some(who) = copy {
         let entry = array(row, "instances")?
             .iter_mut()
@@ -244,14 +245,15 @@ pub fn sequence(d: &mut Value, id: &str, plan: &Value) -> Result<()> {
         "齐收使用单刻精度，不能反向或吸附"
     );
     let c = &definitions(d)?[index(d, id)?];
-    let mut items = vec![(None, c.pivot, c.timing.unwrap_or_default())];
-    for inst in &c.instances {
+    let initial = motion::positions(c, n, &[0])?.remove(0);
+    let mut items = vec![(None, initial[0], c.timing.unwrap_or_default())];
+    for (idx, inst) in c.instances.iter().enumerate() {
         if !inst.enabled {
             continue;
         }
         items.push((
             Some(inst),
-            Pose::new(c, inst)?.point(inst.pivot.unwrap_or(c.pivot)),
+            initial[idx + 1],
             inst.timing.unwrap_or_default(),
         ));
     }

@@ -46,7 +46,7 @@ pub struct Binding {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<Vec3>,
     #[serde(skip)]
-    pub(in crate::effect) placement: Option<crate::effect::component::Pose>,
+    pub(in crate::effect) placement: Option<crate::effect::component::motion::Placement>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pivot: Option<Vec3>,
     #[serde(default)]
@@ -218,7 +218,7 @@ impl Modulator {
                 tick,
                 hit,
                 b.position
-                    .unwrap_or_else(|| b.placement.map_or(pos, |p| p.point(pos))),
+                    .unwrap_or_else(|| b.placement.as_ref().map_or(pos, |p| p.at(tick).point(pos))),
                 b.delay,
             ),
         )

@@ -178,7 +178,7 @@ pub struct Cue {
 #[derive(Default)]
 pub struct Plan {
     clocks: super::component::Clocks,
-    pub(super) report_maps: BTreeMap<String, LayerMap>,
+    pub(super) report_maps: super::component::Placements,
     pub modulators: Vec<modulation::Modulator>,
     paths: BTreeMap<String, Arc<[Pose]>>,
     bindings: BTreeMap<String, Binding>,
@@ -194,9 +194,12 @@ impl Plan {
     /// Authored coordinates to the displayed component. The map is attached
     /// only after simulation. Editor gestures must invert it on commit.
     pub fn report_map(&self, id: &str) -> LayerMap {
+        self.report_map_at(id, 0)
+    }
+    pub fn report_map_at(&self, id: &str, t: u32) -> LayerMap {
         self.report_maps
             .get(id)
-            .copied()
+            .map(|p| p.map(t))
             .unwrap_or_else(LayerMap::identity)
     }
     pub fn socket(&self, event: &str, t: u32) -> Option<LayerMap> {
@@ -204,12 +207,16 @@ impl Plan {
         Some(
             self.report_maps
                 .get(event)
-                .map_or(local, |m| m.compose(local)),
+                .map_or(local, |m| m.map(t).compose(local)),
         )
     }
     pub fn position(&self, id: &str, t: u32) -> Option<Vec3> {
         let local = self.paths.get(id)?.get(t as usize)?.position;
-        Some(self.report_maps.get(id).map_or(local, |m| m.point(local)))
+        Some(
+            self.report_maps
+                .get(id)
+                .map_or(local, |m| m.at(t).point(local)),
+        )
     }
     pub fn parent(&self, track: &Track, t: u32) -> LayerMap {
         let parent = track
@@ -221,7 +228,7 @@ impl Plan {
             .unwrap_or_else(LayerMap::identity);
         self.report_maps
             .get(&track.id)
-            .map_or(parent, |m| m.compose(parent))
+            .map_or(parent, |m| m.map(t).compose(parent))
     }
     pub(super) fn binding(&self, id: &str) -> Option<Binding> {
         self.bindings.get(id).cloned()

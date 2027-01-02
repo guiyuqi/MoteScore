@@ -1,0 +1,295 @@
+{
+  "components": [
+    {
+      "id": "part1",
+      "instances": [
+        {
+          "id": "part1_1",
+          "offset": [
+            1.6,
+            0.0,
+            0.0
+          ],
+          "tint": [
+            1.0,
+            0.48,
+            0.23
+          ]
+        },
+        {
+          "id": "part1_2",
+          "offset": [
+            3.2,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "label": "part1",
+      "layers": [
+        "ink_stroke_1"
+      ],
+      "motion": {
+        "curve": "smooth",
+        "keys": [
+          {
+            "angle": 60.0,
+            "form": "rest",
+            "offset": [
+              -2.0,
+              0.0,
+              0.0
+            ],
+            "points": [],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": 1.0,
+            "spacing": 2.0,
+            "tick": 0
+          },
+          {
+            "angle": 60.0,
+            "form": "rest",
+            "offset": [
+              0.5368269085884094,
+              0.75,
+              -0.18520236015319824
+            ],
+            "points": [],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": 1.0,
+            "spacing": 2.0,
+            "tick": 91
+          },
+          {
+            "angle": 60.0,
+            "form": "rest",
+            "offset": [
+              2.0,
+              0.0,
+              0.0
+            ],
+            "points": [],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": 1.0,
+            "spacing": 2.0,
+            "tick": 183
+          }
+        ],
+        "nearest": false,
+        "orient": "path",
+        "seed": 7,
+        "size_variation": 0.0,
+        "target": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "turn_variation": 0.0
+      },
+      "pivot": [
+        -1.370510060854632,
+        3.2257498910552274,
+        0.0
+      ]
+    }
+  ],
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "ink_stroke_1",
+      "label": "笔触 1",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.8,
+              0.98,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.72
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "closed": false,
+          "count": 32,
+          "fill": false,
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "points": [
+            [
+              -2.220802068710327,
+              2.706782341003418,
+              0.0
+            ],
+            [
+              -1.853331208229065,
+              3.3458619117736816,
+              0.0
+            ],
+            [
+              -1.2621824741363525,
+              3.6014938354492188,
+              0.0
+            ],
+            [
+              -0.4952867925167084,
+              3.7133328914642334,
+              0.0
+            ],
+            [
+              -0.9426425695419312,
+              3.1860921382904053,
+              0.0
+            ],
+            [
+              -1.4698833227157593,
+              2.8665521144866943,
+              0.0
+            ],
+            [
+              -2.220802068710327,
+              2.706782341003418,
+              0.0
+            ]
+          ],
+          "protect": [],
+          "smooth": 0.72,
+          "style": {
+            "colors": [
+              [
+                0.0,
+                [
+                  0.94,
+                  0.96,
+                  1.0
+                ]
+              ],
+              [
+                1.0,
+                [
+                  0.68,
+                  0.85,
+                  1.0
+                ]
+              ]
+            ],
+            "density": [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.22,
+                1.0
+              ],
+              [
+                0.72,
+                1.0
+              ],
+              [
+                1.0,
+                1.0
+              ]
+            ],
+            "feather": 0.0,
+            "grain": [
+              [
+                0.0,
+                0.507
+              ],
+              [
+                0.35,
+                0.78
+              ],
+              [
+                0.82,
+                0.6474
+              ],
+              [
+                1.0,
+                0.2964
+              ]
+            ],
+            "name": "白描",
+            "scatter": 0.0,
+            "twist": 0.0,
+            "width": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.3,
+                0.0
+              ],
+              [
+                0.72,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ]
+            ]
+          },
+          "wind": {
+            "period": 80,
+            "phase": 0.0,
+            "vector": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "write": {
+            "direction": "forward",
+            "duration": 32,
+            "ease": 0.8,
+            "fade": 0,
+            "glow": 0.0,
+            "hold": 0,
+            "start": 0,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "free90",
+  "label": "流叶",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

@@ -29,13 +29,16 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
         "description":"Pair the reference contact tick with this event, combining same-clock and relative samples. Plans only.",
         "properties":{"reference":{"type":"integer","minimum":2},"event":{"type":"string"},"occurrence":{"type":"integer","minimum":1},
             "offsets":{"type":"array","items":{"type":"integer"},"minItems":1,"maxItems":12}}});
-    read["phase_ledger"] = json!({"type":"object","description":"Review a supplied mcfx-phase-v1 ledger against this exact source revision."});
+    read["phase_ledger"] = json!({"type":"object","description":"Review a supplied mcfx-phase-v1 or mcfx-isolation-review-v1 ledger against this exact source revision."});
+    read["ensemble"] = json!({"type":"string","description":"Portable group asset of this component ID including instances, sequence and route."});
+    read["flight"] = json!({"type":"string","description":"Sample a group ID at ticks and measure swept pivot separation and speed."});
     read["component"] = json!({"type":"string","description":"Export a portable source snapshot of this linked component."});
     read["library"] =
         json!({"type":"string","description":"Read a named project component asset (id only)."});
     read["clip"] = json!({"type":"string","description":"Return a portable snapshot for this clip ID, omitting occurrence overrides."});
     let mut edit = input.clone();
-    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime","clip","clip_instance","reset_clip_instance","unclip","detach_clip","clip_socket","install_clip","parameter","set_parameter","remove_parameter","time_map","modulator","remove_modulator","capture_component","set_copy","remove_copy","arrange_component","component_timing","sequence_component","install_component","unlink_component"]}}}});
+    edit["flight"] = read["flight"].clone();
+    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime","clip","clip_instance","reset_clip_instance","unclip","detach_clip","clip_socket","install_clip","parameter","set_parameter","remove_parameter","time_map","modulator","remove_modulator","sampling_budget","lock_samples","unlock_samples","link_sequence","component_motion","component_key","remove_component_key","capture_component","set_copy","remove_copy","arrange_component","component_timing","sequence_component","install_component","unlink_component"]}}}});
     edit["component_budget"] = json!({"type":"object","required":["peak","total"],"additionalProperties":false,
     "description":"Explicit particle AND command allocation for a new component array. For fresh component-only edits. Omitting keeps the original caps.",
     "properties":{"peak":{"type":"integer","minimum":1,"maximum":16384},"total":{"type":"integer","minimum":1,"maximum":1000000}}});
@@ -51,7 +54,7 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
         ),
         definition(
             "ride_edit",
-            "Stage a batch without writes. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. clip {clip:{id,events,transform,edits}} groups repeated response IDs with the same contact. clip_instance {id,edit} changes a keyed occurrence across all members. reset_clip_instance {id,key}, detach_clip {id,key}, unclip {id} and clip_socket {id,socket} edit the shared clip. install_clip {id,event,asset} uses clip_asset from ride_read under a new ID on an existing trigger. parameter {id,parameter:{id,source,min,max,value,bindings:[{event,channel,curve}]}} replaces a full clip parameter. Retain existing overrides. set_parameter {id,param,value,key?} targets a manual default or a single contact. Use null with key to reset it. remove_parameter {id,param}. time_map {id,duration,warp} uses a 0.25..4 duration multiplier and a monotone [0,0] to [1,1] progress mapping. modulator {modulator:{id,clock:global|local|trigger,shape:curve|envelope|sine|triangle|pulse|saw|noise,curve:[[tick,value],...],bindings:[{layer|clip|ride,channel,curve:[[input,output],...]}]}} upserts a full shared track. Ride bindings require global and x, y or z. remove_modulator {id}. capture_component {id,layers,pivot}, set_copy {id,copy,values:{offset,scale,yaw,delay,tint,strength,parameters:{clip_id.param_id:value},pins:{source_stroke_id:[sorted normalized arc positions added on this copy only]},enabled,locked}}, remove_copy {id,copy}, arrange_component {id,layout:{kind:line|ring|path|scatter,count,step|radius|points|extent+seed}}, component_timing {id,copy?,timing:{start,from,to,speed,phase,repeat,hold_in,hold_out}} replaces the local clock of the source or copy. sequence_component {id,plan:{kind:sync|order|wave|radial|path|scatter|converge,step,start?,direction?,origin?,reverse?,snap?,seed?,extend?}} writes unlocked starts. install_component {id,asset}, unlink_component {id}. Inspect and approve separately.",
+            "Stage a batch without writes. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. clip {clip:{id,events,transform,edits}} groups repeated response IDs with the same contact. clip_instance {id,edit} changes a keyed occurrence across all members. reset_clip_instance {id,key}, detach_clip {id,key}, unclip {id} and clip_socket {id,socket} edit the shared clip. install_clip {id,event,asset} uses clip_asset from ride_read under a new ID on an existing trigger. parameter {id,parameter:{id,source,min,max,value,bindings:[{event,channel,curve}]}} replaces a full clip parameter. Retain existing overrides. set_parameter {id,param,value,key?} targets a manual default or a single contact. Use null with key to reset it. remove_parameter {id,param}. time_map {id,duration,warp} uses a 0.25..4 duration multiplier and a monotone [0,0] to [1,1] progress mapping. modulator {modulator:{id,clock:global|local|trigger,shape:curve|envelope|sine|triangle|pulse|saw|noise,curve:[[tick,value],...],bindings:[{layer|clip|ride,channel,curve:[[input,output],...]}]}} upserts a full shared track. Ride bindings require global and x, y or z. remove_modulator {id}. component_motion {id,copy?,motion:{curve:smooth|linear,orient:fixed|path|target,target?,seed?,nearest?,size_variation?,turn_variation?,keys:[{tick,offset:[x,y,z],rotation:[pitch,yaw,roll],scale,form:rest|line|column|vee|fan|ring|spiral|scatter|path|custom,angle,spacing,points?}]}} in project ticks. null clears motion. component_key {id,copy?,key}, remove_component_key {id,copy?,tick}. link_sequence {id,plan}, null freezes starts. sampling_budget {peak,base,reserve}, lock_samples {layers:[expanded_layer_id]}, unlock_samples {layers:[expanded_layer_id]}. capture_component {id,layers,pivot}, set_copy {id,copy,values:{offset,scale,yaw,delay,tint,strength,parameters:{clip_id.param_id:value},pins:{source_stroke_id:[sorted normalized arc positions added on this copy only]},enabled,locked}}, remove_copy {id,copy}, arrange_component {id,layout:{kind:line|ring|path|scatter,count,step|radius|points|extent+seed}}, component_timing {id,copy?,timing:{start,from,to,speed,phase,repeat,hold_in,hold_out}} replaces the local clock of the source or copy. sequence_component {id,plan:{kind:sync|order|wave|radial|path|scatter|converge,step,start?,direction?,origin?,reverse?,snap?,seed?,extend?}} writes unlocked starts. install_component {id,asset}, unlink_component {id}. Inspect and approve separately.",
             edit,
             &["edits"],
             false,
@@ -98,7 +101,8 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     defs
 }
 
-fn report(d: &V, source: &Source, args: &V, plan: &ride::Plan) -> Result<V> {
+fn report(d: &V, source: &Source, args: &V, fx: &Effect) -> Result<V> {
+    let plan = &fx.ride_plan;
     let n = d["timeline"]["duration_ticks"]
         .as_u64()
         .context("duration")?;
@@ -112,6 +116,15 @@ fn report(d: &V, source: &Source, args: &V, plan: &ride::Plan) -> Result<V> {
         !ticks.is_empty() && ticks.len() <= 64 && ticks.iter().all(|v| (*v as u64) < n),
         "expected up to 64 ticks inside the timeline"
     );
+    // Return exact totals and only the queried rows. An unrestricted dump
+    // of 72,000 rows overwhelms the MCP transport even for a tiny edit.
+    let sampling = fx.sampling_report().map(|r| {
+        json!({
+            "peak":r.peak,"used":r.used,"total":r.total,"base":r.base,"reserve":r.reserve,
+            "reserved":r.reserved,"layers":r.layers,"warning":r.warning,"tick_indices":ticks,
+            "ticks": ticks.iter().map(|&t|r.ticks.get(t as usize)).collect::<Vec<_>>()
+        })
+    });
     let mut clocks = vec![];
     for c in mcfx::effect::component::definitions(d)? {
         let mut row = |copy: Option<&str>,
@@ -130,6 +143,15 @@ fn report(d: &V, source: &Source, args: &V, plan: &ride::Plan) -> Result<V> {
             row(Some(&q.id), q.timing, q.locked, q.enabled)?;
         }
     }
+    let flight = if let Some(name) = args.get("flight") {
+        let c = mcfx::effect::component::definitions(d)?
+            .into_iter()
+            .find(|q| name == &q.id)
+            .context("未知飞行组件")?;
+        mcfx::effect::component::motion::report(&c, n as u32, &ticks)?
+    } else {
+        V::Null
+    };
     let (tracks, events) = mcfx::effect::component::controls(d)?;
     let mut paths = vec![];
     for r in &tracks {
@@ -157,7 +179,7 @@ fn report(d: &V, source: &Source, args: &V, plan: &ride::Plan) -> Result<V> {
         .collect::<Vec<_>>();
     Ok(json!({
         "id":source.id,"revision":source.stamp.resolved,"duration_ticks":n,
-        "components":mcfx::effect::component::inventory(d)?,"component_timeline":{"ticks":ticks,"rows":clocks},
+        "sampling":sampling,"flight":flight,"components":mcfx::effect::component::inventory(d)?,"component_timeline":{"ticks":ticks,"rows":clocks},
         "modulators":d.get("modulators").cloned().unwrap_or(json!([])),
         "resolved_modulators":plan.modulators,
         "signals":plan.modulators.iter().map(|m|json!({"id":m.id,"reference":"hit=0, position=origin","enabled":m.enabled,
@@ -189,10 +211,11 @@ impl Trials {
             ..
         } = self.input(p, args)?;
         if name == "ride_read" {
-            let doc: V = serde_json::from_slice(&base.resolve(p)?)?;
-            let mut out = report(&doc, &base, args, &ride::inspect(&doc)?)?;
+            let bytes = base.resolve(p)?;
+            let doc: V = serde_json::from_slice(&bytes)?;
+            let fx = Effect::parse(&bytes)?;
+            let mut out = report(&doc, &base, args, &fx)?;
             if args.get("phase").is_some() || args.get("phase_ledger").is_some() {
-                let fx = Effect::parse(&serde_json::to_vec(&doc)?)?;
                 if let Some(options) = args.get("phase") {
                     out["phase"] = visibility::phase::plan(&fx, options)?;
                 }
@@ -202,19 +225,23 @@ impl Trials {
                 }
             }
             if let Some(opts) = args.get("risk") {
-                let fx = Effect::parse(&serde_json::to_vec(&doc)?)?;
                 out["risk"] = serde_json::to_value(visibility::risk::forecast(
                     &fx,
                     &serde_json::from_value(opts.clone())?,
                 )?)?;
             }
             if let Some(opts) = args.get("fidelity") {
-                let fx = Effect::parse(&serde_json::to_vec(&doc)?)?;
                 out["fidelity"] = visibility::fidelity::review(&fx, &base.stamp.resolved, opts)?;
             }
             if let Some(lib) = args.get("library") {
                 out["library_asset"] =
                     mcfx::effect::component::load(&p.root, lib.as_str().context("asset id")?)?;
+            }
+            if let Some(id) = args.get("ensemble") {
+                out["group_asset"] = mcfx::effect::component::group_snapshot(
+                    &doc,
+                    id.as_str().context("需要组件标识")?,
+                )?;
             }
             if let Some(id) = args.get("component") {
                 out["component_asset"] = mcfx::effect::component::snapshot(
@@ -365,6 +392,13 @@ impl Trials {
                             Some(
                                 "capture_component"
                                     | "arrange_component"
+                                    | "component_motion"
+                                    | "component_key"
+                                    | "remove_component_key"
+                                    | "link_sequence"
+                                    | "sampling_budget"
+                                    | "lock_samples"
+                                    | "unlock_samples"
                                     | "component_timing"
                                     | "sequence_component"
                                     | "install_component"
@@ -380,12 +414,7 @@ impl Trials {
         let (measured, review) = {
             let bytes = source.resolve(p)?;
             let mut effect = Effect::parse(&bytes)?;
-            let review = report(
-                &serde_json::from_slice(&bytes)?,
-                &source,
-                args,
-                &effect.ride_plan,
-            )?;
+            let review = report(&serde_json::from_slice(&bytes)?, &source, args, &effect)?;
             (
                 metrics::report(&mut effect, &source, &emitters, None, None)?.0,
                 review,

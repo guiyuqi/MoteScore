@@ -1,0 +1,1419 @@
+{
+  "components": [
+    {
+      "id": "lotus",
+      "instances": [
+        {
+          "id": "mid",
+          "offset": [
+            2.5,
+            -0.22,
+            2.43
+          ],
+          "scale": 1.11,
+          "timing": {
+            "from": 0,
+            "hold_in": 0,
+            "hold_out": 0,
+            "phase": 0,
+            "repeat": 1,
+            "speed": 1.0,
+            "start": 21,
+            "to": null
+          },
+          "tint": [
+            1.0,
+            0.85,
+            0.76
+          ],
+          "yaw": 90.0
+        },
+        {
+          "id": "east",
+          "offset": [
+            5.0,
+            0.21,
+            -0.15
+          ],
+          "scale": 0.9,
+          "timing": {
+            "from": 0,
+            "hold_in": 0,
+            "hold_out": 0,
+            "phase": 0,
+            "repeat": 1,
+            "speed": 1.0,
+            "start": 42,
+            "to": null
+          },
+          "tint": [
+            0.86,
+            0.88,
+            1.0
+          ],
+          "yaw": 175.0
+        }
+      ],
+      "label": "五瓣小莲",
+      "layers": [
+        "tide_stem",
+        "sail",
+        "peach",
+        "jade",
+        "cloud",
+        "dawn",
+        "heart"
+      ],
+      "pivot": [
+        -2.5,
+        2.79,
+        -0.5
+      ],
+      "sequence": {
+        "direction": [
+          1,
+          0,
+          0
+        ],
+        "kind": "wave",
+        "snap": 3,
+        "step": 8.4
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 488,
+        "minimum": 2,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "tide_stem",
+      "label": "双叶 · 托花",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 4,
+                "value": 0.17
+              },
+              {
+                "easing": "smooth",
+                "tick": 27,
+                "value": 0.56
+              },
+              {
+                "easing": "smooth",
+                "tick": 188,
+                "value": 0.5152000000000001
+              },
+              {
+                "easing": "smooth",
+                "tick": 225,
+                "value": 0.13
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 226,
+        "interval_ticks": 3,
+        "start_tick": 4,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 14,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.8600000000000003,
+              0.7500000000000002,
+              -0.010000000000000009
+            ],
+            [
+              -0.3700000000000001,
+              0.6000000000000001,
+              0.04999999999999993
+            ],
+            [
+              -0.0900000000000003,
+              0.2200000000000002,
+              0.019999999999999962
+            ],
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.27,
+              0.6200000000000001,
+              0.07999999999999996
+            ],
+            [
+              0.9099999999999997,
+              0.9200000000000002,
+              0.019999999999999962
+            ],
+            [
+              0.48,
+              0.5200000000000002,
+              -0.020000000000000018
+            ],
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.1900000000000004,
+              0.9600000000000002,
+              -0.20000000000000007
+            ],
+            [
+              -0.13000000000000034,
+              1.5900000000000003,
+              -0.25
+            ],
+            [
+              0.04999999999999982,
+              2.2,
+              -0.16000000000000003
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.34,
+                  0.96,
+                  0.61
+                ]
+              ],
+              [
+                0.53,
+                [
+                  0.15,
+                  0.56,
+                  0.43
+                ]
+              ],
+              [
+                1,
+                [
+                  1.0,
+                  0.72,
+                  0.15
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.82
+              ],
+              [
+                0.37,
+                1.06
+              ],
+              [
+                0.85,
+                0.97
+              ],
+              [
+                1,
+                0.7
+              ]
+            ],
+            "name": "双叶 · 托花",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.4,
+                0.077
+              ],
+              [
+                0.94,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 182,
+            "start": 4,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 4,
+              "value": [
+                0.54,
+                0.13,
+                0.54
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 15,
+              "value": [
+                0.93,
+                0.27,
+                0.93
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 30,
+              "value": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            -2.55,
+            0.5899999999999999,
+            -0.33999999999999997
+          ]
+        }
+      }
+    },
+    {
+      "id": "sail",
+      "label": "离瓣",
+      "output": {
+        "config": {
+          "color": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 30,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 55,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 109,
+                "value": [
+                  1.0,
+                  0.9,
+                  0.72
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 269,
+                "value": [
+                  1.0,
+                  0.9,
+                  0.72
+                ]
+              }
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 30,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 55,
+                "value": 0.37
+              },
+              {
+                "easing": "smooth",
+                "tick": 109,
+                "value": 0.55
+              },
+              {
+                "easing": "smooth",
+                "tick": 236,
+                "value": 0.46
+              },
+              {
+                "easing": "smooth",
+                "tick": 269,
+                "value": 0.11
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 270,
+        "interval_ticks": 3,
+        "start_tick": 30,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.3221381157851253,
+              0.2679092957254122,
+              -0.3477744015283603
+            ]
+          },
+          {
+            "position": [
+              0.6841809288717337,
+              0.6934231266645539,
+              -0.5293524880155109
+            ]
+          },
+          {
+            "position": [
+              0.992050633098611,
+              0.9797732393135306,
+              -0.3734106872715954
+            ]
+          },
+          {
+            "position": [
+              0.8435770461001273,
+              0.7110276618782833,
+              -0.04569997038274589
+            ]
+          },
+          {
+            "position": [
+              0.414431645293401,
+              0.27192063375973574,
+              0.047875373412691595
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "rotation_deg": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 151,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 184,
+              "value": [
+                -36.0,
+                42.0,
+                14.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 211,
+              "value": [
+                61.0,
+                122.0,
+                23.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 267,
+              "value": [
+                72.0,
+                251.0,
+                -38.0
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 30,
+              "value": [
+                0.12,
+                0.25,
+                0.12
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 55,
+              "value": [
+                0.25,
+                0.94,
+                0.25
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 109,
+              "value": [
+                1.0,
+                0.82,
+                1.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 151,
+              "value": [
+                1.02,
+                0.75,
+                1.02
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 185,
+              "value": [
+                0.76,
+                0.76,
+                0.76
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 204,
+              "value": [
+                0.46,
+                0.46,
+                0.46
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 252,
+              "value": [
+                0.38,
+                0.38,
+                0.38
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 267,
+              "value": [
+                0.25,
+                0.25,
+                0.25
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 151,
+              "value": [
+                -2.5,
+                2.79,
+                -0.5
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 178,
+              "value": [
+                -1.52,
+                4.26,
+                0.27
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 205,
+              "value": [
+                -0.10999999999999988,
+                4.66,
+                -0.48
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 228,
+              "value": [
+                0.08000000000000007,
+                4.71,
+                -0.73
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 251,
+              "value": [
+                0.0,
+                4.68,
+                -0.5
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 267,
+              "value": [
+                0.33000000000000007,
+                5.43,
+                -0.75
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "peach",
+      "label": "桃色",
+      "output": {
+        "config": {
+          "color": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 38,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 59,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 113,
+                "value": [
+                  1.0,
+                  0.32,
+                  0.4
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 247,
+                "value": [
+                  1.0,
+                  0.9,
+                  0.72
+                ]
+              }
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 38,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 59,
+                "value": 0.37
+              },
+              {
+                "easing": "smooth",
+                "tick": 113,
+                "value": 0.55
+              },
+              {
+                "easing": "smooth",
+                "tick": 214,
+                "value": 0.46
+              },
+              {
+                "easing": "smooth",
+                "tick": 247,
+                "value": 0.11
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 248,
+        "interval_ticks": 3,
+        "start_tick": 38,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.4302992630877226,
+              0.11375244147520566,
+              0.19890335388364608
+            ]
+          },
+          {
+            "position": [
+              0.7148676673928068,
+              0.39281726087665103,
+              0.48711581591687964
+            ]
+          },
+          {
+            "position": [
+              0.6616951722917991,
+              0.5943811036880142,
+              0.8281059708550147
+            ]
+          },
+          {
+            "position": [
+              0.3041428979365638,
+              0.4181296388028908,
+              0.788167379199843
+            ]
+          },
+          {
+            "position": [
+              0.08253423554822707,
+              0.13703338629080497,
+              0.40894222081177894
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 38,
+              "value": [
+                0.12,
+                0.25,
+                0.12
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 59,
+              "value": [
+                0.25,
+                0.94,
+                0.25
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 113,
+              "value": [
+                1.0,
+                0.82,
+                1.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 151,
+              "value": [
+                1.02,
+                0.75,
+                1.02
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            -2.5,
+            2.79,
+            -0.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "jade",
+      "label": "玉露",
+      "output": {
+        "config": {
+          "color": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 30,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 63,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 117,
+                "value": [
+                  1.0,
+                  0.78,
+                  0.66
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 269,
+                "value": [
+                  1.0,
+                  0.9,
+                  0.72
+                ]
+              }
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 30,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 63,
+                "value": 0.37
+              },
+              {
+                "easing": "smooth",
+                "tick": 117,
+                "value": 0.55
+              },
+              {
+                "easing": "smooth",
+                "tick": 236,
+                "value": 0.46
+              },
+              {
+                "easing": "smooth",
+                "tick": 269,
+                "value": 0.11
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 270,
+        "interval_ticks": 3,
+        "start_tick": 30,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.05619854586287974,
+              0.10642610188457122,
+              0.470703434704802
+            ]
+          },
+          {
+            "position": [
+              -0.2423684129646242,
+              0.37853089867491385,
+              0.8304066187097796
+            ]
+          },
+          {
+            "position": [
+              -0.5831005264305615,
+              0.576065254711428,
+              0.8852083235467243
+            ]
+          },
+          {
+            "position": [
+              -0.6556063977384406,
+              0.4042095935806853,
+              0.5328141995521757
+            ]
+          },
+          {
+            "position": [
+              -0.3634226824891069,
+              0.13062283914899986,
+              0.20486481848385238
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 30,
+              "value": [
+                0.12,
+                0.25,
+                0.12
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 63,
+              "value": [
+                0.25,
+                0.94,
+                0.25
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 117,
+              "value": [
+                1.0,
+                0.82,
+                1.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 151,
+              "value": [
+                1.02,
+                0.75,
+                1.02
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            -2.5,
+            2.79,
+            -0.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "cloud",
+      "label": "云白",
+      "output": {
+        "config": {
+          "color": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 38,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 67,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 121,
+                "value": [
+                  1.0,
+                  0.72,
+                  0.85
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 247,
+                "value": [
+                  1.0,
+                  0.9,
+                  0.72
+                ]
+              }
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 38,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 67,
+                "value": 0.37
+              },
+              {
+                "easing": "smooth",
+                "tick": 121,
+                "value": 0.55
+              },
+              {
+                "easing": "smooth",
+                "tick": 214,
+                "value": 0.46
+              },
+              {
+                "easing": "smooth",
+                "tick": 247,
+                "value": 0.11
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 248,
+        "interval_ticks": 3,
+        "start_tick": 38,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.46503187454930206,
+              0.25605502925464174,
+              0.09200736738523844
+            ]
+          },
+          {
+            "position": [
+              -0.8646595844043152,
+              0.6703073070465513,
+              0.02610369892863854
+            ]
+          },
+          {
+            "position": [
+              -1.0220711164838425,
+              0.9501375731366043,
+              -0.2810171397788252
+            ]
+          },
+          {
+            "position": [
+              -0.7093299349808023,
+              0.6885045555838193,
+              -0.4588700941880294
+            ]
+          },
+          {
+            "position": [
+              -0.3071418056091563,
+              0.2615481505978115,
+              -0.28232879988968046
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 38,
+              "value": [
+                0.12,
+                0.25,
+                0.12
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 67,
+              "value": [
+                0.25,
+                0.94,
+                0.25
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 121,
+              "value": [
+                1.0,
+                0.82,
+                1.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 151,
+              "value": [
+                1.02,
+                0.75,
+                1.02
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            -2.5,
+            2.79,
+            -0.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "dawn",
+      "label": "朝霞",
+      "output": {
+        "config": {
+          "color": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 38,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 71,
+                "value": [
+                  1.0,
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 125,
+                "value": [
+                  1.0,
+                  0.45,
+                  0.34
+                ]
+              },
+              {
+                "easing": "smooth",
+                "tick": 247,
+                "value": [
+                  1.0,
+                  0.9,
+                  0.72
+                ]
+              }
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 38,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 71,
+                "value": 0.37
+              },
+              {
+                "easing": "smooth",
+                "tick": 125,
+                "value": 0.55
+              },
+              {
+                "easing": "smooth",
+                "tick": 214,
+                "value": 0.46
+              },
+              {
+                "easing": "smooth",
+                "tick": 247,
+                "value": 0.11
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 248,
+        "interval_ticks": 3,
+        "start_tick": 38,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              -0.2312069584606663,
+              0.3558571316601692,
+              -0.41383975444532606
+            ]
+          },
+          {
+            "position": [
+              -0.29202059889560156,
+              0.8649214067373299,
+              -0.8142736455397868
+            ]
+          },
+          {
+            "position": [
+              -0.0485741624760066,
+              1.1996428291504229,
+              -1.0588864673513183
+            ]
+          },
+          {
+            "position": [
+              0.21721638868255141,
+              0.8781285501543215,
+              -0.8164115141812435
+            ]
+          },
+          {
+            "position": [
+              0.17359860725663498,
+              0.348874990202648,
+              -0.3793536128186426
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "scale": {
+          "keyframes": [
+            {
+              "easing": "smooth",
+              "tick": 38,
+              "value": [
+                0.12,
+                0.25,
+                0.12
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 71,
+              "value": [
+                0.25,
+                0.94,
+                0.25
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 125,
+              "value": [
+                1.0,
+                0.82,
+                1.0
+              ]
+            },
+            {
+              "easing": "smooth",
+              "tick": 151,
+              "value": [
+                1.02,
+                0.75,
+                1.02
+              ]
+            }
+          ]
+        },
+        "translation": {
+          "const": [
+            -2.5,
+            2.79,
+            -0.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "heart",
+      "label": "蕊心",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1.0,
+              0.72,
+              0.15
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 30,
+                "value": 0.12
+              },
+              {
+                "easing": "smooth",
+                "tick": 65,
+                "value": 0.52
+              },
+              {
+                "easing": "smooth",
+                "tick": 144,
+                "value": 0.65
+              },
+              {
+                "easing": "smooth",
+                "tick": 225,
+                "value": 0.38
+              },
+              {
+                "easing": "smooth",
+                "tick": 269,
+                "value": 0.09
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 270,
+        "interval_ticks": 3,
+        "start_tick": 30,
+        "type": "repeating"
+      },
+      "source": {
+        "points": [
+          {
+            "position": [
+              0.08,
+              0.2,
+              0.1
+            ]
+          },
+          {
+            "position": [
+              -0.07,
+              0.12,
+              -0.05
+            ]
+          }
+        ],
+        "type": "points"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            -2.5,
+            2.79,
+            -0.5
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "hc90_b",
+  "label": "花潮 · 联动",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

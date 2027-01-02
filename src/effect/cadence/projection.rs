@@ -36,10 +36,12 @@ impl Guide {
         t: u32,
         inspect: bool,
     ) -> Self {
+        let placement = fx.placements.get(&e.id);
         let project = inspect
+            || placement.is_some_and(|p| p.dynamic())
             || e.clock.is_some()
             || e.cadence.as_ref().is_some_and(|c| c.component_projection);
-        let pose = fx.placements.get(&e.id).copied().filter(|_| project);
+        let pose = placement.filter(|_| project).map(|p| p.at(t));
         let modulation = (project
             && (pose.is_some()
                 || e.clock.is_some()

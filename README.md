@@ -4,13 +4,27 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.89.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.90.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.89.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.90.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.90 · 动态组件阵列与群体空间动画
+
+从「墨境 · 归雁」开始。第 60 刻看三只雁展开，第 135 刻从俯视看它们如何排成纵队，第 224 刻看它们向远处散开。每只雁共用一对翅膀，振翅的起点相差三刻。调整航线会带动全队，单独抬高一只随雁可以让它在换队时越过同伴。
+
+试试「行舟」的航点、「列阵」的队形和「风过」的位置联动。三个练习都能从空白画布完成。修改「花潮」时可以只让花期跟着位置变化，或再加随风摆动。三版的逐刻发射数保持一致。
+
+[从三片叶子学编队](docs/FLIGHT90.md) · [八件教程与自由练习](examples/FLOCK90.md) · [原版与光影实拍](docs/OBSERVER90.md) · [MCP 群体创作](docs/MCP.md)
+
+### 0.89.1 · 局部视觉保真与采样预算隔离
+
+在组件页展开「采样预算与局部保护」，锁定一株的采样后再给相邻两株错峰。通过预算检查后仍需看单株和单机位。比如「蒲风 · 次第」整体最长断口缩短，东株同阶段的平均缺口率却在两个环境中都上升了。
+
+[锁定与复测方法](docs/ISOLATION.md) · [局部测量记录](docs/isolation-0891.json)
 
 ## 0.89 · 组件时间轴与群体动画
 

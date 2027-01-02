@@ -13,6 +13,7 @@ mod bloom;
 mod cloud;
 mod edge;
 mod ferry;
+mod flock;
 mod frost;
 mod hall;
 mod kite;
@@ -386,6 +387,7 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     };
     let Some(first) = l.first() else { return &[] };
     for next in [
+        flock::offer,
         bloom::offer,
         puff::offer,
         hall::offer,
@@ -425,6 +427,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "归雁双翼",
+            "孤鸿双翼",
             "花潮新芽",
             "初蕾新芽",
             "蒲风立茎",
@@ -605,6 +609,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "行舟",
+            "列阵",
+            "风过",
             "逐灯",
             "花开",
             "风浪",
@@ -800,6 +807,7 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
 
 fn guided_step(name: &str, doc: &mut Value) -> anyhow::Result<Option<(u32, usize)>> {
     for apply in [
+        flock::apply,
         bloom::apply,
         puff::apply,
         hall::apply,
@@ -896,7 +904,12 @@ impl Studio {
                     self.pen.rhythm();
                 }
                 self.camera = self.mirror_camera();
-                let tip = if offer(&self.doc).is_empty() {
+                let tip = if matches!(name, "雁阵归途" | "独过汀洲" | "行舟" | "列阵" | "迎风轻摆")
+                {
+                    "空格播放 · 运动 → 共享轨迹 → 组件 → 编辑航线"
+                } else if name == "风过" {
+                    "运动 → 共享轨迹 → 组件，改变间距查看起演时间"
+                } else if offer(&self.doc).is_empty() {
                     "空格播放 · 在右侧调整笔形与书写"
                 } else {
                     "继续点击「练习和作品」下的下一步"

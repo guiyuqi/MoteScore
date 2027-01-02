@@ -6,6 +6,7 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
 mod contour;
+pub mod isolation;
 mod motion;
 pub(super) mod projection;
 mod schedule;
@@ -215,7 +216,7 @@ pub(super) type Pulses = Arc<BTreeMap<u32, Vec<usize>>>;
 pub(super) type Repairs = Arc<BTreeMap<(u32, usize), f64>>;
 pub(super) type Frozen =
     BTreeMap<String, BTreeMap<(u32, usize), (super::Vec3, Option<super::Vec3>, Option<f64>)>>;
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(super) struct Plan {
     pub(super) frozen: Arc<Frozen>,
     rows: BTreeMap<String, Pulses>,
@@ -337,7 +338,87 @@ fn admissions(fx: &Effect) -> Result<BTreeMap<&str, Vec<u32>>> {
     Ok(result)
 }
 
-pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
+// Score the reference and every candidate in the same coordinate space.
+// Moving an assembled group alone must not rewrite the source rhythm. A layer
+// can explicitly request world-space optimization with component_projection.
+pub(super) fn rest_layout(fx: &mut Effect) -> super::component::Placements {
+    let mut flight = super::component::Placements::new();
+    // Explicit focus and collision passes keep their world-space inputs.
+    if fx.placements.is_empty()
+        || fx.focus.is_some()
+        || fx.contacts.is_some()
+        || !fx.emitters.iter().any(|e| e.adaptive())
+    {
+        return flight;
+    }
+    for e in &fx.emitters {
+        if e.cadence.as_ref().is_none_or(|c| !c.component_projection)
+            && fx.placements.get(&e.id).is_some_and(|p| p.dynamic())
+            && let Some(p) = fx.placements.remove(&e.id)
+        {
+            if let Some(base) = p.rest() {
+                fx.placements.insert(e.id.clone(), base);
+            }
+            flight.insert(e.id.clone(), p);
+        }
+    }
+    flight
+}
+
+fn restore(fx: &mut Effect, flight: super::component::Placements) -> Result<()> {
+    if !flight.is_empty() {
+        let mut temporal = std::mem::take(&mut fx.temporal);
+        let members: BTreeMap<_, _> = fx
+            .emitters
+            .iter()
+            .filter_map(|e| flight.get(&e.id).map(|p| (e.id.as_str(), (p, e))))
+            .collect();
+        fx.placements.extend(flight.clone());
+        for (t, row) in temporal
+            .rows
+            .iter_mut()
+            .enumerate()
+            .filter(|(_, r)| !r.is_empty())
+        {
+            let (sites, _) = fx.material_frame(t as u32)?;
+            for change in row {
+                let site = &sites[change.output];
+                if let Some(&(p, e)) = members.get(site.emitter) {
+                    // A clocked layer's guide already included the static
+                    // instance basis. Other legacy guides are source-local.
+                    change.delta = if e.clock.is_some() {
+                        p.carry(t as u32, change.delta)
+                    } else {
+                        let v = e
+                            .modulation
+                            .get(t)
+                            .map_or(change.delta, |m| m.vector(change.delta));
+                        p.at(t as u32).vector(v)
+                    };
+                    let pos: [f64; 3] = std::array::from_fn(|i| site.position[i] + change.delta[i]);
+                    ensure!(
+                        pos.into_iter()
+                            .zip(fx.offset(t as u32))
+                            .all(|(v, d)| v.abs() <= 30_000_000. && (v + d).abs() <= 30_000_000.),
+                        "组件运动后时域采样位置超出世界坐标范围"
+                    );
+                }
+            }
+        }
+        fx.temporal = temporal;
+    }
+    Ok(())
+}
+
+fn candidate_layout(bytes: &[u8], plan: &Plan) -> Result<Effect> {
+    Ok(Effect::evaluate(bytes, Some(plan))?.0)
+}
+
+pub(super) fn compile(
+    bytes: &[u8],
+    original: Effect,
+    flight: super::component::Placements,
+) -> Result<Effect> {
     ensure!(
         original.duration as usize * original.emitters.len() <= 1_000_000
             && original.counts.within_limits(),
@@ -383,7 +464,12 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
             u64::from(c.alive_limit)
         });
     }
-    let cap = if peak { before.peak } else { 16384 };
+    let mut cap = if peak { before.peak } else { 16384 };
+    let mut ordinary_cap = cap;
+    if let Some(policy) = &original.sampling {
+        cap = cap.min(policy.limit(before.peak));
+        ordinary_cap = cap - policy.headroom(cap);
+    }
     for (index, e) in original
         .emitters
         .iter()
@@ -396,6 +482,12 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
             mode: cfg.mode,
             ..Default::default()
         };
+        if original.sample_locked(&e.id) {
+            layer.note = "采样已锁定，保留发射时刻、点位与局部补笔".into();
+            report.layers.push(layer);
+            analysis.push(vec![]);
+            continue;
+        }
         if let Some(note) = e.incompatible() {
             layer.note = note.into();
             report.layers.push(layer);
@@ -412,7 +504,7 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
             cfg,
             &admitted[e.id.as_str()],
             &mut loads,
-            cap,
+            ordinary_cap,
             &mut remaining,
         )?;
         if let Some(model) = model {
@@ -442,7 +534,7 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
         }
         // A candidate can cross a subsystem limit (e.g. temporal sampling)
         // before we can inspect its final costs. Keep the validated source.
-        let candidate = Effect::evaluate(bytes, Some(&plan)).and_then(|trial| {
+        let candidate = candidate_layout(bytes, &plan).and_then(|trial| {
             let cost = Budget::measure(&trial)?;
             Ok((trial, cost))
         });
@@ -551,6 +643,7 @@ pub(super) fn compile(bytes: &[u8], original: Effect) -> Result<Effect> {
             result.focus.as_ref().and_then(|f| f.vision.as_ref()),
         );
     }
+    restore(&mut result, flight)?;
     screen::review_components(&result, &mut report)?;
     result.rhythm = Some(Box::new(report));
     Ok(result)

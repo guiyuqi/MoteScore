@@ -1,0 +1,308 @@
+{
+  "components": [
+    {
+      "id": "motif",
+      "instances": [
+        {
+          "id": "second",
+          "offset": [
+            2.0,
+            0.0,
+            0.15
+          ]
+        },
+        {
+          "id": "third",
+          "offset": [
+            4.0,
+            0.0,
+            0.3
+          ]
+        }
+      ],
+      "label": "列阵",
+      "layers": [
+        "mark"
+      ],
+      "motion": {
+        "keys": [
+          {
+            "form": "line",
+            "spacing": 2.5,
+            "tick": 3
+          },
+          {
+            "angle": 98.0,
+            "form": "vee",
+            "rotation": [
+              10.0,
+              9.0,
+              -5.0
+            ],
+            "spacing": 2.7,
+            "tick": 48
+          },
+          {
+            "form": "column",
+            "offset": [
+              2.18,
+              0.44,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              90.0,
+              10.0
+            ],
+            "spacing": 2.2,
+            "tick": 105
+          },
+          {
+            "form": "column",
+            "offset": [
+              2.68,
+              0.64,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              90.0,
+              10.0
+            ],
+            "spacing": 2.2,
+            "tick": 138
+          },
+          {
+            "form": "line",
+            "rotation": [
+              0.0,
+              17.0,
+              -9.0
+            ],
+            "spacing": 2.5,
+            "tick": 183
+          },
+          {
+            "angle": 110.0,
+            "form": "fan",
+            "rotation": [
+              18.0,
+              4.0,
+              0.0
+            ],
+            "spacing": 2.8,
+            "tick": 225
+          }
+        ]
+      },
+      "pivot": [
+        0.0,
+        3.15,
+        0.0
+      ]
+    }
+  ],
+  "emitters": [
+    {
+      "cadence": {
+        "alive_limit": 54,
+        "minimum": 4,
+        "mode": "contour",
+        "screen": {
+          "balance": "joint",
+          "continuity": "contour",
+          "max_break_px": 80.0,
+          "max_missing_ticks": 2,
+          "profile": "repair"
+        },
+        "sensitivity": 0.91,
+        "window": 18
+      },
+      "id": "mark",
+      "label": "列阵",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              1,
+              1,
+              1
+            ]
+          },
+          "scale": {
+            "keyframes": [
+              {
+                "easing": "smooth",
+                "tick": 3,
+                "value": 0.17
+              },
+              {
+                "easing": "smooth",
+                "tick": 26,
+                "value": 0.44
+              },
+              {
+                "easing": "smooth",
+                "tick": 202,
+                "value": 0.4048
+              },
+              {
+                "easing": "smooth",
+                "tick": 239,
+                "value": 0.13
+              }
+            ]
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 240,
+        "interval_ticks": 3,
+        "start_tick": 3,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "count": 4,
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "points": [
+            [
+              -0.69,
+              -0.29,
+              -0.18
+            ],
+            [
+              -0.24,
+              0.13,
+              0.15
+            ],
+            [
+              0.0,
+              0.24,
+              0.33
+            ],
+            [
+              0.24,
+              0.13,
+              0.15
+            ],
+            [
+              0.69,
+              -0.29,
+              -0.18
+            ]
+          ],
+          "smooth": 0.92,
+          "style": {
+            "colors": [
+              [
+                0,
+                [
+                  0.63,
+                  0.91,
+                  1.0
+                ]
+              ],
+              [
+                0.53,
+                [
+                  1.0,
+                  0.94,
+                  0.76
+                ]
+              ],
+              [
+                1,
+                [
+                  0.63,
+                  0.91,
+                  1.0
+                ]
+              ]
+            ],
+            "feather": 0.17,
+            "grain": [
+              [
+                0,
+                0.82
+              ],
+              [
+                0.37,
+                1.06
+              ],
+              [
+                0.85,
+                0.97
+              ],
+              [
+                1,
+                0.7
+              ]
+            ],
+            "name": "列阵",
+            "scatter": 0.002,
+            "twist": 18,
+            "width": [
+              [
+                0,
+                0
+              ],
+              [
+                0.4,
+                0.077
+              ],
+              [
+                0.94,
+                0.025
+              ],
+              [
+                1,
+                0
+              ]
+            ]
+          },
+          "temporal": {
+            "compensation": 0.95,
+            "continuity": 0.92,
+            "mode": "smart",
+            "phases": 4
+          },
+          "write": {
+            "duration": 0,
+            "ease": 0.66,
+            "fade": 40,
+            "glow": 0.3,
+            "hold": 197,
+            "start": 3,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      },
+      "transform": {
+        "translation": {
+          "const": [
+            0.0,
+            3.15,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "line90",
+  "label": "列阵",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 320,
+    "loop": false
+  }
+}

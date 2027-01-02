@@ -703,6 +703,7 @@ impl Studio {
             || self.ride.retime.is_some()
             || self.ride.delay.is_some()
             || self.ride.sliding_clip()
+            || self.ride.dragging_component()
             || self.contact_dragging()
             || self.brush_dragging()
             || self.pen_dragging()

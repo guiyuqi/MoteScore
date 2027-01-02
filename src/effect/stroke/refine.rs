@@ -353,7 +353,7 @@ impl Effect {
                         .map(|j| c[j].arc)
                 })
                 .or_else(|| e.repairs.as_ref().and_then(|p| p.get(&(t, i))).copied())
-                .unwrap_or_else(|| pen.arc(t, i)),
+                .unwrap_or_else(|| pen.arc(e.clock.as_ref().and_then(|c| c.at(t)).unwrap_or(t), i)),
         )
     }
     pub fn finish_stats(&self) -> Option<FinishStats> {
@@ -485,7 +485,7 @@ impl Effect {
                         // result by its old factor loses the source size, most
                         // visibly when reversing a complete fade. Replay only
                         // the material, preserving the admitted slot and arc.
-                        if value != reference.factor(t, arc, pen.closed) {
+                        if value != reference.factor(time, arc, pen.closed) {
                             let mut fresh = *d;
                             fresh.scale = e.appearance.scale.at(time) * value;
                             let s = e
@@ -493,7 +493,7 @@ impl Effect {
                                 .as_ref()
                                 .and_then(|p| p.get(&(t, i)))
                                 .copied()
-                                .unwrap_or_else(|| pen.arc(t, i));
+                                .unwrap_or_else(|| pen.arc(time, i));
                             pen.paint(time, i, s, &mut fresh);
                             let finished = e.finish.map_or(fresh, |f| f.paint(fresh));
                             let grain = self

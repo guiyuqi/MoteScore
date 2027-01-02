@@ -5,6 +5,17 @@ use serde_json::{Value as V, json};
 #[derive(Clone, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Edit {
+    SamplingBudget {
+        peak: usize,
+        base: f64,
+        reserve: f64,
+    },
+    LockSamples {
+        layers: Vec<String>,
+    },
+    UnlockSamples {
+        layers: Vec<String>,
+    },
     CaptureComponent {
         id: String,
         layers: Vec<String>,
@@ -28,6 +39,25 @@ pub enum Edit {
         id: String,
         copy: Option<String>,
         timing: super::super::component::Timing,
+    },
+    ComponentMotion {
+        id: String,
+        copy: Option<String>,
+        motion: V,
+    },
+    ComponentKey {
+        id: String,
+        copy: Option<String>,
+        key: super::super::component::motion::Key,
+    },
+    RemoveComponentKey {
+        id: String,
+        copy: Option<String>,
+        tick: u32,
+    },
+    LinkSequence {
+        id: String,
+        plan: V,
     },
     SequenceComponent {
         id: String,
@@ -278,6 +308,25 @@ fn retain_identity(current: &V, replacement: &mut Option<Repeat>) -> Result<()> 
 }
 fn step(d: &mut V, op: Edit) -> Result<()> {
     match op {
+        Edit::SamplingBudget {
+            peak,
+            base,
+            reserve,
+        } => {
+            let mut config = json!({"peak":peak, "base":base,"reserve":reserve});
+            if let Some(locks) = d.pointer("/sampling/locks") {
+                config["locks"] = locks.clone();
+            }
+            d["sampling"] = config;
+        }
+        Edit::LockSamples { layers } => {
+            ensure!(!layers.is_empty(), "请指定采样图层");
+            *d = super::super::cadence::isolation::lock(d, &layers)?;
+        }
+        Edit::UnlockSamples { layers } => {
+            ensure!(!layers.is_empty(), "请指定解锁图层");
+            *d = super::super::cadence::isolation::unlock(d, &layers)?;
+        }
         Edit::CaptureComponent { id, layers, pivot } => {
             super::super::component::capture(d, &id, &layers, pivot)?
         }
@@ -289,6 +338,16 @@ fn step(d: &mut V, op: Edit) -> Result<()> {
         Edit::ComponentTiming { id, copy, timing } => {
             super::super::component::set_timing(d, &id, copy.as_deref(), timing)?
         }
+        Edit::ComponentMotion { id, copy, motion } => {
+            super::super::component::motion::set(d, &id, copy.as_deref(), motion)?
+        }
+        Edit::ComponentKey { id, copy, key } => {
+            super::super::component::motion::edit_key(d, &id, copy.as_deref(), key.tick, Some(key))?
+        }
+        Edit::RemoveComponentKey { id, copy, tick } => {
+            super::super::component::motion::edit_key(d, &id, copy.as_deref(), tick, None)?
+        }
+        Edit::LinkSequence { id, plan } => super::super::component::motion::link(d, &id, plan)?,
         Edit::SequenceComponent { id, plan } => super::super::component::sequence(d, &id, &plan)?,
         Edit::InstallComponent { id, asset } => super::super::component::install(d, &id, &asset)?,
         Edit::UnlinkComponent { id } => {

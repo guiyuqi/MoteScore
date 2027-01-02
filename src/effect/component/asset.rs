@@ -40,6 +40,25 @@ pub fn save(root: &Path, asset: &Value) -> Result<()> {
     ensure!(bytes.len() <= LIMIT, "组件超过 4 MiB");
     put(&dest, None, &bytes)
 }
+/// Group assets preserve generated instances without materializing virtual
+/// layers. Baked historical siblings must first be converted to ordinary copies.
+pub fn group_snapshot(d: &Value, id: &str) -> Result<Value> {
+    let mut v = snapshot(d, id)?;
+    let c = &definitions(d)?[index(d, id)?];
+    ensure!(
+        c.instances.iter().all(|q| q.adopt.is_none()),
+        "请先解除旧布局关联，普通副本可直接保存"
+    );
+    v["ensemble"] = json!({"instances":c.instances});
+    if let Some(m) = &c.motion {
+        v["ensemble"]["motion"] = json!(m);
+    }
+    if let Some(p) = &c.sequence {
+        v["ensemble"]["sequence"] = p.clone();
+    }
+    validate(&v)?;
+    Ok(v)
+}
 /// Export only the reusable source, never its siblings or unrelated targets.
 pub fn snapshot(d: &Value, id: &str) -> Result<Value> {
     let i = index(d, id)?;
@@ -145,6 +164,7 @@ fn validate(v: &Value) -> Result<Vec<String>> {
                             | "minecraft_version"
                             | "timeline"
                             | "timing"
+                            | "ensemble"
                             | "seed"
                             | "groups"
                             | "stroke_motions"
@@ -168,9 +188,30 @@ fn validate(v: &Value) -> Result<Vec<String>> {
             "组件引用不完整或夹带无关依赖"
         );
     }
+    let ensemble = tmp.as_object_mut().unwrap().remove("ensemble");
     if let Some(timing) = tmp.as_object_mut().unwrap().remove("timing") {
         let timing: Timing = serde_json::from_value(timing)?;
         tmp["components"] = json!([{"id":"source","layers":layers,"timing":timing}]);
+    }
+    if let Some(group) = ensemble {
+        ensure!(
+            group.as_object().is_some_and(|o| o
+                .keys()
+                .all(|s| matches!(s.as_str(), "instances" | "motion" | "sequence")))
+                && group["instances"].is_array()
+                && rows(&group, "instances")
+                    .iter()
+                    .all(|q| q["adopt"].is_null()),
+            "编排资产只能包含普通副本、运动和联动起点"
+        );
+        let mut c = json!({"id":v["id"],"pivot":v["pivot"],"layers":layers});
+        if let Some(t) = v.get("timing") {
+            c["timing"] = t.clone();
+        }
+        c.as_object_mut()
+            .unwrap()
+            .extend(group.as_object().unwrap().clone());
+        tmp["components"] = json!([c]);
     }
     super::super::Effect::parse(&serde_json::to_vec(&tmp)?)
         .context("组件须能独立播放，请先解开外部分组、引用或补齐依赖")?;
@@ -241,6 +282,22 @@ pub fn install(d: &mut Value, id: &str, asset: &Value) -> Result<()> {
     let mut source = json!({"id":id,"label":asset["label"],"pivot":asset["pivot"],"layers":layers,"instances":[]});
     if let Some(timing) = asset.get("timing") {
         source["timing"] = timing.clone();
+    }
+    if let Some(ensemble) = asset.get("ensemble") {
+        source
+            .as_object_mut()
+            .unwrap()
+            .extend(ensemble.as_object().context("需要编排资产")?.clone());
+        for copy in array(&mut source, "instances")? {
+            for field in ["pins", "parameters"] {
+                if let Some(fields) = copy.get_mut(field).and_then(Value::as_object_mut) {
+                    *fields = std::mem::take(fields)
+                        .into_iter()
+                        .map(|(k, v)| (format!("{id}_{k}"), v))
+                        .collect();
+                }
+            }
+        }
     }
     array(&mut next, "components")?.push(source);
     super::super::Effect::parse(&serde_json::to_vec(&next)?)

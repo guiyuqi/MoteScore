@@ -277,7 +277,7 @@ pub(in crate::effect::cadence) fn review_components(
         let Some(cfg) = e.cadence.as_deref() else {
             continue;
         };
-        let timed = e.clock.is_some();
+        let timed = e.clock.is_some() || fx.sample_locked(&e.id);
         if !e.adaptive()
             || !(timed || (!cfg.component_projection && fx.placements.contains_key(&e.id)))
         {
@@ -339,7 +339,7 @@ pub(in crate::effect::cadence) fn review_components(
         let e = &fx.emitters[index];
         let cfg = e.cadence.as_deref().unwrap();
         let counts = points[j].iter().map(|p| p.len() as u32).collect::<Vec<_>>();
-        let (start, end) = if e.clock.is_some() {
+        let (start, end) = if e.clock.is_some() || fx.sample_locked(&e.id) {
             (0, fx.duration)
         } else {
             (
@@ -348,7 +348,7 @@ pub(in crate::effect::cadence) fn review_components(
             )
         };
         let samples = motion::scan(fx, e, cfg, start, end, &counts);
-        if e.clock.is_some() {
+        if e.clock.is_some() || fx.sample_locked(&e.id) {
             layer.frames = samples
                 .iter()
                 .map(|s| super::super::Frame {

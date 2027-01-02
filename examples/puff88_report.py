@@ -40,7 +40,7 @@ class PuffSeries(BellSeries):
         """Check generated copies against the source cadence, including explicit overrides."""
         layers = super().cadence_layers(document)
         for component in document.get("components", []):
-            for instance in component["instances"]:
+            for instance in component.get("instances", []):
                 if not instance.get("enabled", True) or instance.get("adopt") is not None:
                     continue
                 for source_id in component["layers"]:
