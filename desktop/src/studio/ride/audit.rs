@@ -8,6 +8,7 @@ use mcfx::effect::{
     ride::visibility::{self, Report, Request},
 };
 use std::sync::mpsc::{Receiver, TryRecvError};
+mod dual;
 mod lifetime;
 
 #[derive(PartialEq)]
@@ -93,6 +94,7 @@ impl Source {
 type Reply = (Source, Result<Pair>);
 pub(super) struct Audit {
     lifetime: lifetime::Panel,
+    dual: dual::Desk,
     occurrence: u32,
     primary: usize,
     tolerance: f64,
@@ -104,6 +106,7 @@ impl Default for Audit {
     fn default() -> Self {
         Self {
             lifetime: lifetime::Panel::default(),
+            dual: dual::Desk::default(),
             occurrence: 1,
             primary: 0,
             tolerance: 0.02,
@@ -180,7 +183,7 @@ impl Audit {
         }
     }
     pub(super) fn show(&mut self, app: &mut Studio, ui: &mut Ui, track: &str) {
-        if self.lifetime.show(app, ui) {
+        if self.dual.show(app, ui) || self.lifetime.show(app, ui) {
             return;
         }
         let Some(index) = response_picker(ui, &app.doc, track, &mut app.ride.cue) else {

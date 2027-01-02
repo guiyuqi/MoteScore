@@ -98,16 +98,18 @@ impl Flow {
                         ui.add_space(3.);
                         ui.horizontal_wrapped(|ui|{
                             if assembly::button(ui,"空白造型"){self.batch.blank=true;}
-                            for (id,name) in [("hall87","墨境 · 风过长廊"),("gust87","一阵风"),("air87","呼吸微光")] {
+                            for (id,name) in [("puff88","墨境 · 蒲风"),("tuft88","一絮"),("ink88","一源三色")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                         });
                         ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("bell86","墨境 · 风铃"),("tone86","一声"),("drive86","一参多用")] {
+                            for (id,name) in [("hall87","墨境 · 风过长廊"),("gust87","一阵风"),("air87","呼吸微光")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                             let menu=ui.menu_button("更多习作…",|ui|{
                                 let groups = [
+                                    ("组件与阵列",&["puff88","tuft88","ink88","lamp88","bend88"][..]),
+                                    ("长廊对照",&["hl88_a","hl88_b","hl88_c"]),
                                     ("共享参数与调制",&["hall87","gust87","air87","fade87","relay87"][..]),
                                     ("风铃对照",&["chm87_a","chm87_b","chm87_c"]),
                                     ("片段参数与节奏",&["bell86","tone86","drive86","tempo86","share86"][..]),
@@ -195,6 +197,7 @@ impl Flow {
                             assembly::hit(menu.response,"更多习作…");
                         });
                         for links in [
+                            [("bell86","墨境 · 风铃"),("tone86","一声"),("drive86","一参多用")],
                             [("rain85","墨境 · 听雨"),("drop85","一响"),("chime85","一触多响")],
                             [("pearl84","墨境 · 跳珠"),("skip84","三涟"),("tip84","尾尖")],
                             [("skiff83","墨境 · 蜓戏"),("dip83","轻点"),("join83","同飞")],

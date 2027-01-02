@@ -54,7 +54,9 @@ impl Studio {
             json!({"id":unique(&self.doc,"cue"),"source":r.id,"target":id,"at":at,"anchor":anchor}),
         )
         .unwrap();
-        let i = self.effect.ride_plan.cues.len();
+        // Virtual copies are present only in the plan. A new editable row
+        // goes after the authored responses, before any virtual copies.
+        let i = self.doc["responses"].as_array().map_or(0, Vec::len);
         if self.ride_apply(vec![Edit::Link { response }]) {
             self.ride.cue = i;
             self.ride.target = 0;
@@ -86,6 +88,9 @@ impl Studio {
             c = (**response).clone();
         }
         let info = self.effect.ride_plan.cues[idx].clone();
+        if self.doc["components"].is_array() {
+            ui.small("数值按组件局部空间编辑，视口和交点显示世界坐标。");
+        }
         if let Some(clip) = self.current_clip() {
             ui.colored_label(MINT, format!("片段「{}」 · 触发条件影响整组", clip.label));
         }
@@ -231,8 +236,9 @@ impl Studio {
         edited |= vector(ui, &mut c.anchor);
         if let Some(hit) = info.contact
             && ui.small_button("把当前交点设为原落点").clicked()
+            && let Some(anchor) = self.effect.ride_plan.report_map(&c.id).local(hit.position)
         {
-            c.anchor = hit.position;
+            c.anchor = anchor;
             edited = true;
         }
         edited |= ui

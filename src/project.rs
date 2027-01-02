@@ -77,7 +77,7 @@ pub(crate) fn inside(base: &Path, p: &Path) -> Result<PathBuf> {
     }
     Ok(out)
 }
-fn list(root: &Path, folder: &str, ext: &str) -> Result<Vec<String>> {
+pub(crate) fn list(root: &Path, folder: &str, ext: &str) -> Result<Vec<String>> {
     let dir = inside(root, Path::new(folder))?;
     let mut files = vec![];
     if dir.try_exists()? {
@@ -110,7 +110,7 @@ fn read_opt(p: &Path) -> Result<Option<Vec<u8>>> {
     }
 }
 // Stage in the destination directory. Never silently overwrite an externally edited source/tag.
-fn put(p: &Path, old: Option<&[u8]>, bytes: &[u8]) -> Result<()> {
+pub(crate) fn put(p: &Path, old: Option<&[u8]>, bytes: &[u8]) -> Result<()> {
     fs::create_dir_all(p.parent().unwrap())?;
     let tmp = p.with_extension("mcfx-tmp");
     let mut f = fs::File::create_new(&tmp).map_err(|e| {

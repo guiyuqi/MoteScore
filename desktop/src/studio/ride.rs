@@ -8,6 +8,7 @@ use mcfx::effect::ride::{
 use serde_json::{Value, json};
 mod audit;
 mod clips;
+mod component;
 mod cues;
 mod rhythm;
 mod score;
@@ -20,6 +21,7 @@ pub(super) enum Page {
     Clips,
     Audit,
     Rhythm,
+    Component,
 }
 mod lane;
 mod modulation;
@@ -34,6 +36,7 @@ pub(super) struct Desk {
     pub drag: Option<viewport::Drag>,
     members: bool,
     signal: modulation::Editor,
+    component: component::Editor,
     pub page: Page,
     instance: String,
     pub delay: Option<lane::Delay>,
@@ -172,6 +175,7 @@ impl Studio {
     }
     pub(super) fn focus_modulation(&mut self) {
         self.open_ride();
+        self.ride.page = Page::Cue;
         self.ride.events = false;
         self.ride.signal.open = true;
         self.message =
@@ -271,11 +275,14 @@ impl Studio {
     }
     pub(super) fn ride_header(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.spacing_mut().button_padding.x = 6.;
-            ui.spacing_mut().item_spacing.x = 4.;
+            ui.spacing_mut().button_padding.x = 4.;
+            ui.spacing_mut().item_spacing.x = 2.;
             ui.colored_label(MINT, "共享轨迹");
-            for (i, title) in ["航线", "成员", "事件", "调制"].iter().enumerate() {
-                let active = if self.ride.signal.open {
+            for (i, title) in ["航线", "成员", "事件", "调制", "组件"].iter().enumerate()
+            {
+                let active = if self.ride.page == Page::Component {
+                    i == 4
+                } else if self.ride.signal.open {
                     i == 3
                 } else if self.ride.events {
                     i == 2
@@ -287,13 +294,15 @@ impl Studio {
                     self.ride.events = i == 2;
                     self.ride.signal.open = i == 3;
                     self.ride.signal.cancel();
+                    self.ride.component.cancel();
                     if i == 3 {
                         self.message = "调制   ·   拖动青色风源和方向   ·   曲线双击加点".into();
                     }
-                    self.ride.page = Page::Cue;
+                    self.ride.page = if i == 4 { Page::Component } else { Page::Cue };
                     self.ride.slide = None;
                     self.ride.drag = None;
                     self.ride.delay = None;
+                    self.ride.retime = None;
                 }
             }
         });
@@ -330,6 +339,9 @@ impl Studio {
         }
     }
     pub(super) fn ride_ribbon(&mut self, ui: &mut Ui) {
+        if self.ride.page == Page::Component {
+            return self.component_ribbon(ui);
+        }
         if self.modulating() {
             self.signal_ribbon(ui);
             return;
@@ -461,6 +473,9 @@ impl Studio {
         self.jump(tick);
     }
     pub(super) fn ride_inspector(&mut self, ui: &mut Ui, n: u32) {
+        if self.ride.page == Page::Component {
+            return self.component_inspector(ui);
+        }
         if self.ride.signal.open {
             return self.modulation_inspector(ui, n);
         }

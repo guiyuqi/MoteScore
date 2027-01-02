@@ -16,6 +16,7 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+import build_cache
 from observer_receipts import (GROUPS, ROOT, STUDIES, VIEWS, archived, check,
                                cameras, check_projection, digest, evaluate, pack_meta, read,
                                retest_window, roll, study_pack, subset_metrics)
@@ -23,7 +24,7 @@ from observer_receipts import (GROUPS, ROOT, STUDIES, VIEWS, archived, check,
 CACHE = ROOT.parent / ".research"
 HOME = CACHE / "observer-optimization"
 PROFILES = CACHE / "particle-preview-1.21.8/profiles"
-COMPILER = CACHE / "particle-target/release/mcfx"
+COMPILER = build_cache.target_root(CACHE) / "particle-target/release/mcfx"
 MAX = 8 * 1024 * 1024
 JOB = r"[a-f0-9]{24}"
 

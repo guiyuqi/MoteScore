@@ -45,6 +45,8 @@ pub struct Binding {
     pub key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<Vec3>,
+    #[serde(skip)]
+    pub(in crate::effect) placement: Option<crate::effect::component::Pose>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pivot: Option<Vec3>,
     #[serde(default)]
@@ -212,7 +214,13 @@ impl Modulator {
     pub fn value(&self, b: &Binding, tick: u32, hit: u32, pos: Vec3) -> f64 {
         param::sample(
             &b.curve,
-            self.sample(tick, hit, b.position.unwrap_or(pos), b.delay),
+            self.sample(
+                tick,
+                hit,
+                b.position
+                    .unwrap_or_else(|| b.placement.map_or(pos, |p| p.point(pos))),
+                b.delay,
+            ),
         )
     }
     pub fn validate(&self) -> Result<()> {

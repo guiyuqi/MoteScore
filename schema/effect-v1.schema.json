@@ -41,6 +41,7 @@
     "pivot": {"$ref": "#/$defs/vec3"},
     "fields": {"type":"array","maxItems":32,"items":{"$ref":"#/$defs/field"}},
     "groups": {"type":"array","maxItems":128,"items":{"$ref":"#/$defs/group"}},
+    "components":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/component"}},
     "modulators":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/modulator"}},
     "response_clips":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/responseClip"}},
     "event_budget": {"$ref":"#/$defs/rideBudget"},
@@ -56,6 +57,29 @@
     }
   },
   "$defs": {
+    "component": {
+      "type":"object","additionalProperties":false,"required":["id","layers"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},"label":{"type":"string","maxLength":128},
+        "pivot":{"$ref":"#/$defs/ridePoint"},"prefix":{"$ref":"#/$defs/id"},
+        "layers":{"type":"array","minItems":1,"maxItems":128,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
+        "instances":{"type":"array","maxItems":31,"items":{"$ref":"#/$defs/componentCopy"}}
+      }
+    },
+    "componentCopy": {
+      "type":"object","additionalProperties":false,"required":["id"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},"offset":{"$ref":"#/$defs/ridePoint"},
+        "scale":{"type":"number","minimum":0.01,"maximum":64},"yaw":{"type":"number","minimum":-3600,"maximum":3600},
+        "tint":{"$ref":"#/$defs/vec3","items":{"minimum":0,"maximum":4}},
+        "delay":{"type":"integer","minimum":-72000,"maximum":72000},
+        "strength":{"type":"number","minimum":0,"maximum":4},
+        "parameters":{"type":"object","propertyNames":{"pattern":"^[a-z0-9_]{1,48}[.][a-z0-9_]{1,48}$"},"additionalProperties":{"type":"number","minimum":-1000000,"maximum":1000000}},
+        "enabled":{"type":"boolean"},"locked":{"type":"boolean"},
+        "adopt":{"$ref":"#/$defs/id"},"pivot":{"$ref":"#/$defs/ridePoint"},
+        "local":{"type":"object","additionalProperties":{"type":"array","items":{"type":"string","pattern":"^/","maxLength":512}}}
+      }
+    },
     "ridePoint": {
       "$ref":"#/$defs/vec3","items":{"minimum":-1000000,"maximum":1000000}
     },

@@ -234,6 +234,10 @@ impl Effect {
         }
         let mut before: Value = serde_json::from_slice(original)?;
         let next: Value = serde_json::from_slice(edited)?;
+        // The fast path indexes source rows 1:1. Linked copies require a fresh expansion.
+        if before.get("components").is_some() || next.get("components").is_some() {
+            return Ok(false);
+        }
         if self.unified_light() || next["color_score"]["lighting"]["unified"] == true {
             return Ok(false);
         }

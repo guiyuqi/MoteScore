@@ -5,6 +5,32 @@ use serde_json::{Value as V, json};
 #[derive(Clone, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Edit {
+    CaptureComponent {
+        id: String,
+        layers: Vec<String>,
+        #[serde(default)]
+        pivot: Vec3,
+    },
+    SetCopy {
+        id: String,
+        copy: String,
+        values: V,
+    },
+    RemoveCopy {
+        id: String,
+        copy: String,
+    },
+    ArrangeComponent {
+        id: String,
+        layout: V,
+    },
+    InstallComponent {
+        id: String,
+        asset: V,
+    },
+    UnlinkComponent {
+        id: String,
+    },
     Modulator {
         modulator: modulation::Modulator,
     },
@@ -243,6 +269,24 @@ fn retain_identity(current: &V, replacement: &mut Option<Repeat>) -> Result<()> 
 }
 fn step(d: &mut V, op: Edit) -> Result<()> {
     match op {
+        Edit::CaptureComponent { id, layers, pivot } => {
+            super::super::component::capture(d, &id, &layers, pivot)?
+        }
+        Edit::SetCopy { id, copy, values } => {
+            super::super::component::edit(d, &id, &copy, Some(values))?
+        }
+        Edit::RemoveCopy { id, copy } => super::super::component::edit(d, &id, &copy, None)?,
+        Edit::ArrangeComponent { id, layout } => super::super::component::arrange(d, &id, &layout)?,
+        Edit::InstallComponent { id, asset } => super::super::component::install(d, &id, &asset)?,
+        Edit::UnlinkComponent { id } => {
+            let i = super::super::component::index(d, &id)?;
+            let a = array(d, "components")?;
+            ensure!(
+                a[i]["instances"].as_array().is_none_or(Vec::is_empty),
+                "请先移除组件实例"
+            );
+            a.remove(i);
+        }
         Edit::Modulator { modulator } => upsert(d, "modulators", json!(modulator))?,
         Edit::RemoveModulator { id } => {
             let rows = array(d, "modulators")?;
@@ -511,6 +555,7 @@ pub fn apply(doc: &V, ops: Vec<Edit>) -> Result<V> {
     for op in ops {
         step(&mut d, op)?
     }
+    super::super::component::localize_edits(doc, &mut d)?;
     inspect(&d)?;
     Ok(d)
 }

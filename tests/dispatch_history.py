@@ -14,6 +14,8 @@ from pathlib import Path
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import build_cache
 sys.path.insert(0, str(ROOT / "observer-adapter"))
 from dispatch_table import calls
 
@@ -75,7 +77,7 @@ def replay(dist, exe, temp):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, default=ROOT / "dist")
-    parser.add_argument("--exe", type=Path, default=ROOT.parent / ".research/particle-target/release/mcfx")
+    parser.add_argument("--exe", type=Path, default=build_cache.target_root(ROOT.parent/".research")/"particle-target/release/mcfx")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         print(json.dumps(replay(args.dist, args.exe, Path(tmp))))

@@ -118,6 +118,19 @@ fn percentile(values: &mut [u32], p: usize) -> u32 {
 pub fn forecast(fx: &Effect, options: &Options) -> Result<Forecast> {
     simulate(fx, options, None)
 }
+/// Carry calibration from one compatible timeline into a counterfactual.
+pub fn paired_forecast(fx: &Effect, options: &Options, reference: &Forecast) -> Result<Forecast> {
+    let width = fx.duration as usize + if fx.looping { 0 } else { HISTORY };
+    ensure!(
+        reference.ticks.len() == width
+            && reference.seed == options.seed
+            && reference.rounds == options.rounds
+            && reference.reserve == options.reserve
+            && reference.observations == options.observations,
+        "对照寿命基准与候选时间轴或抽样选项不一致"
+    );
+    simulate(fx, options, Some(reference))
+}
 fn simulate(fx: &Effect, options: &Options, reference: Option<&Forecast>) -> Result<Forecast> {
     let limit = if options.limit > 0 {
         options.limit
@@ -295,7 +308,7 @@ pub struct Phase {
     pub regression: bool,
 }
 
-fn window(fx: &Effect, x: &Instance) -> Windows {
+pub(super) fn window(fx: &Effect, x: &Instance) -> Windows {
     let mut first = None;
     let mut last = x.start;
     if let Some(times) = fx.ride_plan.owners.get(&x.event) {

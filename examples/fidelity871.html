@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>风铃 · 双环境复测 ｜ 星尘谱 0.87.1</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#354342;--light:#e9ede6;--dim:#abb9b7;--jade:#86d7b5;--amber:#ffc18b;--bg:#101919}
+body{margin:0;background:var(--bg);font:15px/1.6 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:var(--light)}
+main{width:min(96%,1520px);margin:22px auto 42px}
+header,.bar,.controls,.legend,.badges{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}header{border-bottom:1px solid var(--line);padding-bottom:14px}
+h1,h2,p,figure,summary{margin:0}h1{font-size:28px;letter-spacing:.025em}h2{font-size:18px}
+.small,p,summary{color:var(--dim);font-size:14px}
+button,select{color:inherit;font:inherit;background:#1c2929;border:1px solid #405454;border-radius:6px;padding:6px 10px}
+button,select,summary,a{cursor:pointer}button:hover,select:hover{border-color:var(--jade)}
+a{color:var(--jade);text-underline-offset:4px}
+strong{color:var(--jade)}.warm{color:var(--amber)}
+.badges{margin:18px 0;gap:8px}.badges span{border-left:2px solid #48675d;padding:2px 14px}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px}
+aside,article,details{border:1px solid var(--line);border-radius:10px;background:#142020;padding:14px;min-width:0}
+table{width:100%;text-align:center;font-variant-numeric:tabular-nums;border-spacing:3px;font-size:14px;white-space:nowrap}
+th{font-weight:500;color:var(--dim)}
+#grid button{width:100%;font-size:15px;line-height:1.4;border:1px solid transparent;padding:2px 4px;background:#263838}
+#grid button.loss{background:#5f4034;color:#ffcead}
+#grid button.mixed{background:#563948;color:#ffd2df}
+#grid button.gain{background:#244c41;color:#bcf4d2}
+#grid button.missing{background:#1b2527;color:#859393}
+#grid button[aria-current=true]{box-shadow:0 0 0 2px white;color:white}
+#grid button:hover{border-color:var(--jade)}
+#grid button.historic{border-bottom:2px solid var(--amber)}
+.legend{font-size:13px;gap:8px;color:var(--dim);margin:9px 0}
+#review{margin:5px 0 10px}
+#review button{margin:3px;padding:2px 8px;font-size:13px}
+.images{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+figure a{display:block;overflow:hidden;border-radius:5px;aspect-ratio:16/9;background:#0b1111}
+figure img{display:block;width:100%;height:100%;transform-origin:0 0}
+figcaption{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:4px}
+.env{margin:11px 0 6px}.env strong{margin-right:12px}.env span{font-size:14px}
+#note{padding:7px 0}#decision{border-left:3px solid var(--amber);padding-left:10px;margin-top:12px}
+details{margin-top:14px}details p{margin-top:7px}
+@media(max-width:1060px){.layout{grid-template-columns:1fr}aside{order:2}main{width:97%}article{padding:9px}#grid button{padding:7px 2px}.badges span{padding:1px 6px}}
+@media(max-width:620px){h1{font-size:21px}.images{gap:5px}.controls{gap:5px}figcaption,.small,p{font-size:12px}button,select{padding:5px 7px}#captures .env span{display:block}}
+</style>
+<main>
+<header>
+<div><p>星尘谱　/　材质与视觉　/　0.87.1</p><h1>墨境 · 风铃　双环境复测</h1></div>
+<div class="controls"><label>复核顺序　<select id="policy"><option value="balanced">两端均衡</option><option value="vanilla">原版优先</option><option value="shader">光影优先</option></select></label><a href="report.json">查看台账</a></div>
+</header>
+<div class="badges" id="summary"></div>
+<div class="layout">
+<aside>
+<h2>窗口矩阵</h2>
+<div class="legend"><span class="warm">↕ 分歧</span><span>− 回落</span><span>+ 提升</span><span>≈ 待定</span><span>· 缺测</span></div>
+<table id="grid" aria-label="选择观察机位与时刻"></table>
+<p>橙色底线表示旧档对比度方向相反。点击格子切换，方向键移动。</p>
+<h2 style="margin-top:12px">优先复核</h2><div id="review"></div>
+<p id="rank"></p>
+</aside>
+<article>
+<div class="bar">
+<h2 id="window"></h2>
+<div class="controls"><select id="view" aria-label="观察机位"></select><select id="tick" aria-label="时刻"></select>
+<button id="zoom">局部放大</button></div>
+</div>
+<p id="note"></p>
+<div id="captures"></div>
+<p id="decision"></p>
+</article>
+</div>
+<details><summary>如何解读局部评分、运行数据与复核顺序</summary>
+<p>每格来自原版、光影各三次独立定格。A 和 A′ 都是原始版本，B 是动态调制版本。点击任意图片可查看原始 1280 × 720 截图。局部放大以同一处变化最密集的网格为中心，评分覆盖完整局部掩膜。</p>
+<p>对比度使用邻近背景的感知色差，密度使用可见像素占比。B 与两次 A 均值的差值若落在重复波动带内，方向待定。波动带取两次 A 的绝对差另加一档读数精度。每项仅有一次 B，方向提示无法替代统计置信区间或人工审美判断。</p>
+<p>原版与光影共用三版发射命令推得的局部范围。少于 32 个像素的窗口保留原图和缺测标记。相邻补拍各自计分，缺测会阻止自动采用。偏好只调整复核队列，另一端的回落、收包告警和寿命超限始终保留。</p>
+<p id="lifetime"></p>
+</details>
+</main>
+<script>
+"use strict";
+const data = __FIDELITY871__;
+const $ = id => document.getElementById(id);
+const {plan,audit,retest,lifetime}=data;
+const lenses={front:'正面',side:'侧面',detail:'近景',top:'俯视'}, labels={vanilla:'原版',shader:'光影'};
+const verdict={repeated:'方向分歧重复出现',reversed:'方向分歧反转',aligned:'本次方向一致',uncertain:'本次方向待定',missing:'本次缺测'};
+const key=r=>r.view+'-'+r.tick, name=r=>lenses[r.view]+' '+r.tick;
+const rows=new Map(retest.rows.map(r=>[key(r),r]));
+const old=new Map(audit.rows.map(r=>[key(r),r])), cells=new Map();
+const signal=r=>r.confidence==='missing'?['missing','·']:r.conflicts.length?['mixed','↕']:
+  Object.keys(labels).some(m=>['loss','mixed'].includes(r[m].status))?['loss','−']:
+  Object.keys(labels).every(m=>r[m].status==='gain')?['gain','+']:['','≈'];
+const select=k=>{location.hash=k;show()};
+const fixed=(n,p=4)=>Number(n).toFixed(p);
+const signed=n=>(n>0?'+':'')+fixed(n,5);
+const first='front-192';
+let active,zoom=false;
+$('summary').innerHTML='<span>旧档分歧 <b class="warm">'+audit.opposed+' / '+audit.measured+'</b></span>'+
+ '<span>本轮可评分 <strong>'+retest.measured+' / '+retest.rows.length+'</strong></span>'+
+ '<span>对比度分歧 <b>'+retest.contrastOpposed+'</b></span><span>密度分歧 <b>'+retest.densityOpposed+'</b></span>'+
+ '<span>独立定格 <b>'+plan.images+' 张</b></span><span>定格在场峰值 <b>'+Math.max(...Object.values(lifetime.exactPeak))+' / '+lifetime.limit+'</b></span>';
+$('lifetime').textContent='离线逐刻发射峰值 '+data.offline.peak+'，总数 '+data.offline.packets+'。本轮定格在场峰值为原版 '+lifetime.exactPeak.vanilla+'、光影 '+lifetime.exactPeak.shader+'。历史原版实时 '+lifetime.historicalLive.length+' 轮，峰值 '+lifetime.livePeak+'。本轮未新增实时播放测量，未使用寿命拟合。';
+$('grid').insertRow().innerHTML='<th>刻</th>'+plan.views.map(v=>'<th>'+lenses[v]+'</th>').join('');
+plan.views.forEach(v=>$('view').add(new Option(lenses[v],v)));
+plan.shots.forEach(t=>{
+ $('tick').add(new Option('t '+t,t));
+ const tr=$('grid').insertRow();tr.insertCell().textContent=t;
+ for(const v of plan.views){
+  const k=v+'-'+t,r=rows.get(k),button=document.createElement('button');
+  const [cls,glyph]=signal(r);
+  button.className=cls+(old.get(k)?.status==='opposed'?' historic':'');
+  button.textContent=glyph;button.title=name(r)+'　'+r.pixels+' 像素';button.setAttribute('aria-label',button.title+' '+glyph);
+  button.onclick=()=>select(k);tr.insertCell().append(button);cells.set(k,button);
+ }
+});
+function queue(){
+ const p=data.policy[$('policy').value];
+ $('review').replaceChildren();
+ for(const item of p.queue.slice(0,6)){
+  const b=document.createElement('button');b.textContent=name(item);b.onclick=()=>select(key(item));$('review').append(b);
+ }
+ $('rank').textContent='待复核 '+p.attention+' 格，其中优先 '+p.primary+' 格。'+(p.status==='blocked'?'已阻止自动采用。':'请人工选定版本。');
+}
+function show(){
+ active=rows.get(location.hash.slice(1))||rows.get(first);
+ const r=active,k=key(r),a=old.get(k),repeat=retest.repeated.find(x=>key(x)===k);
+ cells.forEach((b,id)=>b.setAttribute('aria-current',String(k===id)));
+ $('view').value=r.view;$('tick').value=r.tick;
+ $('window').textContent=lenses[r.view]+'　t '+r.tick+'　·　'+r.pixels.toLocaleString()+' 像素';
+ $('note').textContent=(!a?'邻近或尾段补拍':a.status==='insufficient'?'旧档缺少局部支持':'旧档差值　原版 '+signed(a.vanilla)+'，光影 '+signed(a.shader))+(repeat?'　·　'+verdict[repeat.status]:'');
+ $('zoom').disabled=!r.focus;$('zoom').textContent=zoom&&r.focus?'显示全图':'局部放大';
+ const scale=zoom&&r.focus?4:1,shift=f=>Math.max(1-scale,Math.min(0,.5-scale*f))*100;
+ const transform=scale>1?'translate('+shift(r.focus[0])+'%,'+shift(r.focus[1])+'%) scale('+scale+')':'none';
+ let html='';
+ for(const [m,title] of Object.entries(labels)){
+  const d=r[m];
+  const info=(label,metric)=>label+' '+signed(metric.delta)+' ± '+fixed(metric.band,5)+' '+({1:'↑',0:'≈','-1':'↓'})[metric.direction];
+  html+='<div class="env"><strong>'+title+'</strong><span>'+(d.status==='insufficient'?'局部样本不足':info('对比度',d.contrast)+'　'+info('密度',d.density))+'</span></div><div class="images">';
+  for(const [slot,label] of Object.entries({A:'A 原始',B:'B 调制',C:'A′ 原始复拍'})){
+   const image=m+'-'+k+'-'+slot+'.png',x=r.samples[m][slot];
+   html+='<figure><a target="_blank" rel="noopener" href="'+image+'"><img src="'+image+'" alt="'+title+' '+label+'" style="transform:'+transform+'"></a><figcaption>'+label+(x?'　'+fixed(x.contrast)+' / '+fixed(100*x.density,1)+'%':'')+'</figcaption></figure>';
+  }
+  html+='</div>';
+ }
+ $('captures').innerHTML=html;
+ $('decision').textContent=({missing:'缺少足够的局部像素，无法判断方向。相邻时刻仅作补充。',limited:'至少一项变化落在原始复拍的波动带内，方向仍待确认。',outside:'各项差值均超出本轮原始复拍波动带，仍需人工复核。'})[r.confidence]+(r.conflicts.length?'　两端方向相反的指标有'+r.conflicts.map(m=>m==='contrast'?'对比度':'密度').join('、')+'。':'');
+}
+$('zoom').onclick=()=>{zoom=!zoom;show()};
+$('policy').onchange=queue;$('view').onchange=$('tick').onchange=()=>select($('view').value+'-'+$('tick').value);
+window.onhashchange=()=>{if(location.hash.slice(1)!==key(active))show()};
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey)return;
+ const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(!step)return;
+ e.preventDefault();
+ const v=plan.views[plan.views.indexOf(active.view)+step[0]],t=plan.shots[plan.shots.indexOf(active.tick)+step[1]];
+ if(v&&t!==undefined)select(v+'-'+t);
+});
+queue();show();
+</script>
+</html>

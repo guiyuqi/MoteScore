@@ -268,7 +268,37 @@ fn signal(ui: &mut Ui, m: &mut Modulator, n: u32) {
     });
 }
 impl Studio {
+    // The inspector edits the authored binding. The plot, viewport and
+    // readout use the resolved copy with its position, delay and strength.
+    fn preview_binding<'a>(&'a self, m: &'a Modulator, i: usize) -> &'a Binding {
+        let b = &m.bindings[i];
+        if !self.doc["components"].is_array() {
+            return b;
+        }
+        self.effect
+            .ride_plan
+            .modulators
+            .iter()
+            .find(|row| row.id == m.id)
+            .and_then(|row| row.bindings.get(i))
+            .filter(|v| {
+                v.ride == b.ride
+                    && v.layer == b.layer
+                    && v.clip == b.clip
+                    && v.channel == b.channel
+                    && v.key == b.key
+            })
+            .unwrap_or(b)
+    }
     fn current_mod(&self) -> Option<Modulator> {
+        // The runtime adds a binding for every generated copy and moves
+        // adopted sampling anchors. Editing those would bake the expansion
+        // into the source and apply it a second time on the next parse.
+        if self.doc["components"].is_array() {
+            let rows = self.doc["modulators"].as_array()?;
+            let row = rows.get(self.ride.signal.track.min(rows.len().saturating_sub(1)))?;
+            return serde::Deserialize::deserialize(row).ok();
+        }
         let mods = &self.effect.ride_plan.modulators;
         mods.get(self.ride.signal.track.min(mods.len().saturating_sub(1)))
             .cloned()
@@ -344,15 +374,18 @@ impl Studio {
         ui.push_id(("mapping", &m.id, i), |ui| {
             binding(ui, &self.doc, b, m.clock == "global")
         });
-        let b = &m.bindings[i];
+        let b = self.preview_binding(&m, i);
         let (hit, pos) = reference(self, b, self.tick);
+        // reference() returns world-space contacts from the report. Sample
+        // directly so an implicit anchor does not pass through its pose twice.
+        let strength = m.sample(self.tick, hit, b.position.unwrap_or(pos), b.delay);
         ui.colored_label(
             MINT,
             format!(
                 "第 {} 刻    触发 {}    输出 {:.3}",
                 self.tick,
                 hit,
-                m.value(b, self.tick, hit, pos)
+                mcfx::effect::ride::param::sample(&b.curve, strength)
             ),
         );
         if m.bindings.len() > 1 && ui.small_button("移除此绑定").clicked() {
@@ -465,7 +498,7 @@ fn reference(app: &Studio, b: &Binding, t: u32) -> (u32, [f64; 3]) {
                     .as_u64()
                     .or_else(|| s["at_tick"].as_u64())
                     .unwrap_or(0) as u32,
-                [0.; 3],
+                plan.report_map(id).point([0.; 3]),
             );
         }
     }
@@ -474,7 +507,12 @@ fn reference(app: &Studio, b: &Binding, t: u32) -> (u32, [f64; 3]) {
         .and_then(|a| a.iter().find(|v| v["id"].as_str() == b.ride.as_deref()))
         .and_then(|r| serde_json::from_value(r["keys"][0]["value"].clone()).ok())
         .unwrap_or([0.; 3]);
-    (0, first)
+    (
+        0,
+        b.ride
+            .as_ref()
+            .map_or(first, |id| plan.report_map(id).point(first)),
+    )
 }
 
 impl Studio {
@@ -492,7 +530,7 @@ impl Studio {
         let left = rect.left() + 68.;
         let w = (rect.right() - left - 12.).max(4.);
         let time = |x| view.time(x, left, w).min(n - 1);
-        let b = &m.bindings[self.ride.signal.output.min(m.bindings.len() - 1)];
+        let b = self.preview_binding(&m, self.ride.signal.output.min(m.bindings.len() - 1));
         let (hit, pos) = reference(self, b, self.tick);
         let rows = [
             ("原信号", MINT),
@@ -575,7 +613,8 @@ impl Studio {
                 MINT,
             );
         }
-        for (i, link) in m.bindings.iter().enumerate() {
+        for i in 0..m.bindings.len() {
+            let link = self.preview_binding(&m, i);
             let (hit, pos) = reference(self, link, self.tick);
             let at = link.position.unwrap_or(pos);
             let x = project(c, r.rect, at).0;
@@ -654,6 +693,30 @@ impl Editor {
     pub(super) fn cancel(&mut self) {
         self.grab = None;
     }
+}
+#[cfg(test)]
+#[test]
+fn component88_signal_readout_follows_placed_bell_without_baking_its_anchor() -> anyhow::Result<()>
+{
+    let mut app = Studio::fresh()?;
+    app.load(include_bytes!("../../../../examples/hl88_c.mcfx.json"))?;
+    let snapshot = app.snapshot.clone();
+    let m = app.current_mod().unwrap();
+    let i = m
+        .bindings
+        .iter()
+        .position(|b| b.ride.as_deref() == Some("east_swing") && b.channel == "x")
+        .unwrap();
+    let b = app.preview_binding(&m, i);
+    let p = b.position.unwrap();
+    assert!((p[0] - 2.88).abs() < 1e-8);
+    let (_, implicit) = reference(&app, b, 231);
+    assert!((implicit[0] - 2.88).abs() < 1e-8);
+    // t231 - (2.88 - (-3.60)) / 0.06 = t123, the crest of the gust.
+    assert!((m.sample(231, 0, p, b.delay) - 1.).abs() < 1e-8);
+    assert_eq!(m.bindings[i].position, Some([2.52, 2.72, 0.9]));
+    assert_eq!(app.snapshot, snapshot);
+    Ok(())
 }
 impl Studio {
     pub(super) fn signal_ribbon(&mut self, ui: &mut Ui) {

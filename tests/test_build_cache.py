@@ -6,12 +6,22 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import build_cache as cache
 
 
-class CachePolicy(unittest.TestCase):
+class LocalTargets(unittest.TestCase):
     def setUp(self):
+        # A user's relocated target must never become a disposable fixture.
+        env = patch.dict(os.environ, MCFX_BUILD_CACHE="", MCFX_CACHE_BUDGET_MIB="2048")
+        env.start()
+        self.addCleanup(env.stop)
+
+
+class CachePolicy(LocalTargets):
+    def setUp(self):
+        super().setUp()
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
@@ -87,7 +97,7 @@ class CachePolicy(unittest.TestCase):
             cache.after_success(self.root, True)
             self.assertFalse(any(f.exists() for f in self.disposable))
 
-class SamplingIsolation(unittest.TestCase):
+class SamplingIsolation(LocalTargets):
     def test_studio_releases_build_lock_before_opening_window(self):
         from unittest.mock import patch
         import workspace

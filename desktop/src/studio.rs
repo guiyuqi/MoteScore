@@ -80,6 +80,8 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "puff88" | "tuft88" | "hl88_a" | "hl88_b" | "hl88_c" => Some(183),
+        "ink88" | "lamp88" | "bend88" => Some(135),
         "hall87" | "gust87" | "chm87_a" | "chm87_b" | "chm87_c" => Some(183),
         "air87" | "fade87" | "relay87" => Some(135),
         "bell86" | "tone86" | "shw86_a" | "shw86_b" | "shw86_c" => Some(183),
@@ -923,6 +925,18 @@ impl Studio {
         self.selected = 0;
         self.reset_camera();
         self.editor.observe = self.doc["id"] == "sigil" || self.doc["id"] == "crystal";
+        if self.doc["components"]
+            .as_array()
+            .is_some_and(|v| !v.is_empty())
+        {
+            if let Some(t) = pen_preview(&self.workspace.id) {
+                self.jump(
+                    t.min(self.doc["timeline"]["duration_ticks"].as_u64().unwrap() as u32 - 1),
+                );
+            }
+            self.focus_component();
+            return Ok(());
+        }
         if !self.effect.ride_plan.modulators.is_empty() {
             if let Some(t) = pen_preview(&self.workspace.id) {
                 self.jump(
@@ -1782,6 +1796,19 @@ impl Studio {
         let bytes = serde_json::to_vec(&self.doc).unwrap();
         if bytes == self.snapshot {
             return Ok(None);
+        }
+        let mut bytes = bytes;
+        if self.doc["components"]
+            .as_array()
+            .is_some_and(|a| !a.is_empty())
+        {
+            let original = serde_json::from_slice(&self.snapshot).unwrap();
+            if let Err(e) = mcfx::effect::component::localize_edits(&original, &mut self.doc) {
+                self.doc = original;
+                self.message = format!("无法修改  {e:#}");
+                return Err(());
+            }
+            bytes = serde_json::to_vec(&self.doc).unwrap();
         }
         let parsed = if bytes.len() > MAX_DOCUMENT {
             Err(anyhow::anyhow!("工程超过 4 MB"))
@@ -2664,7 +2691,9 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if mode == "mod87" {
+                    if mode == "component88" {
+                        app.focus_component();
+                    } else if mode == "mod87" {
                         app.focus_modulation();
                     } else if mode == "params86" {
                         ensure!(app.focus_clip_parameters(), "请打开有事件片段的作品");

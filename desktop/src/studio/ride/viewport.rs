@@ -101,7 +101,14 @@ fn sphere_center(plan: &Plan, cue: &Response, t: u32) -> Point {
     cue.other
         .as_ref()
         .and_then(|id| plan.position(id, t))
-        .unwrap_or(cue.center)
+        .unwrap_or_else(|| plan.report_map(&cue.id).point(cue.center))
+}
+// A component can yaw and scale uniformly. Its local vertical stays upright.
+fn display_level(plan: &Plan, cue: &Response) -> f64 {
+    plan.report_map(&cue.id).point([0., cue.level, 0.])[1]
+}
+fn display_radius(plan: &Plan, cue: &Response) -> f64 {
+    plan.report_map(&cue.id).vector([0., cue.radius, 0.])[1]
 }
 fn range_handles(plan: &Plan, cue: &Response, t: u32, camera: Camera, rect: Rect) -> Vec<Handle> {
     let mut grips = Vec::new();
@@ -116,7 +123,7 @@ fn range_handles(plan: &Plan, cue: &Response, t: u32, camera: Camera, rect: Rect
                 .map(|h| h.position)
                 .or_else(|| plan.position(&cue.source, t))
                 .unwrap_or_default();
-            p[1] = cue.level;
+            p[1] = display_level(plan, cue);
             add(Grip::Level, p);
         }
         Trigger::Enter | Trigger::Exit => {
@@ -124,7 +131,7 @@ fn range_handles(plan: &Plan, cue: &Response, t: u32, camera: Camera, rect: Rect
             if cue.other.is_none() {
                 add(Grip::Center, c);
             }
-            let reach = cue.radius.max(26. / f64::from(screen(camera, rect, c).1));
+            let reach = display_radius(plan, cue).max(26. / f64::from(screen(camera, rect, c).1));
             let right = camera
                 .plane(Vec2::new(1., 0.))
                 .map(|x| f64::from(x) * reach);
@@ -194,7 +201,7 @@ impl Subject {
                             .map_or([0.; 3], |e| e.transform.offset);
                         Handle {
                             grip: Grip::Instance(j),
-                            at: plus(i.contact.position, offset),
+                            at: plus(i.contact.position, plan.report_map(&cue.id).vector(offset)),
                             tick: i.contact.tick,
                         }
                     })
@@ -276,6 +283,8 @@ impl Drag {
                 })
             }
             Subject::Event(mut response) => {
+                let plan = &app.effect.ride_plan;
+                let map = plan.report_map(&response.id);
                 match h.grip {
                     Grip::Clip(j)
                     | Grip::ClipScale(j)
@@ -289,15 +298,16 @@ impl Drag {
                         response.socket.get_or_insert_default().offset = basis.local(world)?;
                     }
                     Grip::Instance(j) => {
-                        let hit = app.effect.ride_plan.instances.get(j)?;
+                        let hit = plan.instances.get(j)?;
                         let edit = super::score::edit_for(response.repeat.as_mut()?, &hit.key);
-                        edit.transform.offset = std::array::from_fn(|i| {
-                            (world[i] - hit.contact.position[i]).clamp(-16., 16.)
-                        });
+                        let delta = std::array::from_fn(|i| world[i] - hit.contact.position[i]);
+                        edit.transform.offset =
+                            map.local_vector(delta)?.map(|x| x.clamp(-16., 16.));
                     }
                     Grip::Level => {
                         let dy = -(d.y / self.camera.pitch.cos().abs().max(0.25));
-                        let level = align(response.level + f64::from(dy));
+                        let y = align(display_level(plan, &response) + f64::from(dy));
+                        let level = map.local([0., y, 0.])?[1];
                         if level == response.level || dy == 0. {
                             return None;
                         }
@@ -307,10 +317,11 @@ impl Drag {
                         if response.other.is_some() || world == h.at {
                             return None;
                         }
-                        response.center = world;
+                        response.center = map.local(world)?;
                     }
                     Grip::Radius => {
-                        let radius = align(response.radius + f64::from(d.x)).clamp(1e-5, 1e6);
+                        let distance = align(display_radius(plan, &response) + f64::from(d.x));
+                        let radius = map.local_vector([0., distance, 0.])?[1].clamp(1e-5, 1e6);
                         if radius == response.radius || d.x == 0. {
                             return None;
                         }
@@ -376,6 +387,9 @@ fn pick_path(app: &Studio, camera: Camera, rect: Rect, pos: Pos2, selected: &str
 
 impl Studio {
     pub(in crate::studio) fn ride_input(&mut self, ui: &Ui, r: &egui::Response) {
+        if self.ride.page == super::Page::Component {
+            return self.component_input(ui, r);
+        }
         if self.ride.signal.open {
             return self.signal_input(ui, r);
         }
@@ -537,18 +551,19 @@ fn draw_range(
         note(
             draw,
             p + Vec2::new(12., 15.),
-            &format!("水平面  Y {:.3}", cue.level),
+            &format!("水平面  Y {:.3}", display_level(plan, cue)),
             color,
         );
     } else if matches!(cue.kind, Trigger::Enter | Trigger::Exit) {
         let c = sphere_center(plan, cue, app.tick);
+        let radius = display_radius(plan, cue);
         for (i, j) in [(0, 1), (1, 2), (2, 0)] {
             let line = (0..=48)
                 .map(|k| {
                     let mut p = c;
                     let (s, v) = (TAU * f64::from(k) / 48.).sin_cos();
-                    p[i] += s * cue.radius;
-                    p[j] += v * cue.radius;
+                    p[i] += s * radius;
+                    p[j] += v * radius;
                     project(p)
                 })
                 .collect();
@@ -570,7 +585,7 @@ fn draw_range(
                 note(
                     draw,
                     p + Vec2::new(10., 0.),
-                    &format!("半径  {:.3}", cue.radius),
+                    &format!("半径  {radius:.3}"),
                     color,
                 );
             }
@@ -619,6 +634,9 @@ fn draw_range(
 
 impl Studio {
     pub(in crate::studio) fn ride_overlay(&self, ui: &Ui, r: &egui::Response, camera: Camera) {
+        if self.ride.page == super::Page::Component {
+            return self.component_overlay(ui, r, camera);
+        }
         if self.ride.signal.open {
             return self.signal_overlay(ui, r, camera);
         }
@@ -708,7 +726,7 @@ impl Studio {
                     draw.add(egui::Shape::line(path, (1.25, BLUE)));
                     if matches!(cue.kind, Trigger::Touch | Trigger::Leave) {
                         let mut base = h.at;
-                        base[1] = cue.level;
+                        base[1] = display_level(plan, cue);
                         draw.line_segment([project(base), project(h.at)], (1., AMBER));
                         for axis in [0, 2] {
                             let mut a = base;
@@ -897,6 +915,112 @@ mod tests {
     fn release(ctx: &Context, app: &mut Studio, to: Pos2) {
         frame(ctx, app, vec![Event::PointerMoved(to), button(to, false)]);
         assert!(!app.editing());
+    }
+
+    #[test]
+    fn component88_adopted_path_event_and_clip_use_world_handles_and_local_edits() -> Result<()> {
+        use super::super::Page;
+        let mut doc: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../../../../examples/hl88_c.mcfx.json"))?;
+        // Move the eastern bell away from its authored centre, turn it and
+        // enlarge it. Its sampling anchor still crosses the wind at 231 t.
+        let east = &mut doc["components"][0]["instances"][1];
+        east["scale"] = json!(1.5);
+        east["yaw"] = json!(90.);
+        east["offset"] = json!([0.36, 0.4, -0.15]);
+        let mut app = Studio::fresh()?;
+        app.load(&serde_json::to_vec(&doc)?)?;
+        app.open_ride();
+        app.ride.track = 2;
+        app.ride.cue = 6;
+        app.jump(231);
+        let before = app.snapshot.clone();
+        let camera = Camera::default();
+        let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(880., 620.));
+        let near = |a: Point, b: Point| {
+            assert!(
+                a.into_iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6),
+                "{a:?} != {b:?}"
+            );
+        };
+        let drag = |app: &Studio, grip: Grip| {
+            let handle = Subject::read(app)
+                .unwrap()
+                .grips(app, camera, rect)
+                .into_iter()
+                .find(|h| h.grip == grip)
+                .unwrap();
+            let (mouse, px) = screen(camera, rect, handle.at);
+            let delta = Vec2::new(21., 0.);
+            let moved = plus(handle.at, camera.plane(delta / px).map(f64::from));
+            let gesture = Drag {
+                before: before.clone(),
+                selection: selection(app),
+                tick: app.tick,
+                handle,
+                camera,
+                rect,
+                mouse,
+                depth: false,
+                draft: None,
+            };
+            (
+                handle.at,
+                moved,
+                gesture.update(app, mouse + delta, false).unwrap(),
+            )
+        };
+        app.ride.events = false;
+        let plan = &app.effect.ride_plan;
+        let (at, moved, edit) = drag(&app, Grip::Key(0));
+        near(at, [2.88, 2.79, 0.75]);
+        near(at, plan.position("east_swing", 2).unwrap());
+        let Edit::Key { key, .. } = edit else {
+            panic!()
+        };
+        near(plan.report_map("east_swing").point(key.value), moved);
+        app.ride.events = true;
+        app.ride.page = Page::Cue;
+        let (at, moved, edit) = drag(&app, Grip::Center);
+        near(at, [2.88, 3.12, 0.75]);
+        let Edit::Link { mut response } = edit else {
+            panic!()
+        };
+        near(sphere_center(plan, &response, 231), moved);
+        assert!((display_radius(plan, &response) - 1.02).abs() < 1e-6);
+        response.level = 2.72;
+        assert!((display_level(plan, &response) - 3.12).abs() < 1e-6);
+        let (at, _, edit) = drag(&app, Grip::Radius);
+        let Edit::Link { response } = edit else {
+            panic!()
+        };
+        let expected = 1.02 + f64::from(21. / screen(camera, rect, at).1);
+        assert!((display_radius(plan, &response) - expected).abs() < 1e-6);
+        let i = plan
+            .instances
+            .iter()
+            .position(|h| h.event == "east_pulse")
+            .unwrap();
+        let hit = plan.instances[i].contact;
+        assert_eq!(hit.tick, 231);
+        let map = plan.report_map("east_pulse");
+        app.ride.page = Page::Score;
+        let (at, moved, edit) = drag(&app, Grip::Instance(i));
+        near(at, hit.position);
+        let Edit::Link { response } = edit else {
+            panic!()
+        };
+        let edit = &response.repeat.as_ref().unwrap().edits[0];
+        near(plus(hit.position, map.vector(edit.transform.offset)), moved);
+        app.ride.page = Page::Clips;
+        let (at, moved, edit) = drag(&app, Grip::Clip(i));
+        near(at, hit.position);
+        let Edit::ClipInstance { edit, .. } = edit else {
+            panic!()
+        };
+        near(plus(hit.position, map.vector(edit.transform.offset)), moved);
+        assert_eq!(app.snapshot, before);
+        Ok(())
     }
 
     #[test]

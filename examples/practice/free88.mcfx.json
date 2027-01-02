@@ -1,0 +1,203 @@
+{
+  "components": [
+    {
+      "id": "part1",
+      "instances": [
+        {
+          "id": "part1_1",
+          "offset": [
+            1.6,
+            0.0,
+            0.0
+          ],
+          "tint": [
+            1.0,
+            0.48,
+            0.23
+          ]
+        }
+      ],
+      "label": "part1",
+      "layers": [
+        "ink_stroke_1"
+      ],
+      "pivot": [
+        -0.30627993821281313,
+        3.5199370443381093,
+        0.0
+      ]
+    }
+  ],
+  "emitters": [
+    {
+      "enabled": true,
+      "id": "ink_stroke_1",
+      "label": "笔触 1",
+      "output": {
+        "config": {
+          "color": {
+            "const": [
+              0.8,
+              0.98,
+              1.0
+            ]
+          },
+          "scale": {
+            "const": 0.72
+          }
+        },
+        "particle": "minecraft:dust"
+      },
+      "schedule": {
+        "end_tick": 184,
+        "interval_ticks": 1,
+        "start_tick": 0,
+        "type": "repeating"
+      },
+      "source": {
+        "kind": "ink_stroke",
+        "settings": {
+          "closed": false,
+          "count": 32,
+          "fill": false,
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "points": [
+            [
+              -1.437929391860962,
+              2.355288505554199,
+              0.0
+            ],
+            [
+              -0.8627576231956482,
+              3.3458619117736816,
+              0.0
+            ],
+            [
+              0.04793097823858261,
+              3.9210336208343506,
+              0.0
+            ],
+            [
+              1.1982744932174683,
+              4.192642688751221,
+              0.0
+            ]
+          ],
+          "protect": [],
+          "smooth": 0.72,
+          "style": {
+            "colors": [
+              [
+                0.0,
+                [
+                  0.94,
+                  0.96,
+                  1.0
+                ]
+              ],
+              [
+                1.0,
+                [
+                  0.68,
+                  0.85,
+                  1.0
+                ]
+              ]
+            ],
+            "density": [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                0.22,
+                1.0
+              ],
+              [
+                0.72,
+                1.0
+              ],
+              [
+                1.0,
+                1.0
+              ]
+            ],
+            "feather": 0.0,
+            "grain": [
+              [
+                0.0,
+                0.507
+              ],
+              [
+                0.35,
+                0.78
+              ],
+              [
+                0.82,
+                0.6474
+              ],
+              [
+                1.0,
+                0.2964
+              ]
+            ],
+            "name": "白描",
+            "scatter": 0.0,
+            "twist": 0.0,
+            "width": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.3,
+                0.0
+              ],
+              [
+                0.72,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ]
+            ]
+          },
+          "wind": {
+            "period": 80,
+            "phase": 0.0,
+            "vector": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "write": {
+            "direction": "forward",
+            "duration": 32,
+            "ease": 0.8,
+            "fade": 0,
+            "glow": 0.0,
+            "hold": 0,
+            "start": 0,
+            "tip": 0
+          }
+        },
+        "type": "generator"
+      }
+    }
+  ],
+  "format": "mc-particle-effect",
+  "id": "free88",
+  "label": "双弧",
+  "minecraft_version": "1.21.8",
+  "schema_version": 1,
+  "timeline": {
+    "duration_ticks": 184,
+    "loop": false
+  }
+}

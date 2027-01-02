@@ -5,6 +5,7 @@ use mcfx::effect::{
     Effect,
     ride::{self, edit, rhythm, visibility},
 };
+mod component;
 mod focus;
 mod modulation;
 mod parameter;
@@ -22,9 +23,17 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
         "properties":{"tick":{"type":"integer"},"alive":{"type":"integer"}},"additionalProperties":false}}}});
     let mut read = input.clone();
     read["risk"] = risk.clone();
+    read["fidelity"] = json!({"type":"object","additionalProperties":false,"description":"Plan original and shader rechecks on actual event phases. Optional ledger is a matching dual-fidelity v1 report, never a path.",
+    "properties":{"priority":{"enum":["vanilla","balanced","shader"]},"ledger":{"type":"object"}}});
+    read["component"] = json!({"type":"string","description":"Export a portable source snapshot of this linked component."});
+    read["library"] =
+        json!({"type":"string","description":"Read a named project component asset (id only)."});
     read["clip"] = json!({"type":"string","description":"Return a portable snapshot for this clip ID, omitting occurrence overrides."});
     let mut edit = input.clone();
-    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime","clip","clip_instance","reset_clip_instance","unclip","detach_clip","clip_socket","install_clip","parameter","set_parameter","remove_parameter","time_map","modulator","remove_modulator"]}}}});
+    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime","clip","clip_instance","reset_clip_instance","unclip","detach_clip","clip_socket","install_clip","parameter","set_parameter","remove_parameter","time_map","modulator","remove_modulator","capture_component","set_copy","remove_copy","arrange_component","install_component","unlink_component"]}}}});
+    edit["component_budget"] = json!({"type":"object","required":["peak","total"],"additionalProperties":false,
+    "description":"Explicit particle AND command allocation for a new component array. For fresh component-only edits. Omitting keeps the original caps.",
+    "properties":{"peak":{"type":"integer","minimum":1,"maximum":16384},"total":{"type":"integer","minimum":1,"maximum":1000000}}});
     let token = &input["proposal"];
     let rev = &input["revision"];
     let mut defs = vec![
@@ -37,7 +46,7 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
         ),
         definition(
             "ride_edit",
-            "Stage a batch without writes. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. clip {clip:{id,events,transform,edits}} groups repeated response IDs with the same contact. clip_instance {id,edit} changes a keyed occurrence across all members. reset_clip_instance {id,key}, detach_clip {id,key}, unclip {id} and clip_socket {id,socket} edit the shared clip. install_clip {id,event,asset} uses clip_asset from ride_read under a new ID on an existing trigger. parameter {id,parameter:{id,source,min,max,value,bindings:[{event,channel,curve}]}} replaces a full clip parameter. Retain existing overrides. set_parameter {id,param,value,key?} targets a manual default or a single contact. Use null with key to reset it. remove_parameter {id,param}. time_map {id,duration,warp} uses a 0.25..4 duration multiplier and a monotone [0,0] to [1,1] progress mapping. modulator {modulator:{id,clock:global|local|trigger,shape:curve|envelope|sine|triangle|pulse|saw|noise,curve:[[tick,value],...],bindings:[{layer|clip|ride,channel,curve:[[input,output],...]}]}} upserts a full shared track. Ride bindings require global and x, y or z. remove_modulator {id}. Inspect and approve separately.",
+            "Stage a batch without writes. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. clip {clip:{id,events,transform,edits}} groups repeated response IDs with the same contact. clip_instance {id,edit} changes a keyed occurrence across all members. reset_clip_instance {id,key}, detach_clip {id,key}, unclip {id} and clip_socket {id,socket} edit the shared clip. install_clip {id,event,asset} uses clip_asset from ride_read under a new ID on an existing trigger. parameter {id,parameter:{id,source,min,max,value,bindings:[{event,channel,curve}]}} replaces a full clip parameter. Retain existing overrides. set_parameter {id,param,value,key?} targets a manual default or a single contact. Use null with key to reset it. remove_parameter {id,param}. time_map {id,duration,warp} uses a 0.25..4 duration multiplier and a monotone [0,0] to [1,1] progress mapping. modulator {modulator:{id,clock:global|local|trigger,shape:curve|envelope|sine|triangle|pulse|saw|noise,curve:[[tick,value],...],bindings:[{layer|clip|ride,channel,curve:[[input,output],...]}]}} upserts a full shared track. Ride bindings require global and x, y or z. remove_modulator {id}. capture_component {id,layers,pivot}, set_copy {id,copy,values:{offset,scale,yaw,delay,tint,strength,parameters:{clip_id.param_id:value},enabled,locked}}, remove_copy {id,copy}, arrange_component {id,layout:{kind:line|ring|path|scatter,count,step|radius|points|extent+seed}}, install_component {id,asset}, unlink_component {id}. Inspect and approve separately.",
             edit,
             &["edits"],
             false,
@@ -52,7 +61,10 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     ];
     let mut query = input.clone();
     query["modulation"] = modulation::schema();
+    query["modulation"]["properties"]["lifetime"] = risk.clone();
+    query["modulation"]["properties"]["receipt_revision"] = json!({"type":"string"});
     query["risk"] = risk;
+    query["component"] = component::schema();
     query["focus"] = focus::schema();
     query["sequence"] = focus::sequence_schema();
     query["parameter"] = parameter::schema();
@@ -92,12 +104,13 @@ fn report(d: &V, source: &Source, args: &V, plan: &ride::Plan) -> Result<V> {
         !ticks.is_empty() && ticks.len() <= 64 && ticks.iter().all(|v| (*v as u64) < n),
         "expected up to 64 ticks inside the timeline"
     );
+    let (tracks, events) = mcfx::effect::component::controls(d)?;
     let mut paths = vec![];
-    for r in d["rides"].as_array().into_iter().flatten() {
+    for r in &tracks {
         let id = r["id"].as_str().context("track id")?;
         paths.push(json!({"id":id,"samples":ticks.iter().map(|t|json!({"tick":t,"position":plan.position(id,*t)})).collect::<Vec<_>>()}))
     }
-    let responses = d["responses"].as_array().into_iter().flatten();
+    let responses = events.iter();
     let sockets = responses
         .filter_map(|r| {
             let id = r["id"].as_str()?;
@@ -118,7 +131,9 @@ fn report(d: &V, source: &Source, args: &V, plan: &ride::Plan) -> Result<V> {
         .collect::<Vec<_>>();
     Ok(json!({
         "id":source.id,"revision":source.stamp.resolved,"duration_ticks":n,
-        "modulators":plan.modulators,
+        "components":mcfx::effect::component::inventory(d)?,
+        "modulators":d.get("modulators").cloned().unwrap_or(json!([])),
+        "resolved_modulators":plan.modulators,
         "signals":plan.modulators.iter().map(|m|json!({"id":m.id,"reference":"hit=0, position=origin","enabled":m.enabled,
             "samples":ticks.iter().map(|t|json!({"tick":t,"value":m.sample(*t,0,m.origin,0),
             "outputs":m.bindings.iter().map(|b|m.value(b,*t,0,m.origin)).collect::<Vec<_>>() })).collect::<Vec<_>>()})).collect::<Vec<_>>(),
@@ -157,6 +172,20 @@ impl Trials {
                     &serde_json::from_value(opts.clone())?,
                 )?)?;
             }
+            if let Some(opts) = args.get("fidelity") {
+                let fx = Effect::parse(&serde_json::to_vec(&doc)?)?;
+                out["fidelity"] = visibility::fidelity::review(&fx, &base.stamp.resolved, opts)?;
+            }
+            if let Some(lib) = args.get("library") {
+                out["library_asset"] =
+                    mcfx::effect::component::load(&p.root, lib.as_str().context("asset id")?)?;
+            }
+            if let Some(id) = args.get("component") {
+                out["component_asset"] = mcfx::effect::component::snapshot(
+                    &doc,
+                    id.as_str().context("component ID required")?,
+                )?;
+            }
             if let Some(id) = args.get("clip") {
                 out["clip_asset"] =
                     ride::clip::snapshot(&doc, id.as_str().context("clip ID required")?)?;
@@ -169,7 +198,19 @@ impl Trials {
         let before: V = serde_json::from_slice(&base.bytes)?;
         let mut comparison = V::Null;
         let after = if name == "ride_optimize" {
-            let (report, doc) = focus::optimize(&before, args)?;
+            if let Some(q) = args.get("modulation")
+                && q.pointer("/lifetime/observations").is_some()
+            {
+                ensure!(
+                    q["receipt_revision"].as_str() == Some(base.stamp.resolved.as_str()),
+                    "寿命实测数据需要当前修订的哈希"
+                );
+            }
+            let (report, doc) = if args.get("component").is_some() {
+                component::optimize(&before, args)?
+            } else {
+                focus::optimize(&before, args)?
+            };
             comparison = report;
             let Some(doc) = doc else {
                 return Ok(
@@ -184,7 +225,43 @@ impl Trials {
         ensure!(after != before, "unchanged motion proposal");
         let source = base.changed(p, &after)?;
         let mut ids = BTreeSet::new();
-        for d in [&before, &after] {
+        let maps = [
+            mcfx::effect::component::inventory(&before)?,
+            mcfx::effect::component::inventory(&after)?,
+        ];
+        let mut changing = BTreeSet::new();
+        for (n, d) in [&before, &after].into_iter().enumerate() {
+            for c in maps[n].as_array().into_iter().flatten() {
+                let other = maps[1 - n]
+                    .as_array()
+                    .and_then(|a| a.iter().find(|x| x["id"] == c["id"]));
+                for inst in c["instances"].as_array().into_iter().flatten() {
+                    let modified = other.is_none_or(|x| {
+                        !x["instances"].as_array().is_some_and(|a| a.contains(inst))
+                    });
+                    for layer in inst["layers"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(V::as_str)
+                    {
+                        ids.insert(layer);
+                        if modified {
+                            changing.insert(layer);
+                        }
+                    }
+                }
+            }
+            for c in d["components"].as_array().into_iter().flatten() {
+                for s in c["layers"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(V::as_str)
+                {
+                    ids.insert(s);
+                }
+            }
             for m in d["modulators"].as_array().into_iter().flatten() {
                 for b in m["bindings"].as_array().into_iter().flatten() {
                     if let Some(id) = b["layer"].as_str() {
@@ -205,7 +282,12 @@ impl Trials {
                 }
             }
         }
-        let emitters: Vec<_> = ids.iter().take(LAYERS).map(|s| (*s).to_string()).collect();
+        let emitters: Vec<_> = changing
+            .iter()
+            .chain(ids.difference(&changing))
+            .take(LAYERS)
+            .map(|s| (*s).to_string())
+            .collect();
         // Reuse the solved clocks for the proposal review and cost report.
         // Drop the full baseline before allocating the next animation.
         let (baseline, previous) = {
@@ -216,7 +298,27 @@ impl Trials {
                 previous,
             )
         };
-        let limits = limits.tighten(metrics::Limits::motion(&baseline));
+        let limits = if let Some(b) = args.get("component_budget") {
+            ensure!(
+                name == "ride_edit"
+                    && args.get("proposal").is_none()
+                    && args["edits"]
+                        .as_array()
+                        .is_some_and(|a| a.iter().all(|e| matches!(
+                            e["op"].as_str(),
+                            Some(
+                                "capture_component"
+                                    | "arrange_component"
+                                    | "install_component"
+                                    | "set_copy"
+                            )
+                        ))),
+                "新分配仅用于首次组件编排"
+            );
+            limits.tighten(metrics::Limits::components(b)?)
+        } else {
+            limits.tighten(metrics::Limits::motion(&baseline))
+        };
         let (measured, review) = {
             let bytes = source.resolve(p)?;
             let mut effect = Effect::parse(&bytes)?;

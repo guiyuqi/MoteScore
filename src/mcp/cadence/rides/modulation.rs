@@ -20,6 +20,10 @@ struct Search {
     goals: Vec<Goal>,
     #[serde(default)]
     max_shift: u32,
+    #[serde(default)]
+    lifetime: risk::Options,
+    #[serde(rename = "receipt_revision")]
+    _revision: Option<String>,
 }
 pub(super) fn schema() -> V {
     json!({"type":"object","additionalProperties":false,"required":["id","goals"],
@@ -44,13 +48,13 @@ fn loss(m: &Modulator, goals: &[Goal]) -> f64 {
         .sum::<f64>()
         / goals.len() as f64
 }
-fn verify(fx: &Effect, next: &Effect, old: &risk::Forecast) -> Result<V> {
+fn verify(fx: &Effect, next: &Effect, old: &risk::Forecast, options: &risk::Options) -> Result<V> {
     let signature = |fx: &Effect| json!([fx.ride_plan.cues, fx.ride_plan.instances]);
     ensure!(
         signature(fx) == signature(next),
         "contact_or_allocation_changed"
     );
-    let new = risk::forecast(next, &risk::Options::default())?;
+    let new = risk::paired_forecast(next, options, old)?;
     ensure!(
         old.ticks
             .iter()
@@ -62,7 +66,9 @@ fn verify(fx: &Effect, next: &Effect, old: &risk::Forecast) -> Result<V> {
     let phases = risk::compare(fx, next)?;
     ensure!(!phases.iter().any(|p| p.regression), "phase_regression");
     Ok(
-        json!({"checked":phases.len(),"measurable":phases.iter().filter(|p|p.measurable).count(),
+        json!({"fit":"improved","offline":if phases.is_empty() || phases.iter().any(|p|!p.measurable) {"insufficient"}else{"passed"},
+              "observer":"unmeasured","lifetime_over_limit":new.worst>new.limit,"risk_ticks":new.risk_ticks,
+              "checked":phases.len(),"measurable":phases.iter().filter(|p|p.measurable).count(),
               "guarded":[old.worst,new.worst],"before_after":phases}),
     )
 }
@@ -124,7 +130,7 @@ pub(super) fn optimize(d: &V, opts: &V) -> Result<(V, Option<V>)> {
         }
     }
     ranked.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.abs().cmp(&b.1.abs())));
-    let old = risk::forecast(&fx, &risk::Options::default())?;
+    let old = risk::forecast(&fx, &q.lifetime)?;
     let mut trials = vec![];
     for &(cost, s, gain, bias) in ranked.iter().take(8) {
         let mut next = d.clone();
@@ -133,8 +139,8 @@ pub(super) fn optimize(d: &V, opts: &V) -> Result<(V, Option<V>)> {
         row["bias"] = json!(bias);
         row["delay"] = json!(m.delay + s);
         let mut item = json!({"error":cost,"gain":gain,"bias":bias,"delay":m.delay+s});
-        let probe =
-            Effect::parse(&serde_json::to_vec(&next)?).and_then(|after| verify(&fx, &after, &old));
+        let probe = Effect::parse(&serde_json::to_vec(&next)?)
+            .and_then(|after| verify(&fx, &after, &old, &q.lifetime));
         match probe {
             Ok(proof) => {
                 return Ok((

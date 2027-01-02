@@ -6,6 +6,7 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+pub mod fidelity;
 pub mod layers;
 mod projection;
 pub mod rhythm;

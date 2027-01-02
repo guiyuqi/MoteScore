@@ -8,13 +8,16 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT.parent / ".research"
-TARGET = Path(os.getenv("CARGO_TARGET_DIR", CACHE / "particle-target"))
+sys.path.insert(0,str(ROOT))
+import build_cache
+TARGET = Path(os.environ["CARGO_TARGET_DIR"]) if "CARGO_TARGET_DIR" in os.environ else build_cache.target_root(CACHE) / "particle-target"
 CLI = Path(os.getenv("MCFX_TEST_CLI", TARGET / "debug/mcfx")).resolve()
 EXTRACT = dict(op="extract", track="drift", layers=["lamp", "wick"])
 KEY = dict(op="key", track="drift", key=dict(tick=4, value=[4, -2, 0]))

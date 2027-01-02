@@ -47,6 +47,25 @@ impl Limits {
         }
     }
 
+    pub fn components(b: &V) -> Result<Self> {
+        let peak = b["peak"]
+            .as_u64()
+            .filter(|n| (1..=16384).contains(n))
+            .context("组件峰值须为 1..16384")?;
+        let total = b["total"]
+            .as_u64()
+            .filter(|n| (1..=1000000).contains(n))
+            .context("组件总量须为 1..1000000")?;
+        ensure!(b.as_object().is_some_and(|o| o.len() == 2), "未知组件预算");
+        Ok(Self {
+            peak: Some(peak),
+            total: Some(total),
+            peak_requested: Some(peak),
+            requested: Some(total),
+            near: [Some(peak), Some(peak), Some(total), Some(total)],
+            ..Self::default()
+        })
+    }
     pub fn motion(report: &V) -> Self {
         Self {
             near: NEAR_KEYS.map(|key| report["near"][key].as_u64()),

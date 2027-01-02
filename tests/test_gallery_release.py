@@ -16,8 +16,25 @@ import workspace
 
 
 class GalleryDistribution(unittest.TestCase):
+    def test_puff_and_dual_review_are_portable(self):
+        self.assertEqual(workspace.EXAMPLES[:8], workspace.PUFF88)
+        self.assertEqual(workspace.PUFF88, ("puff88", "tuft88", "ink88", "lamp88", "bend88",
+                                           "hl88_a", "hl88_b", "hl88_c"))
+        src = ("[双版](../dist/studies/puff88/gallery/index.html) "
+               "[定向复测](../dist/studies/fidelity871/gallery/index.html#detail-192) "
+               "[组件](COMPONENTS.md) [双环境](FIDELITY.md) [磁盘](CACHE.md) [练习](../examples/PUFF88.md)")
+        expected = ("[双版](observation/puff88/index.html) "
+                    "[定向复测](observation/puff88/previous/index.html#detail-192) "
+                    "[组件](docs/COMPONENTS.md) [双环境](docs/FIDELITY.md) [磁盘](docs/CACHE.md) "
+                    "[练习](examples/PUFF88.md)")
+        for relocate in (workspace.portable_start, workspace.portable_mcp):
+            self.assertEqual(relocate(src), expected)
+        slim = gallery.core_links("MCP.md", expected, {})
+        self.assertNotIn("observation/", slim)
+        self.assertEqual(slim.count("gallery.html#puff88"), 2)
+        self.assertEqual(gallery.media_group("observation/puff88/previous/index.html"), "puff88")
+
     def test_hall_and_lifetime_study_remain_portable(self):
-        self.assertEqual(workspace.EXAMPLES[:8], workspace.HALL87)
         self.assertEqual(workspace.HALL87, ("hall87", "gust87", "air87", "fade87", "relay87",
                                            "chm87_a", "chm87_b", "chm87_c"))
         src = ("[原版与光影](../dist/studies/hall87/gallery/index.html) "

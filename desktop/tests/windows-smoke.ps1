@@ -5,6 +5,7 @@ $cli = Join-Path $root 'mcfx.exe'
 $studio = Join-Path $root 'mcfx-studio.exe'
 if (!$WindowOnly) {
 $brushSamples = @('dian69','bai69','koi_a','koi_b','koi_c','red69','tri69','mist69','moon69')
+$puff88Samples = @('puff88','tuft88','ink88','lamp88','bend88','hl88_a','hl88_b','hl88_c')
 $hall87Samples = @('hall87','gust87','air87','fade87','relay87','chm87_a','chm87_b','chm87_c')
 $bell86Samples = @('bell86','tone86','drive86','tempo86','share86','shw86_a','shw86_b','shw86_c')
 $rain85Samples = @('rain85','drop85','chime85','trio85','pace85','dew85_a','dew85_b','dew85_c')
@@ -33,7 +34,7 @@ $bambooSamples = @('tingzhu','yiqing','slip_a','slip_b','slip_c','edge62','spin6
 $eavesSamples = @('yanyu','yudi','pond_a','pond_b','pond_c','wall61','slip61','leaf61')
 $contactSamples = @('dianbo','yidi','xy_a','xy_b','xy_c','spark60','rain60','veil60')
 $previousSamples = @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','ring', 'orbit', 'nova', 'wisp', 'arc', 'sigil', 'crystal', 'bloom', 'glyph', 'orrery', 'burst', 'rise', 'abyss', 'fall', 'dial', 'plume', 'facet', 'huifeng', 'breeze', 'orbs', 'orbs_a', 'orbs_b', 'wind58', 'leaf58', 'pull58', 'yuyu', 'shuyu', 'beads', 'beads_a', 'beads_b', 'pop57', 'ember57', 'edge57', 'luoyu', 'yiling', 'tuzhu', 'tuzhu_a', 'tuzhu_b', 'liuyu', 'yihen', 'orb', 'orb_a', 'orb_b', 'luan', 'suling', 'whelp', 'whelp_a', 'whelp_b', 'crane', 'egret', 'glanceb', 'glance', 'coil', 'warning', 'petal', 'petal_s', 'wing', 'airwing', 'flora', 'glow', 'glint', 'pollen', 'fan', 'silk', 'halo', 'gilt', 'fleck', 'scales', 'firefly', 'ember', 'stars', 'river', 'reed', 'home', 'drift')
-foreach ($name in ($hall87Samples + $bell86Samples + $rain85Samples + $pearlSamples + $skiffSamples + $ferrySamples + $lampSamples + $autumnSamples + $frostSamples + $snowSamples + $reedSamples + $willowSamples + $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + $previousSamples)) {
+foreach ($name in ($puff88Samples + $hall87Samples + $bell86Samples + $rain85Samples + $pearlSamples + $skiffSamples + $ferrySamples + $lampSamples + $autumnSamples + $frostSamples + $snowSamples + $reedSamples + $willowSamples + $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + $previousSamples)) {
     $source = Join-Path $root "examples\$name.mcfx.json"
     & $cli frame $source 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Cannot read $source" }
@@ -42,6 +43,14 @@ foreach ($name in ($hall87Samples + $bell86Samples + $rain85Samples + $pearlSamp
 
 # Exercise every tick with the Windows compiler, including the two controls.
 $plumeCosts = @{
+    puff88 = @(45,9138,488)
+    tuft88 = @(12,2022,114)
+    ink88 = @(12,948,54)
+    lamp88 = @(12,948,54)
+    bend88 = @(12,948,54)
+    hl88_a = @(45,9138,488)
+    hl88_b = @(45,9138,488)
+    hl88_c = @(45,9138,488)
     hall87 = @(45,9138,488)
     gust87 = @(12,2022,114)
     air87 = @(12,948,54)
@@ -306,7 +315,7 @@ $plumeCosts = @{
 }
 foreach ($name in $plumeCosts.Keys) {
     $cost = & $cli analyze (Join-Path $root "examples\$name.mcfx.json") | ConvertFrom-Json
-    $segmented = ($hall87Samples -contains $name) -or ($bell86Samples -contains $name) -or ($rain85Samples -contains $name) -or ($pearlSamples -contains $name) -or ($skiffSamples -contains $name) -or ($ferrySamples -contains $name) -or ($willowSamples -contains $name) -or ($reedSamples[0,1,5,6,7] -contains $name) -or ($snowSamples[0,1,5,6,7] -contains $name) -or ($frostSamples[0,1,5,6,7] -contains $name) -or ($autumnSamples[0,1,5,6,7] -contains $name) -or ($lampSamples[0,1,5,6,7] -contains $name)
+    $segmented = ($puff88Samples -contains $name) -or ($hall87Samples -contains $name) -or ($bell86Samples -contains $name) -or ($rain85Samples -contains $name) -or ($pearlSamples -contains $name) -or ($skiffSamples -contains $name) -or ($ferrySamples -contains $name) -or ($willowSamples -contains $name) -or ($reedSamples[0,1,5,6,7] -contains $name) -or ($snowSamples[0,1,5,6,7] -contains $name) -or ($frostSamples[0,1,5,6,7] -contains $name) -or ($autumnSamples[0,1,5,6,7] -contains $name) -or ($lampSamples[0,1,5,6,7] -contains $name)
     $continuity = $segmented -or ($lampSamples -contains $name) -or ($autumnSamples -contains $name) -or ($frostSamples -contains $name) -or ($snowSamples -contains $name) -or ($reedSamples -contains $name) -or ($kiteSamples -contains $name)
     if (($edgeSamples -contains $name) -or ($leapSamples -contains $name) -or $continuity) {
         if ($LASTEXITCODE -ne 0) { throw "Analyze failed: $name" }
@@ -322,8 +331,8 @@ foreach ($name in $plumeCosts.Keys) {
     $peakMismatch = $cost.single.peak_sites -ne $expected[0]
     if (($leapSamples -contains $name) -or $continuity) {
         # A conserved total may move from a crowded tick to a quieter one.
-        if (($kiteSamples -notcontains $name) -and ($reedSamples -notcontains $name) -and ($snowSamples -notcontains $name) -and ($frostSamples -notcontains $name) -and ($autumnSamples -notcontains $name) -and ($lampSamples -notcontains $name) -and ($ferrySamples -notcontains $name) -and ($skiffSamples -notcontains $name) -and ($pearlSamples -notcontains $name) -and ($bell86Samples -notcontains $name) -and ($hall87Samples -notcontains $name)) { $peakMismatch = $cost.single.peak_sites -gt $expected[0] }
-        if ((($autumnSamples + $lampSamples + $ferrySamples + $skiffSamples + $pearlSamples + $rain85Samples + $bell86Samples + $hall87Samples) -contains $name) -and ($range.upper -gt $expected[2])) { throw "Lifetime upper exceeds cap: $name" }
+        if (($kiteSamples -notcontains $name) -and ($reedSamples -notcontains $name) -and ($snowSamples -notcontains $name) -and ($frostSamples -notcontains $name) -and ($autumnSamples -notcontains $name) -and ($lampSamples -notcontains $name) -and ($ferrySamples -notcontains $name) -and ($skiffSamples -notcontains $name) -and ($pearlSamples -notcontains $name) -and ($bell86Samples -notcontains $name) -and ($hall87Samples -notcontains $name) -and ($puff88Samples -notcontains $name)) { $peakMismatch = $cost.single.peak_sites -gt $expected[0] }
+        if ((($autumnSamples + $lampSamples + $ferrySamples + $skiffSamples + $pearlSamples + $rain85Samples + $bell86Samples + $hall87Samples + $puff88Samples) -contains $name) -and ($range.upper -gt $expected[2])) { throw "Lifetime upper exceeds cap: $name" }
         if ($range.expected -gt $expected[2]) { throw "Lifetime cap exceeded: $name" }
         # Native stdout is UTF-8. Windows PowerShell's OEM code page can
         # consume the closing quote after a Chinese diagnostic in a JSON string.
@@ -345,7 +354,23 @@ foreach ($name in $plumeCosts.Keys) {
         } else {
             $sampleDoc = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root "examples\$name.mcfx.json") | ConvertFrom-Json
             $selected = @($sampleDoc.emitters | Where-Object { $null -ne $_.cadence.screen })
-            if ($screens.Count -eq 0 -or $screens.Count -ne $selected.Count) { throw "Missing projected layers: $name" }
+            # Cadence reports expanded layers. Adopted siblings already have
+            # source rows, while generated copies add a prefixed row per layer.
+            $projectedIds = @($selected | ForEach-Object { $_.id })
+            foreach ($component in $sampleDoc.components) {
+                foreach ($copy in $component.instances) {
+                    if ($null -ne $copy.adopt -or $copy.enabled -eq $false) { continue }
+                    foreach ($layer in $selected) {
+                        if ($component.layers -contains $layer.id) {
+                            $projectedIds += "$($copy.id)_$($layer.id)"
+                        }
+                    }
+                }
+            }
+            if ($screens.Count -eq 0 -or $screens.Count -ne $projectedIds.Count -or
+                (($screens.id | Sort-Object) -join ',') -cne (($projectedIds | Sort-Object) -join ',')) {
+                throw "Projected layers differ for $name. Expected $projectedIds, got $($screens.id)"
+            }
             $received = 0
             $donated = 0
             foreach ($layer in $screens) {
@@ -400,14 +425,14 @@ Write-Output "Verified all $($plumeCosts.Count) particle budgets"
 # Identical counts do not catch a different launch position or rotation.
 # Compare every file of each new capture against a native Windows compilation.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$checkedSamples = $hall87Samples + $bell86Samples + $rain85Samples + $pearlSamples + $skiffSamples + $ferrySamples + $lampSamples + $autumnSamples + $frostSamples + $snowSamples + $reedSamples + $willowSamples + $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
+$checkedSamples = $puff88Samples + $hall87Samples + $bell86Samples + $rain85Samples + $pearlSamples + $skiffSamples + $ferrySamples + $lampSamples + $autumnSamples + $frostSamples + $snowSamples + $reedSamples + $willowSamples + $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples + $lotusSamples + $bambooSamples + $eavesSamples + $contactSamples + @('xianyue','yuebai','mz_a','mz_b','mingzhu','lamp59','stars59','bird59','huifeng','breeze','orbs','orbs_a','orbs_b','wind58','leaf58','pull58','yuyu','shuyu','beads_a','beads_b','beads','pop57','ember57','edge57')
 foreach ($name in $checkedSamples) {
     $sample = Join-Path $root "samples\$name-1.21.8.zip"
     $source = Join-Path $root "examples\$name.mcfx.json"
     $scratch = Join-Path ([IO.Path]::GetTempPath()) ("mcfx-check-" + [guid]::NewGuid().ToString('N'))
     try {
         [IO.Compression.ZipFile]::ExtractToDirectory($sample, $scratch)
-        if ($name -eq 'chm87_c') {
+        if ($name -eq 'hl88_c') {
             $captureManifest = Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $scratch 'mcfx-manifest.json') | ConvertFrom-Json
             $captureHash = (Get-FileHash -LiteralPath $sample).Hash.ToLowerInvariant()
         }
@@ -641,13 +666,13 @@ try {
 }
 $demo = Join-Path $root 'demo-project'
 $preview = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $demo 'mcfx-preview.json') | ConvertFrom-Json
-if ($preview.format -ne 'mcfx-preview-v1' -or $preview.effect -ne 'hall87') { throw 'Wrong Studio preview' }
+if ($preview.format -ne 'mcfx-preview-v1' -or $preview.effect -ne 'puff88') { throw 'Wrong Studio preview' }
 $media = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root 'galleries.json') | ConvertFrom-Json
-if ($media.format -ne 'mcfx-gallery-v1' -or $media.version -ne '0.87.0' -or $media.offline -isnot [bool]) {
+if ($media.format -ne 'mcfx-gallery-v1' -or $media.version -ne '0.88.0' -or $media.offline -isnot [bool]) {
     throw 'Missing release catalog'
 }
 $offline = $media.offline
-foreach ($id in 'hall87','bell86','rain85','pearl84','skiff83','ferry82','lamp81','autumn80','frost79','snow78','reed77','willow76','kite75','leap74','edge73','swift72','classic') {
+foreach ($id in 'puff88','hall87','bell86','rain85','pearl84','skiff83','ferry82','lamp81','autumn80','frost79','snow78','reed77','willow76','kite75','leap74','edge73','swift72','classic') {
     $entry = $media.groups.$id
     if ($entry.file -ne "MCFX-Gallery-$id.zip" -or
         ($entry.sha256 -and ($entry.sha256 -notmatch '^[0-9a-f]{64}$' -or $entry.bytes -le 0))) {
@@ -666,7 +691,7 @@ foreach ($pair in @(@('gold', 'deep', 143), @('amber', 'pale', 152))) {
     if ($binding.parent -ne $pair[1] -or $binding.release -ne $pair[2]) { throw "Bad leaf binding: $($pair[0])" }
 }
 
-foreach ($name in ($hall87Samples + $bell86Samples + $rain85Samples + $pearlSamples + $skiffSamples + $ferrySamples + $lampSamples + $autumnSamples + $frostSamples + $snowSamples + $reedSamples + $willowSamples + $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples)) {
+foreach ($name in ($puff88Samples + $hall87Samples + $bell86Samples + $rain85Samples + $pearlSamples + $skiffSamples + $ferrySamples + $lampSamples + $autumnSamples + $frostSamples + $snowSamples + $reedSamples + $willowSamples + $kiteSamples + $leapSamples + $edgeSamples + $swiftSamples + $cloudSamples + $penSamples + $brushSamples + $inkSamples + $streamSamples + $lanternSamples + $bindiSamples + $blossomSamples)) {
     $source = Get-FileHash -LiteralPath (Join-Path $root "examples\$name.mcfx.json")
     $copy = Get-FileHash -LiteralPath (Join-Path $demo "content\mcfx\$name.mcfx.json")
     if ($source.Hash -ne $copy.Hash) { throw "Stale physics example in demo project: $name" }
@@ -687,6 +712,8 @@ foreach ($name in ($hall87Samples + $bell86Samples + $rain85Samples + $pearlSamp
     }
 }
 foreach ($relative in 'gallery.html','Install-Gallery.ps1','docs\DISTRIBUTION.md','docs\FLEX.md',
+                      'docs\COMPONENTS.md','docs\FIDELITY.md','docs\CACHE.md','docs\images\puff88.png','docs\grading-0871.json',
+                      'examples\PUFF88.md','tests\art88.rs','tests\components88.rs','tests\fidelity871.rs','docs\playback-0870.json',
                       'docs\MODULATION.md','docs\RISK.md','docs\images\hall87.png','docs\grading-0861.json',
                       'examples\HALL87.md','tests\art87.rs','tests\modulation87.rs','tests\risk861.rs','docs\playback-0860.json',
                       'docs\PARAMETERS.md','docs\LAYERS.md','docs\images\bell86.png',
@@ -980,12 +1007,57 @@ function Test-RiskStudy {
     }
     Write-Output 'Verified 60 lifetime comparison stills, 8 replay sessions and five event phases'
 }
+function Test-FidelityStudy {
+    param([string]$Folder)
+    $path = Join-Path $root 'docs\grading-0871.json'
+    $text = Get-Content -LiteralPath $path -Encoding UTF8 -Raw
+    $trial = $text | ConvertFrom-Json
+    if ($trial.format -ne 'mcfx-dual-fidelity-v1' -or $trial.version -ne '0.87.1' -or
+        $trial.source -ne 'chm87_a' -or $trial.candidate -ne 'chm87_c' -or
+        $trial.sourceSha256 -ne (Get-FileHash -LiteralPath (Join-Path $root 'examples\chm87_a.mcfx.json')).Hash -or
+        $trial.candidateSha256 -ne (Get-FileHash -LiteralPath (Join-Path $root 'examples\chm87_c.mcfx.json')).Hash -or
+        $trial.historySha256 -ne (Get-FileHash -LiteralPath (Join-Path $root 'docs\playback-0870.json')).Hash -or
+        $trial.audit.measured -ne 20 -or $trial.audit.opposed -ne 5 -or $trial.audit.insufficient -ne 4 -or
+        ($trial.plan.order -join ',') -ne 'chm87_a,chm87_c,chm87_a' -or
+        ($trial.plan.shots -join ',') -ne '123,124,126,132,133,183,184,192,193,225,226,234,235,243,298' -or
+        ($trial.plan.views -join ',') -ne 'front,side,detail,top' -or $trial.retest.rows.Count -ne 60 -or
+        $trial.retest.repeated.Count -ne 5 -or ($trial.retest.measured + $trial.retest.insufficient) -ne 60 -or
+        $trial.lifetime.limit -ne 488 -or $trial.lifetime.exact.Count -ne 24 -or
+        @($trial.lifetime.exact.run | Sort-Object -Unique).Count -ne 24 -or $trial.lifetime.newLiveRuns -ne 0 -or
+        @($trial.images.psobject.Properties).Count -ne 360) {
+        throw 'Missing dual-renderer support, lifetime evidence or original revision'
+    }
+    foreach ($key in 'vanilla','balanced','shader') {
+        $decision = $trial.policy.$key
+        if ($decision.attention -ne $decision.queue.Count -or $decision.status -ne 'blocked' -or
+            $decision.blockers -notcontains 'missing') { throw "Incomplete fidelity decision: $key" }
+    }
+    if (!$Folder) { return }
+    $page = Get-Content -LiteralPath (Join-Path $Folder 'index.html') -Encoding UTF8 -Raw
+    if ((Get-FileHash -LiteralPath (Join-Path $Folder 'report.json')).Hash -ne (Get-FileHash -LiteralPath $path).Hash -or
+        !$page.Contains($text.TrimEnd().Replace('</','<\/')) -or @(Get-ChildItem -LiteralPath $Folder -File).Count -ne 362) {
+        throw 'Dual-renderer gallery and ledger differ'
+    }
+    foreach ($mode in 'vanilla','shader') {
+        foreach ($view in $trial.plan.views) {
+            foreach ($tick in $trial.plan.shots) {
+                foreach ($slot in 'A','B','C') {
+                    $name = "$mode-$view-$tick-$slot.png"
+                    if ((Get-FileHash -LiteralPath (Join-Path $Folder $name)).Hash -ne $trial.images.$name) {
+                        throw "Fidelity still differs: $name"
+                    }
+                }
+            }
+        }
+    }
+    Write-Output 'Verified 360 A/B/A stills on both renderers and five directional conflicts'
+}
 function Test-ProjectionStudy {
     param([string]$StudyName, [string]$Version, [string]$LedgerPath, [string[]]$SampleIds, [switch]$Current)
     $base = if ($offline) { 'observation' } else { 'gallery' }
     $study = Join-Path $root "$base\$StudyName"
     $play = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root $LedgerPath) | ConvertFrom-Json
-    $pairedStills = $StudyName -in 'snow78','frost79','autumn80','lamp81','ferry82','skiff83','pearl84','rain85','bell86','hall87'
+    $pairedStills = $StudyName -in 'snow78','frost79','autumn80','lamp81','ferry82','skiff83','pearl84','rain85','bell86','hall87','puff88'
     $compact = $pairedStills -or $StudyName -eq 'reed77'
     $passes = if ($compact) {32} else {56}
     if ($play.version -ne $Version -or $play.exactRuns -ne $passes -or $play.liveRuns -lt $passes -or
@@ -1169,6 +1241,32 @@ function Test-ProjectionStudy {
             }
         }
     }
+    if ($StudyName -eq 'puff88') {
+        Test-FidelityStudy (Join-Path $study 'previous')
+        $page = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $study 'index.html')
+        foreach ($mark in 'href="previous/index.html"','href="previous/index.html#front-235"','href="previous/index.html#top-183"',
+                          'data-start="96" data-end="222"','data-start="126" data-end="252"','data-start="156" data-end="282"') {
+            if (!$page.Contains($mark)) { throw "Missing wind range or dual-renderer review link: $mark" }
+        }
+        $reference = $play.baseline
+        $prior = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root 'docs\playback-0870.json') | ConvertFrom-Json
+        $original = @($prior.runs | Where-Object { $_.id -eq 'hall87' -and $_.test -eq 'profile' })
+        if ($reference.id -ne 'hall87' -or ($reference.equivalent -join ',') -ne 'hl88_a,hl88_b' -or
+            ($reference.layout -join ',') -ne 'hl88_a,hl88_b,hl88_c' -or $reference.compared -ne 9138 -or
+            $reference.source -ne (Get-FileHash -LiteralPath (Join-Path $root 'examples\hall87.mcfx.json')).Hash -or
+            $original.Count -ne 4 -or @($original | Where-Object { $_.sha256 -ne $reference.sha256 }).Count -ne 0 -or
+            ($reference.contacts.linked -join ',') -ne '123,183,225' -or
+            ($reference.contacts.moved -join ',') -ne '123,183,231' -or $reference.contacts.shift -ne 6 -or
+            $reference.first -ge 123 -or $reference.timeline.Count -ne 320 -or $reference.retimed -le 0 -or
+            $reference.changed -le 0 -or $reference.removed -ne $reference.changed -or
+            ($reference.timeline | Measure-Object -Property added -Sum).Sum -ne $reference.changed -or
+            ($reference.timeline | Measure-Object -Property removed -Sum).Sum -ne $reference.removed -or
+            ($reference.timeline | Measure-Object -Property total -Sum).Sum -ne 9138 -or
+            ($reference.timeline | Measure-Object -Property candidate -Sum).Sum -ne 9138 -or
+            @($reference.timeline | Where-Object { $_.total -ne $_.candidate }).Count -ne $reference.retimed) {
+            throw 'Linked hall control, retiming or conserved emission budget changed'
+        }
+    }
     if ($StudyName -eq 'hall87') {
         Test-RiskStudy (Join-Path $study 'previous')
         $page = Get-Content -LiteralPath (Join-Path $study 'index.html') -Encoding UTF8 -Raw
@@ -1277,9 +1375,14 @@ if ($offline -or (Test-Path -LiteralPath (Join-Path $root 'gallery\bell86'))) {
     Test-ProjectionStudy 'bell86' '0.86.0' 'docs\playback-0860.json' $bell86Samples
 }
 if ($offline -or (Test-Path -LiteralPath (Join-Path $root 'gallery\hall87'))) {
-    Test-ProjectionStudy 'hall87' '0.87.0' 'docs\playback-0870.json' $hall87Samples -Current
+    Test-ProjectionStudy 'hall87' '0.87.0' 'docs\playback-0870.json' $hall87Samples
 } else {
     Test-RiskStudy
+}
+if ($offline -or (Test-Path -LiteralPath (Join-Path $root 'gallery\puff88'))) {
+    Test-ProjectionStudy 'puff88' '0.88.0' 'docs\playback-0880.json' $puff88Samples -Current
+} else {
+    Test-FidelityStudy
 }
 foreach ($relative in 'observation\edge73\edge73.mp4','observation\edge73\edge73-shader.mp4','observation\edge73\index.html','observation\edge73\report.json','examples\EDGE73.md','docs\playback-0730.json','MCP.md') {
     if (!$offline -and $relative.StartsWith('observation\')) { continue }
@@ -1337,7 +1440,7 @@ $beforeBell = (Get-FileHash -LiteralPath $bellSource).Hash
 $captureSource = Join-Path $demo 'content\mcfx\shw86_c.mcfx.json'
 $beforeCapture = (Get-FileHash -LiteralPath $captureSource).Hash
 $beforeHall = @{}
-foreach ($name in 'hall87','air87','share86','chm87_c') {
+foreach ($name in 'hall87','air87','share86','chm87_c','puff88','ink88','hl88_b','hl88_c') {
     $beforeHall[$name] = (Get-FileHash -LiteralPath (Join-Path $demo "content\mcfx\$name.mcfx.json")).Hash
 }
 function Get-PlaybackReceipts {
@@ -1371,10 +1474,11 @@ function Get-PlaybackReceipts {
     return $captureRows
 }
 $null = Get-PlaybackReceipts (Join-Path $root 'docs\playback-0860.json') 'shw86_c' '0.86.0'
-$ledgerFile = Join-Path $root 'docs\playback-0870.json'
+$null = Get-PlaybackReceipts (Join-Path $root 'docs\playback-0870.json') 'chm87_c' '0.87.0'
+$ledgerFile = Join-Path $root 'docs\playback-0880.json'
 $hasReceipts = Test-Path -LiteralPath $ledgerFile
 if ($hasReceipts) {
-    $captureRows = @(Get-PlaybackReceipts $ledgerFile 'chm87_c' '0.87.0')
+    $captureRows = @(Get-PlaybackReceipts $ledgerFile 'hl88_c' '0.88.0')
     $receipt = @{
         manifest = @{
             id=$captureManifest.id; compiler_version=$captureManifest.compiler_version; minecraft_version=$captureManifest.minecraft_version
@@ -1382,10 +1486,10 @@ if ($hasReceipts) {
             stats=@{deployment=$captureManifest.stats.deployment;particle_commands=$captureManifest.stats.particle_commands;peak_sites=$captureManifest.stats.peak_sites}
         }
         pack = @{
-            id='chm87_c';duration=320;loop=$false;sha256=$captureHash
+            id='hl88_c';duration=320;loop=$false;sha256=$captureHash
             costs=@{particle_commands=$captureManifest.stats.particle_commands;peak_sites=$captureManifest.stats.peak_sites}
         }
-        id='chm87_c';runs=$captureRows
+        id='hl88_c';runs=$captureRows
     }
     $review = @{jsonrpc='2.0';id=10;method='tools/call';params=@{name='observer_review';arguments=$receipt}} | ConvertTo-Json -Compress -Depth 16
 } else {
@@ -1402,6 +1506,8 @@ $priorCapture = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root 'd
 $priorRows = @($priorCapture.runs | Where-Object { $_.test -eq 'profile' -and $_.id -eq $gradeProof.id })
 $gradeSource = Join-Path $demo "content\mcfx\$($gradeProof.id).mcfx.json"
 $retry = @{jsonrpc='2.0';id=24;method='tools/call';params=@{name='appearance_compare';arguments=$gradeProof.query}} | ConvertTo-Json -Compress -Depth 8
+$fidelityJson = (Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root 'docs\grading-0871.json')).Trim()
+$fidelityRequest = '{"jsonrpc":"2.0","id":39,"method":"tools/call","params":{"name":"ride_read","arguments":{"id":"chm87_c","fidelity":{"priority":"balanced","ledger":' + $fidelityJson + '}}}}'
 $requests = @(
     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}'
     '{"jsonrpc":"2.0","method":"notifications/initialized"}'
@@ -1443,6 +1549,10 @@ $requests += @(
     '{"jsonrpc":"2.0","id":35,"method":"tools/call","params":{"name":"ride_read","arguments":{"id":"hall87","ticks":[123,183,225]}}}'
     '{"jsonrpc":"2.0","id":36,"method":"tools/call","params":{"name":"ride_optimize","arguments":{"id":"air87","modulation":{"id":"breathe","goals":[{"tick":90,"value":0.4}]}}}}'
     '{"jsonrpc":"2.0","id":37,"method":"tools/call","params":{"name":"ride_read","arguments":{"id":"share86","risk":{"observations":[{"tick":105,"alive":55},{"tick":105,"alive":46}]}}}}'
+    '{"jsonrpc":"2.0","id":38,"method":"tools/call","params":{"name":"ride_read","arguments":{"id":"puff88","component":"flower","ticks":[96,126,156]}}}'
+    $fidelityRequest
+    '{"jsonrpc":"2.0","id":40,"method":"tools/call","params":{"name":"ride_optimize","arguments":{"id":"hl88_b","component":{"id":"bells","copy":"east","event":"east_pulse","tick":231,"max_shift":6}}}}'
+    '{"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"ride_edit","arguments":{"id":"ink88","edits":[{"op":"set_copy","id":"motif","copy":"mid","values":{"tint":[0.4,0.7,0.8]}}]}}}'
 )
 $previousEncoding = [Console]::OutputEncoding
 try {
@@ -1468,7 +1578,7 @@ try {
     [Console]::OutputEncoding = $previousEncoding
     $OutputEncoding = $previousPipeEncoding
 }
-if ($mcpExit -ne 0 -or $messages.Count -ne 37 -or $messages[1].result.isError -ne $false -or
+if ($mcpExit -ne 0 -or $messages.Count -ne 41 -or $messages[1].result.isError -ne $false -or
     $messages[2].error.code -ne -32602 -or (Get-FileHash -LiteralPath $source).Hash -ne $beforeMcp) {
     throw 'Read-only MCP handshake, planning or write guard failed'
 }
@@ -1488,8 +1598,29 @@ if ($tools.Count -ne 44 -or $tools.name -contains 'ride_apply' -or $tools.name -
 foreach ($name in 'ride_optimize','ride_retest','ride_read','ride_edit','ride_preview','runtime_analyze','appearance_read','appearance_compare','appearance_preview','motion_read','motion_library','motion_edit','motion_preview','selection_read','viewport_capture','contour_analyze','contour_optimize','stroke_repair','candidate_compare','candidate_render','experiment_history','observer_review','observer_plan') {
     if ($tools.name -notcontains $name) { throw "Missing MCP tool: $name" }
 }
-foreach ($msg in $messages[4..36]) {
+foreach ($msg in $messages[4..40]) {
     if ($msg.result.isError -ne $false) { throw "MCP failed: $($msg.id) $($msg.result.content[0].text)" }
+}
+$puff = $messages[37].result.structuredContent
+$dual = $messages[38].result.structuredContent.fidelity
+$shift = $messages[39].result.structuredContent
+$ink = $messages[40].result.structuredContent
+if ($puff.id -ne 'puff88' -or $puff.component_asset.format -ne 'mcfx-component-v1' -or
+    $puff.component_asset.id -ne 'flower' -or $puff.components.Count -ne 1 -or
+    ($puff.components[0].instances.instance.id -join ',') -ne 'mid,east') {
+    throw 'Missing portable component, source or linked copies'
+}
+if ($dual.evidence -ne 'supplied_ledger' -or $dual.priority -ne 'balanced' -or
+    $dual.history.Count -ne 9 -or $dual.attention.Count -ne 34 -or $dual.policy.status -ne 'blocked' -or
+    ($dual.sequence -join ',') -ne 'A,B,A' -or ($dual.renderers -join ',') -ne 'vanilla,complementary') {
+    throw 'Dual-renderer evidence and prioritized retest queue differ'
+}
+if ($shift.id -ne 'hl88_b' -or $shift.visual.metric -ne 'absolute_error_ticks' -or
+    !$shift.visual.requires_visual_retest -or $shift.visual.before[0] -ne 6 -or
+    $shift.visual.after[0] -ge 6 -or !$shift.requires_preview -or $shift.proposal -notlike 'ride-*' -or
+    $ink.id -ne 'ink88' -or !$ink.requires_preview -or $ink.proposal -notlike 'ride-*' -or
+    ($ink.review.components[0].instances[0].instance.tint -join ',') -ne '0.4,0.7,0.8') {
+    throw 'Component proposal, instance override or event timing did not survive MCP review'
 }
 $hall = $messages[34].result.structuredContent
 $air = $messages[35].result.structuredContent
@@ -1684,7 +1815,7 @@ if ($selection.tick -ne 254 -or $selection.layers.Count -ne 2 -or
     throw 'MCP screen proof, branch history or source mismatch'
 }
 if ($hasReceipts) {
-    if ($feedback.evidence -ne 'supplied_receipts' -or $feedback.id -ne 'chm87_c' -or $feedback.runs -ne 4 -or
+    if ($feedback.evidence -ne 'supplied_receipts' -or $feedback.id -ne 'hl88_c' -or $feedback.runs -ne 4 -or
     $feedback.expected_near_packets -ne 9138 -or $feedback.pack_sha256 -ne $captureHash -or
     $feedback.stalls -ne @($captureRows | ForEach-Object { $_.stalls }).Count -or
     $feedback.client_incidents -ne @($captureRows | ForEach-Object { $_.clientIncidents }).Count -or
@@ -1724,7 +1855,7 @@ if ($detail.passes -ne 18 -or ($detail.views -join ',') -ne 'detail' -or
     ($detail.items.packet_sha256 -join ',') -ne ($plan.items.packet_sha256 -join ',')) {
     throw 'Targeted plan did not narrow the camera set with identical packets'
 }
-Write-Output "Verified MCP optimization and targeted Observer plans. Used chm87_c receipts: $hasReceipts"
+Write-Output "Verified MCP optimization and targeted Observer plans. Used hl88_c receipts: $hasReceipts"
 
 $zip = Join-Path $root 'publication\constellation-twins-smart-1.21.8.zip'
 $report = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'publication\report.json') | ConvertFrom-Json

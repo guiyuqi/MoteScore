@@ -177,6 +177,7 @@ pub struct Cue {
 }
 #[derive(Default)]
 pub struct Plan {
+    pub(super) report_maps: BTreeMap<String, LayerMap>,
     pub modulators: Vec<modulation::Modulator>,
     paths: BTreeMap<String, Arc<[Pose]>>,
     bindings: BTreeMap<String, Binding>,
@@ -189,20 +190,37 @@ pub struct Plan {
     groups: BTreeMap<String, usize>,
 }
 impl Plan {
+    /// Authored coordinates to the displayed component. The map is attached
+    /// only after simulation. Editor gestures must invert it on commit.
+    pub fn report_map(&self, id: &str) -> LayerMap {
+        self.report_maps
+            .get(id)
+            .copied()
+            .unwrap_or_else(LayerMap::identity)
+    }
     pub fn socket(&self, event: &str, t: u32) -> Option<LayerMap> {
-        self.sockets.get(event)?.get(t as usize).copied()
+        let local = *self.sockets.get(event)?.get(t as usize)?;
+        Some(
+            self.report_maps
+                .get(event)
+                .map_or(local, |m| m.compose(local)),
+        )
     }
     pub fn position(&self, id: &str, t: u32) -> Option<Vec3> {
-        self.paths.get(id)?.get(t as usize).map(|p| p.position)
+        let local = self.paths.get(id)?.get(t as usize)?.position;
+        Some(self.report_maps.get(id).map_or(local, |m| m.point(local)))
     }
     pub fn parent(&self, track: &Track, t: u32) -> LayerMap {
-        track
+        let parent = track
             .parent
             .as_ref()
             .and_then(|k| self.paths.get(k))
             .and_then(|p| p.get(t as usize))
             .map(|v| v.axes.shift(v.position))
-            .unwrap_or_else(LayerMap::identity)
+            .unwrap_or_else(LayerMap::identity);
+        self.report_maps
+            .get(&track.id)
+            .map_or(parent, |m| m.compose(parent))
     }
     pub(super) fn binding(&self, id: &str) -> Option<Binding> {
         self.bindings.get(id).cloned()
@@ -740,9 +758,10 @@ pub(super) fn prepare(doc: &mut Document) -> Result<Plan> {
     Ok(plan)
 }
 pub fn inspect(document: &serde_json::Value) -> Result<Plan> {
-    if document["responses"]
-        .as_array()
-        .is_some_and(|a| a.iter().any(|r| r["repeat"].is_object()))
+    if document.get("components").is_some()
+        || document["responses"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|r| r["repeat"].is_object()))
     {
         return Ok(super::Effect::parse(&serde_json::to_vec(document)?)?.ride_plan);
     }

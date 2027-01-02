@@ -15,6 +15,7 @@ mod kite75;
 mod lamp81;
 mod leap74;
 mod pearl84;
+mod puff88;
 mod rain85;
 mod reed77;
 mod skiff83;

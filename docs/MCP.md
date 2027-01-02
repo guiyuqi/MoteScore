@@ -1,6 +1,55 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.87.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.88.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.88 从一个组件编排整组作品
+
+先在示例工程中用 `ride_read` 读取「蒲风」。`components` 返回每份副本、支点、展开的图层 ID、内部引用和公开参数。`modulators` 是可写回的源绑定。`resolved_modulators` 和 `signals` 是展开后的运行结果。「蒲风」有 7 条源绑定、21 条求值绑定。只把源绑定交给调制轨道编辑。
+
+```json
+{"name":"ride_read","arguments":{"id":"puff88","component":"flower","ticks":[96,126,156,183],"fidelity":{"priority":"vanilla"}}}
+```
+
+返回的 `component_asset` 可以作为另一件作品的 `install_component.asset`。传 `library` 可读取工程组件库里指定 ID 的资产。读取、优化和预览均不写入工程。
+
+先试 `ride_edit`，只改「一源三色」中间那一笔。要覆盖公开的手动参数，在 `values.parameters` 里写完整的覆盖表，键为源片段 ID 和参数 ID，中间用点连接，如 `west_chime.glow`。空表恢复所有默认值。
+
+```json
+{"name":"ride_edit","arguments":{"id":"ink88","edits":[{"op":"set_copy","id":"motif","copy":"mid","values":{"tint":[1,0.58,0.27],"yaw":12}}]}}
+```
+
+另一个独立练习是在 `tuft88` 中用 `capture_component` 指定 `layers`、`pivot` 和新 `id`，再用 `arrange_component` 摆放。也可以直接给「沿线悬灯」改路径。份数包含源。
+
+```json
+{"name":"ride_edit","arguments":{"id":"lamp88","edits":[{"op":"arrange_component","id":"motif","layout":{"kind":"path","count":3,"points":[[0,0,0],[2,-1,0.7],[4,0,1.4]]}}]}}
+```
+
+- `set_copy` 按 `copy` 创建或局部修改实例，支持 `offset/yaw/scale/tint/delay/strength/parameters/enabled/locked`。`remove_copy` 删除未锁定的实例。`unlink_component` 要求先移除全部副本。
+- `arrange_component` 还支持 `line` 配 `step`、`ring` 配 `radius` 和可选 `face`、`scatter` 配 `extent` 与 `seed`。`count` 为 1–32。路径首点是相对原点，按等弧长分布。
+- 默认保障原有的峰值、全程总量和近距输出。新建阵列确实需要增加数量时，可在首轮纯组件编辑显式传入 `component_budget`，例如 `{"peak":40,"total":392}`。两个数分别同时限制指令与请求粒子。继承提案不能放宽预算，`limits` 可额外收紧。超限仅可查看。
+- `ride_preview` 收到原提案令牌后核查 `metrics` 与实际画面。只有具备写权限、已预览、修订匹配且明确同意时才能 `ride_apply`。用返回的 `undo` 和新 `revision` 调 `ride_undo` 恢复原文件。草稿和内联文档保持只读。
+
+### 两种定向自动优化
+
+用 `ride_optimize` 调整东铃的调制延时，使其在第 231 刻触壁。它与「逐风」靠移动东铃得到相同触发时刻的做法可分别对照。
+
+```json
+{"name":"ride_optimize","arguments":{"id":"hl88_b","component":{"id":"bells","copy":"east","event":"east_pulse","tick":231,"max_shift":6}}}
+```
+
+若只想减少遮挡，传入可见刻和单次移动半径。尝试沿三个轴向两侧移动，比较 XY、ZY、XZ 三个平面的局部重叠。三个投影都不能变差。候选还须满足触点、分配、总量、峰值与寿命上界保护。目标已达成或没有合格改进时，`proposal` 为 `null`。这个分数来自离线投影，不能当作游戏画面评分。
+
+```json
+{"name":"ride_optimize","arguments":{"id":"puff88","component":{"id":"flower","copy":"mid","ticks":[93,135,183],"radius":0.5}}}
+```
+
+「蒲风」这三个时刻的三个投影均没有重叠，正常结果为空提案。想观察自动分开的效果，可以在「一源三色」的临时副本中将中间一笔的偏移设为 `[0,0,0]`，再将上面的 `id` 改为 `ink88` 和 `motif`，`radius` 改为 2。先用 `ride_preview` 对比投影改善后的构图，再决定是否采用。这个例子不会改动两边的笔触。
+
+### 双环境证据与补测
+
+`ride_read.fidelity` 支持 `vanilla`、`balanced`、`shader` 三个优先级。传入 `ledger` 须使用[整份实测记录](grading-0871.json)的 JSON 内容，文件路径无效。核对作品和修订后，`history` 保留旧档待核项，`attention` 按最新一轮排序，`batches` 每批最多 12 个时刻。没有记录时只生成观察计划。`ride_optimize.modulation.lifetime` 如含 `observations`，必须另传 `modulation.receipt_revision` 与当前修订相符，候选只继承校准余量，不冒充已实测。
+
+[组件手册](COMPONENTS.md) · [双环境复测](FIDELITY.md) · [磁盘与缓存](CACHE.md) · [九件作品](../examples/PUFF88.md) · [复测画廊](../dist/studies/fidelity871/gallery/index.html)
 
 ## 0.87 画一条共享强度线
 

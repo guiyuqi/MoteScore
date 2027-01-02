@@ -18,6 +18,7 @@ import gallery_release
 ROOT = Path(__file__).resolve().parent
 TOOLS = ROOT.parent
 CACHE = TOOLS / ".research"
+PUFF88 = ('puff88','tuft88','ink88','lamp88','bend88','hl88_a','hl88_b','hl88_c')
 HALL87 = ('hall87','gust87','air87','fade87','relay87','chm87_a','chm87_b','chm87_c')
 BELL86 = ('bell86', 'tone86', 'drive86', 'tempo86', 'share86', 'shw86_a', 'shw86_b', 'shw86_c')
 RAIN85 = ('rain85', 'drop85', 'chime85', 'trio85', 'pace85', 'dew85_a', 'dew85_b', 'dew85_c')
@@ -49,7 +50,7 @@ BAMBOO = ("tingzhu", "yiqing", "slip_a", "slip_b", "slip_c", "edge62", "spin62",
 EAVES = ("yanyu", "yudi", "pond_a", "pond_b", "pond_c", "wall61", "slip61", "leaf61")
 CONTACT = ("dianbo", "yidi", "xy_a", "xy_b", "xy_c", "spark60", "rain60", "veil60")
 MIRROR = ("xianyue", "yuebai", "mz_a", "mz_b", "mingzhu", "lamp59", "stars59", "bird59")
-EXAMPLES = (*HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall", "petal", "petal_s", "wing", "airwing", "flora", "glow", "glint", "pollen", "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "line", "even", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo")
+EXAMPLES = (*PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "ring", "orbit", "nova", "wisp", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss", "fall", "petal", "petal_s", "wing", "airwing", "flora", "glow", "glint", "pollen", "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "line", "even", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo")
 EXAMPLE = ROOT / "examples/ring.mcfx.json"
 ASTRAL_PATTERNS = ("dial", "plume", "facet")
 TWINS = {"twins": "fxtwins", "twins_shift": "fxshift", "twins_smart": "fxsmart"}
@@ -70,7 +71,7 @@ def cargo(*args, desktop=False, offline=False, cross_lib=None, capture=False):
         env["CARGO_HOME"] = str(CACHE / "cargo-home")
     if not shutil.which("cargo", path=env["PATH"]):
         sys.exit("需要 Rust 工具链，或直接运行独立的 mcfx 可执行文件。")
-    env["CARGO_TARGET_DIR"] = str(CACHE / "particle-target")
+    env["CARGO_TARGET_DIR"] = str(build_cache.target_root(CACHE) / "particle-target")
     if cross_lib is not None:
         mingw = CACHE / "mingw/usr"
         linker = CACHE / "rust/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld"
@@ -84,7 +85,7 @@ def cargo(*args, desktop=False, offline=False, cross_lib=None, capture=False):
                  "-L", f"native={mingw / 'x86_64-w64-mingw32/lib'}"]
         env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(flags)
     if desktop and args[0] == "test":
-        env["CARGO_TARGET_DIR"] = str(CACHE / "studio-test")
+        env["CARGO_TARGET_DIR"] = str(build_cache.target_root(CACHE) / "studio-test")
         env["CARGO_PROFILE_DEV_DEBUG"] = "0"
     manifest = (ROOT / "desktop" if desktop else ROOT) / "Cargo.toml"
     if offline:
@@ -100,7 +101,7 @@ def archive_pack(pack):
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for p in sorted(pack.rglob("*")):
             if p.is_file():
-                if pack.name in (*(f"{id}-1.21.8" for id in (*HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR)), "huifeng-1.21.8","breeze-1.21.8","orbs_a-1.21.8","orbs_b-1.21.8","orbs-1.21.8","wind58-1.21.8","leaf58-1.21.8","pull58-1.21.8","yuyu-1.21.8","shuyu-1.21.8","beads_a-1.21.8","beads_b-1.21.8","beads-1.21.8","pop57-1.21.8","ember57-1.21.8","edge57-1.21.8","luoyu-1.21.8","yiling-1.21.8","tuzhu_a-1.21.8","tuzhu_b-1.21.8","tuzhu-1.21.8","liuyu-1.21.8","yihen-1.21.8","orb_a-1.21.8","orb_b-1.21.8","orb-1.21.8","luan-1.21.8","suling-1.21.8","whelp_a-1.21.8","whelp_b-1.21.8","whelp-1.21.8","crane-1.21.8","egret-1.21.8","glanceb-1.21.8","glance-1.21.8","coil-1.21.8","brush-1.21.8","tide_r-1.21.8","tide-1.21.8","dragon-1.21.8","inkline-1.21.8","carp_n-1.21.8","carp-1.21.8","petal-1.21.8", "petal_s-1.21.8","wing-1.21.8","airwing-1.21.8","flora-1.21.8","glow-1.21.8","glint-1.21.8","pollen-1.21.8","jin_p-1.21.8","bai_p-1.21.8","wake_p-1.21.8","jin-1.21.8","bai-1.21.8","wake-1.21.8","shoal-1.21.8","koi-1.21.8","nectar-1.21.8","starlet-1.21.8","eddy-1.21.8","aroma-1.21.8","rain-1.21.8","twinkle-1.21.8","scent-1.21.8","meteor-1.21.8","vesper-1.21.8","zephyr-1.21.8","ever-1.21.8","six-1.21.8","gleam-1.21.8","aster-1.21.8","bow-1.21.8","pearl-1.21.8","crown-1.21.8","lune-1.21.8","dew-1.21.8","tempo-1.21.8","even-1.21.8","line-1.21.8","chime-1.21.8","river-1.21.8","reed-1.21.8","home-1.21.8","drift-1.21.8","firefly-1.21.8","ember-1.21.8","stars-1.21.8","gilt-1.21.8","fleck-1.21.8","scales-1.21.8","fan-1.21.8","silk-1.21.8","halo-1.21.8"):
+                if pack.name in (*(f"{id}-1.21.8" for id in (*PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR)), "huifeng-1.21.8","breeze-1.21.8","orbs_a-1.21.8","orbs_b-1.21.8","orbs-1.21.8","wind58-1.21.8","leaf58-1.21.8","pull58-1.21.8","yuyu-1.21.8","shuyu-1.21.8","beads_a-1.21.8","beads_b-1.21.8","beads-1.21.8","pop57-1.21.8","ember57-1.21.8","edge57-1.21.8","luoyu-1.21.8","yiling-1.21.8","tuzhu_a-1.21.8","tuzhu_b-1.21.8","tuzhu-1.21.8","liuyu-1.21.8","yihen-1.21.8","orb_a-1.21.8","orb_b-1.21.8","orb-1.21.8","luan-1.21.8","suling-1.21.8","whelp_a-1.21.8","whelp_b-1.21.8","whelp-1.21.8","crane-1.21.8","egret-1.21.8","glanceb-1.21.8","glance-1.21.8","coil-1.21.8","brush-1.21.8","tide_r-1.21.8","tide-1.21.8","dragon-1.21.8","inkline-1.21.8","carp_n-1.21.8","carp-1.21.8","petal-1.21.8", "petal_s-1.21.8","wing-1.21.8","airwing-1.21.8","flora-1.21.8","glow-1.21.8","glint-1.21.8","pollen-1.21.8","jin_p-1.21.8","bai_p-1.21.8","wake_p-1.21.8","jin-1.21.8","bai-1.21.8","wake-1.21.8","shoal-1.21.8","koi-1.21.8","nectar-1.21.8","starlet-1.21.8","eddy-1.21.8","aroma-1.21.8","rain-1.21.8","twinkle-1.21.8","scent-1.21.8","meteor-1.21.8","vesper-1.21.8","zephyr-1.21.8","ever-1.21.8","six-1.21.8","gleam-1.21.8","aster-1.21.8","bow-1.21.8","pearl-1.21.8","crown-1.21.8","lune-1.21.8","dew-1.21.8","tempo-1.21.8","even-1.21.8","line-1.21.8","chime-1.21.8","river-1.21.8","reed-1.21.8","home-1.21.8","drift-1.21.8","firefly-1.21.8","ember-1.21.8","stars-1.21.8","gilt-1.21.8","fleck-1.21.8","scales-1.21.8","fan-1.21.8","silk-1.21.8","halo-1.21.8"):
                     # Keep the byte identity used by the Observer captures on rebuild.
                     entry = zipfile.ZipInfo(p.relative_to(pack).as_posix())
                     entry.create_system = 3
@@ -113,7 +114,7 @@ def archive_pack(pack):
 def retain_screen_capture(target, name, replacement_sha):
     """An unpacked study has its measured ZIP in dist until the first rebuild."""
     series = next((key for key, names in (
-        ("leap74", LEAP74), ("kite75", KITE75), ("willow76", WILLOW76), ("reed77", REED77), ("snow78", SNOW78), ("frost79", FROST79), ("autumn80", AUTUMN80), ("lamp81", LAMP81), ("ferry82", FERRY82), ("skiff83", SKIFF83), ("pearl84", PEARL84), ("rain85", RAIN85), ("bell86", BELL86), ("hall87", HALL87)
+        ("leap74", LEAP74), ("kite75", KITE75), ("willow76", WILLOW76), ("reed77", REED77), ("snow78", SNOW78), ("frost79", FROST79), ("autumn80", AUTUMN80), ("lamp81", LAMP81), ("ferry82", FERRY82), ("skiff83", SKIFF83), ("pearl84", PEARL84), ("rain85", RAIN85), ("bell86", BELL86), ("hall87", HALL87), ("puff88", PUFF88)
     ) if name in names), None)
     if not series or not target.is_file():
         return
@@ -195,8 +196,8 @@ def portable_start(text):
         elif path.startswith("../dist/studies/"):
             group, _, target = path.removeprefix("../dist/studies/").partition("/")
             path = "observation/" + group + "/" + target.removeprefix("gallery/")
-            if group in ("risk861","layers851","rhythm841","visibility831","adaptive821", "inspect811"):
-                owner = {"risk861":"hall87","layers851":"bell86","rhythm841":"rain85","visibility831":"pearl84","adaptive821":"skiff83","inspect811":"ferry82"}[group]
+            if group in ("fidelity871","risk861","layers851","rhythm841","visibility831","adaptive821", "inspect811"):
+                owner = {"fidelity871":"puff88","risk861":"hall87","layers851":"bell86","rhythm841":"rain85","visibility831":"pearl84","adaptive821":"skiff83","inspect811":"ferry82"}[group]
                 path = f"observation/{owner}/previous/" + target.removeprefix("gallery/")
             if path == "observation/clock/save/index.html":
                 path = "observation/clock/save.html"
@@ -212,7 +213,9 @@ def portable_start(text):
 def portable_mcp(text):
     """The portable edition moves the MCP guide one level above docs."""
     text = text.replace("](../examples/", "](examples/")
+    text = text.replace("](../dist/studies/puff88/gallery/", "](observation/puff88/")
     text = text.replace("](../dist/studies/hall87/gallery/", "](observation/hall87/")
+    text = text.replace("](../dist/studies/fidelity871/gallery/", "](observation/puff88/previous/")
     text = text.replace("](../dist/studies/risk861/gallery/", "](observation/hall87/previous/")
     text = text.replace("](../dist/studies/bell86/gallery/", "](observation/bell86/")
     text = text.replace("](../dist/studies/rain85/gallery/", "](observation/rain85/")
@@ -225,7 +228,7 @@ def portable_mcp(text):
     text = text.replace("](../dist/studies/ferry82/gallery/", "](observation/ferry82/")
     text = text.replace("](../dist/studies/inspect811/gallery/", "](observation/ferry82/previous/")
     text = text.replace("](../dist/studies/lamp81/gallery/", "](observation/lamp81/")
-    for doc in ("MODULATION.md", "RISK.md", "grading-0861.json", "playback-0870.json", "PARAMETERS.md", "LAYERS.md", "grading-0851.json", "playback-0860.json", "RESPONSE-CLIPS.md", "RHYTHM.md", "grading-0841.json", "playback-0850.json", "REPLAY.md", "VISIBILITY.md", "grading-0831.json", "playback-0840.json", "RIDE.md", "ADAPTIVE.md", "grading-0821.json", "playback-0830.json", "VANILLA.md", "REFINE.md", "COLOR.md", "ANOMALY.md", "grading-0810.json", "grading-0811.json", "grading-0820.json", "INSPECTION.md", "UNIFIED.md"):
+    for doc in ("COMPONENTS.md", "FIDELITY.md", "CACHE.md", "grading-0871.json", "playback-0880.json", "MODULATION.md", "RISK.md", "grading-0861.json", "playback-0870.json", "PARAMETERS.md", "LAYERS.md", "grading-0851.json", "playback-0860.json", "RESPONSE-CLIPS.md", "RHYTHM.md", "grading-0841.json", "playback-0850.json", "REPLAY.md", "VISIBILITY.md", "grading-0831.json", "playback-0840.json", "RIDE.md", "ADAPTIVE.md", "grading-0821.json", "playback-0830.json", "VANILLA.md", "REFINE.md", "COLOR.md", "ANOMALY.md", "grading-0810.json", "grading-0811.json", "grading-0820.json", "INSPECTION.md", "UNIFIED.md"):
         text = text.replace(f"]({doc})", f"](docs/{doc})").replace(f"]({doc}#", f"](docs/{doc}#")
     return text
 
@@ -236,7 +239,8 @@ def portable_observer(text):
     notes = notes.replace("../../particle-engine/docs/MCP.md", "../MCP.md")
     notes = notes.replace("../../particle-engine/docs/", "")
     notes = notes.replace("[shaders.py](shaders.py)", "`mc-tools/servers/observer/shaders.py`")
-    notes = ("[风过长廊与一阵风](../observation/hall87/index.html) · [共享调制](MODULATION.md) · [寿命风险](RISK.md)\n\n"
+    notes = ("[蒲风与一絮](../observation/puff88/index.html) · [组件编排](COMPONENTS.md) · [双环境保真](FIDELITY.md) · [磁盘与缓存](CACHE.md)\n\n"
+             "[风过长廊与一阵风](../observation/hall87/index.html) · [共享调制](MODULATION.md) · [寿命风险](RISK.md)\n\n"
              "[风铃原版与光影对照](../observation/bell86/index.html) · [事件参数与节奏](PARAMETERS.md) · [分层复测](LAYERS.md)\n\n"
              "[听雨原版与光影对照](../observation/rain85/index.html) · [多图层事件片段](RESPONSE-CLIPS.md) · [三次触水复测](RHYTHM.md)\n\n"
              "[跳珠原版与光影对照](../observation/pearl84/index.html) · [运动挂点与多次触发](REPLAY.md) · [事件定向复测](VISIBILITY.md)\n\n"
@@ -268,7 +272,9 @@ def windows_guide(path):
     for group in ("rig", "choreo", "retarget", "pose", "plume", "feather", "fall","wind","mirror","contact","eaves","bamboo","lotus","blossom","twins65","lantern66","stream67","ink68","brush69","pen70","cloud71","swift72","edge73","leap74","kite75","willow76"):
         text = text.replace(f"../dist/studies/{group}/gallery/", f"../observation/{group}/")
     text = text.replace("../dist/studies/pacing801/", "../observation/pacing801/")
+    text = text.replace("../dist/studies/puff88/gallery/", "../observation/puff88/")
     text = text.replace("../dist/studies/hall87/gallery/", "../observation/hall87/")
+    text = text.replace("../dist/studies/fidelity871/gallery/", "../observation/puff88/previous/")
     text = text.replace("../dist/studies/risk861/gallery/", "../observation/hall87/previous/")
     text = text.replace("../dist/studies/bell86/gallery/", "../observation/bell86/")
     text = text.replace("../dist/studies/rain85/gallery/", "../observation/rain85/")
@@ -348,14 +354,7 @@ def check_capture_sources(demo, files, names):
 
 def check_space(folder, minimum_mib):
     """Report the host as well as the virtual volume on WSL."""
-    volumes = [folder]
-    if os.environ.get("WSL_DISTRO_NAME") and Path("/mnt/c").is_mount():
-        volumes.append(Path("/mnt/c"))
-    for path in volumes:
-        free = shutil.disk_usage(path).free // (1024 * 1024)
-        if free < minimum_mib:
-            raise OSError(f"{path} 可用 {free} MiB，构建预计需要至少 {minimum_mib} MiB。"
-                          "可用 mc.py engine cache status 和 archives status 检查占用")
+    build_cache.check_space(folder, minimum_mib, cache=CACHE)
 
 
 def check_guide_links(bundle):
@@ -452,7 +451,7 @@ def add_retest(files, folder, prefix, edition, references):
 def add_screen_study(files, dist, key):
     """Verify full galleries only for the selected download or an offline build."""
     samples = {"edge73": EDGE73, "leap74": LEAP74, "kite75": KITE75,
-               "willow76": WILLOW76, "reed77": REED77, "snow78": SNOW78, "frost79": FROST79, "autumn80": AUTUMN80, "lamp81": LAMP81, "ferry82": FERRY82, "skiff83": SKIFF83, "pearl84": PEARL84, "rain85": RAIN85, "bell86": BELL86, "hall87": HALL87}[key]
+               "willow76": WILLOW76, "reed77": REED77, "snow78": SNOW78, "frost79": FROST79, "autumn80": AUTUMN80, "lamp81": LAMP81, "ferry82": FERRY82, "skiff83": SKIFF83, "pearl84": PEARL84, "rain85": RAIN85, "bell86": BELL86, "hall87": HALL87, "puff88": PUFF88}[key]
     version = f"0.{key[-2:]}"
     study = dist/"studies"/key
     gallery = study / "gallery"
@@ -463,16 +462,16 @@ def add_screen_study(files, dist, key):
     source = proof["sourceSha256"]
     required = {"art.json", "film.json", "shader/film.json", "playback.csv", "diagnosis.json",
                 "server-clock/SHA256SUMS", "gallery/report.json", "repeats.json", "schedules.json.gz", "gaps.json"}
-    if key in ("kite75", "willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87"):
+    if key in ("kite75", "willow76", "reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87","puff88"):
         required.add("incidents.json")
     if key == "willow76":
         required.add("pulse.json")
-    if key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87"):
+    if key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87","puff88"):
         required.add("server-clock/host.json")
         stages = json.loads((study/"server-clock/host.json").read_bytes())
         if not stages or stages != proof.get("environmentSamples"):
             raise ValueError(f"{version} 实机批次的环境记录缺失或与告警清单不符")
-    if key in ("bell86","hall87") and "resourceSamples" in proof:
+    if key in ("bell86","hall87","puff88") and "resourceSamples" in proof:
         required.add("server-clock/resources.json")
         resources = json.loads((study / "server-clock/resources.json").read_bytes())
         if not resources or proof["resourceSamples"] != resources:
@@ -491,13 +490,13 @@ def add_screen_study(files, dist, key):
     report = json.loads((gallery / "report.json").read_bytes())
     page = (gallery / "index.html").read_text(encoding="utf-8")
     template = (ROOT / f"examples/{key}_gallery.html").read_text(encoding="utf-8")
-    if key in ("autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87"):
+    if key in ("autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87","puff88"):
         fields = ["alertContext", "livePeaks", "anomaly", "stillColor"]
         if key in ("lamp81", "ferry82"):
             fields.append("branchColors")
-        elif key in ("skiff83","pearl84","rain85","bell86","hall87"):
+        elif key in ("skiff83","pearl84","rain85","bell86","hall87","puff88"):
             fields.extend(("waterResponse", "baseline"))
-        if key in ("bell86","hall87"):
+        if key in ("bell86","hall87","puff88"):
             fields.extend(("overruns", "clientCoverage"))
         for field in fields:
             if field not in proof or report.get(field) != proof[field]:
@@ -521,7 +520,7 @@ def add_screen_study(files, dist, key):
     groups = report["groups"]
     controls = samples[-3:]
     expected = ["edge" if key == "edge73" else "leap", "practice", "rush"]
-    if key not in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87"):
+    if key not in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87","puff88"):
         expected.extend(("echo", "reprise"))
     if [g["name"] for g in groups] != expected:
         raise ValueError(f"缺少 {version} 作品、练习或三版对照实测")
@@ -549,9 +548,9 @@ def add_screen_study(files, dist, key):
         digest = hashlib.sha256(frame.read_bytes()).hexdigest()
         checksum.update(f"{name}/{digest}\n".encode())
         files[prefix + name] = frame
-    if len(images) != (924 if key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87") else 1692) or checksum.hexdigest() != proof["gallerySha256"]:
+    if len(images) != (924 if key in ("reed77", "snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87","puff88") else 1692) or checksum.hexdigest() != proof["gallerySha256"]:
         raise ValueError(f"{version} 逐刻截图与实测记录不一致")
-    if key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87"):
+    if key in ("snow78", "frost79", "autumn80", "lamp81", "ferry82", "skiff83", "pearl84", "rain85","bell86","hall87","puff88"):
         shader = report["shaderStills"]
         selected = []
         for group in groups:
@@ -576,6 +575,14 @@ def add_screen_study(files, dist, key):
         references = {row["id"]: row["sha"] for g in groups for row in g["ids"]}
         add_retest(files, gallery / "grade", prefix + "grade/", "0820", references)
         add_followup(files, dist / "studies/inspect811", prefix, "0811")
+    if key == "puff88":
+        from examples.fidelity871 import validate_gallery
+        folder = dist / "studies/fidelity871/gallery"
+        ledger = json.loads((ROOT / "docs/grading-0871.json").read_bytes())
+        validate_gallery(folder, ledger)
+        for asset in folder.rglob("*"):
+            if asset.is_file():
+                files[prefix + "previous/" + asset.relative_to(folder).as_posix()] = asset
     if key == "hall87":
         from examples.risk861 import validate_gallery
         folder = dist / "studies/risk861/gallery"
@@ -637,6 +644,8 @@ def add_followup(files, study, prefix, edition):
 
 
 STUDY_SOURCES = {
+    "puff88": ("examples/practice/free88.mcfx.json", "examples/practice/free88.txt", "tests/art88.rs", "tests/components88.rs", "tests/fidelity871.rs", "docs/COMPONENTS.md", "examples/PUFF88.md",
+               "docs/FIDELITY.md", "docs/CACHE.md", "docs/playback-0880.json", "docs/grading-0871.json", "docs/images/puff88.png"),
     "hall87": ("tests/art87.rs", "tests/modulation87.rs", "tests/risk861.rs", "docs/MODULATION.md", "examples/HALL87.md",
                "docs/RISK.md", "docs/playback-0870.json", "docs/grading-0861.json", "docs/images/hall87.png"),
     "bell86": ("tests/art86.rs", "tests/params86.rs", "tests/layers851.rs", "docs/PARAMETERS.md", "examples/BELL86.md",
@@ -880,7 +889,7 @@ def windows_bundle(args):
     cross_lib = Path(args[0]).resolve() if args else None
     target = "x86_64-pc-windows-gnu"
     build = ["build", "--release"]
-    binaries = CACHE / "particle-target"
+    binaries = build_cache.target_root(CACHE) / "particle-target"
     if cross_lib:
         build.extend(["--target", target])
         binaries /= target
@@ -1213,7 +1222,7 @@ def windows_bundle(args):
     if missing:
         raise FileNotFoundError("Windows 发行包缺少以下文件\n" + "\n".join(missing))
     check_sample_versions(files, version)
-    check_capture_sources(demo, files, (*HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH_STUDY))
+    check_capture_sources(demo, files, (*PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH_STUDY))
     # The old installer stays in place until CRC verification succeeds.
     check_space(dist, 256 + sum(path.stat().st_size for path in (*files.values(), demo)) // 2**20)
     with tempfile.TemporaryDirectory(dir=dist) as tmp:
@@ -1305,7 +1314,7 @@ def demo_project(exe):
         for tag, func in (("load", "init"), ("tick", "dispatch")):
             write(pack / f"data/minecraft/tags/function/{tag}.json",
                   {"values": [f"constellation:pose/{func}"]})
-        for name in (*ASTRAL_PATTERNS, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "minnow", "moth", "tidelet", "moonlet", "petalpair", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "even", "line", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo", "glow", "glint", "pollen", "wing", "airwing", "flora", "petal", "petal_s", "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
+        for name in (*ASTRAL_PATTERNS, *PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet", "eddy", "aroma", "minnow", "moth", "tidelet", "moonlet", "petalpair", "rain", "twinkle", "scent", "meteor", "vesper", "zephyr", "ever", "six", "gleam", "aster", "bow", "pearl", "crown", "lune", "dew", "tempo", "even", "line", "chime", "river", "reed", "home", "drift", "firefly", "ember", "stars", "gilt", "fleck", "scales", "fan", "silk", "halo", "glow", "glint", "pollen", "wing", "airwing", "flora", "petal", "petal_s", "wisp", "nova", "arc", "sigil", "crystal", "bloom", "glyph", "orrery", "burst", "rise", "abyss"):
             shutil.copy2(EXAMPLE.with_name(f"{name}.mcfx.json"), sources)
         looks = root / "content/mcfx-looks"
         looks.mkdir()
@@ -1483,7 +1492,7 @@ def demo_project(exe):
         alternate.update(id="abyss_lod", label="归墟 · 预算对照")
         write(sources / "abyss_lod.mcfx.json", alternate)
         shutil.copy2(ABYSS_POLICY, sources / "abyss_lod.budget.json")
-        write(root / "mcfx-preview.json", {"format": "mcfx-preview-v1", "effect": HALL87[0]})
+        write(root / "mcfx-preview.json", {"format": "mcfx-preview-v1", "effect": PUFF88[0]})
         cmd = [exe, "project", "--project", root]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         subprocess.run([*cmd, "--check"], check=True, stdout=subprocess.DEVNULL)
@@ -1519,7 +1528,7 @@ def smoke(exe, temp, name, looping=True):
     meta = json.loads((pack / "pack.mcmeta").read_text())
     if meta["pack"]["pack_format"] != versions.profile(version)["data_format"]:
         sys.exit("pack format differs from workspace profile")
-    if name in (*PEN70, *NEW71, *SWIFT72, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
+    if name in (*PEN70, *NEW71, *SWIFT72, *PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
         # Frame files are deduplicated. Only the dispatch table maps ticks to frame ids.
         from observer import dispatch_table
         folder = pack / "data" / ns / "function"
@@ -1552,7 +1561,7 @@ def smoke(exe, temp, name, looping=True):
             commands.extend([f"scoreboard players set @e[scores={{fxring.id=1}}] fxring.t {tick}", step])
             score(1, (tick + 1) % 160, hits, label)
         commands.append("function fxring:kill {id:1}")
-    elif name in (*HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "petal", "petal_s","wing","airwing","flora","glow","glint","pollen","fan","silk","halo","gilt","fleck","scales","firefly","ember","stars","huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma","rain","twinkle","scent","meteor","vesper","zephyr","ever","six","gleam","aster","bow","pearl","crown","lune","dew","tempo","chime","line","even","river","reed","home","drift"):
+    elif name in (*PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73, *SWIFT72, *NEW71, *PEN70, *BRUSH69, *INK68, *STREAMS, *LANTERNS, *BINDI, *BLOSSOM, *LOTUS, *BAMBOO, *EAVES, *CONTACT, *MIRROR, "petal", "petal_s","wing","airwing","flora","glow","glint","pollen","fan","silk","halo","gilt","fleck","scales","firefly","ember","stars","huifeng","breeze","orbs_a","orbs_b","orbs","wind58","leaf58","pull58","yuyu","shuyu","beads_a","beads_b","beads","pop57","ember57","edge57","luoyu","yiling","tuzhu_a","tuzhu_b","tuzhu","liuyu","yihen","orb_a","orb_b","orb","luan","suling","whelp_a","whelp_b","whelp","crane","egret","glanceb","glance","coil","brush","dragon","inkline","tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","wake","wake_p","nectar","starlet","eddy","aroma","rain","twinkle","scent","meteor","vesper","zephyr","ever","six","gleam","aster","bow","pearl","crown","lune","dew","tempo","chime","line","even","river","reed","home","drift"):
         # Before the moon grows large enough for its first sample the clock
         # advances but the frame counter stays at zero.
         moon_start = {"xianyue": 5, "yuebai": 8, **dict.fromkeys(("dianbo", "xy_a", "xy_b", "xy_c"), 5)}
@@ -1606,20 +1615,24 @@ def smoke(exe, temp, name, looping=True):
                  "mist69": {1, 55, 65, 122, 127, 211, 216, 223},
                  "solo68": {0, 21, 42, 90, 114, 122, 132, 180, 250, 296},
                  **dict.fromkeys(("ember68","trace68","cross68"), {223})}.get(name, set())
-        if name in (*PEN70, *NEW71, *SWIFT72, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
+        if name in (*PEN70, *NEW71, *SWIFT72, *PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
             # Include both written and silent positions. Let the server check the
             # dispatch table against the compiled drawing instead of assuming all
             # marks are visible every tick.
             length = doc["timeline"]["duration_ticks"]
             ticks[name] = sorted({0, 1, 2, 6, 7, 14, 25, 30, 41, 43, 45, 53, 66, 79, 85, 90, 102, 117,
                                   128, 145, 164, 181, 200, 211, length - 2, min(active), max(active)} - {length-1})
-            if name in (*SWIFT72, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
+            if name in (*SWIFT72, *PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73):
                 ticks[name] = sorted(set(ticks[name]) | {t for t in (80, 101, 108, 133, 154, 156, 158, 160, 182, 184, 186, 188, 232, 250, 252, 254, 256, 258) if t < length - 1})
-            if name in (*HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81):
+            if name in (*PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81):
                 ticks[name] = sorted(set(ticks[name]) | {38, 57, 75, 77, 78, 95, 99, 102, 115, 119, 132, 134, 137, 142, 152, 167, 172, 186, 195, 212, 232})
-            if name in (*HALL87, *BELL86, *RAIN85, *PEARL84):
+            if name in (*PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84):
                 # Observe each contact and the following delayed response.
                 moments = (60, 72, 89, 90, 91, 105, 122, 123, 124, 125, 134, 135, 136, 150, 170, 171, 172, 182, 183, 184, 185, 186, 224, 225, 226, 227, 243, 267, 309)
+                ticks[name] = sorted(set(ticks[name]) | {t for t in moments if t < length - 1})
+            if name in PUFF88:
+                # Each release, its delayed partner and the shifted rim contact.
+                moments = (53, 93, 96, 110, 126, 140, 156, 170, 175, 204, 222, 230, 231, 232, 234, 252, 282)
                 ticks[name] = sorted(set(ticks[name]) | {t for t in moments if t < length - 1})
             if name in SKIFF83:
                 moments = (60, 93, 117, 135, 162, 165, 171, 180, 183, 186, 204, 207, 210, 213, 228, 237, 249, 305)
@@ -1716,7 +1729,7 @@ def smoke(exe, temp, name, looping=True):
         commands.append(step)
     expect("unless entity @e[type=minecraft:marker,tag=fxring.instance]", "cleanup")
     commands.extend([spawn, "tick step 1"])
-    delayed = (name in (*PEN70, *NEW71, *SWIFT72, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73) and 0 not in active) or name in (*BRUSH69[:5], "koi68", "solo68", "dianbo", "xy_a", "xy_b", "xy_c", "xianyue", "yuebai", "wind58","ember57","edge57","rise", "abyss", "tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet", "eddy", "rain", "twinkle", "meteor", "vesper", "ever", "six", "aster", "bow", "crown", "lune", "tempo", "even", "line", "river", "reed", "drift")
+    delayed = (name in (*PEN70, *NEW71, *SWIFT72, *PUFF88, *HALL87, *BELL86, *RAIN85, *PEARL84, *SKIFF83, *FERRY82, *LAMP81, *AUTUMN80, *FROST79, *SNOW78, *REED77, *WILLOW76, *KITE75, *LEAP74, *EDGE73) and 0 not in active) or name in (*BRUSH69[:5], "koi68", "solo68", "dianbo", "xy_a", "xy_b", "xy_c", "xianyue", "yuebai", "wind58","ember57","edge57","rise", "abyss", "tide","tide_r","carp_n","carp","jin_p","bai_p","jin","bai","shoal","koi","starlet", "eddy", "rain", "twinkle", "meteor", "vesper", "ever", "six", "aster", "bow", "crown", "lune", "tempo", "even", "line", "river", "reed", "drift")
     score(4 if looping and name == "ring" else 2, 1, 0 if delayed else 1, "tick_tag")
     if name in BRUSH69[:2]:
         commands.append("tick step 2")
@@ -3096,7 +3109,7 @@ def main():
         return
     if args[:2] == ["run","cache"]:
         if len(args) > 3:
-            sys.exit("mc.py engine cache [status|clean]")
+            sys.exit("mc.py engine cache [status|trim|clean]")
         try:
             build_cache.manage(CACHE, args[2] if len(args)==3 else "status")
         except (OSError, ValueError) as exc:
@@ -3107,6 +3120,8 @@ def main():
             lock.enter_context(build_cache.building(CACHE))
         except BlockingIOError:
             sys.exit("Observer 正在独占采样或缓存清理中，请稍后重试构建。")
+        except (OSError, ValueError) as exc:
+            sys.exit(f"构建缓存预检未通过。{exc}")
         if args[:2] == ["run", "cargo"]:
             if args[2:3] not in (["build"], ["test"], ["clippy"], ["check"]):
                 sys.exit("mc.py engine cargo <build|test|clippy|check> ...")
@@ -3218,7 +3233,7 @@ def run(release_lock):
         else:
             cargo("build", "--release", "--bin", "mcfx")
             name, params = "mcfx", args
-        exe = CACHE / "particle-target/release" / (name + (".exe" if os.name == "nt" else ""))
+        exe = build_cache.target_root(CACHE) / "particle-target/release" / (name + (".exe" if os.name == "nt" else ""))
         release_lock()
         subprocess.run([exe, *params], check=True)
         return
@@ -3250,7 +3265,7 @@ def run(release_lock):
         if args:
             return
     cargo("build", "--release")
-    exe = CACHE / "particle-target/release" / ("mcfx.exe" if os.name == "nt" else "mcfx")
+    exe = build_cache.target_root(CACHE) / "particle-target/release" / ("mcfx.exe" if os.name == "nt" else "mcfx")
     if mode == "run":
         export_examples(exe, args[1:])
         return

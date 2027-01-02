@@ -6,6 +6,12 @@ use mcfx::effect::{
     contact::independent::InstanceEdit,
     ride::{Instance, clip::Clip},
 };
+fn center(plan: &Plan, hit: &Instance, clip: &Clip, offset: Point) -> Point {
+    let delta = plan
+        .report_map(&hit.event)
+        .vector(plus(clip.transform.offset, offset));
+    plus(hit.contact.position, delta)
+}
 fn handles(
     app: &Studio,
     hit: &Instance,
@@ -22,10 +28,7 @@ fn handles(
     } else {
         clips::entry(c, &hit.key)
     };
-    let origin = plus(
-        plus(hit.contact.position, c.transform.offset),
-        edit.transform.offset,
-    );
+    let origin = center(&app.effect.ride_plan, hit, c, edit.transform.offset);
     let mut out = vec![Handle {
         at: origin,
         tick: hit.contact.tick,
@@ -127,9 +130,14 @@ pub(super) fn change(
             });
         }
         Grip::Clip(_) => {
-            tf.offset = std::array::from_fn(|i| {
-                (world[i] - h.contact.position[i] - clip.transform.offset[i]).clamp(-16., 16.)
-            });
+            let delta = std::array::from_fn(|i| world[i] - h.contact.position[i]);
+            let local = app
+                .effect
+                .ride_plan
+                .report_map(&h.event)
+                .local_vector(delta)?;
+            tf.offset =
+                std::array::from_fn(|i| (local[i] - clip.transform.offset[i]).clamp(-16., 16.));
         }
         Grip::ClipScale(_) => {
             let scale = (tf.scale + f64::from(px.x) / 42.).clamp(0.01, 16.);
@@ -143,7 +151,7 @@ pub(super) fn change(
             let center = screen(
                 d.camera,
                 d.rect,
-                plus(plus(h.contact.position, clip.transform.offset), tf.offset),
+                center(&app.effect.ride_plan, h, &clip, tf.offset),
             )
             .0;
             let before = d.mouse - center;

@@ -4,6 +4,7 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 mod animation;
+pub mod component;
 mod composition;
 pub mod ride;
 use crate::particle::{Kind, Params};
@@ -42,6 +43,8 @@ type Vec3 = [f64; 3];
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Document {
+    #[serde(default)]
+    components: Vec<serde_json::Value>,
     #[serde(default)]
     modulators: Vec<ride::modulation::Modulator>,
     #[serde(default)]
@@ -260,6 +263,7 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    placements: component::Placements,
     pub ride_plan: ride::Plan,
     finish_pass: Option<Box<stroke::FinishPass>>,
     finish_input: Option<String>,
@@ -628,11 +632,31 @@ impl Effect {
             effect.prepare_refine(None)?;
         }
         effect.prepare_light_stage()?;
+        component::world_hits(&effect.placements, &mut effect.ride_plan);
         Ok(effect)
     }
     fn evaluate(bytes: &[u8], plan: Option<&cadence::Plan>) -> Result<Self> {
         let mut doc: Document =
             serde_json::from_slice(bytes).context("invalid or unsupported Schema 1 document")?;
+        let mut placements = component::Placements::new();
+        if !doc.components.is_empty() {
+            let (expanded, map) = component::expand(serde_json::from_slice(bytes)?)?;
+            doc = serde_json::from_value(expanded).context("组件展开后无法解析")?;
+            for track in &mut doc.modulators {
+                for b in &mut track.bindings {
+                    if b.position.is_none() {
+                        b.placement = b
+                            .layer
+                            .as_ref()
+                            .or(b.ride.as_ref())
+                            .or(b.clip.as_ref())
+                            .and_then(|id| map.get(id))
+                            .copied();
+                    }
+                }
+            }
+            placements = map;
+        }
         ensure!(
             doc.format == "mc-particle-effect" && doc.schema_version == 1,
             "unsupported_schema"
@@ -877,6 +901,7 @@ impl Effect {
         };
         let mut effect = Self {
             ride_plan: movement,
+            placements,
             attachments: links,
             color_score: doc.color_score,
             finish_pass: None,
@@ -1444,6 +1469,7 @@ impl Effect {
                 }
             }
         }
+        component::apply(&self.placements, &mut sites)?;
         Ok(sites)
     }
 }

@@ -35,7 +35,7 @@ MOMENTS = {
 }
 
 
-def water_regions(folder, group, groups=BELL):
+def water_regions(folder, group, groups=BELL, moments=MOMENTS["rush"]):
     keys = groups[2][1]
     if group["name"] != "rush" or [item["id"] for item in group["ids"]] != list(keys):
         raise ValueError("对照三版顺序有误")
@@ -44,7 +44,7 @@ def water_regions(folder, group, groups=BELL):
     # the material still shared across all three versions at this tick.
     fixed = [list((Counter(a) & Counter(b) & Counter(c)).elements())
              for a, b, c in zip(*tracks, strict=True)]
-    return sample_regions(folder, group, keys, MOMENTS["rush"], fixed, tracks)
+    return sample_regions(folder, group, keys, moments, fixed, tracks)
 
 
 def attach_counter_evidence(folder, proof, peaks, groups=BELL):
@@ -163,7 +163,7 @@ class BellSeries(ColorSeries):
         evidence["overruns"] = overrun_details(folder, evidence["livePeaks"], self.groups)
         attach_counter_evidence(folder, evidence["anomaly"], evidence["livePeaks"], self.groups)
         evidence["clientCoverage"] = clock_coverage(evidence["anomaly"])
-        evidence["waterResponse"] = water_regions(folder, report["groups"][2], self.groups)
+        evidence["waterResponse"] = water_regions(folder, report["groups"][2], self.groups, self.moments["rush"])
         evidence["baseline"] = report["baseline"]
         return evidence
 

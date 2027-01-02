@@ -4,13 +4,27 @@
 
 **产品目标**是让不熟悉 Minecraft 底层命令的人，也能像使用专业特效软件一样，在三维视口中直接创作、编排、测试和发布自己的作品。
 
-**Studio 0.87.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
+**Studio 0.88.0 开发预览版** · Minecraft Java 1.21.8 · Windows x64 优先 · Rust / egui / wgpu
 
 [下载 0.13.0 稳定版](https://github.com/guiyuqi/MoteScore/releases/tag/v0.13.0) · [稳定分支 main](https://github.com/guiyuqi/MoteScore/tree/main) · [开发分支 dev](https://github.com/guiyuqi/MoteScore/tree/dev)
 
-本地开发版 Studio 和编译器已更新到 0.87.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
+本地开发版 Studio 和编译器已更新到 0.88.0，旧作品可以直接打开。`main` 维护已发布的稳定版。
 
 [服务端内存页诊断与标记对照](docs/PAGES.md) · [艺术创作版本验收标准](docs/ART-ACCEPTANCE.md)
+
+## 0.88 · 参数化特效组件与空间编排
+
+「墨境 · 蒲风」只画一株蒲公英。茎、花心和两束飞絮一起复制，中间一株略高，右边一株偏青。三株读取同一阵风，在第 96、126、156 刻依次起风。拖动一株，起风的时间也会跟着变。
+
+在「运动 → 共享轨迹 → 组件」中选择源层，点「从本层创建」和「关联复制」。也可以先从「一絮」练习，或比较「风过长廊」三版。原作与同源版每刻的粒子完全相同，逐风版将东铃东移 0.36 格，触壁延后 6 刻。主作与三版长廊仍是每刻最多 45 点、全程 9,138 点。
+
+[八件作品与自由创作](examples/PUFF88.md) · [组件手册](docs/COMPONENTS.md) · [MCP 编排](docs/MCP.md) · [缓存管理](docs/CACHE.md) · [原版与光影实机](dist/studies/puff88/gallery/index.html) · [播放记录](docs/playback-0880.json)
+
+![在 Studio 中布置三株蒲公英](docs/images/puff88.png)
+
+### 0.87.1 · 双环境视觉保真与智能复测
+
+「风铃」按原稿、候选、原稿复拍采集 360 张截图。四机位的 60 个窗口中有 51 个可评分。正面第 235 刻和俯视第 183 刻的对比度变化方向相反，原版上升、光影下降。自动采用被阻止，保留 34 个复核窗口。[读懂复拍波动](docs/FIDELITY.md) · [实机对照矩阵](dist/studies/fidelity871/gallery/index.html)
 
 ## 0.87 · 共享参数轨道与动态调制
 

@@ -18,6 +18,7 @@ mod kite;
 mod lamp;
 mod leap;
 mod pearl;
+mod puff;
 mod rain;
 mod reed;
 mod skiff;
@@ -383,7 +384,13 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         return &[];
     };
     let Some(first) = l.first() else { return &[] };
-    for next in [hall::offer, bell::offer, rain::offer, pearl::offer] {
+    for next in [
+        puff::offer,
+        hall::offer,
+        bell::offer,
+        rain::offer,
+        pearl::offer,
+    ] {
         let steps = next(doc);
         if !steps.is_empty() {
             return steps;
@@ -416,6 +423,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "蒲风立茎",
+            "一絮立茎",
             "勾檐悬铃",
             "一枝垂铃",
             "风铃悬竹",
@@ -592,6 +601,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "一源三色",
+            "沿线悬灯",
+            "风过草尖",
             "呼吸微光",
             "一触渐隐",
             "层层传递",
@@ -781,6 +793,7 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
 
 fn guided_step(name: &str, doc: &mut Value) -> anyhow::Result<Option<(u32, usize)>> {
     for apply in [
+        puff::apply,
         hall::apply,
         bell::apply,
         rain::apply,
