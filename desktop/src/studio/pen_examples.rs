@@ -24,6 +24,7 @@ mod puff;
 mod rain;
 mod reed;
 mod skiff;
+mod skim;
 mod snow;
 mod swallow;
 mod swarm;
@@ -390,6 +391,7 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     let Some(first) = l.first() else { return &[] };
     for next in [
         swarm::offer,
+        skim::offer,
         swallow::offer,
         flock::offer,
         bloom::offer,
@@ -431,6 +433,8 @@ fn offer(doc: &Value) -> &'static [&'static str] {
     match (first["id"].as_str().unwrap_or(""), l.len()) {
         ("empty_canvas", 1) => &[
             "一笔起线",
+            "剪水青翼",
+            "轻沾青翼",
             "燕阵剪翼",
             "分飞剪翼",
             "双燕弯翼",
@@ -617,6 +621,9 @@ fn offer(doc: &Value) -> &'static [&'static str] {
         ("practice", 1) if s["temporal"].is_object() => &[],
         ("practice", 1) if s["style"]["name"] == "细线" => &[
             "提按收锋",
+            "折翼触水",
+            "相遇",
+            "齐鸣",
             "列弧",
             "分流",
             "合阵",
@@ -822,6 +829,7 @@ fn choose_step(ui: &mut Ui, choices: &'static [&'static str]) -> Option<&'static
 fn guided_step(name: &str, doc: &mut Value) -> anyhow::Result<Option<(u32, usize)>> {
     for apply in [
         swarm::apply,
+        skim::apply,
         swallow::apply,
         flock::apply,
         bloom::apply,
@@ -920,7 +928,11 @@ impl Studio {
                     self.pen.rhythm();
                 }
                 self.camera = self.mirror_camera();
-                let tip = if self.doc["components"][0]["formation"].is_object() {
+                let tip = if self.doc["components"][0]["wakes"].is_array() {
+                    "空格播放 · 运动 → 共享轨迹 → 组件 → 运动事件"
+                } else if !skim::offer(&self.doc).is_empty() {
+                    "继续点击「练习和作品」下的下一步，或在「组件」中编辑动作"
+                } else if self.doc["components"][0]["formation"].is_object() {
                     "空格播放 · 运动 → 共享轨迹 → 组件 → 分合与转场"
                 } else if self.doc["components"][0]["encounter"].is_object() {
                     "空格播放 · 运动 → 共享轨迹 → 组件 → 交会与避让"

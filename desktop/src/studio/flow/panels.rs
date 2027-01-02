@@ -99,16 +99,18 @@ impl Flow {
                         ui.spacing_mut().item_spacing.y=8.;
                         ui.horizontal_wrapped(|ui|{
                             if assembly::button(ui,"空白造型"){self.batch.blank=true;}
-                            for (id,name) in [("wing92","墨境 · 燕阵"),("split92","分飞"),("arc92","列弧")] {
+                            for (id,name) in [("skim93","墨境 · 剪水"),("touch93","轻沾"),("tap93","触水")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                         });
                         ui.horizontal_wrapped(|ui|{
-                            for (id,name) in [("swal91","墨境 · 双燕"),("pass91","擦肩"),("yield91","让行")] {
+                            for (id,name) in [("wing92","墨境 · 燕阵"),("split92","分飞"),("arc92","列弧")] {
                                 if assembly::hit(ui.link(name),name){pattern=Some(id);}
                             }
                             let menu=ui.menu_button("更多习作…",|ui|{
                                 let groups = [
+                                    ("运动事件与环境",&["skim93","touch93","tap93","pair93","chime93"][..]),
+                                    ("燕阵对照",&["yz93_a","yz93_b","yz93_c"]),
                                     ("群体分合与转场",&["wing92","split92","arc92","fork92","join92"][..]),
                                     ("双燕对照",&["sy92_a","sy92_b","sy92_c"]),
                                     ("交会与避让",&["swal91","pass91","yield91","ring91","meet91"][..]),
@@ -187,6 +189,11 @@ impl Flow {
                                     ("接触练习",&["spark60","rain60","veil60"]),
                                     ("衔月与月白",&["xianyue","yuebai","mingzhu","lamp59"]),
                                 ];
+                                // The welcome cards have wide touch spacing. Give the
+                                // scrollable menu its own compact vertical rhythm.
+                                ui.spacing_mut().item_spacing.y = 2.;
+                                ui.spacing_mut().button_padding.y = 2.;
+                                ui.spacing_mut().interact_size.y = 23.;
                                 let h = (ui.ctx().content_rect().height() - 96.).clamp(140., 620.);
                                 ScrollArea::vertical().max_height(h).show(ui,|ui|{
                                     for (group,ids) in groups {
@@ -206,6 +213,7 @@ impl Flow {
                             assembly::hit(menu.response,"更多习作…");
                         });
                         for links in [
+                            [("swal91","墨境 · 双燕"),("pass91","擦肩"),("yield91","让行")],
                             [("flock90","墨境 · 归雁"),("solo90","孤鸿"),("boat90","行舟")],
                             [("bloom89","墨境 · 花潮"),("bud89","初蕾"),("light89","逐灯")],
                             [("puff88","墨境 · 蒲风"),("tuft88","一絮"),("ink88","一源三色")],

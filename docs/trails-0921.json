@@ -1,0 +1,1337 @@
+{
+  "format": "mcfx-trails-0921-v1",
+  "minecraft": "1.21.8",
+  "previousSha256": "72156b39b99630847174bde375f5625b19196860d31ac4809ae7ebb0402667c8",
+  "method": {
+    "radiusPx": 6,
+    "rgbThreshold": 32,
+    "windows": [
+      3,
+      12
+    ],
+    "size": [
+      1280,
+      720
+    ],
+    "fov": 77,
+    "cameras": {
+      "front": {
+        "x": 0,
+        "y": -55.4,
+        "z": 8,
+        "yaw": -180,
+        "pitch": 0.501
+      },
+      "side": {
+        "x": -14,
+        "y": -55.4,
+        "z": 0,
+        "yaw": -90,
+        "pitch": 0.286
+      },
+      "detail": {
+        "x": 0,
+        "y": -55,
+        "z": 6,
+        "yaw": -180,
+        "pitch": 4.479
+      },
+      "top": {
+        "x": 0,
+        "y": -39,
+        "z": 0,
+        "yaw": -180,
+        "pitch": 90
+      }
+    },
+    "origin": [
+      0,
+      -57,
+      0
+    ],
+    "backgroundTick": 1,
+    "eyeHeight": 1.62,
+    "members": [
+      "swift",
+      "wingmate"
+    ],
+    "margins": "all changed pixels, including glow",
+    "overlap": "ambiguous / visible",
+    "view": "side",
+    "categories": [
+      "bothRecent",
+      "coolRecent",
+      "warmRecent",
+      "bothOlder"
+    ],
+    "denominator": "visible union at 12 ticks",
+    "older": "12-tick support minus 3-tick support"
+  },
+  "receipts": {
+    "vanilla": {
+      "sha256": "b7d0cef27b926263eb5f8cafc30477d6b983e20a0cea03bc9a352a8b218eb9c7",
+      "frames": 168,
+      "imageDigest": "b84204ede53571335c0164c9ee3ced26feceb9ab039cd46b22c394285779c654",
+      "runs": 12,
+      "peak": 253,
+      "missing": []
+    },
+    "shader": {
+      "sha256": "ffd67b0408be159afda7664083054787de4585dfdd9da9fd11044116cca9be9c",
+      "frames": 72,
+      "imageDigest": "3b6330e90c2dee73e245285ca9e937b53e6dc0d4ff6c84902046c7a020ed142d",
+      "runs": 12,
+      "peak": 256,
+      "missing": []
+    }
+  },
+  "rows": [
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 33,
+      "image": "51b40732f9d5cd2d222030eddf1754901939967f5bc2e0d60dbb5f6a866d68ea",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 492,
+      "recentVisible": 483,
+      "counts": {
+        "bothRecent": 205,
+        "coolRecent": 22,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.461382,
+      "shortRatio": 0.424431,
+      "shares": {
+        "bothRecent": 0.416667,
+        "coolRecent": 0.044715,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 41,
+      "image": "1300622ab9b4aace3d78a5e501db1e143f379714065f86bce2068e6e24895ff2",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 576,
+      "recentVisible": 552,
+      "counts": {
+        "bothRecent": 106,
+        "coolRecent": 218,
+        "warmRecent": 94,
+        "bothOlder": 12
+      },
+      "longRatio": 0.746528,
+      "shortRatio": 0.192029,
+      "shares": {
+        "bothRecent": 0.184028,
+        "coolRecent": 0.378472,
+        "warmRecent": 0.163194,
+        "bothOlder": 0.020833
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 52,
+      "image": "b0ceea8e5313953d7cc186aa4905ea5814aaaead966a3a13c7618b39d9bce74d",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 538,
+      "recentVisible": 517,
+      "counts": {
+        "bothRecent": 256,
+        "coolRecent": 165,
+        "warmRecent": 2,
+        "bothOlder": 10
+      },
+      "longRatio": 0.804833,
+      "shortRatio": 0.495164,
+      "shares": {
+        "bothRecent": 0.475836,
+        "coolRecent": 0.306691,
+        "warmRecent": 0.003717,
+        "bothOlder": 0.018587
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 90,
+      "image": "f833a4e3569ebeb1174e3c392eec88580330d2bafefd0cee01cf3c6bec2d142b",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 529,
+      "recentVisible": 498,
+      "counts": {
+        "bothRecent": 11,
+        "coolRecent": 0,
+        "warmRecent": 141,
+        "bothOlder": 10
+      },
+      "longRatio": 0.306238,
+      "shortRatio": 0.022088,
+      "shares": {
+        "bothRecent": 0.020794,
+        "coolRecent": 0.0,
+        "warmRecent": 0.266541,
+        "bothOlder": 0.018904
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 100,
+      "image": "3bc248f84a16a56eddf55cd945fd40a71554166f492ef70d40a79ac14fa65de6",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 445,
+      "recentVisible": 423,
+      "counts": {
+        "bothRecent": 186,
+        "coolRecent": 45,
+        "warmRecent": 7,
+        "bothOlder": 3
+      },
+      "longRatio": 0.541573,
+      "shortRatio": 0.439716,
+      "shares": {
+        "bothRecent": 0.417978,
+        "coolRecent": 0.101124,
+        "warmRecent": 0.01573,
+        "bothOlder": 0.006742
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 101,
+      "image": "8acfa369e8d9272b17c9f8e31ab52e8f4f93d8ca1a9df835c858caf015a72356",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 416,
+      "recentVisible": 402,
+      "counts": {
+        "bothRecent": 181,
+        "coolRecent": 42,
+        "warmRecent": 4,
+        "bothOlder": 4
+      },
+      "longRatio": 0.555288,
+      "shortRatio": 0.450249,
+      "shares": {
+        "bothRecent": 0.435096,
+        "coolRecent": 0.100962,
+        "warmRecent": 0.009615,
+        "bothOlder": 0.009615
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 120,
+      "image": "015059ecd6a8ca679a3fe8a67261c85bdf5cb715e3f0974a6e0ed3843c531cf7",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 378,
+      "recentVisible": 374,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 171,
+      "image": "48676123bd3669d61454e0e684f281ba156d5c28991fa9a1cc360fc281986968",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 377,
+      "recentVisible": 357,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 8,
+        "warmRecent": 1,
+        "bothOlder": 0
+      },
+      "longRatio": 0.023873,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.02122,
+        "warmRecent": 0.002653,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 192,
+      "image": "e684fe0fd247271601162afd2dfee7cf91047c07f95e03ee62261a0ffd289f12",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 343,
+      "recentVisible": 327,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 3,
+        "bothOlder": 0
+      },
+      "longRatio": 0.008746,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.008746,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 195,
+      "image": "2b410b97ffc8f8c31c6f3e27930235e002a4313ba7c1bb29c33b3a499f1c9411",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 369,
+      "recentVisible": 355,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 222,
+      "image": "984c0d6731761dff23d9f746ff72d89bf60afed508e1e0f341d998c7543f6678",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 540,
+      "recentVisible": 492,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 231,
+      "image": "0d82ff04d9fac10e51cd133a811f1d71aff4c55266130abacb7e251383932bf0",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 590,
+      "recentVisible": 541,
+      "counts": {
+        "bothRecent": 98,
+        "coolRecent": 0,
+        "warmRecent": 4,
+        "bothOlder": 0
+      },
+      "longRatio": 0.172881,
+      "shortRatio": 0.181146,
+      "shares": {
+        "bothRecent": 0.166102,
+        "coolRecent": 0.0,
+        "warmRecent": 0.00678,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "vanilla",
+      "tick": 252,
+      "image": "49e69d73c99800af2c36d6524d6b9a6de19f0a5b31880e7867786be44f431133",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 445,
+      "recentVisible": 427,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 1,
+        "bothOlder": 1
+      },
+      "longRatio": 0.004494,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.002247,
+        "bothOlder": 0.002247
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 33,
+      "image": "2d9453e405e802488e133503a1c3dfcec726a950ccdb6c9e6cf2b69c14508fb5",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 517,
+      "recentVisible": 500,
+      "counts": {
+        "bothRecent": 175,
+        "coolRecent": 187,
+        "warmRecent": 5,
+        "bothOlder": 0
+      },
+      "longRatio": 0.709865,
+      "shortRatio": 0.35,
+      "shares": {
+        "bothRecent": 0.338491,
+        "coolRecent": 0.361702,
+        "warmRecent": 0.009671,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 41,
+      "image": "50502af8a4ee8e6d831ea591b3141361d7d0d7a09b379d6ba0769cc1e8cb14b6",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 644,
+      "recentVisible": 568,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 20,
+        "bothOlder": 26
+      },
+      "longRatio": 0.071429,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.031056,
+        "bothOlder": 0.040373
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 52,
+      "image": "44db47fc7cd857eee0c8b3082bc6f1c2179be205688200d31fe64124d4097fd7",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 600,
+      "recentVisible": 559,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 4,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.006667,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.006667,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 90,
+      "image": "fc4b0127526e254acaea66eeb8e7ca80253961ee175decee2e3e43f0b137e733",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 572,
+      "recentVisible": 533,
+      "counts": {
+        "bothRecent": 12,
+        "coolRecent": 0,
+        "warmRecent": 159,
+        "bothOlder": 10
+      },
+      "longRatio": 0.316434,
+      "shortRatio": 0.022514,
+      "shares": {
+        "bothRecent": 0.020979,
+        "coolRecent": 0.0,
+        "warmRecent": 0.277972,
+        "bothOlder": 0.017483
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 100,
+      "image": "0658a88df49ebda1168312063efaa4f110a1ef29e92467c73bb4a364b8c95584",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 464,
+      "recentVisible": 446,
+      "counts": {
+        "bothRecent": 205,
+        "coolRecent": 56,
+        "warmRecent": 6,
+        "bothOlder": 3
+      },
+      "longRatio": 0.581897,
+      "shortRatio": 0.459641,
+      "shares": {
+        "bothRecent": 0.44181,
+        "coolRecent": 0.12069,
+        "warmRecent": 0.012931,
+        "bothOlder": 0.006466
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 101,
+      "image": "447b12c441abecb24bc658467a173839d4fec1b123f3d8517a0ecb2dc4e39ecb",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 448,
+      "recentVisible": 427,
+      "counts": {
+        "bothRecent": 221,
+        "coolRecent": 48,
+        "warmRecent": 4,
+        "bothOlder": 16
+      },
+      "longRatio": 0.645089,
+      "shortRatio": 0.517564,
+      "shares": {
+        "bothRecent": 0.493304,
+        "coolRecent": 0.107143,
+        "warmRecent": 0.008929,
+        "bothOlder": 0.035714
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 120,
+      "image": "79ff3a51d5e53dd0d05dfd929e27771d098341f2f949de5e083727570747cbb6",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 377,
+      "recentVisible": 371,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 171,
+      "image": "546c19e9f4eb7e350a9eeecf58aff21133289902d55863b6b084fe975b0141a1",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 433,
+      "recentVisible": 407,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 11,
+        "warmRecent": 5,
+        "bothOlder": 0
+      },
+      "longRatio": 0.036952,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.025404,
+        "warmRecent": 0.011547,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 192,
+      "image": "54c9e4d818a3670151ee43af65732474293bc3ba040ed9e769d963cf887c1d2b",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 374,
+      "recentVisible": 355,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 195,
+      "image": "2539acb4a54c752381f26a3c13ef504d022395e793260e5fdc6e566ae835839a",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 356,
+      "recentVisible": 325,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 222,
+      "image": "f60b62fe9f1766eacd508c45e85cd1f774d631bf9e2f3dea89091f0b23a2cb17",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 484,
+      "recentVisible": 432,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 231,
+      "image": "4a9c7006bec112852f83de489fe1947806756f82eafb118888a61f7f8f3da673",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 589,
+      "recentVisible": 569,
+      "counts": {
+        "bothRecent": 84,
+        "coolRecent": 0,
+        "warmRecent": 2,
+        "bothOlder": 0
+      },
+      "longRatio": 0.14601,
+      "shortRatio": 0.147627,
+      "shares": {
+        "bothRecent": 0.142615,
+        "coolRecent": 0.0,
+        "warmRecent": 0.003396,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "vanilla",
+      "tick": 252,
+      "image": "92f9f8f9d81b0390d22748124c037837b00e1c25cc0ce8a1215da598c61e4e35",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 411,
+      "recentVisible": 399,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 1,
+        "bothOlder": 1
+      },
+      "longRatio": 0.004866,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.002433,
+        "bothOlder": 0.002433
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 33,
+      "image": "157e60e348794869654d81e4bbb03df62f2d3388dacbf5731c97e38f03ac8966",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 552,
+      "recentVisible": 540,
+      "counts": {
+        "bothRecent": 192,
+        "coolRecent": 181,
+        "warmRecent": 2,
+        "bothOlder": 0
+      },
+      "longRatio": 0.679348,
+      "shortRatio": 0.355556,
+      "shares": {
+        "bothRecent": 0.347826,
+        "coolRecent": 0.327899,
+        "warmRecent": 0.003623,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 41,
+      "image": "f5da4ee54c397b73536592c1b8a9e60e4d60d16583a4163228b5989966c93fad",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 666,
+      "recentVisible": 585,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 31,
+        "bothOlder": 36
+      },
+      "longRatio": 0.100601,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.046547,
+        "bothOlder": 0.054054
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 52,
+      "image": "e93c386428602a4cf5cd1e02425b07393f16b6ecf757b6d4d61d8a8768cb131c",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 563,
+      "recentVisible": 529,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 4,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.007105,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.007105,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 90,
+      "image": "188b7478a99ec880c44235dc9824a292c0708cbb7e01399d01e244e5715708bf",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 510,
+      "recentVisible": 463,
+      "counts": {
+        "bothRecent": 11,
+        "coolRecent": 0,
+        "warmRecent": 145,
+        "bothOlder": 9
+      },
+      "longRatio": 0.323529,
+      "shortRatio": 0.023758,
+      "shares": {
+        "bothRecent": 0.021569,
+        "coolRecent": 0.0,
+        "warmRecent": 0.284314,
+        "bothOlder": 0.017647
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 100,
+      "image": "4bff9aa1c901228fa7ffd79d557ed9cbb83ba36296241ae57e7db3537026f64d",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 474,
+      "recentVisible": 461,
+      "counts": {
+        "bothRecent": 208,
+        "coolRecent": 57,
+        "warmRecent": 11,
+        "bothOlder": 1
+      },
+      "longRatio": 0.584388,
+      "shortRatio": 0.451193,
+      "shares": {
+        "bothRecent": 0.438819,
+        "coolRecent": 0.120253,
+        "warmRecent": 0.023207,
+        "bothOlder": 0.00211
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 101,
+      "image": "5ece407935858f2a10912175325af1dd0d8f86e1501b279a3d22c974a734ab07",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 469,
+      "recentVisible": 454,
+      "counts": {
+        "bothRecent": 210,
+        "coolRecent": 59,
+        "warmRecent": 11,
+        "bothOlder": 6
+      },
+      "longRatio": 0.609808,
+      "shortRatio": 0.462555,
+      "shares": {
+        "bothRecent": 0.447761,
+        "coolRecent": 0.1258,
+        "warmRecent": 0.023454,
+        "bothOlder": 0.012793
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 120,
+      "image": "385458051f81374489bd2fa48f7d612650588d1217a3438c1d3f58b15d1701e9",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 409,
+      "recentVisible": 397,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 2
+      },
+      "longRatio": 0.00489,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.00489
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 171,
+      "image": "990e6ad9ce06562ef5ae02ddb687b6da443d658d10583f3aca36834ddb1eb398",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 393,
+      "recentVisible": 365,
+      "counts": {
+        "bothRecent": 24,
+        "coolRecent": 7,
+        "warmRecent": 5,
+        "bothOlder": 6
+      },
+      "longRatio": 0.10687,
+      "shortRatio": 0.065753,
+      "shares": {
+        "bothRecent": 0.061069,
+        "coolRecent": 0.017812,
+        "warmRecent": 0.012723,
+        "bothOlder": 0.015267
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 192,
+      "image": "3468b6c47c9b35f351a673e7b917ed451592db683fbf0416f3276701b78bfa05",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 336,
+      "recentVisible": 335,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 195,
+      "image": "5cf0ac30bff29a4e98477342de53432a38de521b11a2481a09e1a9357b8e0340",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 401,
+      "recentVisible": 392,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 222,
+      "image": "a71a4b8c157710c3cc9d7d94ddaafb5a236277d36a16c47e06a2e206d34a65d7",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 493,
+      "recentVisible": 431,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 231,
+      "image": "22968854d78fa692eb561fcef262e8c0b2414f659e04511b823a36841f303777",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 606,
+      "recentVisible": 571,
+      "counts": {
+        "bothRecent": 74,
+        "coolRecent": 0,
+        "warmRecent": 15,
+        "bothOlder": 0
+      },
+      "longRatio": 0.146865,
+      "shortRatio": 0.129597,
+      "shares": {
+        "bothRecent": 0.122112,
+        "coolRecent": 0.0,
+        "warmRecent": 0.024752,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "vanilla",
+      "tick": 252,
+      "image": "fa1502ea9004b32dc608fa299fec0e06fadb2b8928cf6c7044de3112f88e1c6c",
+      "blank": "55b3047aa0375bcdf8acae553be78312a4858d03d3ecf129495b398b94e440b8",
+      "visible": 399,
+      "recentVisible": 378,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "shader",
+      "tick": 90,
+      "image": "44095889bcccb33f1f46df486efba354204b19fe0cbd9d02fbc5cdf3de53b90a",
+      "blank": "27b75274cd194d8583e6aad07906534756aa8f797168381e9289cb6e776eca40",
+      "visible": 684,
+      "recentVisible": 649,
+      "counts": {
+        "bothRecent": 14,
+        "coolRecent": 0,
+        "warmRecent": 268,
+        "bothOlder": 7
+      },
+      "longRatio": 0.422515,
+      "shortRatio": 0.021572,
+      "shares": {
+        "bothRecent": 0.020468,
+        "coolRecent": 0.0,
+        "warmRecent": 0.391813,
+        "bothOlder": 0.010234
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "shader",
+      "tick": 120,
+      "image": "17ff1771999aa74ba8846039c445b9f3c564106f05c011f6503adeaedc6d1377",
+      "blank": "27b75274cd194d8583e6aad07906534756aa8f797168381e9289cb6e776eca40",
+      "visible": 515,
+      "recentVisible": 491,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 7
+      },
+      "longRatio": 0.013592,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.013592
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "shader",
+      "tick": 171,
+      "image": "32e6f8943961f271765e586f7881c09ce522d86c743f3ded0c5ca198f038df13",
+      "blank": "27b75274cd194d8583e6aad07906534756aa8f797168381e9289cb6e776eca40",
+      "visible": 550,
+      "recentVisible": 517,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 7,
+        "warmRecent": 3,
+        "bothOlder": 0
+      },
+      "longRatio": 0.018182,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.012727,
+        "warmRecent": 0.005455,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "shader",
+      "tick": 195,
+      "image": "47244796e98e121c82775be9cdc2842c997a2b926d7369a91dfde6d2cbb0a2c6",
+      "blank": "27b75274cd194d8583e6aad07906534756aa8f797168381e9289cb6e776eca40",
+      "visible": 459,
+      "recentVisible": 445,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_a",
+      "mode": "shader",
+      "tick": 252,
+      "image": "6d312c29aeb004fa351492b7142ea192a4978d0eda66ba0a9da6d106938aa46f",
+      "blank": "27b75274cd194d8583e6aad07906534756aa8f797168381e9289cb6e776eca40",
+      "visible": 595,
+      "recentVisible": 566,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "shader",
+      "tick": 90,
+      "image": "ed24e1d278fa52d118d946134b4334ed31298bd18eadfb337fb16f27848f4094",
+      "blank": "10e022ab6d7b8b246af4b44a6ac0a0338aa0f1dddada6fdd857217317a7ddffe",
+      "visible": 683,
+      "recentVisible": 636,
+      "counts": {
+        "bothRecent": 15,
+        "coolRecent": 0,
+        "warmRecent": 217,
+        "bothOlder": 8
+      },
+      "longRatio": 0.351391,
+      "shortRatio": 0.023585,
+      "shares": {
+        "bothRecent": 0.021962,
+        "coolRecent": 0.0,
+        "warmRecent": 0.317716,
+        "bothOlder": 0.011713
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "shader",
+      "tick": 120,
+      "image": "e48c6c585d819efb5bacc567c31f6ad9778fed4a54ea5dcfe4858b05c80a7f3e",
+      "blank": "10e022ab6d7b8b246af4b44a6ac0a0338aa0f1dddada6fdd857217317a7ddffe",
+      "visible": 521,
+      "recentVisible": 501,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "shader",
+      "tick": 171,
+      "image": "5b521b7e6869db13edda88796661b27111935daab7e2670860ea4bfb0490df75",
+      "blank": "10e022ab6d7b8b246af4b44a6ac0a0338aa0f1dddada6fdd857217317a7ddffe",
+      "visible": 615,
+      "recentVisible": 565,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 11,
+        "warmRecent": 4,
+        "bothOlder": 1
+      },
+      "longRatio": 0.026016,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.017886,
+        "warmRecent": 0.006504,
+        "bothOlder": 0.001626
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "shader",
+      "tick": 195,
+      "image": "18f4ac001819ae42041ec625e5fd64a545b273a42495a22a44fa4043d322b7bd",
+      "blank": "10e022ab6d7b8b246af4b44a6ac0a0338aa0f1dddada6fdd857217317a7ddffe",
+      "visible": 436,
+      "recentVisible": 410,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_b",
+      "mode": "shader",
+      "tick": 252,
+      "image": "889aee05c7f16071ee220bbd079b68d70463f7cc0994cc615fbd47880d367898",
+      "blank": "10e022ab6d7b8b246af4b44a6ac0a0338aa0f1dddada6fdd857217317a7ddffe",
+      "visible": 581,
+      "recentVisible": 561,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 2,
+        "bothOlder": 0
+      },
+      "longRatio": 0.003442,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.003442,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "shader",
+      "tick": 90,
+      "image": "25c7c702fba0c741055c0b9311e24fc66c2a25791574044d2be4e5eee5a8995f",
+      "blank": "fd49192098a76f234d47519bda432e5b04ea51125f2c08b6537c9acaee482a05",
+      "visible": 689,
+      "recentVisible": 648,
+      "counts": {
+        "bothRecent": 13,
+        "coolRecent": 0,
+        "warmRecent": 229,
+        "bothOlder": 12
+      },
+      "longRatio": 0.36865,
+      "shortRatio": 0.020062,
+      "shares": {
+        "bothRecent": 0.018868,
+        "coolRecent": 0.0,
+        "warmRecent": 0.332366,
+        "bothOlder": 0.017417
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "shader",
+      "tick": 120,
+      "image": "49b2ff2da776e6b268a455d39f06a3dd4a2efde4693493403070bd2e0eb85c99",
+      "blank": "fd49192098a76f234d47519bda432e5b04ea51125f2c08b6537c9acaee482a05",
+      "visible": 495,
+      "recentVisible": 489,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "shader",
+      "tick": 171,
+      "image": "00eabd63b7d22768b2f99adc2a3195d758e44cfea1b16f5daa02f74cb9ae055c",
+      "blank": "fd49192098a76f234d47519bda432e5b04ea51125f2c08b6537c9acaee482a05",
+      "visible": 541,
+      "recentVisible": 511,
+      "counts": {
+        "bothRecent": 33,
+        "coolRecent": 9,
+        "warmRecent": 2,
+        "bothOlder": 1
+      },
+      "longRatio": 0.083179,
+      "shortRatio": 0.064579,
+      "shares": {
+        "bothRecent": 0.060998,
+        "coolRecent": 0.016636,
+        "warmRecent": 0.003697,
+        "bothOlder": 0.001848
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "shader",
+      "tick": 195,
+      "image": "371273f8686a35aec0193c7299ac5997ce72f797e24e682fb71e4ec4f83fa2af",
+      "blank": "fd49192098a76f234d47519bda432e5b04ea51125f2c08b6537c9acaee482a05",
+      "visible": 410,
+      "recentVisible": 403,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 0
+      },
+      "longRatio": 0.0,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.0
+      }
+    },
+    {
+      "id": "sy92_c",
+      "mode": "shader",
+      "tick": 252,
+      "image": "d7ff0bdea76cca4643e4b5e0aef8f1d3a61a196fddf7ad256314ca3e9c8f1221",
+      "blank": "fd49192098a76f234d47519bda432e5b04ea51125f2c08b6537c9acaee482a05",
+      "visible": 608,
+      "recentVisible": 562,
+      "counts": {
+        "bothRecent": 0,
+        "coolRecent": 0,
+        "warmRecent": 0,
+        "bothOlder": 1
+      },
+      "longRatio": 0.001645,
+      "shortRatio": 0.0,
+      "shares": {
+        "bothRecent": 0.0,
+        "coolRecent": 0.0,
+        "warmRecent": 0.0,
+        "bothOlder": 0.001645
+      }
+    }
+  ],
+  "packs": {
+    "sy92_a": "d4f577d54ae25aa1b34b07587dc0540363cb579212a2ab7b05d8138a539634ad",
+    "sy92_b": "02e85a87067e6a07867bcb1ac0f5f331b5ceb1b1e8146b390d27eb57c979409c",
+    "sy92_c": "0f1437134a2c6de5d698a5966949a5a259b673c19ef83e6ce5ea6a904f5c829f"
+  }
+}

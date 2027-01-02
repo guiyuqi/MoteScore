@@ -21,6 +21,7 @@ mod puff88;
 mod rain85;
 mod reed77;
 mod skiff83;
+mod skim93;
 mod snow78;
 mod swallow91;
 mod willow76;

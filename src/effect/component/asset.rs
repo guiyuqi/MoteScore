@@ -50,6 +50,12 @@ pub fn group_snapshot(d: &Value, id: &str) -> Result<Value> {
         "请先解除旧布局关联，普通副本可直接保存"
     );
     v["ensemble"] = json!({"instances":c.instances});
+    if !c.wakes.is_empty() {
+        v["ensemble"]["wakes"] = json!(c.wakes);
+    }
+    if !c.nudges.is_empty() {
+        v["ensemble"]["nudges"] = json!(c.nudges);
+    }
     if let Some(s) = &c.formation {
         v["ensemble"]["formation"] = json!(s);
     }
@@ -203,7 +209,13 @@ fn validate(v: &Value) -> Result<Vec<String>> {
         ensure!(
             group.as_object().is_some_and(|o| o.keys().all(|s| matches!(
                 s.as_str(),
-                "instances" | "motion" | "sequence" | "encounter" | "formation"
+                "instances"
+                    | "motion"
+                    | "sequence"
+                    | "encounter"
+                    | "formation"
+                    | "nudges"
+                    | "wakes"
             ))) && group["instances"].is_array()
                 && rows(&group, "instances")
                     .iter()
@@ -294,6 +306,11 @@ pub fn install(d: &mut Value, id: &str, asset: &Value) -> Result<()> {
             .as_object_mut()
             .unwrap()
             .extend(ensemble.as_object().context("需要编排资产")?.clone());
+        rename_motion_members(
+            &mut source,
+            asset["id"].as_str().context("缺少原始名称")?,
+            id,
+        );
         if let Some(clips) = source
             .pointer_mut("/formation/clips")
             .and_then(Value::as_array_mut)

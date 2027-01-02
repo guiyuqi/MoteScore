@@ -34,7 +34,16 @@ fn gui_only_from_blank_wing92() -> Result<()> {
 
 #[test]
 fn wing92_home_and_compact_menu_recall_the_expected_frame() -> Result<()> {
-    for &(id, title, _) in LESSONS {
+    home(LESSONS, "分飞", "群体分合与转场", "双燕对照")
+}
+
+pub(super) fn home(
+    lessons: &[(&str, &str, &[&str])],
+    short: &str,
+    gallery: &str,
+    comparison: &str,
+) -> Result<()> {
+    for (idx, &(id, title, _)) in lessons.iter().enumerate() {
         let ctx = Context::default();
         let mut app = Studio::start(&ctx)?;
         app.workflow(None)?;
@@ -44,17 +53,13 @@ fn wing92_home_and_compact_menu_recall_the_expected_frame() -> Result<()> {
             time: 0.,
             log: vec![],
         };
-        if !matches!(id, "wing92" | "split92" | "arc92") {
+        if idx >= 3 {
             s.ctx
                 .data_mut(|d| d.insert_temp(egui::Id::new("creation.viewport"), vec2(1190., 750.)));
             s.open_older_example("更多习作…");
-            s.click(if id.starts_with("sy92_") {
-                "双燕对照"
-            } else {
-                "群体分合与转场"
-            });
+            s.click(if idx >= 5 { comparison } else { gallery });
         }
-        s.click(if id == "split92" { "分飞" } else { title });
+        s.click(if idx == 1 { short } else { title });
         s.draw(vec![]);
         assert_eq!(s.app.doc["id"], id);
         assert_eq!(s.app.tick, pen_preview(id).unwrap());
@@ -76,9 +81,59 @@ fn wing92_home_and_compact_menu_recall_the_expected_frame() -> Result<()> {
 #[test]
 fn gui_only_from_blank_free_wing92() -> Result<()> {
     use super::free_ride::{save_and_reopen, shortcut};
+    let (mut s, ink, copies) = draw_triplet("free92", "三羽")?;
+    let before = s.app.snapshot.clone();
+    let clips = &s.app.doc["components"][0]["formation"]["clips"];
+    let doc = clips[3].clone();
+    ensure!(
+        doc["members"].as_array().is_some_and(|v| v.len() == 3),
+        "{}",
+        s.app.message
+    );
+    let start = doc["start"].as_u64().unwrap() as u32;
+    let end = doc["end"].as_u64().unwrap() as u32;
+    ensure!(s.app.tick == end);
+    let prior = (start..=end)
+        .map(|t| {
+            Ok(s.app
+                .effect
+                .frame(t)?
+                .into_iter()
+                .map(|p| p.position)
+                .collect::<Vec<_>>())
+        })
+        .collect::<Result<Vec<_>>>()?;
+    s.click("队形引导线");
+    s.draw(vec![]);
+    let revised = s.app.snapshot.clone();
+    ensure!(before != revised, "{}", s.app.message);
+    let edited = &s.app.doc["components"][0]["formation"]["clips"][3];
+    ensure!(edited["keys"][1]["form"] == "guide");
+    assert_eq!(s.app.doc["emitters"], ink);
+    assert_eq!(s.app.doc["components"][0]["instances"], copies);
+    let mut changed = None;
+    for (t, old) in (start..=end).zip(prior) {
+        let current = s.app.effect.frame(t)?;
+        assert_eq!(old.len(), current.len());
+        if old.into_iter().ne(current.iter().map(|p| p.position)) {
+            changed = Some((t, serde_json::to_vec(&current)?));
+        }
+    }
+    let (tick, visible) = changed.context("引导线未改变任何可见帧")?;
+    shortcut(&mut s, egui::Key::Z, true);
+    ensure!(s.app.snapshot == before);
+    shortcut(&mut s, egui::Key::Y, true);
+    ensure!(s.app.snapshot == revised);
+    s.log.push("Ctrl+Z → Ctrl+Y → 空格播放 → 空格暂停".into());
+    let reopened = save_and_reopen(s, "free92")?;
+    assert_eq!(serde_json::to_vec(&reopened.effect.frame(tick)?)?, visible);
+    Ok(())
+}
+
+pub(super) fn draw_triplet(id: &str, label: &str) -> Result<(Session, Value, Value)> {
     let ctx = Context::default();
     let mut app = Studio::start(&ctx)?;
-    app.root = test_directory("free92")?;
+    app.root = test_directory(id)?;
     app.workflow(None)?;
     let mut s = Session {
         app,
@@ -89,8 +144,8 @@ fn gui_only_from_blank_free_wing92() -> Result<()> {
     s.click("空白造型");
     s.draw(vec![]);
     ensure!(s.app.effect.frame(0)?.is_empty());
-    s.type_text("作品 ID", "free92");
-    s.type_text("作品名称", "三羽");
+    s.type_text("作品 ID", id);
+    s.type_text("作品名称", label);
     for title in ["命名", "形状", "书写笔", "笔触面XY"] {
         s.click(title);
     }
@@ -153,7 +208,6 @@ fn gui_only_from_blank_free_wing92() -> Result<()> {
         s.click(name);
     }
     s.draw(vec![]);
-    let before = s.app.snapshot.clone();
     let clips = &s.app.doc["components"][0]["formation"]["clips"];
     ensure!(
         clips.as_array().is_some_and(|c| c.len() == 4),
@@ -162,48 +216,5 @@ fn gui_only_from_blank_free_wing92() -> Result<()> {
     );
     ensure!(clips[1]["members"].as_array().is_some_and(|m| m.len() == 2));
     ensure!(clips[2]["members"][0] == tint);
-    let doc = clips[3].clone();
-    ensure!(
-        doc["members"].as_array().is_some_and(|v| v.len() == 3),
-        "{}",
-        s.app.message
-    );
-    let start = doc["start"].as_u64().unwrap() as u32;
-    let end = doc["end"].as_u64().unwrap() as u32;
-    ensure!(s.app.tick == end);
-    let prior = (start..=end)
-        .map(|t| {
-            Ok(s.app
-                .effect
-                .frame(t)?
-                .into_iter()
-                .map(|p| p.position)
-                .collect::<Vec<_>>())
-        })
-        .collect::<Result<Vec<_>>>()?;
-    s.click("队形引导线");
-    s.draw(vec![]);
-    let revised = s.app.snapshot.clone();
-    ensure!(before != revised, "{}", s.app.message);
-    let edited = &s.app.doc["components"][0]["formation"]["clips"][3];
-    ensure!(edited["keys"][1]["form"] == "guide");
-    assert_eq!(s.app.doc["emitters"], ink);
-    assert_eq!(s.app.doc["components"][0]["instances"], copies);
-    let mut changed = None;
-    for (t, old) in (start..=end).zip(prior) {
-        let current = s.app.effect.frame(t)?;
-        assert_eq!(old.len(), current.len());
-        if old.into_iter().ne(current.iter().map(|p| p.position)) {
-            changed = Some((t, serde_json::to_vec(&current)?));
-        }
-    }
-    let (tick, visible) = changed.context("引导线未改变任何可见帧")?;
-    shortcut(&mut s, egui::Key::Z, true);
-    ensure!(s.app.snapshot == before);
-    shortcut(&mut s, egui::Key::Y, true);
-    ensure!(s.app.snapshot == revised);
-    s.log.push("Ctrl+Z → Ctrl+Y → 空格播放 → 空格暂停".into());
-    let reopened = save_and_reopen(s, "free92")?;
-    assert_eq!(serde_json::to_vec(&reopened.effect.frame(tick)?)?, visible);
-    Ok(())
+    Ok((s, ink, copies))
 }

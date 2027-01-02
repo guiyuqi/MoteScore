@@ -463,6 +463,12 @@ impl Studio {
         let Some(c) = defs.get(self.ride.component.row) else {
             return self.load_chart(ui, height);
         };
+        if self.ride.component.trail.open {
+            return self.trail_lane(ui, height, n);
+        }
+        if self.ride.component.wake.open {
+            return self.wake_lane(ui, height, n, c);
+        }
         if self.ride.component.formation.open {
             return self.swarm_lane(ui, height, n, c);
         }

@@ -1,6 +1,6 @@
 //! Shared operations for Studio gestures, undoable MCP previews and import tools.
 //! Operate on the original JSON so unrelated assets, local curves and links survive.
-use super::super::component::formation;
+use super::super::component::{self, formation, trail, wake};
 use super::*;
 use serde_json::{Value as V, json};
 #[derive(Clone, Deserialize)]
@@ -44,6 +44,23 @@ pub enum Edit {
     Formation {
         id: String,
         score: formation::Score,
+    },
+    Nudge {
+        id: String,
+        slot: Option<usize>,
+        edit: trail::Nudge,
+    },
+    RemoveNudge {
+        id: String,
+        slot: usize,
+    },
+    WakeRule {
+        id: String,
+        rule: V,
+    },
+    RemoveWake {
+        id: String,
+        rule: String,
     },
     ClearFormation {
         id: String,
@@ -372,6 +389,51 @@ fn step(d: &mut V, op: Edit) -> Result<()> {
         Edit::ArrangeComponent { id, layout } => super::super::component::arrange(d, &id, &layout)?,
         Edit::ComponentTiming { id, copy, timing } => {
             super::super::component::set_timing(d, &id, copy.as_deref(), timing)?
+        }
+        Edit::Nudge { id, slot, edit } => {
+            let old = d.clone();
+            let i = component::index(d, &id)?;
+            let rows = array(&mut d["components"][i], "nudges")?;
+            if let Some(j) = slot {
+                *rows.get_mut(j).context("局部修正序号越界")? = json!(edit);
+            } else {
+                rows.push(json!(edit));
+            }
+            trail::validate_change(&old, d, &id)?;
+        }
+        Edit::RemoveNudge { id, slot } => {
+            let old = d.clone();
+            let i = component::index(d, &id)?;
+            let group = &mut d["components"][i];
+            let a = array(group, "nudges")?;
+            ensure!(slot < a.len(), "局部修正序号越界");
+            a.remove(slot);
+            if a.is_empty() {
+                group.as_object_mut().unwrap().remove("nudges");
+            }
+            trail::validate_change(&old, d, &id)?;
+        }
+        Edit::WakeRule { id, rule } => {
+            ensure!(
+                rule["id"].is_string() && rule["kind"].is_string(),
+                "运动事件须显式指定名称与触发类型"
+            );
+            let rule: wake::Rule = serde_json::from_value(rule)?;
+            let i = component::index(d, &id)?;
+            upsert(&mut d["components"][i], "wakes", json!(rule))?;
+        }
+        Edit::RemoveWake { id, rule } => {
+            let i = component::index(d, &id)?;
+            let group = &mut d["components"][i];
+            let a = array(group, "wakes")?;
+            let j = a
+                .iter()
+                .position(|r| r["id"] == rule)
+                .context("运动事件不存在")?;
+            a.remove(j);
+            if a.is_empty() {
+                group.as_object_mut().unwrap().remove("wakes");
+            }
         }
         Edit::Formation { id, score } => formation::set(d, &id, Some(score))?,
         Edit::ClearFormation { id } => formation::set(d, &id, None)?,

@@ -7,7 +7,7 @@ use anyhow::{Result, ensure};
 const SKY: V = [0., 3.15, 0.];
 const FLOCK: [&str; 5] = ["dusk", "jade", "swift", "peach", "gold"];
 
-fn draw(d: &mut Value, brief: bool) {
+pub(super) fn draw(d: &mut Value, brief: bool) {
     swallow::wings(d, true);
     swallow::tail(d, true);
     if !brief {
@@ -65,7 +65,7 @@ fn draw(d: &mut Value, brief: bool) {
     });
 }
 
-fn flight(d: &mut Value, brief: bool) {
+pub(super) fn flight(d: &mut Value, brief: bool) {
     let c = &mut d["components"][0];
     if brief {
         c["motion"] = json!({"keys":[
@@ -184,7 +184,7 @@ fn score(d: &mut Value, brief: bool) {
     c["formation"] = json!({"clips":[approach,west,east,exit]});
 }
 
-fn exercise(d: &mut Value, name: &str) {
+pub(super) fn exercise(d: &mut Value, name: &str) {
     d["timeline"]["duration_ticks"] = 320.into();
     let path = [[-0.38, -0.2, 0.], [0., 0.18, 0.15], [0.38, -0.2, 0.]];
     let l = swallow::stroke(

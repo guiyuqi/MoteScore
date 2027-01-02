@@ -17,6 +17,8 @@ pub mod formation;
 mod layout;
 pub mod motion;
 mod time;
+pub mod trail;
+pub mod wake;
 pub use graph::localize_edits;
 use graph::{Graph, TABLES};
 pub use layout::arrange;
@@ -37,6 +39,10 @@ fn yes() -> bool {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Definition {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wakes: Vec<wake::Rule>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub nudges: Vec<trail::Nudge>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encounter: Option<encounter::Bake>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -252,7 +258,7 @@ pub(super) fn expand(mut doc: Value) -> Result<(Value, Placements, Clocks)> {
         clock(graph.ids(), c.timing)?;
         let n = serde_json::from_value(original["timeline"]["duration_ticks"].clone())?;
         let paths = motion::prepare(&c, n)?;
-        if c.motion.is_some() || c.formation.is_some() {
+        if c.motion.is_some() || c.formation.is_some() || !c.nudges.is_empty() {
             for key in graph.ids() {
                 ensure!(
                     poses.insert(key.clone(), paths[0].clone()).is_none(),
@@ -387,6 +393,27 @@ pub fn associate(d: &mut Value, id: &str, source: &str, siblings: &[(&str, Vec3)
     Ok(())
 }
 
+/// Remap references kept inside a portable group snapshot.
+pub fn rename_motion_members(group: &mut Value, old: &str, id: &str) {
+    if let Some(events) = group.get_mut("wakes").and_then(Value::as_array_mut) {
+        for r in events {
+            if let Some(members) = r.get_mut("members").and_then(Value::as_array_mut) {
+                for member in members {
+                    if *member == old {
+                        *member = json!(id);
+                    }
+                }
+            }
+        }
+    }
+    if let Some(rows) = group.get_mut("nudges").and_then(Value::as_array_mut) {
+        for row in rows {
+            if row["member"] == old {
+                row["member"] = json!(id);
+            }
+        }
+    }
+}
 pub(super) fn world_hits(map: &Placements, plan: &mut super::ride::Plan) {
     let project = |hit: &mut super::ride::Hit, placement: &motion::Placement| {
         let t = hit.tick;
@@ -511,7 +538,7 @@ pub fn inventory(d: &Value) -> Result<Value> {
             variants.push(json!({"correction_keys":correction_keys,"instance":i,"pivot":Pose::new(&c,i)?.point(i.pivot.unwrap_or(c.pivot)),
                 "layers":c.layers.iter().map(|id|&names[id]).collect::<Vec<_>>(),"references":names}));
         }
-        rows.push(json!({"id":c.id,"formation":c.formation,"motion":c.motion,"sequence":c.sequence,"encounter":c.encounter.as_ref().map(|b|&b.settings),"layers":c.layers,"pivot":c.pivot,"timing":c.timing,"parameters":knobs(d,&g)?,"instances":variants}));
+        rows.push(json!({"id":c.id,"nudges":c.nudges,"wakes":c.wakes,"formation":c.formation,"motion":c.motion,"sequence":c.sequence,"encounter":c.encounter.as_ref().map(|b|&b.settings),"layers":c.layers,"pivot":c.pivot,"timing":c.timing,"parameters":knobs(d,&g)?,"instances":variants}));
     }
     Ok(json!(rows))
 }

@@ -107,6 +107,46 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../../../examples/shade/shpair.mcfx.json"),
     ),
     (
+        "skim93",
+        "墨境 · 剪水",
+        include_bytes!("../../../examples/skim93.mcfx.json"),
+    ),
+    (
+        "touch93",
+        "墨境 · 轻沾",
+        include_bytes!("../../../examples/touch93.mcfx.json"),
+    ),
+    (
+        "tap93",
+        "触水",
+        include_bytes!("../../../examples/tap93.mcfx.json"),
+    ),
+    (
+        "pair93",
+        "相遇",
+        include_bytes!("../../../examples/pair93.mcfx.json"),
+    ),
+    (
+        "chime93",
+        "齐鸣",
+        include_bytes!("../../../examples/chime93.mcfx.json"),
+    ),
+    (
+        "yz93_a",
+        "燕阵 · 原作",
+        include_bytes!("../../../examples/yz93_a.mcfx.json"),
+    ),
+    (
+        "yz93_b",
+        "燕阵 · 错影",
+        include_bytes!("../../../examples/yz93_b.mcfx.json"),
+    ),
+    (
+        "yz93_c",
+        "燕阵 · 掠波",
+        include_bytes!("../../../examples/yz93_c.mcfx.json"),
+    ),
+    (
         "wing92",
         "墨境 · 燕阵",
         include_bytes!("../../../examples/wing92.mcfx.json"),

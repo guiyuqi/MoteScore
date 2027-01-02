@@ -287,7 +287,7 @@ def check_clock(folder):
                         shaderWarnings=(root/"shader-warnings.log").read_text().splitlines())
 
 
-def capture(archive, mode, keys, hashes, tracks, ticks, seen, consume, *, clock=None, blank=False):
+def capture(archive, mode, keys, hashes, tracks, ticks, seen, consume, *, clock=None, blank=False, views=VIEWS):
     """Read verified exact frames in memory. Never expand or duplicate profile archives."""
     peaks, photos = [], []
     with ZipFile(archive) as z:
@@ -295,7 +295,7 @@ def capture(archive, mode, keys, hashes, tracks, ticks, seen, consume, *, clock=
         plan = json.loads(z.read("plan.json"))
         shots = plan["shots"]
         check(plan["version"] == "1.21.8" and plan["lighting"] == "studio" and plan["aim"] == 3.15
-              and plan["deployment"] == "auto" and plan["length"] == 400 and plan["views"] == list(VIEWS)
+              and plan["deployment"] == "auto" and plan["length"] == 400 and plan["views"] == list(views)
               and plan.get("renderer", "vanilla") == MODES[mode] and shots == sorted(set(shots))
               and (clock is None or (shots == list(ticks) and plan["runs"] == 0))
               and [p["id"] for p in plan["packs"]] == list(keys), "拍摄清单与指定环境或机位不符")
@@ -303,7 +303,7 @@ def capture(archive, mode, keys, hashes, tracks, ticks, seen, consume, *, clock=
         if blank or clock is not None:
             state = read(archive.parent / "checkpoint.json")
             seal = read(archive.parent / "verified.json")
-            planned = len(keys)*len(VIEWS)*(plan["runs"]+1)
+            planned = len(keys)*len(views)*(plan["runs"]+1)
             check(plan == read(archive.parent / "plan.json")
                   and state["plan"] == sha(archive.parent / "plan.json")
                   and len(state["passes"]) == seal["verified"] == planned
@@ -323,7 +323,7 @@ def capture(archive, mode, keys, hashes, tracks, ticks, seen, consume, *, clock=
                 continue
             slot = "ABC"[i]
             check(plan["packs"][i]["sha256"] == hashes[key]["pack"], "实拍数据包与原稿不同")
-            for view in VIEWS:
+            for view in views:
                 folder = f"{slot}/{view}/exact"
                 camera = json.loads(load(folder, "camera.json"))
                 check(all(camera[k] == v for k, v in CAMS[view].items())

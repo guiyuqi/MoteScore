@@ -385,6 +385,7 @@ pub(in crate::effect) struct Placement {
     local: Option<Arc<Route>>,
     pub(super) formation: Option<Arc<Vec<formation::Window>>>,
     correction: Option<Arc<Vec<encounter::Key>>>,
+    adjustments: Option<Arc<trail::Offsets>>,
     size: f64,
     turn: f64,
 }
@@ -402,6 +403,7 @@ impl Placement {
             local: None,
             formation: None,
             correction: None,
+            adjustments: None,
             ..self.clone()
         })
     }
@@ -410,11 +412,27 @@ impl Placement {
             || self.shared.is_some()
             || self.formation.is_some()
             || self.correction.is_some()
+            || self.adjustments.is_some()
     }
     pub(in crate::effect) fn at(&self, t: u32) -> Pose {
         if !self.dynamic() {
             return self.base;
         }
+        let Some(track) = &self.adjustments else {
+            return self.raw(t);
+        };
+        let (delta, shift) = track.sample(t);
+        let mut p = self.raw(t);
+        if shift != 0. {
+            let u = (t as f64 + shift).clamp(0., (track.duration - 1) as f64);
+            let from = self.raw(u.floor() as u32).offset;
+            let to = self.raw(u.ceil() as u32).offset;
+            p.offset = add(from, mul(sub(to, from), u.fract()));
+        }
+        p.offset = add(p.offset, delta);
+        p
+    }
+    fn raw(&self, t: u32) -> Pose {
         let mut p = self.base;
         let t = t as f64;
         let (slot, rot, scale) = if let Some(r) = &self.shared {
@@ -540,6 +558,7 @@ pub(super) fn prepare(c: &Definition, n: u32) -> Result<Vec<Placement>> {
                 slot,
                 shared: shared.clone(),
                 formation: None,
+                adjustments: None,
                 correction: slot
                     .checked_sub(1)
                     .and_then(|i| c.encounter.as_ref()?.tracks.get(&c.instances[i].id))
@@ -551,6 +570,11 @@ pub(super) fn prepare(c: &Definition, n: u32) -> Result<Vec<Placement>> {
         })
         .collect::<Result<Vec<_>>>()?;
     formation::compile(c, n, &mut paths)?;
+    if !c.nudges.is_empty() {
+        for (p, track) in paths.iter_mut().zip(trail::tracks(c, n)?) {
+            p.adjustments = track.map(Arc::new);
+        }
+    }
     Ok(paths)
 }
 

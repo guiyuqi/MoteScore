@@ -8,6 +8,9 @@ mod formation;
 mod isolation;
 mod phase;
 mod time;
+mod trail;
+mod wake;
+mod window;
 use crate::view::Camera;
 use anyhow::{Context, Result, ensure};
 use egui::{Align2, Color32, FontId, Pos2, Rect, vec2};
@@ -26,6 +29,8 @@ pub(super) struct Editor {
     flight: flight::Desk,
     encounter: encounter::Desk,
     formation: formation::Desk,
+    trail: trail::Desk,
+    wake: wake::Desk,
     rhythm: time::Rhythm,
     review: phase::Review,
     library: Library,
@@ -159,6 +164,9 @@ impl Library {
             return Ok(());
         }
         let prior = asset["id"].as_str().context("缺少组件名")?.to_owned();
+        if let Some(group) = asset.get_mut("ensemble") {
+            fx::rename_motion_members(group, &prior, id);
+        }
         if let Some(clips) = asset
             .pointer_mut("/ensemble/formation/clips")
             .and_then(Value::as_array_mut)
@@ -287,12 +295,18 @@ impl Library {
 
 impl Editor {
     pub(super) fn dragging(&self) -> bool {
-        self.grab.is_some() || self.rhythm.sliding() || self.formation.dragging()
+        self.grab.is_some()
+            || self.rhythm.sliding()
+            || self.formation.dragging()
+            || self.trail.drag.is_some()
+            || self.wake.dragging()
     }
     pub(super) fn cancel(&mut self) {
         self.grab = None;
         self.rhythm.cancel();
         self.formation.cancel();
+        self.trail.drag = None;
+        self.wake.cancel();
     }
     fn choose(&mut self, row: usize, copy: usize) {
         self.row = row;
@@ -303,6 +317,20 @@ impl Editor {
     fn options(&mut self, app: &mut Studio, ui: &mut Ui) -> Result<()> {
         let defs = fx::definitions(&app.doc)?;
         self.row = self.row.min(defs.len().saturating_sub(1));
+        if self.trail.open {
+            if let Some(c) = defs.get(self.row) {
+                self.error.clear();
+                return self.trail.panel(app, ui, c);
+            }
+            self.trail = Default::default();
+        }
+        if self.wake.open {
+            if let Some(c) = defs.get(self.row) {
+                self.error.clear();
+                return self.wake.panel(app, ui, c);
+            }
+            self.wake = Default::default();
+        }
         if self.formation.open {
             if let Some(c) = defs.get(self.row) {
                 self.error.clear();
@@ -401,7 +429,31 @@ impl Editor {
                 app.message = "交会草稿 · 先诊断或试算，采用后才写入工程".into();
                 return Ok(());
             }
-            if (n > 0 || c.formation.is_some()) && button(ui, "分合与转场") {
+            let (formation, trail, wake) = ui
+                .horizontal_wrapped(|ui| {
+                    ui.spacing_mut().button_padding.x = 4.;
+                    ui.spacing_mut().item_spacing.x = 4.;
+                    (
+                        (n > 0 || c.formation.is_some()) && button(ui, "分合与转场"),
+                        n > 0 && button(ui, "余辉检查"),
+                        button(ui, "运动事件"),
+                    )
+                })
+                .inner;
+            if trail || wake {
+                self.cancel();
+                self.error.clear();
+                self.rhythm.show = false;
+                self.rhythm.chart = false;
+                app.running = false;
+                if trail {
+                    self.trail.begin(app, c, self.copy);
+                } else {
+                    self.wake.begin(app, c);
+                }
+                return Ok(());
+            }
+            if formation {
                 self.cancel();
                 self.error.clear();
                 self.formation.begin(c, app.tick);
@@ -715,6 +767,8 @@ fn instance(ui: &mut Ui, q: &mut Instance) {
 
 impl Studio {
     pub(in crate::studio) fn focus_component(&mut self) {
+        self.ride.component.trail = Default::default();
+        self.ride.component.wake = Default::default();
         self.ride.component.formation.open = false;
         self.ride.component.encounter.open = false;
         self.open_ride();
@@ -930,6 +984,13 @@ impl Grab {
 }
 impl Studio {
     pub(super) fn component_input(&mut self, ui: &Ui, r: &egui::Response) {
+        if self.ride.component.trail.open {
+            self.camera.navigate(r, self.invert_x);
+            return;
+        }
+        if self.ride.component.wake.open {
+            return self.wake_input(ui, r);
+        }
         if self.ride.component.formation.open {
             return self.swarm_input(ui, r);
         }
@@ -1087,6 +1148,12 @@ impl Studio {
             return;
         };
         let Some(c) = defs.get(e.row) else { return };
+        if e.trail.open {
+            return self.trail_overlay(ui, r.rect, camera);
+        }
+        if e.wake.open {
+            return self.wake_overlay(ui, r.rect, camera, c);
+        }
         if e.formation.open {
             return self.swarm_overlay(ui, r.rect, camera, c);
         }

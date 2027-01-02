@@ -80,6 +80,9 @@ fn brush_preview(id: &str) -> Option<u32> {
 
 fn pen_preview(id: &str) -> Option<u32> {
     match id {
+        "skim93" | "touch93" => Some(102),
+        "tap93" | "pair93" | "chime93" => Some(120),
+        "yz93_a" | "yz93_b" | "yz93_c" => Some(122),
         "wing92" => Some(105),
         "split92" => Some(153),
         "arc92" | "fork92" => Some(120),
@@ -2711,7 +2714,11 @@ mod tests {
                 app.load(flow::builtin_bytes(&tab)?)?;
                 app.jump(tick);
                 if let Ok(mode) = std::env::var("MCFX_FOCUS") {
-                    if mode == "formation92" {
+                    if mode == "trail921" {
+                        app.focus_trail_preview()?;
+                    } else if mode == "wake93" {
+                        app.focus_wake_preview()?;
+                    } else if mode == "formation92" {
                         app.focus_formation_preview()?;
                     } else if mode == "encounter91" {
                         app.focus_encounter_preview()?;

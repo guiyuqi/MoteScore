@@ -7,6 +7,7 @@ pub(super) fn signature(f: &Effect) -> Value {
     let plan = &f.ride_plan;
     json!([
         plan.missing,
+        f.wakes.as_deref().map(wake::Plan::timing),
         plan.cues
             .iter()
             .map(|q| (&q.id, &q.target, q.detected, q.active, q.clipped, q.start))

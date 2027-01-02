@@ -1050,7 +1050,10 @@ impl Studio {
                 painting: self.brush_open() || self.pen_open(),
                 finishing_window: self.finishing_window(),
                 layers: self.swarm_layers(),
-                effect: self.encounter_effect().unwrap_or(&self.effect),
+                effect: self
+                    .trail_effect()
+                    .or_else(|| self.encounter_effect())
+                    .unwrap_or(&self.effect),
                 tick: self.tick,
                 trail: self.ghost,
                 child: if self.events_open() && self.channels.events.solo > 0 {

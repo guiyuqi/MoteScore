@@ -837,7 +837,15 @@ fn tempo42_shelf_entries_match_their_embedded_sources() {
         assert_eq!(doc["id"], id);
         if matches!(
             id,
-            "wing92"
+            "skim93"
+                | "touch93"
+                | "tap93"
+                | "pair93"
+                | "chime93"
+                | "yz93_a"
+                | "yz93_b"
+                | "yz93_c"
+                | "wing92"
                 | "split92"
                 | "arc92"
                 | "fork92"

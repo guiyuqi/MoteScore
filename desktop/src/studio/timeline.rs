@@ -160,6 +160,12 @@ impl Studio {
                             }
                             if self.ride_open(){
                                 if self.ride.page == super::ride::Page::Component {
+                                    if self.trail_open() || self.wake_open() {
+                                        let title=if self.trail_open(){"余辉 · 拖青条选时窗 · 点色柱定位"} else {"事件 · 拖青条改触发区间 · 拖金点改响应"};
+                                        if ui.available_width()>250. {ui.colored_label(MINT,title);}
+                                        else if ui.available_width()>100. {ui.colored_label(MINT,"拖青条改时段");}
+                                        return;
+                                    }
                                     if self.swarm_open() {
                                         if ui.available_width()>285. {ui.colored_label(MINT,"拖动片段或帧 · 拉边缘变速 · Ctrl+滚轮缩放");}
                                         else if ui.available_width()>105. {ui.colored_label(MINT,"分合 · 拖动片段或帧");}

@@ -15,7 +15,7 @@ import sampling
 
 # Both recordings of a work use one frozen pack, lens, frame count and clock.
 DUAL_FILMS = {
-    "wing92": "wing92", "swallow91": "swal91", "flock90": "flock90", "bloom89": "bloom89",
+    "skim93": "skim93", "wing92": "wing92", "swallow91": "swal91", "flock90": "flock90", "bloom89": "bloom89",
     "puff88": "puff88", "hall87": "hall87", "bell86": "bell86", "rain85": "rain85", "pearl84": "pearl84", "skiff83": "skiff83", "ferry82": "ferry82",
     "lamp81": "lamp81", "autumn80": "maple80", "frost79": "frost79", "snow78": "snow78",
     "reed77": "reed77", "willow76": "willow", "kite75": "kite75", "leap74": "yue74", "edge73": "hui73",

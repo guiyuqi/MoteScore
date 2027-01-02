@@ -16,8 +16,16 @@ import workspace
 
 
 class GalleryDistribution(unittest.TestCase):
+    def test_motion_events_and_trail_attribution_are_portable(self):
+        self.assertEqual(workspace.EXAMPLES[:8], workspace.SKIM93)
+        self.assertEqual(workspace.SKIM93, ("skim93","touch93","tap93","pair93","chime93","yz93_a","yz93_b","yz93_c"))
+        src = "[剪水](../dist/studies/skim93/gallery/index.html) [事件](WAKE93.md) [余辉](TRAIL921.md)"
+        for relocate in (workspace.portable_start, workspace.portable_mcp):
+            self.assertEqual(relocate(src), "[剪水](observation/skim93/index.html) [事件](docs/WAKE93.md) [余辉](docs/TRAIL921.md)")
+        self.assertEqual(gallery.media_group("observation/skim93/index.html"), "skim93")
+
     def test_subgroups_and_framing_are_portable(self):
-        self.assertEqual(workspace.EXAMPLES[:8], workspace.WING92)
+        self.assertEqual(workspace.EXAMPLES[8:16], workspace.WING92)
         self.assertEqual(workspace.WING92, ("wing92","split92","arc92","fork92","join92","sy92_a","sy92_b","sy92_c"))
         for relocate in (workspace.portable_start, workspace.portable_mcp):
             self.assertEqual(relocate("[燕阵](../dist/studies/wing92/gallery/index.html) [分合](SWARM92.md) [留白](FRAMING.md)"),
@@ -25,7 +33,7 @@ class GalleryDistribution(unittest.TestCase):
         self.assertEqual(gallery.media_group("observation/wing92/index.html"), "wing92")
 
     def test_encounter_and_calibration_are_portable(self):
-        self.assertEqual(workspace.EXAMPLES[8:16], workspace.SWALLOW91)
+        self.assertEqual(workspace.EXAMPLES[16:24], workspace.SWALLOW91)
         self.assertEqual(workspace.SWALLOW91, ("swal91","pass91","yield91","ring91","meet91","gy91_a","gy91_b","gy91_c"))
         src = "[双燕](../dist/studies/swallow91/gallery/index.html) [交会](ENCOUNTER91.md) [遮挡](OCCLUSION.md)"
         for relocate in (workspace.portable_start, workspace.portable_mcp):
@@ -33,7 +41,7 @@ class GalleryDistribution(unittest.TestCase):
         self.assertEqual(gallery.media_group("observation/swallow91/index.html"), "swallow91")
 
     def test_flight_group_and_isolation_links(self):
-        self.assertEqual(workspace.EXAMPLES[16:24], workspace.FLOCK90)
+        self.assertEqual(workspace.EXAMPLES[24:32], workspace.FLOCK90)
         self.assertEqual(workspace.FLOCK90, ("flock90","solo90","boat90","line90","gust90","hc90_a","hc90_b","hc90_c"))
         src = "[归雁](../dist/studies/flock90/gallery/index.html) [航线](FLIGHT90.md) [复测](ISOLATION.md)"
         for relocate in (workspace.portable_start, workspace.portable_mcp):
@@ -41,7 +49,7 @@ class GalleryDistribution(unittest.TestCase):
         self.assertEqual(gallery.media_group("observation/flock90/index.html"),"flock90")
 
     def test_bloom_timeline_and_retests_are_portable(self):
-        self.assertEqual(workspace.EXAMPLES[24:32], workspace.BLOOM89)
+        self.assertEqual(workspace.EXAMPLES[32:40], workspace.BLOOM89)
         self.assertEqual(workspace.BLOOM89, ("bloom89","bud89","light89","open89","wave89",
                                              "pf89_a","pf89_b","pf89_c"))
         src = ("[实拍](../dist/studies/bloom89/gallery/index.html) "
@@ -56,7 +64,7 @@ class GalleryDistribution(unittest.TestCase):
         self.assertEqual(gallery.media_group("observation/bloom89/index.html"), "bloom89")
 
     def test_puff_and_dual_review_are_portable(self):
-        self.assertEqual(workspace.EXAMPLES[32:40], workspace.PUFF88)
+        self.assertEqual(workspace.EXAMPLES[40:48], workspace.PUFF88)
         self.assertEqual(workspace.PUFF88, ("puff88", "tuft88", "ink88", "lamp88", "bend88",
                                            "hl88_a", "hl88_b", "hl88_c"))
         src = ("[双版](../dist/studies/puff88/gallery/index.html) "

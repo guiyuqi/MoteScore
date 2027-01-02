@@ -180,7 +180,7 @@ pub struct Budget {
     pub events: usize,
 }
 impl Budget {
-    fn measure(fx: &Effect) -> Result<Self> {
+    pub(super) fn measure(fx: &Effect) -> Result<Self> {
         let c = fx.counts;
         let alive = fx
             .source_profile()

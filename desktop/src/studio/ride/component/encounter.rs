@@ -10,7 +10,7 @@ use std::{
     sync::mpsc::{self, Receiver, TryRecvError},
 };
 
-mod controls;
+pub(super) mod controls;
 mod plot;
 mod scene;
 #[cfg(test)]

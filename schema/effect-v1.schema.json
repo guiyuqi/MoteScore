@@ -188,6 +188,44 @@
         }
       }
     },
+    "groupNudge": {
+      "type":"object","additionalProperties":false,"required":["member","start","end"],
+      "properties":{
+        "member":{"$ref":"#/$defs/id"},
+        "start":{"type":"integer","minimum":0,"maximum":71997},
+        "end":{"type":"integer","minimum":2,"maximum":71999},
+        "offset":{"$ref":"#/$defs/vec3","items":{"minimum":-4,"maximum":4}},
+        "pace":{"type":"number","minimum":-6,"maximum":6,"default":0},
+        "enabled":{"type":"boolean","default":true}
+      }
+    },
+    "groupWake": {
+      "type":"object","additionalProperties":false,"required":["id","kind"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "kind":{"enum":["plane","near","enter","arrive","turn","split","merge"]},
+        "members":{"type":"array","maxItems":32,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
+        "socket":{"$ref":"#/$defs/vec3","items":{"minimum":-64,"maximum":64}},
+        "center":{"$ref":"#/$defs/vec3","items":{"minimum":-64,"maximum":64}},
+        "radius":{"type":"number","minimum":0.01,"maximum":64,"default":1},
+        "angle":{"type":"number","minimum":0,"maximum":180,"default":45},
+        "start":{"type":"integer","minimum":0,"maximum":71999},
+        "end":{"type":["integer","null"],"minimum":0,"maximum":71999},
+        "cooldown":{"type":"integer","minimum":0,"maximum":72000,"default":12},
+        "limit":{"type":"integer","minimum":1,"maximum":128,"default":16},
+        "first":{"type":"boolean","default":false},
+        "pattern":{"enum":["ring","arc","splash","star"]},
+        "color":{"$ref":"#/$defs/vec3","items":{"minimum":0,"maximum":1}},
+        "size":{"type":"number","minimum":0.01,"maximum":16,"default":1.2},
+        "scale":{"type":"number","minimum":0.05,"maximum":4,"default":0.6},
+        "duration":{"type":"integer","minimum":1,"maximum":320,"default":20},
+        "delay":{"type":"integer","minimum":0,"maximum":320,"default":0},
+        "inherit":{"type":"number","minimum":-1,"maximum":1,"default":0},
+        "points":{"type":"integer","minimum":1,"maximum":32,"default":4},
+        "merge":{"type":"number","minimum":0,"maximum":16,"default":0},
+        "enabled":{"type":"boolean","default":true}
+      }
+    },
     "component": {
       "type":"object","additionalProperties":false,"required":["id","layers"],
       "properties":{
@@ -195,6 +233,8 @@
         "motion":{"$ref":"#/$defs/componentMotion"},
         "sequence":{"$ref":"#/$defs/componentSequence"},
         "formation":{"$ref":"#/$defs/groupFormation"},
+        "nudges":{"type":"array","maxItems":32,"items":{"$ref":"#/$defs/groupNudge"}},
+        "wakes":{"type":"array","maxItems":16,"items":{"$ref":"#/$defs/groupWake"}},
         "encounter":{"$ref":"#/$defs/encounter"},
         "id":{"$ref":"#/$defs/id"},"label":{"type":"string","maxLength":128},
         "pivot":{"$ref":"#/$defs/ridePoint"},"prefix":{"$ref":"#/$defs/id"},

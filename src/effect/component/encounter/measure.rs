@@ -284,7 +284,7 @@ impl Study {
             .collect();
         let mut rows = vec![vec![Vec::new(); m]; n];
         for (t, row) in rows.iter_mut().enumerate() {
-            for q in fx.frame(t as u32)? {
+            for q in fx.body_frame(t as u32)? {
                 if let Some(&(i, layer)) = owner.get(q.emitter) {
                     row[i].push(Point {
                         at: q.position,

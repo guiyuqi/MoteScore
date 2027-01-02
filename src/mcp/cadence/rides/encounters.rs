@@ -57,7 +57,10 @@ pub(super) fn read(d: &V, args: &V, ticks: &[u32]) -> Result<V> {
 }
 pub(super) fn exclusive(args: &V) -> Result<()> {
     ensure!(
-        args.get("formation").is_none() || args.get("encounter").is_none(),
+        usize::from(args.get("formation").is_some())
+            + usize::from(args.get("encounter").is_some())
+            + usize::from(args.get("trail").is_some() || args.get("wake").is_some())
+            <= 1,
         "请分别执行分组与交会优化"
     );
     ensure!(
@@ -136,6 +139,9 @@ impl Trials {
             String::from_utf8(after.resolve(p)?)?,
         ];
         let doc: V = serde_json::from_str(&texts[1])?;
+        if args.get("trail").is_some() || args.get("wake").is_some() {
+            return motion_events::retest(&before, &texts, &views, renderer, args);
+        }
         let grouping = args.get("formation");
         let (id, s, limit) = if let Some(options) = grouping {
             formations::retest_options(&doc, options)?

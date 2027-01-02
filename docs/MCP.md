@@ -1,6 +1,50 @@
 # 让 Agent 与 Studio 在同一工程工作
 
-MCFX 0.92.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+MCFX 0.93.0 内置本地 MCP 服务。客户端启动 `mcfx.exe mcp` 子进程，经标准输入输出交换 JSON-RPC 消息。它调用 Studio 共用的工程、采样和编译代码。无需启动图形窗口或开放端口。服务读取指定工程中的文件，也能接收明确传入的草稿文档。它无法自动访问窗口里尚未保存的内容。首次使用请看[连接步骤](#首次连接)。
+
+## 0.93 挂点、运动事件与智能复测
+
+打开带有示例的工程。先看「剪水」第 61 刻到第 91 刻，`wake` 指向组件。返回的 `hits` 列出全片触发点、成员、响应区间和兑现量，`frames` 只显示采样刻实际使用的序号。一次触水可同时启动水纹和水珠。
+
+```json
+{"name":"ride_read","arguments":{"id":"skim93","wake":"swift","ticks":[60,61,73,90,91]}}
+```
+
+在「燕阵 · 错影」加一道水纹。第 120 刻应当触水。使用相同规则名会整体替换该规则。删除时用 `remove_wake`，`rule` 只填规则名。完整参数见[运动事件](WAKE93.md)。
+
+```json
+{"name":"ride_edit","arguments":{"id":"yz93_b","wake":"swift","ticks":[119,120,121,127],"edits":[{"op":"wake_rule","id":"swift","rule":{"id":"glaze","members":["jade"],"kind":"plane","center":[0,2.2,0],"start":84,"end":136,"duration":28,"pattern":"ring","points":5,"size":1.42,"scale":0.53,"color":[0.21,0.95,1]}}]}}
+```
+
+复测已保存的工程时直接填 `id`。比较新提案时用 `ride_preview` 审阅，然后把下例的 `id` 换成 `proposal` 和返回的令牌。将 `renderer` 改为 `complementary` 可生成独立的光影计划。相同 tick 的多次接触共用一张照片。
+
+```json
+{"name":"ride_retest","arguments":{"id":"skim93","wake":"swift","views":["front","side","top"],"renderer":"vanilla","shot_budget":12}}
+```
+
+- `mcfx-motion-plan-v1` 先找原稿与候选中的接触前一刻、接触刻、响应起止、中段、粒子调配峰值和余辉。优先保留无预算的响应、局部退化和混叠高峰。`shot_budget` 为 1–48 个不同采样刻。每个机位执行原稿 → 候选 → 原稿三轮。`include_inputs` 可携带编译用的两份源文。
+- MCP 只排计划，不启动游戏。若有外部测量，重发同一请求并带上 `measurements`。填 `format=mcfx-motion-observations-v1` 和计划中的 `plan_sha256`、`renderer`、`input_sha256`。在 `rows` 中每个 `view` 和 `tick` 组合各一行，含按 `schedule` 排列的三个 `shots`。每张填 `source`、可见像素数 `visible`、其中混叠数 `ambiguous`、图像 SHA-256 十六进制串 `image`。服务校验计划、版本、行数、顺序及取值范围，按提交的计数复算比例。调用方负责图像与计数的真实性。候选高于两轮原稿或仅候选消失时标为回退。若占比未超过两轮原稿的较大值，混叠像素数却超过两轮原稿，标记 `more_overlap_pixels` 并置 `needs_review`。逐行保留两组计数与比例，`review_count` 汇总回退、口径分歧与无法比较的行。空白帧两个计数均填 0，对应比例为空，原稿缺失时标为无法比较。`estimated` 表示计划依据几何预测生成，回执统计单列在 `measured`。
+- 命令行可运行 `mcfx wake examples/skim93.mcfx.json swift` 查看全部触发和分配。
+
+## 0.92.1 局部余辉与运动优化
+
+在「双燕」的 B 版只改副本。这里的 14–34 是修正时窗，分析还会延续到第 45 刻。焦点第 33 刻的 `counts` 依次区分近三刻、本方残影、参照残影、双方残影。`origins` 能定位产生这些残影的发射刻。详见[读数口径](TRAIL921.md)。
+
+```json
+{"name":"ride_read","arguments":{"id":"sy92_b","trail":{"id":"swift","member":"wingmate","other":"swift","view":"side","start":14,"end":34,"tick":33}}}
+```
+
+```json
+{"name":"ride_optimize","arguments":{"id":"sy92_b","trail":{"id":"swift","member":"wingmate","other":"swift","view":"side","start":14,"end":34,"tick":33,"limit":0.5,"retime":false}}}
+```
+
+把同一份 `trail` 交给 `ride_retest`，`views` 要含焦点机位。可与相同组件的 `wake` 一起复测。下例演示手调。省略 `slot` 追加修正，填写从零开始的序号替换一段。`remove_nudge` 使用同样的 `id` 和 `slot`。检查 `eligible`，处理完 `blocked` 提示、预览且取得使用者同意后才能通过写服务采用。自动试算保留已有响应的时刻、成员和实发总量。手调可能令其他事件提前或错过，需复查接触时刻和实发量。
+
+```json
+{"name":"ride_edit","arguments":{"id":"sy92_b","edits":[{"op":"nudge","id":"swift","edit":{"member":"wingmate","start":14,"end":34,"offset":[0,0,0.5]}}]}}
+```
+
+在命令行传入上述 `trail` 对象时去掉内层 `id`，它已在 `mcfx trail FILE ID JSON` 中单独传入。末尾加 `--optimize` 查看试算，无需写回源文件。
 
 ## 0.92 分组、换阵与智能复测
 

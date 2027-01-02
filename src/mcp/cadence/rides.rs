@@ -10,6 +10,7 @@ mod encounters;
 mod focus;
 mod formations;
 mod modulation;
+mod motion_events;
 mod parameter;
 
 pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
@@ -35,6 +36,8 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     read["ensemble"] = json!({"type":"string","description":"Portable group asset of this component ID including instances, sequence and route."});
     read["formation"] = json!({"type":"string","description":"Component ID for clip membership, slot assignments and project-clock positions."});
     read["encounter"] = encounters::schema();
+    read["trail"] = motion_events::schema();
+    read["wake"] = json!({"type":"string","description":"Group ID for solved motion contacts, instance times, donors and emission allocation."});
     read["flight"] = json!({"type":"string","description":"Sample a group ID at ticks and measure swept pivot separation and speed."});
     read["component"] = json!({"type":"string","description":"Export a portable source snapshot of this linked component."});
     read["library"] =
@@ -42,9 +45,11 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     read["clip"] = json!({"type":"string","description":"Return a portable snapshot for this clip ID, omitting occurrence overrides."});
     let mut edit = input.clone();
     edit["encounter"] = encounters::schema();
+    edit["trail"] = read["trail"].clone();
+    edit["wake"] = read["wake"].clone();
     edit["formation"] = read["formation"].clone();
     edit["flight"] = read["flight"].clone();
-    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime","clip","clip_instance","reset_clip_instance","unclip","detach_clip","clip_socket","install_clip","parameter","set_parameter","remove_parameter","time_map","modulator","remove_modulator","sampling_budget","lock_samples","unlock_samples","link_sequence","formation","clear_formation","group_clip","remove_group_clip","formation_key","remove_formation_key","clear_encounter","correction_key","component_motion","component_key","remove_component_key","capture_component","set_copy","remove_copy","arrange_component","component_timing","sequence_component","install_component","unlink_component"]}}}});
+    edit["edits"] = json!({"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","required":["op"],"properties":{"op":{"type":"string","enum":["wake_rule","remove_wake","nudge","remove_nudge","extract","set_track","key","remove_key","bind","detach","remove_track","link","unlink","socket","repeat","instance","reset_instance","event_budget","retime","clip","clip_instance","reset_clip_instance","unclip","detach_clip","clip_socket","install_clip","parameter","set_parameter","remove_parameter","time_map","modulator","remove_modulator","sampling_budget","lock_samples","unlock_samples","link_sequence","formation","clear_formation","group_clip","remove_group_clip","formation_key","remove_formation_key","clear_encounter","correction_key","component_motion","component_key","remove_component_key","capture_component","set_copy","remove_copy","arrange_component","component_timing","sequence_component","install_component","unlink_component"]}}}});
     edit["component_budget"] = json!({"type":"object","required":["peak","total"],"additionalProperties":false,
     "description":"Explicit particle AND command allocation for a new component array. For fresh component-only edits. Omitting keeps the original caps.",
     "properties":{"peak":{"type":"integer","minimum":1,"maximum":16384},"total":{"type":"integer","minimum":1,"maximum":1000000}}});
@@ -53,14 +58,14 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     let mut defs = vec![
         definition(
             "ride_read",
-            "Read encounter {id,settings?} for per-member contour, trail and projection warnings. Read shared paths and event cues from one id, proposal, inline document or Studio draft. Includes identical position curves, crossing positions, clipped events, response_clips and optional ticks in effect space. Include clip to export clip_asset.",
+            "Use wake:component_id for group events. Use trail:{id,member,other,start,end,tick,view?} to separate 3-tick and older overlap. Read encounter {id,settings?} for per-member contour, trail and projection warnings. Read shared paths and event cues from one id, proposal, inline document or Studio draft. Includes identical position curves, crossing positions, clipped events, response_clips and optional ticks in effect space. Include clip to export clip_asset.",
             read,
             &[],
             false,
         ),
         definition(
             "ride_edit",
-            "Stage a batch without writes. For subgroups: formation {id,score:{clips}}, clear_formation {id}, group_clip {id,clip:{id,members,start,end,blend?,matching?,pins?,keys:[{tick,form,offset?,points?,spacing?,density?,yaw?,phase?}]}}, remove_group_clip {id,clip}, formation_key {id,clip,key}, remove_formation_key {id,clip,tick}. Clip endpoints are inclusive, keys relative. clear_encounter {id} restores hand animation. correction_key {id,copy,tick,key:{tick,offset,bank}|null} edits a baked key. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. clip {clip:{id,events,transform,edits}} groups repeated response IDs with the same contact. clip_instance {id,edit} changes a keyed occurrence across all members. reset_clip_instance {id,key}, detach_clip {id,key}, unclip {id} and clip_socket {id,socket} edit the shared clip. install_clip {id,event,asset} uses clip_asset from ride_read under a new ID on an existing trigger. parameter {id,parameter:{id,source,min,max,value,bindings:[{event,channel,curve}]}} replaces a full clip parameter. Retain existing overrides. set_parameter {id,param,value,key?} targets a manual default or a single contact. Use null with key to reset it. remove_parameter {id,param}. time_map {id,duration,warp} uses a 0.25..4 duration multiplier and a monotone [0,0] to [1,1] progress mapping. modulator {modulator:{id,clock:global|local|trigger,shape:curve|envelope|sine|triangle|pulse|saw|noise,curve:[[tick,value],...],bindings:[{layer|clip|ride,channel,curve:[[input,output],...]}]}} upserts a full shared track. Ride bindings require global and x, y or z. remove_modulator {id}. component_motion {id,copy?,motion:{curve:smooth|linear,orient:fixed|path|target,target?,seed?,nearest?,size_variation?,turn_variation?,keys:[{tick,offset:[x,y,z],rotation:[pitch,yaw,roll],scale,form:rest|line|column|vee|fan|ring|spiral|scatter|path|custom,angle,spacing,points?}]}} in project ticks. null clears motion. component_key {id,copy?,key}, remove_component_key {id,copy?,tick}. link_sequence {id,plan}, null freezes starts. sampling_budget {peak,base,reserve}, lock_samples {layers:[expanded_layer_id]}, unlock_samples {layers:[expanded_layer_id]}. capture_component {id,layers,pivot}, set_copy {id,copy,values:{offset,scale,yaw,delay,tint,strength,parameters:{clip_id.param_id:value},pins:{source_stroke_id:[sorted normalized arc positions added on this copy only]},enabled,locked}}, remove_copy {id,copy}, arrange_component {id,layout:{kind:line|ring|path|scatter,count,step|radius|points|extent+seed}}, component_timing {id,copy?,timing:{start,from,to,speed,phase,repeat,hold_in,hold_out}} replaces the local clock of the source or copy. sequence_component {id,plan:{kind:sync|order|wave|radial|path|scatter|converge,step,start?,direction?,origin?,reverse?,snap?,seed?,extend?}} writes unlocked starts. install_component {id,asset}, unlink_component {id}. Inspect and approve separately.",
+            "Stage a batch without writes. Group events: wake_rule {id,rule:{id,kind,members?,socket?,center?,pattern?,...}}, remove_wake {id,rule:name}; nudge {id,slot?,edit:{member,start,end,offset,pace?}}, remove_nudge {id,slot}, zero-based. For subgroups: formation {id,score:{clips}}, clear_formation {id}, group_clip {id,clip:{id,members,start,end,blend?,matching?,pins?,keys:[{tick,form,offset?,points?,spacing?,density?,yaw?,phase?}]}}, remove_group_clip {id,clip}, formation_key {id,clip,key}, remove_formation_key {id,clip,tick}. Clip endpoints are inclusive, keys relative. clear_encounter {id} restores hand animation. correction_key {id,copy,tick,key:{tick,offset,bank}|null} edits a baked key. extract {track,layers} shares identical translations. set_track {track:{id,keys:[{tick,value:[x,y,z],easing}],members:[{layer}],orient,bank}}. key {track,key}, remove_key {track,tick}, bind {track,member}, detach {layer,bake}, remove_track {track}. link {response:{id,source,target,kind,level,at,anchor:[x,y,z],delay}} replaces or adds a cue. unlink {id}. retime {track,tick,to} keeps uid. socket {id,socket:{layer,offset,arc|uv|joint}}. repeat {id,repeat:{every,max,peak,total,curve,input,channel}}. instance {id,edit:{key,transform:{delay,scale,offset,tint,angle},muted,locked}} replaces one override. reset_instance {id,key}. event_budget {budget:{peak,total}}. clip {clip:{id,events,transform,edits}} groups repeated response IDs with the same contact. clip_instance {id,edit} changes a keyed occurrence across all members. reset_clip_instance {id,key}, detach_clip {id,key}, unclip {id} and clip_socket {id,socket} edit the shared clip. install_clip {id,event,asset} uses clip_asset from ride_read under a new ID on an existing trigger. parameter {id,parameter:{id,source,min,max,value,bindings:[{event,channel,curve}]}} replaces a full clip parameter. Retain existing overrides. set_parameter {id,param,value,key?} targets a manual default or a single contact. Use null with key to reset it. remove_parameter {id,param}. time_map {id,duration,warp} uses a 0.25..4 duration multiplier and a monotone [0,0] to [1,1] progress mapping. modulator {modulator:{id,clock:global|local|trigger,shape:curve|envelope|sine|triangle|pulse|saw|noise,curve:[[tick,value],...],bindings:[{layer|clip|ride,channel,curve:[[input,output],...]}]}} upserts a full shared track. Ride bindings require global and x, y or z. remove_modulator {id}. component_motion {id,copy?,motion:{curve:smooth|linear,orient:fixed|path|target,target?,seed?,nearest?,size_variation?,turn_variation?,keys:[{tick,offset:[x,y,z],rotation:[pitch,yaw,roll],scale,form:rest|line|column|vee|fan|ring|spiral|scatter|path|custom,angle,spacing,points?}]}} in project ticks. null clears motion. component_key {id,copy?,key}, remove_component_key {id,copy?,tick}. link_sequence {id,plan}, null freezes starts. sampling_budget {peak,base,reserve}, lock_samples {layers:[expanded_layer_id]}, unlock_samples {layers:[expanded_layer_id]}. capture_component {id,layers,pivot}, set_copy {id,copy,values:{offset,scale,yaw,delay,tint,strength,parameters:{clip_id.param_id:value},pins:{source_stroke_id:[sorted normalized arc positions added on this copy only]},enabled,locked}}, remove_copy {id,copy}, arrange_component {id,layout:{kind:line|ring|path|scatter,count,step|radius|points|extent+seed}}, component_timing {id,copy?,timing:{start,from,to,speed,phase,repeat,hold_in,hold_out}} replaces the local clock of the source or copy. sequence_component {id,plan:{kind:sync|order|wave|radial|path|scatter|converge,step,start?,direction?,origin?,reverse?,snap?,seed?,extend?}} writes unlocked starts. install_component {id,asset}, unlink_component {id}. Inspect and approve separately.",
             edit,
             &["edits"],
             false,
@@ -79,6 +84,7 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     query["modulation"]["properties"]["receipt_revision"] = json!({"type":"string"});
     query["risk"] = risk;
     query["component"] = component::schema();
+    query["trail"] = motion_events::schema();
     query["formation"] = formations::schema(true);
     query["encounter"] = encounters::schema();
     query["stagger"] = json!({"type":"object","additionalProperties":false,"required":["id","window"],
@@ -88,17 +94,20 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     query["sequence"] = focus::sequence_schema();
     query["parameter"] = parameter::schema();
     query["variant"] = json!({"type":"string"});
-    defs.push(definition("ride_optimize","Use formation {id,clip?,settings?} to compare assignment policies with pinned slots and unchanged emissions. Use encounter {id,settings?} alone to plan group avoidance and constraints with exact per-tick budgets. Use modulation {id,goals:[{tick,value}],max_shift?} alone to fit a shared track or risk alone for lifetime protection. Compare event-relative visual alternatives across front, side, detail and top views within the original budget. Stage a proposal only for an eligible change. Choose focus for one contact (optional variant), or sequence for rhythm optimization over several contacts. Use parameter {clip,param} with sequence to jointly adjust several unprotected contact values of one named parameter. This search preserves allocations. Only the ordinary sequence optimizer with joint=true allows point redistribution.",query,&[],false));
+    defs.push(definition("ride_optimize","Use trail {id,member,other,view,tick,start,end,limit?,retime?} for local adjustments preserving adjacent peaks, other cameras and original emissions. Use formation {id,clip?,settings?} to compare assignment policies with pinned slots and unchanged emissions. Use encounter {id,settings?} alone to plan group avoidance and constraints with exact per-tick budgets. Use modulation {id,goals:[{tick,value}],max_shift?} alone to fit a shared track or risk alone for lifetime protection. Compare event-relative visual alternatives across front, side, detail and top views within the original budget. Stage a proposal only for an eligible change. Choose focus for one contact (optional variant), or sequence for rhythm optimization over several contacts. Use parameter {clip,param} with sequence to jointly adjust several unprotected contact values of one named parameter. This search preserves allocations. Only the ordinary sequence optimizer with joint=true allows point redistribution.",query,&[],false));
     let mut schedule = input.clone();
+    schedule["trail"] = motion_events::schema();
+    schedule["wake"] = json!({"type":"string","description":"Event component ID for paired contacts and accents."});
+    schedule["shot_budget"] = json!({"type":"integer","minimum":1,"maximum":48,"description":"Maximum distinct event or trail ticks across all requested views."});
     schedule["formation"] = formations::schema(false);
-    schedule["measurements"] = json!({"type":"object","description":"Optional framing ledger for the saved baseline. Verify exact source digest, renderer, camera set, component and calibration before prioritizing measured overlap and margins."});
+    schedule["measurements"] = json!({"type":"object","description":"For wake/trail pass mcfx-motion-observations-v1 with plan_sha256, input_sha256, renderer, rows [{view,tick,shots:[{source,image,visible,ambiguous}]}] in original/candidate/original order. Otherwise the optional framing ledger is for the saved baseline. Verify exact source digest, renderer, camera set, component and calibration before prioritizing measured overlap and margins."});
     schedule["encounter"] = encounters::schema();
     schedule["focus"] = focus::schema();
     schedule["sequence"] = focus::sequence_schema();
     schedule["include_inputs"] = json!({"type":"boolean"});
     schedule["renderer"] = json!({"type":"string","enum":["vanilla","complementary"]});
     schedule["views"] = json!({"type":"array","minItems":1,"maxItems":4,"items":{"type":"string","enum":["front","side","detail","top"]}});
-    defs.push(definition("ride_retest","For group transitions request formation {id,settings?,budget?} for ranked camera risks and cut boundaries (budget = maximum distinct ticks). For group encounters request encounter {id,settings?} to receive ranked four-camera retest windows on a saved work or reviewed proposal. Plan an A/B/A Observer capture around a 1-based focus occurrence or a sequence of contacts (12 distinct sample ticks total) using a saved id or previewed ride proposal. Independent source and candidate ticks, deduplicated across the two schedules. Never starts a client or writes a file.",schedule,&[],false));
+    defs.push(definition("ride_retest","Use wake:component_id and/or trail:{id,member,other,view,tick,start,end}, shot_budget? for ranked motion event and trail checks with source-bound A/B/A measurements. For group transitions request formation {id,settings?,budget?} for ranked camera risks and cut boundaries (budget = maximum distinct ticks). For group encounters request encounter {id,settings?} to receive ranked four-camera retest windows on a saved work or reviewed proposal. Plan an A/B/A Observer capture around a 1-based focus occurrence or a sequence of contacts (12 distinct sample ticks total) using a saved id or previewed ride proposal. Independent source and candidate ticks, deduplicated across the two schedules. Never starts a client or writes a file.",schedule,&[],false));
     if write {
         defs.push(definition("ride_apply","Apply an eligible previewed ride proposal on explicit approval. Rechecks dependencies and source revision.",json!({"proposal":token,"revision":rev,"approve":{"type":"boolean"}}),&["proposal","revision","approve"],true));
         defs.push(definition(
@@ -112,8 +121,7 @@ pub(super) fn definitions(common: &V, write: bool) -> Vec<V> {
     defs
 }
 
-fn report(d: &V, source: &Source, args: &V, fx: &Effect) -> Result<V> {
-    let plan = &fx.ride_plan;
+fn query_ticks(d: &V, args: &V) -> Result<(u64, Vec<u32>)> {
     let n = d["timeline"]["duration_ticks"]
         .as_u64()
         .context("duration")?;
@@ -127,6 +135,11 @@ fn report(d: &V, source: &Source, args: &V, fx: &Effect) -> Result<V> {
         !ticks.is_empty() && ticks.len() <= 64 && ticks.iter().all(|v| (*v as u64) < n),
         "expected up to 64 ticks inside the timeline"
     );
+    Ok((n, ticks))
+}
+fn report(d: &V, source: &Source, args: &V, fx: &Effect) -> Result<V> {
+    let plan = &fx.ride_plan;
+    let (n, ticks) = query_ticks(d, args)?;
     // Return exact totals and only the queried rows. An unrestricted dump
     // of 72,000 rows overwhelms the MCP transport even for a tiny edit.
     let sampling = fx.sampling_report().map(|r| {
@@ -177,6 +190,16 @@ fn report(d: &V, source: &Source, args: &V, fx: &Effect) -> Result<V> {
     } else {
         V::Null
     };
+    let wake = if let Some(name) = args.get("wake") {
+        motion_events::events(d, fx, name.as_str().context("需要组件名")?, &ticks)?
+    } else {
+        V::Null
+    };
+    let trail = if let Some(arg) = args.get("trail") {
+        motion_events::read(d, arg)?
+    } else {
+        V::Null
+    };
     let (tracks, events) = mcfx::effect::component::controls(d)?;
     let mut paths = vec![];
     for r in &tracks {
@@ -204,7 +227,7 @@ fn report(d: &V, source: &Source, args: &V, fx: &Effect) -> Result<V> {
         .collect::<Vec<_>>();
     Ok(json!({
         "id":source.id,"revision":source.stamp.resolved,"duration_ticks":n,
-        "sampling":sampling,"formation":formation,"flight":flight,"encounter":encounter,"components":mcfx::effect::component::inventory(d)?,"component_timeline":{"ticks":ticks,"rows":clocks},
+        "wake":wake,"trail":trail,"sampling":sampling,"formation":formation,"flight":flight,"encounter":encounter,"components":mcfx::effect::component::inventory(d)?,"component_timeline":{"ticks":ticks,"rows":clocks},
         "modulators":d.get("modulators").cloned().unwrap_or(json!([])),
         "resolved_modulators":plan.modulators,
         "signals":plan.modulators.iter().map(|m|json!({"id":m.id,"reference":"hit=0, position=origin","enabled":m.enabled,
@@ -287,7 +310,10 @@ impl Trials {
             return Ok(out);
         }
         if name == "ride_retest" {
-            if args.get("encounter").is_some() || args.get("formation").is_some() {
+            if ["encounter", "formation", "trail", "wake"]
+                .iter()
+                .any(|k| args.get(k).is_some())
+            {
                 return self.encounter_retest(p, args, &base, origin.as_ref());
             }
             ensure!(
@@ -307,7 +333,12 @@ impl Trials {
                     "寿命实测数据需要当前修订的哈希"
                 );
             }
-            let (report, doc) = if let Some(group) = args.get("formation") {
+            let (report, doc) = if let Some(q) = args.get("trail") {
+                encounters::exclusive(args)?;
+                query_ticks(&before, args)?;
+                let resolved = serde_json::from_slice(&base.resolve(p)?)?;
+                motion_events::optimize(&before, &resolved, q)?
+            } else if let Some(group) = args.get("formation") {
                 formations::optimize(&before, group, args)?
             } else if let Some(encounter) = args.get("encounter") {
                 encounters::optimize(&before, encounter, args)?
@@ -360,7 +391,11 @@ impl Trials {
                 let other = maps[1 - n]
                     .as_array()
                     .and_then(|a| a.iter().find(|x| x["id"] == c["id"]));
-                if other.is_some_and(|x| x["formation"] != c["formation"]) {
+                if other.is_some_and(|x| {
+                    ["formation", "nudges", "wakes"]
+                        .iter()
+                        .any(|k| x[k] != c[k])
+                }) {
                     changing.extend(
                         c["layers"]
                             .as_array()
@@ -379,8 +414,11 @@ impl Trials {
                             .get(inst["instance"]["id"].as_str()?)
                             .cloned()
                     };
-                    let modified = other.is_some_and(|x| x["formation"] != c["formation"])
-                        || track(&before) != track(&after)
+                    let modified = other.is_some_and(|x| {
+                        ["formation", "nudges", "wakes"]
+                            .iter()
+                            .any(|k| x[k] != c[k])
+                    }) || track(&before) != track(&after)
                         || other.is_none_or(|x| {
                             !x["instances"].as_array().is_some_and(|a| a.contains(inst))
                         });

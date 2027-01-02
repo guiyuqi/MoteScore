@@ -54,7 +54,7 @@ fn method(value: &Value) -> &'static str {
 fn span(r: &Rule) -> String {
     format!("{}　{}–{} 刻", title(&KINDS, &r.kind), r.start, r.end)
 }
-fn camera(view: &str) -> Camera {
+pub(in crate::studio::ride::component) fn camera(view: &str) -> Camera {
     let (yaw, pitch, distance): (f32, f32, f32) = match view {
         "side" => (-90., 0.286, 14.),
         "top" => (0., 90., 16.47),

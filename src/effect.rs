@@ -264,6 +264,7 @@ impl SiteCounts {
     }
 }
 pub struct Effect {
+    wakes: Option<Box<component::wake::Plan>>,
     sampling: Option<Box<cadence::isolation::Settings>>,
     sampling_report: Option<Box<cadence::isolation::Report>>,
     // Only sparse temporal overrides from the final repair pass are needed
@@ -648,6 +649,22 @@ impl Effect {
         effect.prepare_light_stage()?;
         component::world_hits(&effect.placements, &mut effect.ride_plan);
         effect.check_sampling()?;
+        if effect.wakes.take().is_some() {
+            effect.wakes = Some(Box::new(component::wake::Plan::bake(
+                &serde_json::from_slice(bytes)?,
+                &effect,
+            )?));
+            effect.types.take();
+            effect.profile.take();
+            effect.live_range.take();
+            effect.lives.take();
+            // The allocator caps the new granule size to the donor. Cadence
+            // must publish the delivered lifetime, not the pre-contact cost.
+            if let Some(mut rhythm) = effect.rhythm.take() {
+                rhythm.after = cadence::Budget::measure(&effect)?;
+                effect.rhythm = Some(rhythm);
+            }
+        }
         Ok(effect)
     }
     fn evaluate(
@@ -656,6 +673,11 @@ impl Effect {
     ) -> Result<(Self, component::Placements)> {
         let mut doc: Document =
             serde_json::from_slice(bytes).context("invalid or unsupported Schema 1 document")?;
+        let wants_wakes = doc.components.iter().any(|c| {
+            c.get("wakes")
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(|rules| !rules.is_empty())
+        });
         let mut placements = component::Placements::new();
         let mut clocks = component::Clocks::new();
         if !doc.components.is_empty() {
@@ -941,6 +963,7 @@ impl Effect {
             total: loads.iter().sum(),
         };
         let mut effect = Self {
+            wakes: wants_wakes.then(Box::default),
             sampling: doc.sampling,
             sampling_report: None,
             sampling_phases: None,
@@ -1005,6 +1028,14 @@ impl Effect {
     pub fn lifetimes(&self) -> &[u8] {
         self.lives.get_or_init(|| {
             let mut lives = vec![0; self.duration as usize];
+            if let Some(plan) = &self.wakes
+                && !plan.costs.is_empty()
+            {
+                for (_, t, d) in plan.costs.values().flatten() {
+                    lives[*t as usize] = d.max_age().max(lives[*t as usize]);
+                }
+                return lives;
+            }
             if let Some(pass) = &self.finish_pass {
                 for (_, t, d) in pass.costs.values().flatten() {
                     lives[*t as usize] = d.max_age().max(lives[*t as usize]);
@@ -1052,9 +1083,11 @@ impl Effect {
     }
     fn measure(&self, b: &mut crate::budget::Budget, layer: Option<&EmitterIR>) {
         if let Some(costs) = self
-            .finish_pass
+            .wakes
             .as_ref()
+            .filter(|p| !p.costs.is_empty())
             .map(|p| &p.costs)
+            .or_else(|| self.finish_pass.as_ref().map(|p| &p.costs))
             .or_else(|| self.focus.as_ref().map(|p| &p.costs))
         {
             let mut measure = |e: &EmitterIR| {
@@ -1262,6 +1295,30 @@ impl Effect {
             )
         })
     }
+    // Group analytics measure the visible body. A reassigned donor still
+    // charges the original layer, but its water ring isn't a moving wing.
+    fn body_frame(&self, tick: u32) -> Result<Vec<Site<'_>>> {
+        let mut row = self.frame(tick)?;
+        if let Some(plan) = &self.wakes {
+            let mut skip = vec![false; row.len()];
+            for i in plan.indices(tick) {
+                if let Some(output) = &self.output {
+                    if let Ok(slot) = output.kept[tick as usize].binary_search(&(i as u32)) {
+                        skip[slot] = true;
+                    }
+                } else {
+                    skip[i] = true;
+                }
+            }
+            let mut i = 0;
+            row.retain(|_| {
+                let keep = !skip[i];
+                i += 1;
+                keep
+            });
+        }
+        Ok(row)
+    }
     pub fn frame(&self, tick: u32) -> Result<Vec<Site<'_>>> {
         let mut sites = self.local_frame(tick)?;
         let offset = self.offset(tick);
@@ -1298,6 +1355,9 @@ impl Effect {
             pass.apply(tick, &mut raw);
         }
         self.apply_light_stage(tick, &mut raw);
+        if let Some(plan) = &self.wakes {
+            plan.apply(tick, &mut raw);
+        }
         Ok(raw)
     }
     fn source_frame(&self, tick: u32, optimized: bool) -> Result<Vec<Site<'_>>> {
